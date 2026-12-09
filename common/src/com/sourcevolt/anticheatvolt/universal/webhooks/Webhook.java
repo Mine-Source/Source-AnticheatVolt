@@ -58,7 +58,9 @@ public abstract class Webhook {
 	public void addToQueue(WebhookMessage msg) {
 		if (msg == null || !enabled || !msg.canBeSend(config.getSection("messages." + msg.getMessageType().name().toLowerCase(Locale.ROOT))))
 			return;
-		queue.add(msg); // maybe another that can be combined will come
+		synchronized (queue) {
+			queue.add(msg); // maybe another that can be combined will come
+		}
 	}
 
 	/**
@@ -69,9 +71,15 @@ public abstract class Webhook {
 			return;
 		time = System.currentTimeMillis() + cooldown;
 
-		List<WebhookMessage> messages = new ArrayList<>(queue); // copy list
+		List<WebhookMessage> messages;
+		synchronized (queue) {
+			messages = new ArrayList<>(queue);
+			queue.clear();
+		}
+		if (messages.isEmpty()) {
+			return;
+		}
 		messages.sort(Comparator.naturalOrder());
-		this.queue.clear();
 
 		List<WebhookMessage> combinedMessages = new ArrayList<>();
 		// firstly, combine all
@@ -130,7 +138,9 @@ public abstract class Webhook {
 	 * @param p the player that left
 	 */
 	public void clean(Player p) {
-		queue.clear();
+		synchronized (queue) {
+			queue.clear();
+		}
 	}
 
 	protected abstract void sendAsync(WebhookMessageType type, Player p, List<WebhookMessage> msg);
