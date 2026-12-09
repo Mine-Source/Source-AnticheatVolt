@@ -1,6 +1,7 @@
 package com.sourcevolt.anticheatvolt.api.packets.nms.channels.netty;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.NoSuchElementException;
 
@@ -24,7 +25,7 @@ public abstract class NettyPacketListener {
 		return instance;
 	}
 
-	public List<Channel> checked = new ArrayList<>();
+	public final List<Channel> checked = Collections.synchronizedList(new ArrayList<>());
 
 	public NettyPacketListener() {
 		instance = this;
@@ -36,10 +37,11 @@ public abstract class NettyPacketListener {
 
 	public void left(Player p) {
 		Channel channel = getChannel(p);
-		if(channel == null)
+		if (channel == null)
 			return; // not fully loaded
 		removeChannel(channel, DECODER_KEY_HANDLER);
 		removeChannel(channel, ENCODER_KEY_HANDLER);
+		checked.remove(channel);
 	}
 
 	protected void addChannel(Player p) {
@@ -51,8 +53,14 @@ public abstract class NettyPacketListener {
 			return;
 		}
 		Channel channel = getChannel(p);
-		boolean hadChannel = checked.contains(channel);
-		checked.add(channel);
+		if (channel == null) {
+			return;
+		}
+		boolean hadChannel;
+		synchronized (checked) {
+			hadChannel = checked.contains(channel);
+			checked.add(channel);
+		}
 		try {
 			// Managing incoming packet (from player)
 			channel.pipeline().addBefore(DECODER_KEY, DECODER_KEY_HANDLER, new NettyDecoderHandler(p, PacketDirection.CLIENT_TO_SERVER, version));
