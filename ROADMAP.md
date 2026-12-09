@@ -15,6 +15,8 @@
 - Packet serializer bounds and malformed-input handling.
 - Event and detection dispatch indexing, listener cleanup and regression coverage.
 - Corrected block-coordinate flooring, block matching, hitbox intersection and ray/AABB geometry.
+- Added bounded per-player short-lived block rollback overlays, invalidated stale cached blocks when overlays are registered/expired, and clear the overlay on world changes. This is a limited compensation layer, not full world replication.
+- Fixed timed-cache cleanup so expired values are actually removed, with race-aware timestamp handling and regression tests.
 - Bounded asynchronous VPN reputation lookups.
 - CI verifies unsupported platform integrations are absent and builds/tests on Java 21.
 
