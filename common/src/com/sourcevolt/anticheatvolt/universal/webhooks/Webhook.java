@@ -18,7 +18,11 @@ import com.sourcevolt.anticheatvolt.universal.webhooks.messages.WebhookMessage.W
 
 public abstract class Webhook {
 
-	protected static final ExecutorService executor = Executors.newSingleThreadExecutor((r) -> new Thread(r, "negativity-webhook"));
+	protected static final ExecutorService executor = Executors.newSingleThreadExecutor((r) -> {
+		Thread thread = new Thread(r, "anticheatvolt-webhook");
+		thread.setDaemon(true);
+		return thread;
+	});
 
 	protected final String name;
 	protected final Configuration config;
