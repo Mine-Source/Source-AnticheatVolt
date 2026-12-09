@@ -13,6 +13,13 @@
 #                                                                 #
 ###################################################################
 
+plugin-messaging:
+  # Must exactly match the secret configured in every connected Paper backend.
+  # Use at least 32 UTF-8 bytes. Keep it private; do not share it with players.
+  # Generate with: openssl rand -hex 32
+  # An empty value disables cross-server plugin messaging securely.
+  secret: ""
+
 Database:
   isActive: false
   # To get the information. We use the player uuid to get the information.
