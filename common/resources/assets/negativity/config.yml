@@ -1,6 +1,6 @@
 ###################################################################
 #                                                                 #
-#                            Negativity                           #
+#                            Source AnticheatVolt                           #
 #                      AntiCheat by Elikill58                     #
 #                                                                 #
 #              If you have a problem or a suggestion,             #
@@ -19,7 +19,7 @@ log_alerts_in_console: true
 # If you want to log alert when the player will be kicked
 log_alert_with_kick: false
 tps_alert_stop: 19 # if you get less TPS then this value, all alert will be disabled
-# Don't send ping message to proxy, just let say there is Negativity on proxy
+# Don't send ping message to proxy, just let say there is Source AnticheatVolt on proxy
 use-proxy-force: false
 
 commands:
@@ -96,7 +96,7 @@ items:
     cheats: speed,fly
 
 # Configuration of the permissions subsystem. For more information
-# see https://github.com/Elikill58/Negativity/wiki/Permissions
+# see https://github.com/Elikill58/Source AnticheatVolt/wiki/Permissions
 Permissions:
   # The checker indicates if a player has a specific permission.
   # By default only 'platform' is available
@@ -246,7 +246,7 @@ Translation:
   - vi_VN
   - zh_CN
   default: en_US
-  # The provider used to get translated messages, useful if you want to customize the way Negativity gets its messages.
+  # The provider used to get translated messages, useful if you want to customize the way Source AnticheatVolt gets its messages.
   # The only one available out-of-the-box is "platform".
   provider: platform
 
@@ -341,7 +341,7 @@ alert:
     # Available arguments:
     # %name% : Name of player who cheat
     # %uuid% : UUID of player who cheat
-    # %report_type% : Type of detected cheat (Know if Negativity consider it as Warning or Violation)
+    # %report_type% : Type of detected cheat (Know if Source AnticheatVolt consider it as Warning or Violation)
     # %cheat_key% : Cheat key (like "nofall") : You cannot edit it
     # %cheat_name% : Cheat name (like "NoFall") : You can edit it just below
     # %reliability% : Reliability of the alert
@@ -410,7 +410,7 @@ webhooks:
       enabled: true
       # Type of webhook
       type: "discord"
-      # register the webhook URL used by Negativity
+      # register the webhook URL used by Source AnticheatVolt
       url: "https://discord.com/api/webhooks/theRestOfDiscordUrl"
       # Cooldown between each message if cooldown/message not configurated
       cooldown: 1000
@@ -440,7 +440,7 @@ webhooks:
         alert:
           enabled: true
           # The name which will send the message
-          username: "Negativity Alert"
+          username: "Source AnticheatVolt Alert"
           # The content of the message
           content: ""
           # The URL of the message avatar
@@ -451,7 +451,7 @@ webhooks:
             # More informations: https://docs.oracle.com/javase/7/docs/api/java/awt/Color.html
             color: "65280"
             # The embed title
-            title: "Negativity Alert"
+            title: "Source AnticheatVolt Alert"
             # Main description
             description:
             - "%name% seems to use :"
@@ -495,12 +495,12 @@ webhooks:
             thumbnail: ""
             # The footer of the message
             footer:
-              name: "Negativity - %date%"
+              name: "Source AnticheatVolt - %date%"
               link: "https://www.spigotmc.org/data/resource_icons/86/86874.jpg"
             # Author details of the message
             author:
               name: ""
-              link: "https://github.com/Elikill58/Negativity"
+              link: "https://github.com/Elikill58/Source AnticheatVolt"
               icon: "https://www.spigotmc.org/data/resource_icons/86/86874.jpg"
         # Configure discord webhook message for ban.
         #
@@ -512,7 +512,7 @@ webhooks:
         ban:
           enabled: true
           # The name which will send the message
-          username: "Negativity"
+          username: "Source AnticheatVolt"
           # The content of the message (at top of embed).
           content: ""
           # The content of the message (at top of embed). Sent only at first webhook. Can be used to tag role or user
@@ -546,12 +546,12 @@ webhooks:
             thumbnail: "https://www.spigotmc.org/data/resource_icons/86/86874.jpg"
             # The footer of the message
             footer:
-              name: "Negativity - %date%"
+              name: "Source AnticheatVolt - %date%"
               link: "https://www.spigotmc.org/data/resource_icons/86/86874.jpg"
             # Author details of the message
             author:
-              name: "Negativity"
-              link: "https://github.com/Elikill58/Negativity"
+              name: "Source AnticheatVolt"
+              link: "https://github.com/Elikill58/Source AnticheatVolt"
               icon: "https://www.spigotmc.org/data/resource_icons/86/86874.jpg"
         # Configure discord webhook message for kick.
         #
@@ -560,7 +560,7 @@ webhooks:
         kick:
           enabled: true
           # The name which will send the message
-          username: "Negativity"
+          username: "Source AnticheatVolt"
           # The content of the message
           content: ""
           # The URL of the message avatar
@@ -592,12 +592,12 @@ webhooks:
             thumbnail: "https://www.spigotmc.org/data/resource_icons/86/86874.jpg"
             # The footer of the message
             footer:
-              name: "Negativity - %date%"
+              name: "Source AnticheatVolt - %date%"
               link: "https://www.spigotmc.org/data/resource_icons/86/86874.jpg"
             # Author details of the message
             author:
-              name: "Negativity"
-              link: "https://github.com/Elikill58/Negativity"
+              name: "Source AnticheatVolt"
+              link: "https://github.com/Elikill58/Source AnticheatVolt"
               icon: "https://www.spigotmc.org/data/resource_icons/86/86874.jpg"
         # Configure discord webhook message for report.
         #
@@ -606,7 +606,7 @@ webhooks:
         report:
           enabled: true
           # The name which will send the message
-          username: "Negativity"
+          username: "Source AnticheatVolt"
           # The content of the message
           content: ""
           # The URL of the message avatar
@@ -638,12 +638,12 @@ webhooks:
             thumbnail: "https://www.spigotmc.org/data/resource_icons/86/86874.jpg"
             # The footer of the message
             footer:
-              name: "Negativity - %date%"
+              name: "Source AnticheatVolt - %date%"
               link: "https://www.spigotmc.org/data/resource_icons/86/86874.jpg"
             # Author details of the message
             author:
-              name: "Negativity"
-              link: "https://github.com/Elikill58/Negativity"
+              name: "Source AnticheatVolt"
+              link: "https://github.com/Elikill58/Source AnticheatVolt"
               icon: "https://www.spigotmc.org/data/resource_icons/86/86874.jpg"
         # Configure discord webhook message for warn.
         #
@@ -652,7 +652,7 @@ webhooks:
         warn:
           enabled: true
           # The name which will send the message
-          username: "Negativity"
+          username: "Source AnticheatVolt"
           # The content of the message
           content: ""
           # The URL of the message avatar
@@ -684,12 +684,12 @@ webhooks:
             thumbnail: "https://www.spigotmc.org/data/resource_icons/86/86874.jpg"
             # The footer of the message
             footer:
-              name: "Negativity - %date%"
+              name: "Source AnticheatVolt - %date%"
               link: "https://www.spigotmc.org/data/resource_icons/86/86874.jpg"
             # Author details of the message
             author:
-              name: "Negativity"
-              link: "https://github.com/Elikill58/Negativity"
+              name: "Source AnticheatVolt"
+              link: "https://github.com/Elikill58/Source AnticheatVolt"
               icon: "https://www.spigotmc.org/data/resource_icons/86/86874.jpg"
 
     telegram-example:
@@ -729,7 +729,7 @@ webhooks:
         alert:
           enabled: true
           header:
-          - "--------- **Negativity** ---------"
+          - "--------- **Source AnticheatVolt** ---------"
           - ""
           # The line with "cheat" will be duplicated for each alert
           per-player:
