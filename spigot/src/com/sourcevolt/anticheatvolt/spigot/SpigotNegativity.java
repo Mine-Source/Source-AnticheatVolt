@@ -179,7 +179,7 @@ public class SpigotNegativity extends JavaPlugin {
 
 		Configuration warnConfig = WarnManager.getWarnConfig().getSection("commands");
 		PluginCommand warnCmd = getCommand("nwarn");
-		if (!warnConfig.getBoolean("warn", true))
+		if (!warnConfig.getBoolean("warn", false))
 			unRegisterBukkitCommand(warnCmd);
 		else {
 			warnCmd.setAliases(Arrays.asList("warn"));
