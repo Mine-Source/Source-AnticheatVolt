@@ -29,7 +29,6 @@ jobs:
         run: |
           mkdir -p dist
           cp spigot/build/libs/SourceAnticheatVoltPaper*.jar dist/SourceAnticheatVolt-Paper.jar
-          cp bungee/build/libs/SourceAnticheatVoltBungee*.jar dist/SourceAnticheatVolt-Bungee.jar
           cp velocity/build/libs/SourceAnticheatVoltVelocity*.jar dist/SourceAnticheatVolt-Velocity.jar
           cp README.md NOTICE.md dist/
           cd dist && zip -r ../SourceAnticheatVolt.zip .

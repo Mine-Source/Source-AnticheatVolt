@@ -19,8 +19,6 @@ import com.sourcevolt.anticheatvolt.api.packets.PacketContent.ContentModifier;
 import com.sourcevolt.anticheatvolt.api.packets.nms.VersionAdapter;
 import com.sourcevolt.anticheatvolt.api.packets.nms.channels.AbstractChannel;
 import com.sourcevolt.anticheatvolt.api.packets.nms.channels.netty.NettyChannel;
-import com.sourcevolt.anticheatvolt.spigot.SpigotNegativity;
-import com.sourcevolt.anticheatvolt.spigot.SubPlatform;
 import com.sourcevolt.anticheatvolt.spigot.utils.PacketUtils;
 import com.sourcevolt.anticheatvolt.universal.Adapter;
 import com.sourcevolt.anticheatvolt.universal.Version;
@@ -49,7 +47,7 @@ public abstract class SpigotVersionAdapter extends VersionAdapter<Player> {
 			getPlayerHandle = PacketUtils.getObcClass("entity.CraftPlayer").getDeclaredMethod("getHandle");
 
 			Class<?> entityPlayerClass = PacketUtils.getNmsClass(version.isNewerOrEquals(Version.V1_21_11) ? "ServerPlayer" : "EntityPlayer", "server.level.");
-			if(SubPlatform.getSubPlatform().equals(SubPlatform.FOLIA) || version.isNewerOrEquals(Version.V1_21_3)) {
+			if(version.isNewerOrEquals(Version.V1_21_3)) {
 				playerConnectionField = PacketUtils.getNmsClass("ServerPlayer", "server.level.").getDeclaredField("connection");
 			} else if (version.isNewerOrEquals(Version.V1_20))
 				playerConnectionField = entityPlayerClass.getDeclaredField("c");
@@ -57,7 +55,7 @@ public abstract class SpigotVersionAdapter extends VersionAdapter<Player> {
 				playerConnectionField = entityPlayerClass.getDeclaredField("b");
 			else
 				playerConnectionField = entityPlayerClass.getDeclaredField("playerConnection");
-			Class<?> bbClass = PacketUtils.getNmsClass(SubPlatform.getSubPlatform().equals(SubPlatform.FOLIA) || version.isNewerOrEquals(Version.V1_21_11) ? "AABB" : "AxisAlignedBB", "world.phys.");
+			Class<?> bbClass = PacketUtils.getNmsClass(version.isNewerOrEquals(Version.V1_21_11) ? "AABB" : "AxisAlignedBB", "world.phys.");
 
 			if (version.isNewerOrEquals(Version.V1_13) && hasMinField(bbClass)) {
 				minX = bbClass.getDeclaredField("minX");
@@ -142,14 +140,7 @@ public abstract class SpigotVersionAdapter extends VersionAdapter<Player> {
 	}
 
 	public double[] getTps() {
-		if (SpigotNegativity.getSubPlatform().equals(SubPlatform.FOLIA)) {
-			try {
-				return (double[]) Bukkit.class.getDeclaredMethod("getTPS").invoke(null);
-			} catch (Exception e) {
-				e.printStackTrace();
-			}
-		}
-		try {
+				try {
 			return (double[]) recentTpsField.get(dedicatedServer);
 		} catch (Exception e) {
 			e.printStackTrace();
@@ -169,7 +160,7 @@ public abstract class SpigotVersionAdapter extends VersionAdapter<Player> {
 	public Object getNetworkManager(Player p) {
 		try {
 			Object playerConnection = getPlayerConnection(p);
-			return new PacketContent(playerConnection).getSpecificModifier(PacketUtils.getNmsClass(SubPlatform.getSubPlatform().equals(SubPlatform.FOLIA) ? "Connection" : "NetworkManager", "network.")).readSafely(0);
+			return new PacketContent(playerConnection).getSpecificModifier(PacketUtils.getNmsClass(version.isNewerOrEquals(Version.V1_21_11) ? "Connection" : "NetworkManager", "network.")).readSafely(0);
 		} catch (Exception e) {
 			e.printStackTrace();
 			return null;
@@ -221,7 +212,7 @@ public abstract class SpigotVersionAdapter extends VersionAdapter<Player> {
 	public BoundingBox getBoundingBox(Entity et) {
 		try {
 			Object ep = PacketUtils.getNMSEntity(et);
-			Object bb = ReflectionUtils.getFirstWith(ep, PacketUtils.getNmsClass("Entity", "world.entity."), PacketUtils.getNmsClass(SubPlatform.getSubPlatform().equals(SubPlatform.FOLIA) ? "AABB" : "AxisAlignedBB", "world.phys."));
+			Object bb = ReflectionUtils.getFirstWith(ep, PacketUtils.getNmsClass("Entity", "world.entity."), PacketUtils.getNmsClass(version.isNewerOrEquals(Version.V1_21_11) ? "AABB" : "AxisAlignedBB", "world.phys."));
 
 			double minX = this.minX.getDouble(bb);
 			double minY = this.minY.getDouble(bb);

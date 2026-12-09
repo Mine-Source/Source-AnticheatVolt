@@ -1,6 +1,6 @@
 # Source AnticheatVolt
 
-Source AnticheatVolt is a server-side anti-cheat for **Paper 1.21+** and **Java 21**, with companion proxy modules for **BungeeCord** and **Velocity**.
+Source AnticheatVolt is a server-side anti-cheat for **Paper 1.21+** and **Java 21**, with a companion proxy module for **Velocity**.
 
 ## Supported platforms
 
@@ -8,9 +8,9 @@ Source AnticheatVolt is a server-side anti-cheat for **Paper 1.21+** and **Java 
 | --- | --- |
 | Minecraft server | Paper 1.21+ |
 | Java | 21 |
-| Proxies | BungeeCord and Velocity |
+| Proxy | Velocity |
 | Build system | Gradle wrapper |
-| Paper scheduler | Paper and Folia scheduler APIs |
+| Scheduler | Paper scheduler API |
 
 Older server versions and other server platforms are not supported.
 
@@ -18,10 +18,9 @@ Older server versions and other server platforms are not supported.
 
 - `common`: shared API, checks, configuration, storage and proxy messaging.
 - `spigot`: Paper integration, commands, events and platform adapters.
-- `bungee`: BungeeCord companion.
 - `velocity`: Velocity companion.
 - `common:integrations:litebans` and `common:integrations:advancedban`: optional punishment integrations.
-- `common:integrations:viaversion` and `common:integrations:floodgate`: optional compatibility integrations.
+- `common:integrations:viaversion`: optional protocol compatibility integration.
 - `spigot:integrations:essentials` and `spigot:integrations:worldguardv7`: optional Paper integrations.
 
 Optional integrations are used only when their corresponding plugin is installed.
@@ -31,10 +30,10 @@ Optional integrations are used only when their corresponding plugin is installed
 1. Download the Paper jar and place it in the server's `plugins` directory.
 2. Start Paper once to generate `plugins/SourceAnticheatVolt/`.
 3. Configure the checks in the generated `modules/` directory and review `config.yml` and `bans.yml`.
-4. If using a proxy, install the matching BungeeCord or Velocity companion jar on the proxy. Install the Paper jar on each backend that should run detections.
+4. If using a proxy, install the Velocity companion jar on the proxy. Install the Paper jar on each backend that should run detections.
 5. Restart the server/proxy after changing configuration.
 
-Do not install both proxy companions on the same proxy. Use the companion matching the proxy software.
+Install the Velocity companion on the Velocity proxy.
 
 ## Commands
 
@@ -92,11 +91,11 @@ Run shared unit tests with:
 ./gradlew :common:test
 ```
 
-GitHub Actions builds all modules and packages `SourceAnticheatVolt.zip` with the Paper, BungeeCord and Velocity jars, this README and `NOTICE.md`.
+GitHub Actions builds all modules and packages `SourceAnticheatVolt.zip` with the Paper and Velocity jars, this README and `NOTICE.md`.
 
 ## Runtime verification
 
-A successful CI build does not replace a live-server test. Verify startup on the exact Paper build you use, then test alerts, movement checks, combat checks, proxy messaging and each enabled punishment integration. Test Folia separately if you deploy on Folia.
+A successful CI build does not replace a live-server test. Verify startup on the exact Paper build you use, then test alerts, movement checks, combat checks, Velocity messaging and each enabled punishment integration.
 
 ## Privacy and network behavior
 

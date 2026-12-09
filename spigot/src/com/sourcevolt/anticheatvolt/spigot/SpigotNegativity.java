@@ -70,8 +70,8 @@ public class SpigotNegativity extends JavaPlugin {
 		Version v = versionAdapter.getVersion();
 		String serverSoftware = Bukkit.getServer().getName();
 		String normalizedSoftware = serverSoftware.toLowerCase(Locale.ROOT);
-		if (!normalizedSoftware.contains("paper") && !normalizedSoftware.contains("folia")) {
-			getLogger().severe("Source AnticheatVolt requires Paper 1.21+ (or Folia). Detected: " + serverSoftware);
+		if (!normalizedSoftware.contains("paper")) {
+			getLogger().severe("Source AnticheatVolt requires Paper 1.21+. Detected: " + serverSoftware);
 			Bukkit.getPluginManager().disablePlugin(this);
 			return;
 		}
@@ -104,7 +104,6 @@ public class SpigotNegativity extends JavaPlugin {
 		ChannelListeners channelListeners = new ChannelListeners();
 		loadChannelInOut(messenger, NegativityMessagesManager.CHANNEL_ID, channelListeners);
 		loadChannelInOut(messenger, CHANNEL_NAME_FML = v.isNewerOrEquals(Version.V1_13) ? "fml:hs" : "FML|HS", channelListeners);
-		messenger.registerOutgoingPluginChannel(this, "BungeeCord");
 
 		loadCommand();
 

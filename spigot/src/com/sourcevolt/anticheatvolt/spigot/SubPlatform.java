@@ -1,16 +1,7 @@
 package com.sourcevolt.anticheatvolt.spigot;
 
-import java.util.Locale;
-
-import org.bukkit.Bukkit;
-
 public enum SubPlatform {
-
-    CRAFTBUKKIT("CraftBukkit"),
-    SPIGOT("Spigot"),
-    FOLIA("Folia"),
-    PAPER("Paper"),
-    MOHIST("Mohist");
+    PAPER("Paper");
 
     private final String name;
 
@@ -23,23 +14,10 @@ public enum SubPlatform {
     }
 
     public boolean isThis() {
-        return getSubPlatform() == this;
+        return this == PAPER;
     }
 
     public static SubPlatform getSubPlatform() {
-        String software = Bukkit.getServer().getName().toLowerCase(Locale.ROOT);
-        if (software.contains("folia")) {
-            return FOLIA;
-        }
-        if (software.contains("paper")) {
-            return PAPER;
-        }
-        if (software.contains("mohist")) {
-            return MOHIST;
-        }
-        if (software.contains("craftbukkit")) {
-            return CRAFTBUKKIT;
-        }
-        return SPIGOT;
+        return PAPER;
     }
 }

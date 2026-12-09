@@ -38,7 +38,6 @@ import com.sourcevolt.anticheatvolt.spigot.impl.item.SpigotItemRegistrar;
 import com.sourcevolt.anticheatvolt.spigot.impl.location.SpigotWorld;
 import com.sourcevolt.anticheatvolt.spigot.impl.plugin.SpigotExternalPlugin;
 import com.sourcevolt.anticheatvolt.spigot.nms.SpigotVersionAdapter;
-import com.sourcevolt.anticheatvolt.spigot.scheduler.FoliaScheduler;
 import com.sourcevolt.anticheatvolt.spigot.scheduler.SpigotScheduler;
 import com.sourcevolt.anticheatvolt.spigot.utils.Utils;
 import com.sourcevolt.anticheatvolt.universal.Adapter;
@@ -81,7 +80,7 @@ public class SpigotAdapter extends Adapter {
 				pl.getDataFolder().toPath().resolve("lang"), "SourceAnticheatVolt", "CheatHover");
 		this.logger = new JavaLoggerAdapter(pl.getLogger());
 		this.itemRegistrar = new SpigotItemRegistrar();
-		this.scheduler = SubPlatform.getSubPlatform().equals(SubPlatform.FOLIA) ? new FoliaScheduler(pl) : new SpigotScheduler(pl);
+		this.scheduler = new SpigotScheduler(pl);
 	}
 	
 	@Override

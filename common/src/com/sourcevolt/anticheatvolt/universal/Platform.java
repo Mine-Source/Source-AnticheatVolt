@@ -2,7 +2,6 @@ package com.sourcevolt.anticheatvolt.universal;
 
 public enum Platform {
 
-	BUNGEE("bungee", "BungeeCord", true),
 	FABRIC("fabric", "Fabric", false),
 	MINESTOM("minestom", "Minestom", false),
 	SPIGOT("spigot", "Spigot", false),
