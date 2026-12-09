@@ -22,6 +22,8 @@
 - Hardened packet serialization and Netty inspection bounds; added a Bukkit-free ingress preflight for malformed movement, block-use, entity-use and held-slot packets.
 - Corrected event listener unregistration and indexed detection dispatch while preserving inherited event handlers.
 - Corrected block matching, negative/fractional block coordinate conversion, bounded bounding-box block enumeration and ray/hitbox intersection math.
+- Fixed AntiKnockback activation, removed the inappropriate Netherite armor bypass for vertical knockback, accepted valid negative velocity values and bounded observation tasks.
+- Corrected Timer averaging so missing samples do not bias packet rates downward; retained fractional average and median values.
 - Added regression tests covering the security envelope, packet validation, serializer edge cases, block matching, geometry, coordinate conversion and empty-hand conditions.
 
 ### Audit notes
