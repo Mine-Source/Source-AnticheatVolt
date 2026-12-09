@@ -18,6 +18,8 @@ import io.netty.channel.ChannelPromise;
 
 public class NettyEncoderHandler extends ChannelOutboundHandlerAdapter {
 
+	private static final int MAX_INSPECTED_PACKET_SIZE = 2_097_152;
+
 	private final Player p;
 	private final PacketDirection direction;
 	private final Version version;
@@ -46,7 +48,7 @@ public class NettyEncoderHandler extends ChannelOutboundHandlerAdapter {
 	@Override
 	public void write(ChannelHandlerContext ctx, Object obj, ChannelPromise promise) throws Exception {
 		try {
-			if(obj instanceof ByteBuf) { // firstly start running everything for us
+			if (obj instanceof ByteBuf && ((ByteBuf) obj).readableBytes() <= MAX_INSPECTED_PACKET_SIZE) {
 				ByteBuf msg = ((ByteBuf) obj).copy();
 				AtomicBoolean released = new AtomicBoolean();
 				Runnable release = () -> {
