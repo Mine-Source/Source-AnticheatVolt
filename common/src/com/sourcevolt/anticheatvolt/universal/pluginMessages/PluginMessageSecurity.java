@@ -29,6 +29,7 @@ public final class PluginMessageSecurity {
     private static final SecureRandom RANDOM = new SecureRandom();
     private static final ConcurrentHashMap<String, Long> SEEN_NONCES = new ConcurrentHashMap<>();
     private static final AtomicLong VERIFY_COUNT = new AtomicLong();
+    private static final Object REPLAY_LOCK = new Object();
 
     private PluginMessageSecurity() {
     }
@@ -103,18 +104,20 @@ public final class PluginMessageSecurity {
             return null;
         }
 
-        if (SEEN_NONCES.size() >= MAX_REPLAY_ENTRIES) {
-            purgeExpired(now);
+        String nonceKey = Base64.getEncoder().encodeToString(nonce);
+        synchronized (REPLAY_LOCK) {
             if (SEEN_NONCES.size() >= MAX_REPLAY_ENTRIES) {
+                purgeExpired(now);
+                if (SEEN_NONCES.size() >= MAX_REPLAY_ENTRIES) {
+                    return null;
+                }
+            }
+            if (SEEN_NONCES.putIfAbsent(nonceKey, timestamp) != null) {
                 return null;
             }
-        }
-        String nonceKey = Base64.getEncoder().encodeToString(nonce);
-        if (SEEN_NONCES.putIfAbsent(nonceKey, timestamp) != null) {
-            return null;
-        }
-        if ((VERIFY_COUNT.incrementAndGet() & 255L) == 0L) {
-            purgeExpired(now);
+            if ((VERIFY_COUNT.incrementAndGet() & 255L) == 0L) {
+                purgeExpired(now);
+            }
         }
 
         byte[] payload = new byte[payloadLength];
