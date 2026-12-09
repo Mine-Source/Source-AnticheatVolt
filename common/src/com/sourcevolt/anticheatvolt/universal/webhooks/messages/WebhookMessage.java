@@ -23,6 +23,23 @@ public class WebhookMessage implements Comparable<WebhookMessage> {
 	private final String concernedServerVersion, concernedWorld, serverTps;
 	private final int concernedPing;
 
+	protected WebhookMessage(WebhookMessage original, long date) {
+		this.messageType = original.messageType;
+		this.concerned = original.concerned;
+		this.sender = original.sender;
+		this.date = date;
+		this.placeholders = original.placeholders;
+		this.concernedUUID = original.concernedUUID;
+		this.concernedName = original.concernedName;
+		this.concernedIp = original.concernedIp;
+		this.concernedServerName = original.concernedServerName;
+		this.concernedPlayerVersion = original.concernedPlayerVersion;
+		this.concernedPing = original.concernedPing;
+		this.concernedWorld = original.concernedWorld;
+		this.concernedServerVersion = original.concernedServerVersion;
+		this.serverTps = original.serverTps;
+	}
+
 	public WebhookMessage(WebhookMessageType messageType, Player concerned, String sender, long date, Object... placeholders) {
 		this.messageType = messageType;
 		this.concerned = concerned;
