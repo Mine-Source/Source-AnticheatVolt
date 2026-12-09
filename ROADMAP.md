@@ -4,7 +4,7 @@
 
 - Paper 1.21.11+ and Java 21.
 - Velocity as the only supported proxy.
-- Gradle wrapper build; Paper scheduler API (Folia is not supported).
+- Gradle wrapper build; Paper scheduler API only.
 - Original attribution and license notices retained in `NOTICE.md`.
 
 ## Completed hardening baseline
