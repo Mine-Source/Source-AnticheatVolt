@@ -131,7 +131,7 @@ public abstract class SpigotVersionAdapter extends VersionAdapter<Player> {
 			}
 		} catch (Exception e) {
 			// TPS is advisory; an unavailable server metric must not break checks.
-			return 20D;
+			return 20_000_000D;
 		}
 		return 20_000_000D;
 	}
