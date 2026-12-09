@@ -1,0 +1,38 @@
+package com.sourcevolt.anticheatvolt.api;
+
+import com.sourcevolt.anticheatvolt.universal.Adapter;
+
+public enum GameMode {
+	
+	SURVIVAL("Survival"),
+	CREATIVE("Creative"),
+	ADVENTURE("Adventure"),
+	SPECTATOR("Spectator"),
+	/**
+	 * Use specifically for modded server
+	 */
+	CUSTOM("Custom");
+	
+	private final String name;
+	
+	GameMode(String name) {
+		this.name = name;
+	}
+	
+	public String getName() {
+		return name;
+	}
+	
+	@Override
+	public String toString() {
+		return "GameMode:" + name();
+	}
+	
+	public static GameMode get(String name) {
+		for(GameMode gm : GameMode.values())
+			if(gm.getName().equalsIgnoreCase(name) || gm.name().equalsIgnoreCase(name))
+				return gm;
+		Adapter.getAdapter().getLogger().info("[GameMode] Unknow gamemode " + name);
+		return CUSTOM;
+	}
+}
