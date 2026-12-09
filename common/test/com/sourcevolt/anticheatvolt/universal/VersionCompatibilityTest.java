@@ -11,6 +11,8 @@ class VersionCompatibilityTest {
     void paperMinimumIsExactlyOneTwentyOneEleven() {
         assertFalse(Version.V1_21_10.isNewerOrEquals(Version.V1_21_11));
         assertTrue(Version.V1_21_11.isNewerOrEquals(Version.V1_21_11));
-        assertTrue(Version.HIGHER.isNewerOrEquals(Version.V1_21_11));
+        assertFalse(Version.HIGHER.isKnownVersion());
+        assertFalse(Version.LOWER.isKnownVersion());
+        assertTrue(Version.V1_21_11.isKnownVersion());
     }
 }
