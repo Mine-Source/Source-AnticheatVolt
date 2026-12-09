@@ -1,9 +1,11 @@
 package com.sourcevolt.anticheatvolt.api.impl.server;
 
-import java.util.ArrayList;
-import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import com.sourcevolt.anticheatvolt.api.block.Block;
 import com.sourcevolt.anticheatvolt.api.block.BlockTransition;
@@ -13,97 +15,219 @@ import com.sourcevolt.anticheatvolt.api.impl.server.block.CompensatedBlock;
 import com.sourcevolt.anticheatvolt.api.item.Material;
 import com.sourcevolt.anticheatvolt.api.location.Difficulty;
 import com.sourcevolt.anticheatvolt.api.location.Location;
+import com.sourcevolt.anticheatvolt.api.location.Vector;
 import com.sourcevolt.anticheatvolt.api.location.World;
 import com.sourcevolt.anticheatvolt.universal.Adapter;
 
+/**
+ * Per-player view of a world with short-lived block rollback overlays.
+ *
+ * <p>The overlay is deliberately bounded and concurrent because packet
+ * inspection and entity-scheduler work may observe it from different threads.
+ * It is not a full replicated world: unmodified blocks and entities still come
+ * from the live server world.</p>
+ */
 public class CompensatedWorld extends World {
 
-	protected final Player p;
-	protected World serverWorld;
-	protected List<BlockTransition> transitions = Collections.synchronizedList(new ArrayList<>());
-	
-	public CompensatedWorld(Player p) {
-		this.p = p;
-	}
-	
-	public CompensatedWorld(Player p, World w) {
-		this.p = p;
-		this.serverWorld = w;
-	}
-	
-	public Player getPlayer() {
-		return p;
-	}
-	
-	protected World getServerWorld() {
-		if(serverWorld == null)
-			serverWorld = Adapter.getAdapter().getServerWorld(getPlayer());
-		return serverWorld;
-	}
+    private static final int MAX_TRANSITIONS = 4096;
+    private static final int CLEANUP_INTERVAL = 64;
 
-	@Override
-	public String getName() {
-		return getServerWorld().getName();
-	}
+    protected final Player p;
+    protected volatile World serverWorld;
+    private final Map<String, BlockTransition> transitions = new ConcurrentHashMap<>();
+    private final AtomicInteger operationsSinceCleanup = new AtomicInteger();
 
-	@Override
-	public Block getBlockAt0(int x, int y, int z) {
-		transitions.removeIf(BlockTransition::expired);
-		for(BlockTransition t : new ArrayList<>(transitions)) {
-			if(t.concern(x, y, z)) {
-				return new CompensatedBlock(new Location(this, x, y, z), t.getOld());
-			}
-		}
-		return getServerWorld().getBlockAt(x, y, z);
-	}
+    public CompensatedWorld(Player p) {
+        this.p = p;
+    }
 
-	public void addTimingBlock(long expireTime, Material next, int x, int y, int z) {
-		long time = System.currentTimeMillis();
-		transitions.add(new BlockTransition(time, time + expireTime, getServerWorld().getBlockAt0(x, y, z).getType(), next, x, y, z));
-	}
+    public CompensatedWorld(Player p, World w) {
+        this.p = p;
+        this.serverWorld = w;
+    }
 
-	@Override
-	public List<Entity> getEntities() {
-		return getServerWorld().getEntities();
-	}
-	
-	@Override
-	public Optional<Entity> getEntityById(int id) {
-		return getServerWorld().getEntityById(id);
-	}
-	
-	@Override
-	public List<Entity> getNearEntity(Location loc, double distance) {
-		return getServerWorld().getNearEntity(loc, distance);
-	}
+    public Player getPlayer() {
+        return p;
+    }
 
-	@Override
-	public Difficulty getDifficulty() {
-		return getServerWorld().getDifficulty();
-	}
+    protected World getServerWorld() {
+        World current = serverWorld;
+        if (current == null) {
+            synchronized (this) {
+                current = serverWorld;
+                if (current == null) {
+                    current = Adapter.getAdapter().getServerWorld(getPlayer());
+                    serverWorld = current;
+                }
+            }
+        }
+        return current;
+    }
 
-	@Override
-	public int getMaxHeight() {
-		return getServerWorld().getMaxHeight();
-	}
+    private static String key(int x, int y, int z) {
+        return x + "_" + y + "_" + z;
+    }
 
-	@Override
-	public int getMinHeight() {
-		return getServerWorld().getMinHeight();
-	}
-	
-	@Override
-	public Object getDefault() {
-		return getServerWorld().getDefault();
-	}
+    private BlockTransition activeTransition(int x, int y, int z) {
+        String key = key(x, y, z);
+        BlockTransition transition = transitions.get(key);
+        if (transition == null) {
+            return null;
+        }
+        if (transition.expired()) {
+            transitions.remove(key, transition);
+            // The base World cache may contain the block from before the
+            // rollback overlay expired. Force the next lookup to refresh it.
+            content.remove(key);
+            return null;
+        }
+        return transition;
+    }
 
-	@Override
-	public boolean isChunkLoaded(int chunkX, int chunkZ) {
-		return getServerWorld().isChunkLoaded(chunkX, chunkZ);
-	}
-	
-	@Override
-	public String toString() {
-		return "CompensatedWorld{playered=" + (p == null ? null : p.getUniqueId()) + ",name=" + getName() + ",entities=" + getEntities().size() + "}";
-	}
+    @Override
+    public Block getBlockAt(int x, int y, int z) {
+        BlockTransition transition = activeTransition(x, y, z);
+        return transition == null ? super.getBlockAt(x, y, z)
+                : new CompensatedBlock(new Location(this, x, y, z), transition.getOld());
+    }
+
+    @Override
+    public Block getBlockAt(double x, double y, double z) {
+        return getBlockAt(toBlockCoordinate(x), toBlockCoordinate(y), toBlockCoordinate(z));
+    }
+
+    @Override
+    public Block getBlockAt(Vector vector) {
+        return getBlockAt(vector.getBlockX(), vector.getBlockY(), vector.getBlockZ());
+    }
+
+    @Override
+    public Block getBlockAt(Location location) {
+        return getBlockAt(location.getBlockX(), location.getBlockY(), location.getBlockZ());
+    }
+
+    @Override
+    public Block getBlockAt0(int x, int y, int z) {
+        BlockTransition transition = activeTransition(x, y, z);
+        if (transition != null) {
+            return new CompensatedBlock(new Location(this, x, y, z), transition.getOld());
+        }
+        return getServerWorld().getBlockAt0(x, y, z);
+    }
+
+    /**
+     * Keeps the pre-change block visible to this player for the requested
+     * compensation window. Call on the owning entity scheduler before the
+     * authoritative world mutation.
+     *
+     * @param expireTime compensation window in milliseconds; must be positive
+     */
+    public void addTimingBlock(long expireTime, Material next, int x, int y, int z) {
+        if (expireTime <= 0 || next == null) {
+            throw new IllegalArgumentException("A positive expiry and next material are required");
+        }
+
+        long now = System.currentTimeMillis();
+        long end = expireTime > Long.MAX_VALUE - now ? Long.MAX_VALUE : now + expireTime;
+        String blockKey = key(x, y, z);
+        Material currentType = getServerWorld().getBlockAt0(x, y, z).getType();
+
+        transitions.compute(blockKey, (ignored, previous) -> {
+            Material originalType = previous != null && !previous.expired()
+                    ? previous.getOld() : currentType;
+            long begin = previous != null && !previous.expired()
+                    ? previous.getBegin() : now;
+            long effectiveEnd = previous != null && !previous.expired()
+                    ? Math.max(previous.getEnd(), end) : end;
+            return new BlockTransition(begin, effectiveEnd, originalType, next, x, y, z);
+        });
+
+        // If this block was read before the transition was registered, the
+        // normal World cache would otherwise hide the rollback overlay.
+        content.remove(blockKey);
+        cleanupIfNeeded();
+    }
+
+    private void cleanupIfNeeded() {
+        if (operationsSinceCleanup.incrementAndGet() % CLEANUP_INTERVAL != 0
+                && transitions.size() < MAX_TRANSITIONS) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        transitions.entrySet().removeIf(entry -> entry.getValue().getEnd() <= now);
+
+        // A malicious or buggy caller must not grow the overlay without bound.
+        int excess = transitions.size() - MAX_TRANSITIONS;
+        if (excess > 0) {
+            transitions.values().stream()
+                    .sorted(Comparator.comparingLong(BlockTransition::getEnd))
+                    .limit(excess)
+                    .forEach(transition -> transitions.remove(
+                            key(transition.getX(), transition.getY(), transition.getZ()), transition));
+        }
+    }
+
+    /** Clears all temporary block history when this player changes worlds or disconnects. */
+    public void clearBlockHistory() {
+        transitions.clear();
+        content.clear();
+        operationsSinceCleanup.set(0);
+    }
+
+    public int getTrackedBlockTransitionCount() {
+        cleanupIfNeeded();
+        return transitions.size();
+    }
+
+    @Override
+    public List<Entity> getEntities() {
+        return getServerWorld().getEntities();
+    }
+
+    @Override
+    public Optional<Entity> getEntityById(int id) {
+        return getServerWorld().getEntityById(id);
+    }
+
+    @Override
+    public List<Entity> getNearEntity(Location loc, double distance) {
+        return getServerWorld().getNearEntity(loc, distance);
+    }
+
+    @Override
+    public Difficulty getDifficulty() {
+        return getServerWorld().getDifficulty();
+    }
+
+    @Override
+    public int getMaxHeight() {
+        return getServerWorld().getMaxHeight();
+    }
+
+    @Override
+    public int getMinHeight() {
+        return getServerWorld().getMinHeight();
+    }
+
+    @Override
+    public Object getDefault() {
+        return getServerWorld().getDefault();
+    }
+
+    @Override
+    public boolean isChunkLoaded(int chunkX, int chunkZ) {
+        return getServerWorld().isChunkLoaded(chunkX, chunkZ);
+    }
+
+    @Override
+    public String toString() {
+        return "CompensatedWorld{player=" + (p == null ? null : p.getUniqueId())
+                + ",name=" + getName() + ",entities=" + getEntities().size()
+                + ",transitions=" + transitions.size() + "}";
+    }
+
+    @Override
+    public String getName() {
+        return getServerWorld().getName();
+    }
 }
