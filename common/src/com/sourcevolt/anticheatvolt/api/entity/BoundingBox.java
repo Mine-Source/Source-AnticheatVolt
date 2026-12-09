@@ -329,10 +329,14 @@ public class BoundingBox {
         long toY = (long) Math.floor(Math.max(minY, maxY));
         long toZ = (long) Math.floor(Math.max(minZ, maxZ));
 
-        long volume = (toX - fromX + 1L) * (toY - fromY + 1L) * (toZ - fromZ + 1L);
-        if (volume > 65_536L) {
-            throw new IllegalArgumentException("Bounding box covers too many blocks to enumerate: " + volume);
+        long sizeX = toX - fromX + 1L;
+        long sizeY = toY - fromY + 1L;
+        long sizeZ = toZ - fromZ + 1L;
+        if (sizeX > 65_536L || sizeY > 65_536L || sizeZ > 65_536L
+                || sizeX * sizeY > 65_536L || sizeX * sizeY * sizeZ > 65_536L) {
+            throw new IllegalArgumentException("Bounding box covers too many blocks to enumerate");
         }
+        long volume = sizeX * sizeY * sizeZ;
 
         List<Block> blocks = new ArrayList<>((int) volume);
         for (long x = fromX; x <= toX; x++) {
