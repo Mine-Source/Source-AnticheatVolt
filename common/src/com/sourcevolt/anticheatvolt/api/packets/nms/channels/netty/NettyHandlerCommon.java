@@ -69,8 +69,8 @@ public class NettyHandlerCommon {
 					sentMessages.clear();
 				}
 				if (sentMessages.add(key)) {
-					ada.printError("Failed to read packet with ID " + packetId + " (" + (packet instanceof NPacketUnset ? ((NPacketUnset) packet).getPacketTypeCible() : packet.getPacketType())
-							+ ") to " + p.getName() + " (" + direction.name() + " - " + comment + " - " + version.getName() + ")", e);
+					ada.printError("Failed to inspect packet with ID " + packetId + " (" + (packet instanceof NPacketUnset ? ((NPacketUnset) packet).getPacketTypeCible() : packet.getPacketType())
+							+ ") (" + direction.name() + " - " + comment + " - " + version.getName() + ")", e);
 				}
 				return null;
 			}
