@@ -10,12 +10,19 @@
 - Standardized default permission nodes on the `volt.*` namespace.
 - Changed Velocity's data directory to `plugins/SourceAnticheatVolt`.
 - Registered the custom Paper-to-proxy messaging channel so the companion proxy can receive backend messages.
-- Enforced Paper 1.21+ at startup and removed platform-specific scheduling branches outside Paper.
+- Enforced Paper 1.21.11+ at startup and removed platform-specific scheduling branches outside Paper.
 - Reused and cleanly removed packet listeners during shutdown and guarded malformed Forge mod-list packets.
 - Updated Gradle project and artifact names and the CI ZIP package name.
 - Disabled McLeaks and VPN/IP reputation checks by default because they contact third-party services.
 - Removed the hardcoded developer UUID exemption, corrected McLeaks boolean response parsing, and prevented the certificate helper from disabling TLS verification.
 - Preserved original attribution in `NOTICE.md`.
+
+### Security, packet ingress and correctness hardening
+- Authenticated internal Paper ↔ Velocity plugin messages with HMAC-SHA256, freshness checks, replay protection and bounded payloads.
+- Hardened packet serialization and Netty inspection bounds; added a Bukkit-free ingress preflight for malformed movement, block-use, entity-use and held-slot packets.
+- Corrected event listener unregistration and indexed detection dispatch while preserving inherited event handlers.
+- Corrected block matching, negative/fractional block coordinate conversion, bounded bounding-box block enumeration and ray/hitbox intersection math.
+- Added regression tests covering the security envelope, packet validation, serializer edge cases, block matching, geometry, coordinate conversion and empty-hand conditions.
 
 ### Audit notes
 - Detection algorithms remain the inherited implementation; this rebrand does not claim a physics-prediction rewrite.
