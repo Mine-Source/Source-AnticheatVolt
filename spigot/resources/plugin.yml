@@ -57,6 +57,13 @@ permissions:
     default: op
     children:
       negativity.negativity: true
+      negativity.admin: true
+      negativity.check: true
+      negativity.reload: true
+      negativity.showAlert: true
+      negativity.showReport: true
+      negativity.report_wait: true
+      negativity.chat.lock_bypass: true
       negativity.report: true
       negativity.ban: true
       negativity.unban: true
@@ -64,15 +71,42 @@ permissions:
       negativity.mod: true
       negativity.verif: true
       negativity.alert: true
-      negativity.managecheat: true
+      negativity.manageCheat: true
       negativity.reportwait: true
       negativity.warn: true
       negativity.lang: true
       negativity.chat.clear: true
       negativity.chat.lock: true
   negativity.negativity:
-    description: See player information and start verification
+    description: Use the main AnticheatVolt command
     default: op
+  negativity.admin:
+    description: Use administrative AnticheatVolt actions
+    default: op
+  negativity.check:
+    description: Inspect player checks
+    default: op
+  negativity.reload:
+    description: Reload AnticheatVolt
+    default: op
+  negativity.showAlert:
+    description: Receive anti-cheat alerts
+    default: op
+  negativity.showReport:
+    description: Receive player reports
+    default: op
+  negativity.report_wait:
+    description: Bypass the report cooldown
+    default: op
+  negativity.chat.lock_bypass:
+    description: Bypass chat lock
+    default: op
+  negativity.bypass.all:
+    description: Bypass all anti-cheat detections
+    default: false
+  negativity.bypass.ban:
+    description: Bypass automatic anti-cheat bans
+    default: false
   negativity.report:
     description: Report a player
     default: op
