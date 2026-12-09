@@ -42,7 +42,7 @@ public class AnalyzePacketTimer implements Runnable {
 	static int getTpsAdjustedFlying(int flying, int ping, double[] tps) {
 		int divisor = 8;
 		if (tps != null && tps.length >= 2 && Double.isFinite(tps[0]) && Double.isFinite(tps[1])
-				&& tps[1] - tps[0] > 0.5D) {
+				&& Double.isFinite(tps[1] - tps[0]) && tps[1] - tps[0] > 0.5D) {
 			divisor = 9;
 		}
 		return flying - (Math.max(0, ping) / divisor);
