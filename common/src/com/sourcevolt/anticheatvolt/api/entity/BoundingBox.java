@@ -314,17 +314,40 @@ public class BoundingBox {
 	}
 	
 	public BlockChecker getBlocks(World w) {
-        List<Block> blocks = new ArrayList<>();
+        if (w == null) {
+            throw new IllegalArgumentException("World cannot be null");
+        }
+        if (!isFiniteCoordinate(minX) || !isFiniteCoordinate(minY) || !isFiniteCoordinate(minZ)
+                || !isFiniteCoordinate(maxX) || !isFiniteCoordinate(maxY) || !isFiniteCoordinate(maxZ)) {
+            throw new IllegalArgumentException("Bounding box coordinates must be finite and within integer range");
+        }
 
-        for (double x = minX; x <= maxX; x++) {
-            for (double y = minY; y <= maxY + 0.01; y++) {
-                for (double z = minZ; z <= maxZ; z++) {
-                    blocks.add(w.getBlockAt(x, y, z));
+        long fromX = (long) Math.floor(Math.min(minX, maxX));
+        long fromY = (long) Math.floor(Math.min(minY, maxY));
+        long fromZ = (long) Math.floor(Math.min(minZ, maxZ));
+        long toX = (long) Math.floor(Math.max(minX, maxX));
+        long toY = (long) Math.floor(Math.max(minY, maxY));
+        long toZ = (long) Math.floor(Math.max(minZ, maxZ));
+
+        long volume = (toX - fromX + 1L) * (toY - fromY + 1L) * (toZ - fromZ + 1L);
+        if (volume > 65_536L) {
+            throw new IllegalArgumentException("Bounding box covers too many blocks to enumerate: " + volume);
+        }
+
+        List<Block> blocks = new ArrayList<>((int) volume);
+        for (long x = fromX; x <= toX; x++) {
+            for (long y = fromY; y <= toY; y++) {
+                for (long z = fromZ; z <= toZ; z++) {
+                    blocks.add(w.getBlockAt((int) x, (int) y, (int) z));
                 }
             }
         }
         return new BlockChecker(blocks);
 	}
+
+    private static boolean isFiniteCoordinate(double value) {
+        return Double.isFinite(value) && value >= Integer.MIN_VALUE && value <= Integer.MAX_VALUE;
+    }
 	
 	@Override
 	public String toString() {
