@@ -4,6 +4,7 @@ import com.sourcevolt.anticheatvolt.api.packets.packet.NPacket;
 import com.sourcevolt.anticheatvolt.api.packets.packet.playin.NPacketPlayInBlockPlace;
 import com.sourcevolt.anticheatvolt.api.packets.packet.playin.NPacketPlayInFlying;
 import com.sourcevolt.anticheatvolt.api.packets.packet.playin.NPacketPlayInHeldItemSlot;
+import com.sourcevolt.anticheatvolt.api.packets.packet.playin.NPacketPlayInUseEntity;
 
 /**
  * Packet-only validation safe to execute on a Netty event loop.
@@ -24,10 +25,13 @@ public final class PacketPreflightPolicy {
     }
 
     /**
-     * Returns false for malformed movement, block-use or held-slot values.
-     * This policy deliberately avoids contextual/world-dependent decisions.
+     * Returns false for malformed movement, block-use, entity-use or held-slot
+     * values. Context-dependent decisions are deliberately not made here.
      */
     public static boolean isAllowed(NPacket packet) {
+        if (packet == null) {
+            return false;
+        }
         if (packet instanceof NPacketPlayInFlying) {
             return isValidMovement((NPacketPlayInFlying) packet);
         }
@@ -37,6 +41,9 @@ public final class PacketPreflightPolicy {
         if (packet instanceof NPacketPlayInHeldItemSlot) {
             int slot = ((NPacketPlayInHeldItemSlot) packet).slot;
             return slot >= 0 && slot <= 8;
+        }
+        if (packet instanceof NPacketPlayInUseEntity) {
+            return isValidEntityUse((NPacketPlayInUseEntity) packet);
         }
         return true;
     }
@@ -59,10 +66,30 @@ public final class PacketPreflightPolicy {
             // 1.21+ carries player rotation instead of a block hit vector.
             return Float.isFinite(packet.yaw) && Float.isFinite(packet.pitch);
         }
-        // Older protocols carry a normalized hit vector within the block.
-        return isNormalizedHitCoordinate(packet.cursorX)
+        // Pre-1.21 protocols carry a face and normalized hit vector.
+        return packet.face != null
+                && isNormalizedHitCoordinate(packet.cursorX)
                 && isNormalizedHitCoordinate(packet.cursorY)
                 && isNormalizedHitCoordinate(packet.cursorZ);
+    }
+
+    private static boolean isValidEntityUse(NPacketPlayInUseEntity packet) {
+        if (packet.entityId < 0 || packet.action == null) {
+            return false;
+        }
+        switch (packet.action) {
+            case ATTACK:
+                return packet.hand == null && packet.vector == null;
+            case INTERACT:
+                return packet.hand != null && packet.vector == null;
+            case INTERACT_AT:
+                return packet.hand != null && packet.vector != null
+                        && Double.isFinite(packet.vector.getX())
+                        && Double.isFinite(packet.vector.getY())
+                        && Double.isFinite(packet.vector.getZ());
+            default:
+                return false;
+        }
     }
 
     private static boolean isNormalizedHitCoordinate(float value) {
