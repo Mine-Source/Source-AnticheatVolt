@@ -2,7 +2,7 @@
   "id": "anticheatvolt",
   "name": "AnticheatVolt",
   "version": "${version}",
-  "description": "Source AnticheatVolt - advanced anticheat. Based on Negativity by Elikill58 and RedNesto",
+  "description": "Source AnticheatVolt - advanced anticheat for Velocity. Derived from Negativity 2.7.3; see NOTICE.md.",
   "authors": [
     "Elikill58",
     "RedNesto"

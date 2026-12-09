@@ -2,16 +2,16 @@ name: AnticheatVolt
 main: com.sourcevolt.anticheatvolt.spigot.SpigotNegativity
 version: ${version}
 authors: [Elikill58, RedNesto]
-description: Source AnticheatVolt - advanced anticheat for Paper 1.21+. Based on Negativity by Elikill58 and RedNesto.
+description: Source AnticheatVolt - advanced anticheat for Paper 1.21+. Derived from Negativity 2.7.3; see NOTICE.md.
 api-version: '1.21'
 folia-supported: true
 softdepend: [ProtocolLib, Essentials, WorldGuard, AdvancedBan, LiteBans, ViaVersion, floodgate, Geyser-Spigot]
 
 commands:
   negativity:
-    description: See all informations about a player and start verif
+    description: AnticheatVolt player inspection and verification command
     permission: negativity.negativity
-    aliases: [neg, n]
+    aliases: [volt, neg, n]
   nreport:
     description: Report a player
     permission: negativity.report
@@ -26,7 +26,7 @@ commands:
     description: Kick a player
     permission: negativity.kick
   nmod:
-    description: Option for mod
+    description: AnticheatVolt moderation tools
     permission: negativity.mod
     aliases: [mod]
   nlang:
@@ -35,10 +35,10 @@ commands:
     aliases: [lang]
   nclearchat:
     description: Clear chat of everyone
-    permission: negativity.chat.cleat
+    permission: negativity.chat.clear
     aliases: [clearchat]
   nlockchat:
-    description: Lock chat for not-bypass people
+    description: Lock chat for players without bypass
     permission: negativity.chat.lock
     aliases: [lockchat]
   nwarn:
@@ -47,8 +47,14 @@ commands:
     aliases: [warn]
 
 permissions:
+  volt.*:
+    description: AnticheatVolt administrator permission group (includes legacy permissions).
+    default: op
+    children:
+      negativity.*: true
   negativity.*:
-    description: Gives access to everything.
+    description: Legacy permission group retained for backwards compatibility.
+    default: op
     children:
       negativity.negativity: true
       negativity.report: true
@@ -58,12 +64,14 @@ permissions:
       negativity.mod: true
       negativity.verif: true
       negativity.alert: true
-      negativity.mod: true
       negativity.managecheat: true
       negativity.reportwait: true
       negativity.warn: true
+      negativity.lang: true
+      negativity.chat.clear: true
+      negativity.chat.lock: true
   negativity.negativity:
-    description: See all informations about a player and start verif
+    description: See player information and start verification
     default: op
   negativity.report:
     description: Report a player
@@ -78,5 +86,17 @@ permissions:
     description: Kick a player
     default: op
   negativity.mod:
-    description: Option for mod
+    description: Use moderation tools
+    default: op
+  negativity.lang:
+    description: Manage plugin language
+    default: op
+  negativity.chat.clear:
+    description: Clear chat
+    default: op
+  negativity.chat.lock:
+    description: Lock chat
+    default: op
+  negativity.warn:
+    description: Warn a player
     default: op
