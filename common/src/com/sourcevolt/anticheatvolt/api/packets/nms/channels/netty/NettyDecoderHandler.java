@@ -16,6 +16,8 @@ import io.netty.channel.ChannelInboundHandlerAdapter;
 
 public class NettyDecoderHandler extends ChannelInboundHandlerAdapter {
 
+	private static final int MAX_INSPECTED_PACKET_SIZE = 2_097_152;
+
 	private final Player p;
 	private final PacketDirection direction;
 	private final Version version;
@@ -47,7 +49,14 @@ public class NettyDecoderHandler extends ChannelInboundHandlerAdapter {
 			return; // cancel packets
 		try {
 			if (obj instanceof ByteBuf) {
-				ByteBuf msg = ((ByteBuf) obj).copy();
+				ByteBuf incoming = (ByteBuf) obj;
+				// Do not duplicate or parse unexpectedly large payloads. The server's
+				// own decoder remains responsible for accepting/rejecting the packet.
+				if (incoming.readableBytes() > MAX_INSPECTED_PACKET_SIZE) {
+					super.channelRead(ctx, obj);
+					return;
+				}
+				ByteBuf msg = incoming.copy();
 				try {
 					NPacket packet = NettyHandlerCommon.readPacketFromByteBuf(p, version, direction, msg, "decode");
 					super.channelRead(ctx, obj); // let other plugin/server manage it
