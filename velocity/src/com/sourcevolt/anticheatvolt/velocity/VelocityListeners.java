@@ -22,6 +22,7 @@ import com.sourcevolt.anticheatvolt.universal.Messages;
 import com.sourcevolt.anticheatvolt.universal.pluginMessages.ClientModsListMessage;
 import com.sourcevolt.anticheatvolt.universal.pluginMessages.ProxyConnectMessage;
 import com.sourcevolt.anticheatvolt.universal.pluginMessages.NegativityMessagesManager;
+import com.sourcevolt.anticheatvolt.universal.pluginMessages.PluginMessageSecurity;
 import com.sourcevolt.anticheatvolt.velocity.impl.entity.VelocityPlayer;
 import com.velocitypowered.api.event.ResultedEvent;
 import com.velocitypowered.api.event.Subscribe;
@@ -82,8 +83,15 @@ public class VelocityListeners {
 			return;
 		}
 
+		String secret = Adapter.getAdapter().getConfig().getString("plugin-messaging.secret", "");
+		byte[] verifiedPayload = PluginMessageSecurity.verify(data, secret);
+		if (verifiedPayload == null) {
+			Adapter.getAdapter().debug(com.sourcevolt.anticheatvolt.universal.logger.Debug.BEHAVIOR,
+					"Rejected unauthenticated or replayed backend plugin message.");
+			return;
+		}
 		EventManager.callEvent(new ProxyChannelNegativityMessageEvent(
-				NegativityPlayer.getNegativityPlayer(p.getUniqueId(), () -> new VelocityPlayer(p)).getPlayer(), data));
+				NegativityPlayer.getNegativityPlayer(p.getUniqueId(), () -> new VelocityPlayer(p)).getPlayer(), verifiedPayload));
 	}
 
 	@Subscribe
@@ -143,9 +151,11 @@ public class VelocityListeners {
 		
 		try {
 			byte[] rawMessage = NegativityMessagesManager.writeMessage(new ClientModsListMessage(mods));
-			event.getServer().sendPluginMessage(VelocityNegativity.NEGATIVITY_CHANNEL_ID, rawMessage);
-		} catch (IOException e) {
-			Adapter.getAdapter().getLogger().error("Could not write ClientModsListMessage: " + e.getMessage());
+			String secret = Adapter.getAdapter().getConfig().getString("plugin-messaging.secret", "");
+			byte[] authenticated = PluginMessageSecurity.sign(rawMessage, secret);
+			event.getServer().sendPluginMessage(VelocityNegativity.NEGATIVITY_CHANNEL_ID, authenticated);
+		} catch (IOException | IllegalArgumentException e) {
+			Adapter.getAdapter().getLogger().error("Could not send authenticated ClientModsListMessage. Check plugin-messaging.secret on Velocity and Paper: " + e.getMessage());
 		}
 	}
 	
