@@ -44,32 +44,47 @@ public class VelocityListeners {
 	
 	public static HashMap<String, BiConsumer<com.sourcevolt.anticheatvolt.api.entity.Player, byte[]>> channelListeners = new HashMap<>();
 	
+	/**
+	 * Handles backend-to-proxy Source AnticheatVolt messages.
+	 *
+	 * Velocity plugin messages may be sent by players as well as backend
+	 * servers. Never interpret a player-originated payload as an internal
+	 * server command. The source must be a real ServerConnection.
+	 */
 	@Subscribe
 	public void onMessageReceived(PluginMessageEvent event) {
 		if (!event.getIdentifier().equals(VelocityNegativity.NEGATIVITY_CHANNEL_ID)) {
 			BiConsumer<com.sourcevolt.anticheatvolt.api.entity.Player, byte[]> cons = channelListeners.get(event.getIdentifier().getId());
 			Player p = (Player) (event.getSource() instanceof Player ? event.getSource() : (event.getTarget() instanceof Player ? event.getTarget() : null));
-			if(cons != null && p != null) {
+			if (cons != null && p != null) {
 				cons.accept(NegativityPlayer.getNegativityPlayer(p.getUniqueId(), () -> new VelocityPlayer(p)).getPlayer(), event.getData());
 			}
 			return;
 		}
-		
-		if (event.getData().length > 0 && event.getData()[0] == ProxyConnectMessage.MESSAGE_ID
-				&& !(event.getSource() instanceof ServerConnection)) {
-			event.setResult(PluginMessageEvent.ForwardResult.handled());
-			return;
-		}
+
+		// Claim the channel before inspecting the payload so untrusted messages
+		// are never forwarded to another backend or client.
 		event.setResult(PluginMessageEvent.ForwardResult.handled());
-		
-		Player p = (Player) (event.getSource() instanceof Player ? event.getSource() : (event.getTarget() instanceof Player ? event.getTarget() : null));
-		if (p == null) {
-			Adapter.getAdapter().getLogger().error("Source and Target not proxied (Source: " + event.getSource() + " Target: " + event.getTarget() + ")");
+
+		if (!(event.getSource() instanceof ServerConnection)) {
 			return;
 		}
-		EventManager.callEvent(new ProxyChannelNegativityMessageEvent(NegativityPlayer.getNegativityPlayer(p.getUniqueId(), () -> new VelocityPlayer(p)).getPlayer(), event.getData()));
+
+		byte[] data = event.getData();
+		if (data == null || data.length == 0 || data.length > 1_048_576) {
+			return;
+		}
+
+		ServerConnection source = (ServerConnection) event.getSource();
+		Player p = source.getPlayer();
+		if (p == null || !p.isActive()) {
+			return;
+		}
+
+		EventManager.callEvent(new ProxyChannelNegativityMessageEvent(
+				NegativityPlayer.getNegativityPlayer(p.getUniqueId(), () -> new VelocityPlayer(p)).getPlayer(), data));
 	}
-	
+
 	@Subscribe
 	public void onLogin(com.velocitypowered.api.event.connection.LoginEvent e) {
 		Player p = e.getPlayer();
