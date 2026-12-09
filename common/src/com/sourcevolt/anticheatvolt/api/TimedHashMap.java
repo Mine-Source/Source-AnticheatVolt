@@ -79,10 +79,11 @@ public class TimedHashMap<K, V> extends ConcurrentHashMap<K, V> {
     @Override
     public V putIfAbsent(K key, V value) {
         initialize();
+        long now = System.currentTimeMillis();
+        timeMap.putIfAbsent(key, now);
         V existing = super.putIfAbsent(key, value);
-        if (existing == null) {
-            timeMap.put(key, System.currentTimeMillis());
-        } else {
+        if (existing != null) {
+            timeMap.remove(key, now);
             timeMap.putIfAbsent(key, System.currentTimeMillis());
         }
         return existing;
