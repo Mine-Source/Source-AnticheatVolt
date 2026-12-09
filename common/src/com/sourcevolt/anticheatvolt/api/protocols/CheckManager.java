@@ -40,30 +40,23 @@ public class CheckManager implements Listeners {
                 }
 
                 Class<?>[] parameterTypes = method.getParameterTypes();
-                if (parameterTypes.length == 0 || !PlayerEvent.class.isAssignableFrom(parameterTypes[0])) {
-                    Adapter.getAdapter().getLogger().warn("Check " + check.name()
-                            + " must declare a PlayerEvent as its first parameter: " + method);
+                if (!hasValidParameters(parameterTypes)) {
+                    Adapter.getAdapter().getLogger().warn("Invalid parameters in check " + check.name()
+                            + ". Expected one PlayerEvent as the first parameter, followed only by "
+                            + "NegativityPlayer and/or CheckData: " + method);
                     continue;
                 }
 
                 List<MethodArgument> arguments = new ArrayList<>(parameterTypes.length);
-                boolean valid = true;
-                for (Class<?> parameterType : parameterTypes) {
-                    if (PlayerEvent.class.isAssignableFrom(parameterType)) {
+                for (int i = 0; i < parameterTypes.length; i++) {
+                    Class<?> parameterType = parameterTypes[i];
+                    if (i == 0) {
                         arguments.add(MethodArgument.EVENT);
                     } else if (NegativityPlayer.class.isAssignableFrom(parameterType)) {
                         arguments.add(MethodArgument.NEGATIVITY_PLAYER);
-                    } else if (CheckData.class.isAssignableFrom(parameterType)) {
-                        arguments.add(MethodArgument.CHECK_DATA);
                     } else {
-                        Adapter.getAdapter().getLogger().warn("Unknown parameter " + parameterType.getName()
-                                + " in check " + check.name() + " (" + method + ")");
-                        valid = false;
-                        break;
+                        arguments.add(MethodArgument.CHECK_DATA);
                     }
-                }
-                if (!valid) {
-                    continue;
                 }
 
                 CheckMethod checkMethod = new CheckMethod(cheat, check, method,
@@ -78,6 +71,28 @@ public class CheckManager implements Listeners {
         index.forEach((eventType, methods) ->
                 immutableIndex.put(eventType, Collections.unmodifiableList(new ArrayList<>(methods))));
         this.checksByEvent = Collections.unmodifiableMap(immutableIndex);
+    }
+
+    /**
+     * Check handlers receive exactly one event instance. Accepting a second
+     * event parameter is unsafe: a subclass-typed second argument may not be
+     * compatible with every runtime event dispatched to the handler.
+     */
+    static boolean hasValidParameters(Class<?>[] parameterTypes) {
+        if (parameterTypes == null || parameterTypes.length == 0
+                || !PlayerEvent.class.isAssignableFrom(parameterTypes[0])) {
+            return false;
+        }
+
+        for (int i = 1; i < parameterTypes.length; i++) {
+            Class<?> parameterType = parameterTypes[i];
+            if (PlayerEvent.class.isAssignableFrom(parameterType)
+                    || (!NegativityPlayer.class.isAssignableFrom(parameterType)
+                    && !CheckData.class.isAssignableFrom(parameterType))) {
+                return false;
+            }
+        }
+        return true;
     }
 
     public List<CheckMethod> getCheckMethodForCheat(Cheat cheat) {
