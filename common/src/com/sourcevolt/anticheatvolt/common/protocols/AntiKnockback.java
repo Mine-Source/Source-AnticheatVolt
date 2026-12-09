@@ -34,7 +34,7 @@ import com.sourcevolt.anticheatvolt.universal.verif.data.DoubleDataCounter;
 
 public class AntiKnockback extends Cheat {
 
-\tprivate static final int MAX_OBSERVATION_TICKS = 80;
+	private static final int MAX_OBSERVATION_TICKS = 80;
 
 	public static final DataType<Double> DISTANCE_DAMAGE = new DataType<Double>("distance_damage",
 			"Distance after Damage", () -> new DoubleDataCounter());
@@ -99,8 +99,8 @@ public class AntiKnockback extends Cheat {
 		}
 
 		final int ticksToReact = 20; // one second at the normal 20 TPS
-\t\t// Never leave one repeating task alive forever if the expected velocity
-\t\t// state transition is not observed (disconnect, teleport, or adapter drift).
+		// Never leave one repeating task alive forever if the expected velocity
+		// state transition is not observed (disconnect, teleport, or adapter drift).
 
 		if (velY < 5000) {
 			// give client some time to react
