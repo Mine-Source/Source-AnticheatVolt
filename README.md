@@ -1,6 +1,6 @@
 # Source AnticheatVolt
 
-**Source AnticheatVolt** is a server-side anti-cheat project for Paper 1.21+ (Java 21), with companion proxy modules for BungeeCord and Velocity. It is derived from Negativity 2.7.3 with permission; original attribution and license information are preserved in [NOTICE.md](NOTICE.md).
+**Source AnticheatVolt** is a server-side anti-cheat project for Paper 1.21.11+ (Java 21), with companion proxy modules for BungeeCord and Velocity. It is derived from Negativity 2.7.3 with permission; original attribution and license information are preserved in [NOTICE.md](NOTICE.md).
 
 ## Project status
 
