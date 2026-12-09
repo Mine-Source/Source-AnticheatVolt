@@ -40,12 +40,6 @@ public class SpigotNegativity extends JavaPlugin {
 
 	private static SpigotNegativity INSTANCE;
 	private PacketListeners packetListeners;
-	private static final SubPlatform platform = SubPlatform.getSubPlatform();
-
-	public static SubPlatform getSubPlatform() {
-		return platform;
-	}
-
 	public static String CHANNEL_NAME_FML = "";
 
 	@Override
