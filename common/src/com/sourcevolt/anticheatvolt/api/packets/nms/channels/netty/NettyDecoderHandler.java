@@ -11,6 +11,9 @@ import com.sourcevolt.anticheatvolt.api.packets.packet.NPacket;
 import com.sourcevolt.anticheatvolt.universal.Adapter;
 import com.sourcevolt.anticheatvolt.universal.Version;
 
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
+
 import io.netty.buffer.ByteBuf;
 import io.netty.util.ReferenceCountUtil;
 import io.netty.channel.ChannelHandlerContext;
@@ -19,11 +22,14 @@ import io.netty.channel.ChannelInboundHandlerAdapter;
 public class NettyDecoderHandler extends ChannelInboundHandlerAdapter {
 
 	private static final int MAX_INSPECTED_PACKET_SIZE = 262_144;
+	// Bound scheduler work when a client floods packets faster than Paper can inspect them.
+	private static final int MAX_PENDING_INSPECTIONS = 512;
 
 	private final Player p;
 	private final PacketDirection direction;
 	private final Version version;
 	private final NegativityPlayer np;
+	private final AtomicInteger pendingInspections = new AtomicInteger();
 
 	public NettyDecoderHandler(Player p, PacketDirection direction, Version version) {
 		this.p = p;
@@ -90,14 +96,43 @@ public class NettyDecoderHandler extends ChannelInboundHandlerAdapter {
 		// on the entity scheduler and must not block the Netty event loop.
 		super.channelRead(ctx, obj);
 		if (packet != null) {
+			// Packet inspection is secondary to vanilla packet processing. Keep
+			// the per-connection scheduler queue bounded so packet floods cannot
+			// turn this observer into an unbounded memory/task backlog.
+			int pending = pendingInspections.incrementAndGet();
+			if (pending > MAX_PENDING_INSPECTIONS) {
+				pendingInspections.decrementAndGet();
+				return;
+			}
+
 			NPacket inspectedPacket = packet;
-			Adapter.getAdapter().getScheduler().runEntity(p, () -> {
-				PacketPreReceiveEvent event = new PacketPreReceiveEvent(inspectedPacket, p);
-				EventManager.callEvent(event);
-				if (!event.isCancelled()) {
-					EventManager.callEvent(new PacketReceiveEvent(inspectedPacket, p));
+			AtomicBoolean completed = new AtomicBoolean();
+			Runnable complete = () -> {
+				if (completed.compareAndSet(false, true)) {
+					pendingInspections.decrementAndGet();
 				}
-			});
+			};
+			try {
+				Adapter.getAdapter().getScheduler().runEntity(p, () -> {
+					try {
+						if (np.isDisconnecting()) {
+							return;
+						}
+					PacketPreReceiveEvent event = new PacketPreReceiveEvent(inspectedPacket, p);
+					EventManager.callEvent(event);
+					if (!event.isCancelled()) {
+						EventManager.callEvent(new PacketReceiveEvent(inspectedPacket, p));
+					}
+				} finally {
+					complete.run();
+				}
+				}, complete);
+			} catch (Throwable schedulingFailure) {
+				complete.run();
+				Adapter.getAdapter().debug(com.sourcevolt.anticheatvolt.universal.logger.Debug.BEHAVIOR,
+						"Skipped packet inspection because entity scheduling failed: "
+								+ schedulingFailure.getClass().getSimpleName());
+			}
 		}
 	}
 }
