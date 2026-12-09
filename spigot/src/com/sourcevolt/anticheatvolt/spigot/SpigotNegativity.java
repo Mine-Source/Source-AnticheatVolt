@@ -39,6 +39,7 @@ import com.sourcevolt.anticheatvolt.universal.warn.WarnManager;
 public class SpigotNegativity extends JavaPlugin {
 
 	private static SpigotNegativity INSTANCE;
+	private PacketListeners packetListeners;
 	private static final SubPlatform platform = SubPlatform.getSubPlatform();
 
 	public static SubPlatform getSubPlatform() {
@@ -94,7 +95,8 @@ public class SpigotNegativity extends JavaPlugin {
 		pm.registerEvents(new BlockListeners(), this);
 		pm.registerEvents(new EntityListeners(), this);
 		pm.registerEvents(new CommandsListeners(), this);
-		pm.registerEvents(new PacketListeners(), this);
+		packetListeners = new PacketListeners();
+		pm.registerEvents(packetListeners, this);
 		if (v.isNewerOrEquals(Version.V1_9))
 			pm.registerEvents(new ElytraListeners(), this);
 
@@ -216,9 +218,11 @@ public class SpigotNegativity extends JavaPlugin {
 
 	@Override
 	public void onDisable() {
+		if (packetListeners != null) {
+			Bukkit.getOnlinePlayers().stream().map(SpigotEntityManager::getPlayer).forEach(packetListeners::left);
+			packetListeners = null;
+		}
 		Negativity.closeNegativity();
-		PacketListeners l = new PacketListeners();
-		Bukkit.getOnlinePlayers().stream().map(SpigotEntityManager::getPlayer).forEach(l::left);
 	}
 
 	public static SpigotNegativity getInstance() {

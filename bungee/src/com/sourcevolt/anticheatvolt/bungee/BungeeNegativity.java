@@ -59,7 +59,8 @@ public class BungeeNegativity extends Plugin {
 			if(redisName != null)
 				return redisName;
 		}
-		return ProxyServer.getInstance().getPlayer(uuid).getName();
+		ProxiedPlayer player = ProxyServer.getInstance().getPlayer(uuid);
+		return player == null ? "" : player.getName();
 	}
 	
 	public static String getServerNameForPlayer(UUID uuid) {
