@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.net.URL;
+import java.nio.charset.StandardCharsets;
 import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -318,33 +319,32 @@ public class DiscordWebhook extends Webhook {
 
 			URL url = new URL(this.url);
 			HttpsURLConnection connection = (HttpsURLConnection) url.openConnection();
-			connection.addRequestProperty("Content-Type", "application/json");
-			connection.addRequestProperty("User-Agent", "Java-Negativity-DiscordWebhook-BY-Gelox_");
+			connection.setConnectTimeout(5000);
+			connection.setReadTimeout(10000);
+			connection.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+			connection.setRequestProperty("User-Agent", "Source-AnticheatVolt-DiscordWebhook");
 			connection.setDoOutput(true);
 			connection.setRequestMethod("POST");
-			OutputStream stream = connection.getOutputStream();
-			stream.write(json.toString().getBytes());
-			stream.flush();
-			stream.close();
-			String result = "";
-			int code = connection.getResponseCode();
-			if (code > 299 || code < 200) { // not successfull
-				BufferedReader in = new BufferedReader(new InputStreamReader(connection.getErrorStream()));
-				String inputLine;
-
-				while ((inputLine = in.readLine()) != null)
-					result += inputLine;
-				in.close();
-			} else { // done
-				BufferedReader in = new BufferedReader(new InputStreamReader(connection.getInputStream()));
-				String inputLine;
-
-				while ((inputLine = in.readLine()) != null)
-					result += inputLine;
-				in.close();
+			try {
+				try (OutputStream stream = connection.getOutputStream()) {
+					stream.write(json.toString().getBytes(StandardCharsets.UTF_8));
+				}
+				int code = connection.getResponseCode();
+				StringBuilder result = new StringBuilder();
+				java.io.InputStream responseStream = code >= 200 && code < 300
+						? connection.getInputStream() : connection.getErrorStream();
+				if (responseStream != null) {
+					try (BufferedReader reader = new BufferedReader(new InputStreamReader(responseStream, StandardCharsets.UTF_8))) {
+						String line;
+						while ((line = reader.readLine()) != null) {
+							result.append(line);
+						}
+					}
+				}
+				return new Tuple<Integer, String>(code, result.toString());
+			} finally {
+				connection.disconnect();
 			}
-			connection.disconnect();
-			return new Tuple<Integer, String>(code, result);
 		}
 
 		public static class EmbedObject {
