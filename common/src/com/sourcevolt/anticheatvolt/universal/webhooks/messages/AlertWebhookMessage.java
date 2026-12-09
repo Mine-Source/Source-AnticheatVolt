@@ -20,6 +20,13 @@ public class AlertWebhookMessage extends WebhookMessage {
 		this.cheat = cheat;
 	}
 	
+	private AlertWebhookMessage(AlertWebhookMessage original, long date, long amount, int reliability) {
+		super(original, date);
+		this.amount = amount;
+		this.reliability = reliability;
+		this.cheat = original.cheat;
+	}
+
 	public long getAmount() {
 		return amount;
 	}
@@ -38,7 +45,7 @@ public class AlertWebhookMessage extends WebhookMessage {
 			return null;
 		AlertWebhookMessage o = (AlertWebhookMessage) msg;
 		if(o.cheat == cheat && concerned.getUniqueId().equals(o.concerned.getUniqueId()) && messageType.equals(o.messageType))
-			return new AlertWebhookMessage(messageType, concerned, sender, Math.max(this.date, o.date), amount + o.amount, UniversalUtils.parseInPorcent(Math.max(this.reliability, o.reliability) + o.amount), cheat);
+			return new AlertWebhookMessage(this, Math.max(this.date, o.date), amount + o.amount, UniversalUtils.parseInPorcent(Math.max(this.reliability, o.reliability) + o.amount));
 		return null;
 	}
 
