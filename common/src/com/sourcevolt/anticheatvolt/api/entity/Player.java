@@ -323,11 +323,7 @@ public interface Player extends OfflinePlayer {
 	}
 	
 	/**
-	 * Send plugin message :
-	 * bungee to spigot
-	 * OR
-	 * spigot to bungee
-	 * On the specified channel
+	 * Send a plugin message to the connected proxy or backend on the specified channel
 	 * 
 	 * @param channelId the channel ID
 	 * @param writeMessage the message to sent

@@ -8,7 +8,7 @@
 - Changed the plugin messaging channel to `sourcevolt:anticheatvolt`.
 - Standardized the Paper command namespace on `/volt` and `/volt-*`; removed the old Negativity command aliases.
 - Standardized default permission nodes on the `volt.*` namespace.
-- Changed Velocity's data directory to `plugins/SourceAnticheatVolt` and removed the old BungeeNegativity folder migration.
+- Changed Velocity's data directory to `plugins/SourceAnticheatVolt`.
 - Registered the custom Paper-to-proxy messaging channel so the companion proxy can receive backend messages.
 - Enforced Paper 1.21+ at startup and removed platform-specific scheduling branches outside Paper.
 - Reused and cleanly removed packet listeners during shutdown and guarded malformed Forge mod-list packets.
