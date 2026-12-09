@@ -1,0 +1,12 @@
+sourceSets {
+    main {
+        java.srcDirs = ['src']
+        resources.srcDirs = ['resources']
+    }
+}
+
+dependencies {
+	compileOnly 'com.github.DevLeoko:AdvancedBan:v2.3.0'
+    api project(':common')
+    //compileOnly(project(':common'))
+}
