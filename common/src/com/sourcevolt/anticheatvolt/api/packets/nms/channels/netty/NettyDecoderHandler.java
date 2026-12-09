@@ -34,10 +34,9 @@ public class NettyDecoderHandler extends ChannelInboundHandlerAdapter {
 
 	@Override
 	public void exceptionCaught(ChannelHandlerContext ctx, Throwable cause) throws Exception {
-		if(!p.isOnline()) {
-			NettyPacketListener.getInstance().left(p);
-			return;
-		}
+		// This callback runs on Netty's event loop. Do not query Bukkit-backed
+		// player state or mutate the player pipeline through a platform adapter.
+		// Channel teardown and the normal quit lifecycle own handler cleanup.
 		NettyHandlerCommon.manageError(ctx, cause, "receiving");
 	}
 
@@ -73,7 +72,7 @@ public class NettyDecoderHandler extends ChannelInboundHandlerAdapter {
 			// Inspection is best-effort: an unsupported or malformed packet must
 			// not be dropped merely because this anticheat cannot decode it.
 			Adapter.getAdapter().debug(com.sourcevolt.anticheatvolt.universal.logger.Debug.BEHAVIOR,
-					"Skipped packet inspection for " + p.getName() + ": " + parserFailure.getClass().getSimpleName());
+					"Skipped packet inspection: " + parserFailure.getClass().getSimpleName());
 		}
 
 		// Only immutable packet fields are inspected here. Never call Bukkit,
@@ -81,7 +80,7 @@ public class NettyDecoderHandler extends ChannelInboundHandlerAdapter {
 		if (direction == PacketDirection.CLIENT_TO_SERVER && packet != null
 				&& !PacketPreflightPolicy.isAllowed(packet)) {
 			Adapter.getAdapter().debug(com.sourcevolt.anticheatvolt.universal.logger.Debug.BEHAVIOR,
-					"Rejected malformed movement packet from " + p.getName());
+					"Rejected malformed inbound packet");
 			ReferenceCountUtil.release(obj);
 			return;
 		}
