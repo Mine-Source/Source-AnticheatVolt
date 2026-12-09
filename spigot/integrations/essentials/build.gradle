@@ -23,7 +23,11 @@ repositories {
 }
 
 dependencies {
-    compileOnly 'net.essentialsx:EssentialsX:2.21.0'
+    compileOnly('net.essentialsx:EssentialsX:2.21.0') {
+        // Paper API replaces the transitive Spigot API and avoids a duplicate
+        // org.spigotmc:spigot-api capability in the Paper compile classpath.
+        exclude group: 'org.spigotmc', module: 'spigot-api'
+    }
     api(project(':spigot'))
     compileOnly(project(path: ':spigot', configuration: 'spigot'))
 }
