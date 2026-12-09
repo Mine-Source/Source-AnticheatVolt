@@ -5,6 +5,7 @@ import java.lang.invoke.MethodHandles;
 import java.lang.reflect.Method;
 import java.lang.reflect.Type;
 import java.util.HashMap;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.Map.Entry;
 
 import com.sourcevolt.anticheatvolt.api.commands.CommandManager;
@@ -22,7 +23,7 @@ import com.sourcevolt.anticheatvolt.universal.monitor.cpu.CpuMeasure;
 
 public class EventManager {
 
-	private static final HashMap<Class<?>, HashMap<ListenerCaller, EventListener>> EVENT_METHOD = new HashMap<>();
+	private static final ConcurrentHashMap<Class<?>, ConcurrentHashMap<ListenerCaller, EventListener>> EVENT_METHOD = new ConcurrentHashMap<>();
 
 	public static void load() {
 		EVENT_METHOD.clear();
@@ -67,7 +68,7 @@ public class EventManager {
 	 * @param src the instance that will not longer be in listener
 	 */
 	public static void unregisterEvent(Listeners src) {
-		HashMap<ListenerCaller, EventListener> allCall = EVENT_METHOD.get(src.getClass());
+		ConcurrentHashMap<ListenerCaller, EventListener> allCall = EVENT_METHOD.get(src.getClass());
 		if(allCall == null)
 			return;
 		synchronized (allCall) {
@@ -114,7 +115,7 @@ public class EventManager {
 	}
 	
 	public static void registerListener(ListenerCaller listener, Class<Event> paramEvent, EventListener eventListener) {
-		EVENT_METHOD.computeIfAbsent(paramEvent, c -> new HashMap<>()).put(listener, eventListener);
+		EVENT_METHOD.computeIfAbsent(paramEvent, c -> new ConcurrentHashMap<>()).put(listener, eventListener);
 	}
 	
 	private static boolean isAssignableFrom(Class<?> clazz) {
@@ -182,8 +183,8 @@ public class EventManager {
 		});
 	}
 	
-	private static HashMap<ListenerCaller, EventListener> getEventForClass(Event ev, Class<?> clazz) {
-		return (HashMap<ListenerCaller, EventListener>) (Object) EVENT_METHOD.getOrDefault(clazz, new HashMap<>());
+	private static ConcurrentHashMap<ListenerCaller, EventListener> getEventForClass(Event ev, Class<?> clazz) {
+		return EVENT_METHOD.getOrDefault(clazz, new ConcurrentHashMap<>());
 	}
 	
 	public static class ReflectionBasedListener implements ListenerCaller {
