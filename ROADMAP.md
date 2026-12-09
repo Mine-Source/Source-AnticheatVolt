@@ -17,6 +17,7 @@
 - Corrected block-coordinate flooring, block matching, hitbox intersection and ray/AABB geometry.
 - Added bounded per-player short-lived block rollback overlays, invalidated stale cached blocks when overlays are registered/expired, and clear the overlay on world changes. This is a limited compensation layer, not full world replication.
 - Fixed timed-cache cleanup so expired values are actually removed, with race-aware timestamp handling and regression tests.
+- Corrected AntiKnockback activation and environmental bypass logic, accepted valid negative velocity values, bounded observation tasks and guarded invalid prediction math; corrected Timer averages for missing samples and retained fractional precision.
 - Bounded asynchronous VPN reputation lookups.
 - CI verifies unsupported platform integrations are absent and builds/tests on Java 21.
 
