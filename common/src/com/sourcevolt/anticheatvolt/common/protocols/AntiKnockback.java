@@ -32,7 +32,9 @@ import com.sourcevolt.anticheatvolt.universal.verif.VerifData.DataType;
 import com.sourcevolt.anticheatvolt.universal.verif.data.DataCounter;
 import com.sourcevolt.anticheatvolt.universal.verif.data.DoubleDataCounter;
 
-public class AntiKnockback extends Cheat {\n\n\tprivate static final int MAX_OBSERVATION_TICKS = 80;
+public class AntiKnockback extends Cheat {
+
+\tprivate static final int MAX_OBSERVATION_TICKS = 80;
 
 	public static final DataType<Double> DISTANCE_DAMAGE = new DataType<Double>("distance_damage",
 			"Distance after Damage", () -> new DoubleDataCounter());
@@ -47,13 +49,14 @@ public class AntiKnockback extends Cheat {\n\n\tprivate static final int MAX_OBS
 			return;
 		NPacketPlayOutEntityVelocity packet = (NPacketPlayOutEntityVelocity) e.getPacket();
 		int entId = packet.entityId;
+		if (packet.vec == null) {
+			return;
+		}
 		double velY = packet.vec.getY();
 
 		Adapter ada = Adapter.getAdapter();
-		if (entId == -1 || velY == -1) {
-			if(entId == -1)
-				ada.debug(Debug.CHECK, "The AntiKnockback is disabled because the entity ID is " + entId + " and the velocity is " + velY
-					+ " for EntityVelocity.");
+		if (!isUsableVelocityPacket(entId, velY)) {
+			ada.debug(Debug.CHECK, "Ignoring invalid entity-velocity packet (entity=" + entId + ", velocityY=" + velY + ").");
 			return;
 		}
 
@@ -81,6 +84,12 @@ public class AntiKnockback extends Cheat {\n\n\tprivate static final int MAX_OBS
 		return checkEnabled && PacketType.Server.ENTITY_VELOCITY.equals(packetType);
 	}
 
+	static boolean isUsableVelocityPacket(int entityId, double velocityY) {
+		// -1 is a valid vertical velocity; only the entity sentinel and malformed
+		// floating-point values make this packet unusable for this check.
+		return entityId != -1 && Double.isFinite(velocityY);
+	}
+
 	private void checkPlayerForVectorPacketAntiKb(Player p, double velY, String algo) {
 		Adapter ada = Adapter.getAdapter();
 		// don't check if there is a ceiling or anything that could block from taking kb
@@ -89,7 +98,9 @@ public class AntiKnockback extends Cheat {\n\n\tprivate static final int MAX_OBS
 			return;
 		}
 
-		final int ticksToReact = 20; // one second at the normal 20 TPS\n\t\t// Never leave one repeating task alive forever if the expected velocity\n\t\t// state transition is not observed (disconnect, teleport, or adapter drift).
+		final int ticksToReact = 20; // one second at the normal 20 TPS
+\t\t// Never leave one repeating task alive forever if the expected velocity
+\t\t// state transition is not observed (disconnect, teleport, or adapter drift).
 
 		if (velY < 5000) {
 			// give client some time to react
@@ -102,6 +113,10 @@ public class AntiKnockback extends Cheat {\n\n\tprivate static final int MAX_OBS
 
 				@Override
 				public void accept(ScheduledTask task) {
+					if (!p.isOnline() || iterations >= MAX_OBSERVATION_TICKS) {
+						task.cancel();
+						return;
+					}
 					iterations++;
 					Location loc = p.getLocation();
 					if (loc.getY() - baseY > reachedY)
@@ -128,16 +143,20 @@ public class AntiKnockback extends Cheat {\n\n\tprivate static final int MAX_OBS
 					if (iterations > ticksToReact && p.getVelocity().equals(p.getTheoricVelocity())) { // wait until the person take the kb
 						// default algo : (0.00000008 * velY * velY) + (0.0001 * velY) - 0.0219
 						double predictedY = new Expression(algo.replaceAll("velY", String.valueOf(velY)).replaceAll("reachedY", String.valueOf(reachedY))).calculate();
-						double percentage = Math.abs(((reachedY - predictedY) / predictedY)) * 100;
-						if (predictedY > reachedY && percentage > 50) {
+						double percentage = predictedY > 0.0D && Double.isFinite(predictedY) && Double.isFinite(reachedY)
+							? Math.abs((reachedY - predictedY) / predictedY) * 100.0D : Double.NaN;
+						if (Double.isFinite(percentage) && predictedY > reachedY && percentage > 50.0D) {
 							Negativity.alertMod(ReportType.WARNING, p, AntiKnockback.this,
 								UniversalUtils.parseInPorcent(percentage), "packet",
 								"ReachedY: " + reachedY + ", predictedY: " + predictedY + ", percentage: "
 									+ percentage,
 								new CheatHover.Literal("Reached Y too different from predicted Y"));
-						} else
+						} else if (Double.isFinite(percentage)) {
 							ada.debug(Debug.CHECK, "AntiKb detection: prediction: " + predictedY + ", percentage: " + percentage
 								+ ", reachedY: " + reachedY);
+						} else {
+							ada.debug(Debug.CHECK, "AntiKb detection skipped a non-finite or non-positive prediction.");
+						}
 						task.cancel();
 					}
 				}
