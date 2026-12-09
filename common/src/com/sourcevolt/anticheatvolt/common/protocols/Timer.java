@@ -41,7 +41,7 @@ public class Timer extends Cheat {
 			data.timerCount.remove(0);
 		else // loading seconds
 			return;
-		double sum = data.timerCount.stream().mapToInt(Integer::intValue).sum() / data.timerCount.size();
+		double sum = averagePacketsPerWindow(data.timerCount);
 		int variation = getConfig().getInt("max_variation");
 		Player p = e.getPlayer();
 		int MAX = (p.getGameMode().equals(GameMode.CREATIVE) ? 40 : 20);
@@ -59,5 +59,18 @@ public class Timer extends Cheat {
 		Negativity.alertMod(ReportType.WARNING, p, this, UniversalUtils.parseInPorcent(100 - (p.getPing() / 100) - (medianRespect ? 15 : -10)), "packet",
 				"Flying: " + flying + ", position: " + position + ", look: " + look + ", positionLook: " + positonLook + ", sum: " + sum + ", median: " + medianValue,
 				null, amount > 0 ? amount : 1);
+	}
+
+	static double averagePacketsPerWindow(List<Integer> counts) {
+		if (counts == null || counts.isEmpty()) {
+			return 0.0D;
+		}
+		long total = 0L;
+		for (Integer count : counts) {
+			if (count != null) {
+				total += count;
+			}
+		}
+		return (double) total / counts.size();
 	}
 }
