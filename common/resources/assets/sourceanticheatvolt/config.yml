@@ -24,14 +24,14 @@ use-proxy-force: false
 
 commands:
   # Options to enable or disable commands
-  # Manage /volt-report (Alias: /report)
+  # Manage /volt-report
   report: true
   # Manage Mod command :
-  # Manage /volt-kick (Alias: /kick)
+  # Manage /volt-kick
   kick: true
-  # Manage /volt-mod (Alias: /mod)
+  # Manage /volt-mod
   mod: true
-  # Manage /volt-lang (Alias: /lang)
+  # Manage /volt-lang
   lang: true
   # Manage all commands about chat
   chat:

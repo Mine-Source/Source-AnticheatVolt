@@ -262,8 +262,7 @@ public class SpigotAdapter extends Adapter {
 		return Arrays.stream(Bukkit.getPluginManager().getPlugins())
 				.filter(plugin -> {
 					PluginDescriptionFile description = plugin.getDescription();
-					return description.getDepend().contains("AnticheatVolt") || description.getSoftDepend().contains("AnticheatVolt")
-						|| description.getDepend().contains("Negativity") || description.getSoftDepend().contains("Negativity");
+					return description.getDepend().contains("SourceAnticheatVolt") || description.getSoftDepend().contains("SourceAnticheatVolt");
 				})
 				.map(SpigotExternalPlugin::new)
 				.collect(Collectors.toList());

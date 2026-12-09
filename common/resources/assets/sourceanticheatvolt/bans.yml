@@ -14,10 +14,10 @@ active: false
 
 # Manage bans commands
 commands:
-  # Manage /volt-ban (Alias: /ban)
+  # Manage /volt-ban
   # DON'T FORGET TO ENABLE BAN BELOW
   ban: true
-  # Manage /volt-unban (Alias: /unban)
+  # Manage /volt-unban
   # DON'T FORGET TO ENABLE BAN BELOW
   unban: true
 

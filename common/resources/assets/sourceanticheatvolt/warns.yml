@@ -14,7 +14,7 @@ active: false
 
 # Manage warns commands
 commands:
-  # Manage /volt-warn (Alias: /warn)
+  # Manage /volt-warn
   # DON'T FORGET TO ENABLE WARN BELOW
   warn: true
 
