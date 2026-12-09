@@ -474,7 +474,7 @@ public class NegativityPlayer {
 		isInFight = true;
 		if (fightCooldownTask != null)
 			fightCooldownTask.cancel();
-		fightCooldownTask = Scheduler.getInstance().runDelayed(this::unfight, 100);
+		fightCooldownTask = Scheduler.getInstance().runEntityDelayed(getPlayer(), this::unfight, 100);
 	}
 
 	/**
