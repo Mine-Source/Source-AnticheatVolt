@@ -17,6 +17,15 @@ class AntiKnockbackTest {
     }
 
     @Test
+    void acceptsNegativeOneAsAValidVelocityAndRejectsMalformedPackets() {
+        assertTrue(AntiKnockback.isUsableVelocityPacket(12, -1.0D));
+        assertTrue(AntiKnockback.isUsableVelocityPacket(12, 0.0D));
+        assertFalse(AntiKnockback.isUsableVelocityPacket(-1, 0.2D));
+        assertFalse(AntiKnockback.isUsableVelocityPacket(12, Double.NaN));
+        assertFalse(AntiKnockback.isUsableVelocityPacket(12, Double.POSITIVE_INFINITY));
+    }
+
+    @Test
     void processesVelocityPacketsOnlyWhenTheCheckIsEnabled() {
         assertTrue(AntiKnockback.shouldProcessVelocityPacket(PacketType.Server.ENTITY_VELOCITY, true));
         assertFalse(AntiKnockback.shouldProcessVelocityPacket(PacketType.Server.ENTITY_VELOCITY, false));
