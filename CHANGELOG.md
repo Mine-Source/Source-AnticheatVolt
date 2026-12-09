@@ -24,6 +24,8 @@
 - Corrected block matching, negative/fractional block coordinate conversion, bounded bounding-box block enumeration and ray/hitbox intersection math.
 - Fixed AntiKnockback activation, removed the inappropriate Netherite armor bypass for vertical knockback, accepted valid negative velocity values and bounded observation tasks.
 - Corrected Timer averaging so missing samples do not bias packet rates downward; retained fractional average and median values.
+- Hardened periodic packet analysis against absent held items, invalid TPS samples and missing detection state. Account statistics now skip unfinished storage futures instead of blocking the server thread.
+- FastEat now records the actual consumed item supplied by the Paper consume event rather than assuming the main-hand item.
 - Added regression tests covering the security envelope, packet validation, serializer edge cases, block matching, geometry, coordinate conversion and empty-hand conditions.
 
 ### Audit notes
