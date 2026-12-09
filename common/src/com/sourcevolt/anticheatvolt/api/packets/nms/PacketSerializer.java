@@ -2,6 +2,9 @@ package com.sourcevolt.anticheatvolt.api.packets.nms;
 
 import java.io.DataInput;
 import java.nio.charset.StandardCharsets;
+import java.nio.ByteBuffer;
+import java.nio.charset.CharacterCodingException;
+import java.nio.charset.CodingErrorAction;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -112,13 +115,16 @@ public class PacketSerializer extends UnpooledHeapByteBuf {
 		return result;
 	}
 
-	public <T extends Enum<T>> T getEnum(Class<T> oclass) {
-		try {
-			return (T) ((Enum[]) oclass.getEnumConstants())[readVarInt()];
-		} catch(ArrayIndexOutOfBoundsException e) {
-			Adapter.getAdapter().debug(Debug.GENERAL, "ArrayIndexOutOfBoundsException for " + e.getMessage() + ": " + e.getStackTrace()[0]);
+	public <T extends Enum<T>> T getEnum(Class<T> enumClass) {
+		T[] values = enumClass.getEnumConstants();
+		if (values == null) {
+			throw new DecoderException("Type is not an enum: " + enumClass.getName());
 		}
-		return null;
+		int ordinal = readVarInt();
+		if (ordinal < 0 || ordinal >= values.length) {
+			throw new DecoderException("Invalid " + enumClass.getSimpleName() + " ordinal: " + ordinal);
+		}
+		return values[ordinal];
 	}
 
 	public void writeEnum(Enum<?> oenum) {
@@ -193,7 +199,15 @@ public class PacketSerializer extends UnpooledHeapByteBuf {
 		}
 		byte[] bytes = new byte[length];
 		readBytes(bytes);
-		String value = new String(bytes, StandardCharsets.UTF_8);
+		final String value;
+		try {
+			value = StandardCharsets.UTF_8.newDecoder()
+					.onMalformedInput(CodingErrorAction.REPORT)
+					.onUnmappableCharacter(CodingErrorAction.REPORT)
+					.decode(ByteBuffer.wrap(bytes)).toString();
+		} catch (CharacterCodingException malformedUtf8) {
+			throw new DecoderException("Malformed UTF-8 string in packet", malformedUtf8);
+		}
 		if (value.length() > size) {
 			throw new DecoderException("Decoded string length exceeds maximum allowed (" + value.length() + " > " + size + ")");
 		}
@@ -212,15 +226,17 @@ public class PacketSerializer extends UnpooledHeapByteBuf {
 	 * @return compound tag or null
 	 */
 	public CompoundTag readNBTTag() {
+		int startIndex = readerIndex();
+		byte first = readByte();
+		if (first == 0) {
+			return null;
+		}
+		readerIndex(startIndex);
 		try {
-			int readerIndex = readerIndex();
-			byte b = readByte();
-			if (b == 0)
-				return null;
-			readerIndex(readerIndex);
-			return NBTIO.readTag((DataInput) new ByteBufInputStream(this), TagLimiter.create(2097152, 512));
-		} catch (Exception e) {}
-		return null;
+			return NBTIO.readTag((DataInput) new ByteBufInputStream(this), TagLimiter.create(2_097_152, 512));
+		} catch (java.io.IOException malformedNbt) {
+			throw new DecoderException("Malformed or oversized NBT payload", malformedNbt);
+		}
 	}
 	
 	@Deprecated
