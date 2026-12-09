@@ -24,6 +24,7 @@ import com.sourcevolt.anticheatvolt.universal.pluginMessages.PlayerVersionMessag
 import com.sourcevolt.anticheatvolt.universal.pluginMessages.ProxyExecuteBanMessage;
 import com.sourcevolt.anticheatvolt.universal.pluginMessages.ProxyExecuteWarnMessage;
 import com.sourcevolt.anticheatvolt.universal.pluginMessages.ProxyPingMessage;
+import com.sourcevolt.anticheatvolt.universal.pluginMessages.ProxyConnectMessage;
 import com.sourcevolt.anticheatvolt.universal.pluginMessages.ProxyRevokeBanMessage;
 import com.sourcevolt.anticheatvolt.universal.pluginMessages.ReportMessage;
 import com.sourcevolt.anticheatvolt.universal.pluginMessages.ShowAlertStatusMessage;
@@ -98,6 +99,8 @@ public class ProxyEventsManager implements Listeners {
 			Adapter.getAdapter().debug(Debug.GENERAL, "Received proxy ping from " + p.getName() + ": " + p.getServerName());
 			p.sendPluginMessage(NegativityMessagesManager.CHANNEL_ID,
 					new ProxyPingMessage(NegativityMessagesManager.PROTOCOL_VERSION, ada.getAllPlugins()));
+		} else if (message instanceof ProxyConnectMessage) {
+			p.sendToServer(((ProxyConnectMessage) message).getServerName());
 		} else
 			ada.getLogger().warn("Unhandled plugin message: " + message.getClass().getName());
 	}

@@ -19,6 +19,7 @@ import com.sourcevolt.anticheatvolt.api.events.player.PlayerLeaveEvent;
 import com.sourcevolt.anticheatvolt.universal.Adapter;
 import com.sourcevolt.anticheatvolt.universal.Messages;
 import com.sourcevolt.anticheatvolt.universal.pluginMessages.ClientModsListMessage;
+import com.sourcevolt.anticheatvolt.universal.pluginMessages.ProxyConnectMessage;
 import com.sourcevolt.anticheatvolt.universal.pluginMessages.NegativityMessagesManager;
 import com.sourcevolt.anticheatvolt.velocity.impl.entity.VelocityPlayer;
 import com.velocitypowered.api.event.ResultedEvent;
@@ -30,6 +31,7 @@ import com.velocitypowered.api.event.connection.PluginMessageEvent;
 import com.velocitypowered.api.event.connection.PostLoginEvent;
 import com.velocitypowered.api.event.player.ServerConnectedEvent;
 import com.velocitypowered.api.proxy.Player;
+import com.velocitypowered.api.proxy.ServerConnection;
 import com.velocitypowered.api.util.ModInfo;
 
 import net.kyori.adventure.text.Component;
@@ -53,6 +55,11 @@ public class VelocityListeners {
 			return;
 		}
 		
+		if (event.getData().length > 0 && event.getData()[0] == ProxyConnectMessage.MESSAGE_ID
+				&& !(event.getSource() instanceof ServerConnection)) {
+			event.setResult(PluginMessageEvent.ForwardResult.handled());
+			return;
+		}
 		event.setResult(PluginMessageEvent.ForwardResult.handled());
 		
 		Player p = (Player) (event.getSource() instanceof Player ? event.getSource() : (event.getTarget() instanceof Player ? event.getTarget() : null));

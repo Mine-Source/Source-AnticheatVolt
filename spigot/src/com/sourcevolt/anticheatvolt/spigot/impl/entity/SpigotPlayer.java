@@ -34,6 +34,8 @@ import com.sourcevolt.anticheatvolt.spigot.nms.SpigotVersionAdapter;
 import com.sourcevolt.anticheatvolt.spigot.utils.Utils;
 import com.sourcevolt.anticheatvolt.universal.Adapter;
 import com.sourcevolt.anticheatvolt.universal.Version;
+import com.sourcevolt.anticheatvolt.universal.pluginMessages.NegativityMessagesManager;
+import com.sourcevolt.anticheatvolt.universal.pluginMessages.ProxyConnectMessage;
 import com.sourcevolt.anticheatvolt.universal.permissions.Perm;
 
 @SuppressWarnings("deprecation")
@@ -387,7 +389,9 @@ public class SpigotPlayer extends AbstractPlayer implements Player {
 
 	@Override
 	public void sendToServer(String serverName) {
-		throw new UnsupportedOperationException("Server transfers are managed by the Velocity proxy.");
+		if (serverName == null || serverName.isBlank())
+			return;
+		sendPluginMessage(NegativityMessagesManager.CHANNEL_ID, new ProxyConnectMessage(serverName));
 	}
 
 	@Override

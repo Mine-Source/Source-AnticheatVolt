@@ -17,12 +17,13 @@ public class NegativityMessagesManager {
 	public static final Map<Byte, Supplier<NegativityMessage>> MESSAGES_BY_ID;
 
 	public static final String CHANNEL_ID = "sourcevolt:anticheatvolt";
-	public static final int PROTOCOL_VERSION = 4;
+	public static final int PROTOCOL_VERSION = 5;
 
 	static {
 		Map<Byte, Supplier<NegativityMessage>> messages = new HashMap<>();
 		messages.put(AlertMessage.MESSAGE_ID, AlertMessage::new);
 		messages.put(ProxyPingMessage.MESSAGE_ID, ProxyPingMessage::new);
+		messages.put(ProxyConnectMessage.MESSAGE_ID, ProxyConnectMessage::new);
 		messages.put(ReportMessage.MESSAGE_ID, ReportMessage::new);
 		messages.put(ClientModsListMessage.MESSAGE_ID, ClientModsListMessage::new);
 		messages.put(ProxyExecuteBanMessage.MESSAGE_ID, ProxyExecuteBanMessage::new);
