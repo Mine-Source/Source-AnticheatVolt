@@ -66,7 +66,7 @@ accounts:
 
 
 # Configuration of the permissions subsystem. For more information
-# see https://github.com/Elikill58/Source AnticheatVolt/wiki/Permissions
+# see https://github.com/Mine-Source/Source-AnticheatVolt/wiki/Permissions
 Permissions:
   # The checker indicates if a player has a specific permission.
   # By default only 'platform' is available
