@@ -16,6 +16,12 @@ class TimerTest {
     }
 
     @Test
+    void averageIgnoresMissingSamplesInsteadOfTreatingThemAsZero() {
+        assertEquals(20.0D, Timer.averagePacketsPerWindow(Arrays.asList(20, null)), 1.0E-9D);
+        assertEquals(0.0D, Timer.averagePacketsPerWindow(Arrays.asList(null, null)));
+    }
+
+    @Test
     void medianRetainsHalfPacketValues() {
         assertEquals(20.5D, Timer.medianPacketsPerWindow(Arrays.asList(20, 21)), 1.0E-9D);
         assertEquals(20.5D, Timer.medianPacketsPerWindow(Arrays.asList(19, 20, 21, 22)), 1.0E-9D);
