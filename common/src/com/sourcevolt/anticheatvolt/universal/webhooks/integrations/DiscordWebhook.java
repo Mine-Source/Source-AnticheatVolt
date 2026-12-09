@@ -14,6 +14,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.StringJoiner;
 import java.util.UUID;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 import javax.net.ssl.HttpsURLConnection;
 
@@ -33,7 +35,7 @@ import com.sourcevolt.anticheatvolt.universal.webhooks.messages.WebhookMessage.W
 public class DiscordWebhook extends Webhook {
 
 	private final String webhookUrl;
-	private final List<UUID> alreadySent = new ArrayList<>();
+	private final Set<UUID> alreadySent = ConcurrentHashMap.newKeySet();
 	private final Content<Long> players = new Content<>();
 	private long cooldown = 0;
 
@@ -47,7 +49,11 @@ public class DiscordWebhook extends Webhook {
 	}
 
 	public long getCooldown(Player p, WebhookMessageType type) {
-		long saved = players.get(type, p.getUniqueId().toString(), System.currentTimeMillis() + getTheoricCooldown(type));
+		return getCooldown(p.getUniqueId(), type);
+	}
+
+	private long getCooldown(UUID playerId, WebhookMessageType type) {
+		long saved = players.get(type, playerId.toString(), System.currentTimeMillis() + getTheoricCooldown(type));
 		return saved == 0 ? 0 : System.currentTimeMillis() - saved;
 	}
 
@@ -56,7 +62,11 @@ public class DiscordWebhook extends Webhook {
 	}
 
 	public void setCooldown(Player p, WebhookMessageType type) {
-		players.set(type, p.getUniqueId().toString(), System.currentTimeMillis() + getTheoricCooldown(type));
+		setCooldown(p.getUniqueId(), type);
+	}
+
+	private void setCooldown(UUID playerId, WebhookMessageType type) {
+		players.set(type, playerId.toString(), System.currentTimeMillis() + getTheoricCooldown(type));
 	}
 
 	@Override
@@ -72,7 +82,8 @@ public class DiscordWebhook extends Webhook {
 		try {
 			sendAsyncWithException(type, p, msg);
 		} catch (Exception e) {
-			Adapter.getAdapter().getLogger().printError("Error while sending webhook message about " + p.getName(), e);
+			String playerName = msg.isEmpty() ? "unknown" : msg.get(msg.size() - 1).getConcernedName();
+			Adapter.getAdapter().getLogger().printError("Error while sending webhook message about " + playerName, e);
 		}
 	}
 
@@ -81,15 +92,20 @@ public class DiscordWebhook extends Webhook {
 		if (confMsg == null) // not config
 			return;
 		Adapter ada = Adapter.getAdapter();
-		ada.debug(Debug.FEATURE, "Sending webhook " + type.name() + " for " + p.getName() + ": " + getCooldown(p, type));
-		setCooldown(p, type);
 		WebhookMessage msg = msgs.get(msgs.size() - 1);
+		UUID playerId = msg.getConcernedUUID();
+		String playerName = msg.getConcernedName();
+		if (playerId == null) {
+			return;
+		}
+		ada.debug(Debug.FEATURE, "Sending webhook " + type.name() + " for " + playerName + ": " + getCooldown(playerId, type));
+		setCooldown(playerId, type);
 		DiscordWebhookRequest webhook = new DiscordWebhookRequest(webhookUrl);
 		webhook.setUsername(msg.applyPlaceHolders(confMsg.getString("username", "Negativity")));
-		if (alreadySent.contains(p.getUniqueId())) { // if already sent first message
+		if (alreadySent.contains(playerId)) { // if already sent first message
 			webhook.setContent(getMessageReplaced(p, msgs, confMsg.get("content")));
 		} else { // is first message
-			alreadySent.add(p.getUniqueId());
+			alreadySent.add(playerId);
 			webhook.setContent(getMessageReplaced(p, msgs, confMsg.get("content_first", confMsg.get("content"))));
 		}
 		webhook.setAvatarUrl(msg.applyPlaceHolders(confMsg.getString("avatar_url", "https://www.spigotmc.org/data/resource_icons/86/86874.jpg")));
