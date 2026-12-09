@@ -143,7 +143,8 @@ public class VelocityAdapter extends ProxyAdapter {
 
 	@Override
 	public List<ExternalPlugin> getDependentPlugins() {
-		return pl.getServer().getPluginManager().getPlugins().stream().filter(plugin -> plugin.getDescription().getDependency("negativity").isPresent()).map(VelocityExternalPlugin::new)
+		return pl.getServer().getPluginManager().getPlugins().stream().filter(plugin -> plugin.getDescription().getDependency("anticheatvolt").isPresent()
+						|| plugin.getDescription().getDependency("negativity").isPresent()).map(VelocityExternalPlugin::new)
 				.collect(Collectors.toList());
 	}
 
