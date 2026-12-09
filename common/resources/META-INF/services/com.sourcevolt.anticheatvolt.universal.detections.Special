@@ -1,0 +1,8 @@
+com.sourcevolt.anticheatvolt.common.special.BannedName
+com.sourcevolt.anticheatvolt.common.special.InvalidName
+com.sourcevolt.anticheatvolt.common.special.MaxPlayerPerIP
+com.sourcevolt.anticheatvolt.common.special.McLeaks
+com.sourcevolt.anticheatvolt.common.special.ServerCrasher
+com.sourcevolt.anticheatvolt.common.special.ToolboxChecker
+com.sourcevolt.anticheatvolt.common.special.VpnChecker
+com.sourcevolt.anticheatvolt.common.special.WorldDownloader
