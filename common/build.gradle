@@ -16,6 +16,7 @@ dependencies {
     implementation "it.unimi.dsi:fastutil:8.5.6"
 
     testImplementation "org.junit.jupiter:junit-jupiter:5.11.4"
+    testImplementation "io.netty:netty-all:4.1.85.Final"
     testRuntimeOnly "org.junit.platform:junit-platform-launcher:1.11.4"
 }
 
