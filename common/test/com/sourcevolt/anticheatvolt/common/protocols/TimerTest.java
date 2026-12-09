@@ -18,7 +18,7 @@ class TimerTest {
     @Test
     void averageHandlesEmptyAndLargeWindows() {
         assertEquals(0.0D, Timer.averagePacketsPerWindow(Collections.emptyList()));
-        assertEquals(1_500_000_000.0D,
+        assertEquals(1_573_741_823.5D,
                 Timer.averagePacketsPerWindow(Arrays.asList(Integer.MAX_VALUE, 1_000_000_000)), 1.0E-6D);
     }
 }
