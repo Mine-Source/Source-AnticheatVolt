@@ -2,7 +2,7 @@
 
 ## Supported baseline
 
-- Paper 1.21.11+ and Java 21.
+- Paper 1.21.11 and Java 21; newer versions require an explicit, verified protocol adapter.
 - Velocity as the only supported proxy.
 - Gradle wrapper build; Paper scheduler API only.
 - Original attribution and license notices retained in `NOTICE.md`.
@@ -20,7 +20,7 @@
 - Corrected AntiKnockback activation and environmental bypass logic, accepted valid negative velocity values, bounded observation tasks and guarded invalid prediction math; corrected Timer averages for missing samples and retained fractional precision.
 - Bounded asynchronous VPN reputation lookups.
 - CI verifies unsupported platform integrations are absent and builds/tests on Java 21.
-- Startup now enforces the documented Paper 1.21.11 minimum; packet-rate analysis avoids waiting for account-storage I/O on the server thread and handles missing items/TPS data safely.
+- Startup enforces the Paper 1.21.11 minimum and fails closed for unknown protocol versions; packet-rate analysis avoids waiting for account-storage I/O on the server thread and handles missing items/TPS data safely.
 
 ## Remaining engineering work
 
