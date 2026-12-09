@@ -55,12 +55,12 @@ public class ChannelListeners implements PluginMessageListener {
 			int fieldLength = Byte.toUnsignedInt(data[index]);
 			int start = index + 1;
 			int end = start + fieldLength;
-			if (fieldLength == 0 || fieldLength > MAX_MOD_FIELD_BYTES || end > data.length) {
+			if ((!readingVersion && fieldLength == 0) || fieldLength > MAX_MOD_FIELD_BYTES || end > data.length) {
 				throw new IllegalArgumentException("Invalid Forge mod-list field length");
 			}
 			String field = new String(data, start, fieldLength, StandardCharsets.UTF_8);
-			if (field.isBlank()) {
-				throw new IllegalArgumentException("Empty Forge mod-list field");
+			if (!readingVersion && field.isBlank()) {
+				throw new IllegalArgumentException("Empty Forge mod identifier");
 			}
 			if (readingVersion) {
 				mods.put(modName, field);
