@@ -6,6 +6,7 @@ import com.sourcevolt.anticheatvolt.api.events.EventManager;
 import com.sourcevolt.anticheatvolt.api.events.packets.PacketPreReceiveEvent;
 import com.sourcevolt.anticheatvolt.api.events.packets.PacketReceiveEvent;
 import com.sourcevolt.anticheatvolt.api.packets.PacketDirection;
+import com.sourcevolt.anticheatvolt.api.packets.PacketPreflightPolicy;
 import com.sourcevolt.anticheatvolt.api.packets.packet.NPacket;
 import com.sourcevolt.anticheatvolt.universal.Adapter;
 import com.sourcevolt.anticheatvolt.universal.Version;
@@ -39,7 +40,7 @@ public class NettyDecoderHandler extends ChannelInboundHandlerAdapter {
 		}
 		NettyHandlerCommon.manageError(ctx, cause, "receiving");
 	}
-	
+
 	public NegativityPlayer getNegativityPlayer() {
 		return np;
 	}
@@ -78,7 +79,19 @@ public class NettyDecoderHandler extends ChannelInboundHandlerAdapter {
 			inspectionCopy.release();
 		}
 
-		// Forward the original buffer exactly once, independently of inspection.
+		// Only immutable packet fields are inspected here. Never call Bukkit,
+		// query world/player state or schedule work from this Netty thread.
+		if (direction == PacketDirection.CLIENT_TO_SERVER && packet != null
+				&& !PacketPreflightPolicy.isAllowed(packet)) {
+			Adapter.getAdapter().debug(com.sourcevolt.anticheatvolt.universal.logger.Debug.BEHAVIOR,
+					"Rejected malformed movement packet from " + p.getName());
+			ReferenceCountUtil.release(obj);
+			return;
+		}
+
+		// Forward the original buffer exactly once. The legacy cancellable event
+		// below is an anticheat notification stage; gameplay policy checks run
+		// on the entity scheduler and must not block the Netty event loop.
 		super.channelRead(ctx, obj);
 		if (packet != null) {
 			NPacket inspectedPacket = packet;
