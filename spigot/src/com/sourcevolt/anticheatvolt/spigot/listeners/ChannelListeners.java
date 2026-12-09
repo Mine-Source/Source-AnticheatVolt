@@ -29,8 +29,13 @@ public class ChannelListeners implements PluginMessageListener {
 		}
 		if (channel.equalsIgnoreCase(SpigotNegativity.CHANNEL_NAME_FML)) {
 			if (data.length > 0 && data[0] == 2) {
+				NegativityPlayer cached = NegativityPlayer.getCached(p.getUniqueId());
+				if (cached == null) {
+					Adapter.getAdapter().debug(Debug.BEHAVIOR, "Ignored Forge mod-list message before player state initialization.");
+					return;
+				}
 				try {
-					NegativityPlayer.getCached(p.getUniqueId()).mods.putAll(getModData(data));
+					cached.mods.putAll(getModData(data));
 				} catch (IllegalArgumentException malformedPacket) {
 					Adapter.getAdapter().debug(Debug.BEHAVIOR, "Ignored malformed Forge mod-list message.");
 				}
