@@ -48,6 +48,10 @@ public class AnalyzePacketTimer implements Runnable {
 		return flying - (Math.max(0, ping) / divisor);
 	}
 
+	static int getRegenDamageIterations(int flyingWithPing) {
+		return Math.min(Math.max(0, flyingWithPing - 20), 40);
+	}
+
 	static int updatedMostClicks(int currentMaximum, int observedClicks) {
 		return Math.max(currentMaximum, observedClicks);
 	}
@@ -94,6 +98,8 @@ public class AnalyzePacketTimer implements Runnable {
 					case EAT:
 						if (np.eatMaterial != null) {
 							p.getInventory().addItem(ItemBuilder.Builder(np.eatMaterial).build());
+							np.eatMaterial = null;
+							np.flyingReason = FlyingReason.REGEN;
 						}
 						break;
 					case POTION:
@@ -106,7 +112,7 @@ public class AnalyzePacketTimer implements Runnable {
 						}
 						break;
 					case REGEN:
-						for (int i = 20; i < flyingWithPing; i++) {
+						for (int i = 0; i < getRegenDamageIterations(flyingWithPing); i++) {
 							p.damage(0.5);
 						}
 						break;
