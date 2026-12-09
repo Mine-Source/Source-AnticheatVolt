@@ -1,8 +1,6 @@
 package com.sourcevolt.anticheatvolt.api.entity;
 
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Comparator;
 import java.util.List;
 import java.util.function.BiFunction;
 
@@ -189,7 +187,15 @@ public class BoundingBox {
 	}
 
 	public boolean isCollide(BoundingBox bb) {
-		return bb.getAllPoints().stream().filter(this::isIn).count() > 0; // at least one is in -> collide
+		if (bb == null) {
+			return false;
+		}
+		return Math.min(minX, maxX) <= Math.max(bb.minX, bb.maxX)
+				&& Math.max(minX, maxX) >= Math.min(bb.minX, bb.maxX)
+				&& Math.min(minY, maxY) <= Math.max(bb.minY, bb.maxY)
+				&& Math.max(minY, maxY) >= Math.min(bb.minY, bb.maxY)
+				&& Math.min(minZ, maxZ) <= Math.max(bb.minZ, bb.maxZ)
+				&& Math.max(minZ, maxZ) >= Math.min(bb.minZ, bb.maxZ);
 	}
 
 	public boolean isIn(double x, double y, double z) {
@@ -199,14 +205,17 @@ public class BoundingBox {
 	}
 
 	public Point getNearestPoint(Point other) {
-		double x = getNeareatValue(other.x, Arrays.asList(minX, maxX));
-		double y = getNeareatValue(other.y, Arrays.asList(minY, maxY));
-		double z = getNeareatValue(other.z, Arrays.asList(minZ, maxZ));
-		return new Point(x, y, z);
+		if (other == null) {
+			throw new IllegalArgumentException("Point cannot be null");
+		}
+		return new Point(
+				clamp(other.x, Math.min(minX, maxX), Math.max(minX, maxX)),
+				clamp(other.y, Math.min(minY, maxY), Math.max(minY, maxY)),
+				clamp(other.z, Math.min(minZ, maxZ), Math.max(minZ, maxZ)));
 	}
 
-	private double getNeareatValue(Double to, List<Double> all) {
-		return all.stream().min(Comparator.comparingInt(i -> Math.abs((int) (i - to)))).get();
+	private double clamp(double value, double min, double max) {
+		return Math.max(min, Math.min(max, value));
 	}
 
 	/**
