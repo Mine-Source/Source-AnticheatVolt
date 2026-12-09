@@ -7,7 +7,7 @@
 #################################
 
 # Configuration of the bans subsystem. For more information
-# see https://github.com/Elikill58/Source AnticheatVolt/wiki/Bans
+# see Source AnticheatVolt documentation
 
 # Enable or disable ALL ban feature
 active: false
@@ -17,7 +17,7 @@ commands:
   # Manage /volt-ban (Alias: /ban)
   # DON'T FORGET TO ENABLE BAN BELOW
   ban: true
-  # Manage /nunban (Alias: /unban)
+  # Manage /volt-unban (Alias: /unban)
   # DON'T FORGET TO ENABLE BAN BELOW
   unban: true
 
@@ -57,7 +57,7 @@ command:
   ban:
   - "ban %uuid% %reason%"
   unban:
-  - "uvolt-ban %uuid% %reason%"
+  - "volt-unban %uuid% %reason%"
 
 # Set auto ban or not
 auto: false
@@ -82,7 +82,7 @@ database:
 
 # Manage alternative account on same IP
 # More information on wiki:
-# https://github.com/Elikill58/Source AnticheatVolt/wiki/Bans
+# Source AnticheatVolt documentation
 alt:
   active: false
   # the key tell the X th account.
