@@ -1,5 +1,7 @@
 package com.sourcevolt.anticheatvolt.api.packets.nms.channels.netty;
 
+import java.util.concurrent.atomic.AtomicBoolean;
+
 import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
 import com.sourcevolt.anticheatvolt.api.entity.Player;
 import com.sourcevolt.anticheatvolt.api.events.EventManager;
@@ -46,16 +48,24 @@ public class NettyEncoderHandler extends ChannelOutboundHandlerAdapter {
 		try {
 			if(obj instanceof ByteBuf) { // firstly start running everything for us
 				ByteBuf msg = ((ByteBuf) obj).copy();
+				AtomicBoolean released = new AtomicBoolean();
+				Runnable release = () -> {
+					if (released.compareAndSet(false, true)) {
+						msg.release();
+					}
+				};
 				Adapter.getAdapter().getScheduler().runEntity(p, () -> {
 					try {
 						NPacket packet = NettyHandlerCommon.readPacketFromByteBuf(p, version, direction, msg, "encode");
-						if(packet != null)
+						if (packet != null) {
 							EventManager.callEvent(new PacketSendEvent(packet, p));
+						}
 					} catch (Exception e) {
 						Adapter.getAdapter().getLogger().printError("Failed to read packet and call event", e);
+					} finally {
+						release.run();
 					}
-					msg.release();
-				});
+				}, release);
 			}
 		} catch (Throwable e) { // manage error myself to let everything continue
 			NettyHandlerCommon.manageError(ctx, e, "internal sending");
