@@ -136,7 +136,7 @@ public class UniversalUtils {
 	}
 
 	public static boolean isMe(String uuid) {
-		return uuid.equals("195dbcbc-9f2e-389e-82c4-3d017795ca65") || uuid.equals("3437a701-efaf-49d5-95d4-a8814e67760d");
+		return false;
 	}
 
 	public static boolean isMe(UUID uuid) {
@@ -369,7 +369,7 @@ public class UniversalUtils {
 					JSONObject json = (JSONObject) data;
 					Object isMcleaks = json.get("isMcleaks");
 					if (isMcleaks != null) {
-						return Boolean.getBoolean(isMcleaks.toString());
+						return Boolean.parseBoolean(isMcleaks.toString());
 					}
 				}
 			} catch (ParseException e) {

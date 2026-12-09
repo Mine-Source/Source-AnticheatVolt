@@ -23,7 +23,7 @@ public class McLeaks extends Special implements Listeners {
 		NegativityAccount acc = NegativityAccount.get(e.getUUID());
 		if(acc.isMcLeaks()) {
 			if(getConfig().getBoolean("kick", false)) {
-				e.setKickMessage(Messages.getMessage(NegativityAccount.get(e.getUUID()), "kick.kicked", "%name%", "Negativity", "%reason%", getName()));
+				e.setKickMessage(Messages.getMessage(NegativityAccount.get(e.getUUID()), "kick.kicked", "%name%", "Source AnticheatVolt", "%reason%", getName()));
 				e.setLoginResult(Result.KICK_BANNED);
 			}
 		}

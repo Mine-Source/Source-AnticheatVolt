@@ -1,7 +1,7 @@
 # Special detection
 
-# Check mcleaks players
-active: true
+# Check McLeaks players. Disabled by default because it contacts an external identity-check service.
+active: false
 
 # The display name
 name: "McLeaks"

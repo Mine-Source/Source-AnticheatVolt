@@ -51,7 +51,7 @@ public class BungeeAdapter extends ProxyAdapter {
 	public BungeeAdapter(Plugin pl) {
 		this.pl = pl;
 		this.config = UniversalUtils.loadConfig(new File(pl.getDataFolder(), "config.yml"), "config_bungee.yml");
-		this.translationProviderFactory = new NegativityTranslationProviderFactory(pl.getDataFolder().toPath().resolve("lang"), "NegativityProxy", "CheatHover");
+		this.translationProviderFactory = new NegativityTranslationProviderFactory(pl.getDataFolder().toPath().resolve("lang"), "SourceAnticheatVoltProxy", "CheatHover");
 		this.logger = new JavaLoggerAdapter(pl.getLogger());
 		this.scheduler = new BungeeScheduler(pl);
 	}
@@ -165,8 +165,7 @@ public class BungeeAdapter extends ProxyAdapter {
 		return pl.getProxy().getPluginManager().getPlugins().stream()
 				.filter(plugin -> {
 					PluginDescription description = plugin.getDescription();
-					return description.getDepends().contains("AnticheatVolt") || description.getSoftDepends().contains("AnticheatVolt")
-						|| description.getDepends().contains("BungeeNegativity") || description.getSoftDepends().contains("BungeeNegativity");
+					return description.getDepends().contains("SourceAnticheatVolt") || description.getSoftDepends().contains("SourceAnticheatVolt");
 				})
 				.map(BungeeExternalPlugin::new)
 				.collect(Collectors.toList());

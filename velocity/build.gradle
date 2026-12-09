@@ -31,7 +31,7 @@ processResources {
 }
 
 shadowJar {
-    archiveBaseName.set('AnticheatVoltVelocity')
+    archiveBaseName.set('SourceAnticheatVoltVelocity')
     archiveAppendix.set(null)
     archiveClassifier.set(null)
 

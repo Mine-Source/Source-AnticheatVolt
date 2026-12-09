@@ -1,7 +1,7 @@
-# Special detection
+# Special detection. Disabled by default because it queries an external IP reputation service.
 
 # Limit player for each IP (dynamically)
-active: true
+active: false
 
 # The display name
 name: "VPN Checker"

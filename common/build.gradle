@@ -24,8 +24,8 @@ tasks.named("test") {
 }
 
 shadowJar {
-    archiveBaseName.set('anticheatvolt')
-    archiveAppendix.set('common')
+    archiveBaseName.set('SourceAnticheatVolt')
+    archiveAppendix.set('Common')
     archiveClassifier.set(null)
 
     relocate("org.yaml.snakeyaml", "com.sourcevolt.anticheatvolt.libs.yaml")

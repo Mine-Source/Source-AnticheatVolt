@@ -58,7 +58,7 @@ public class Perm {
 		}
 		String permission = permissions.get(perm);
 		if (permission == null) {
-			permission = Adapter.getAdapter().getConfig().getString("Permissions." + perm + ".default", "negativity." + perm);
+			permission = Adapter.getAdapter().getConfig().getString("Permissions." + perm + ".default", "volt." + perm);
 		}
 		return checker.hasPermission(np, permission);
 	}
@@ -78,7 +78,7 @@ public class Perm {
 		registerChecker(PLATFORM_CHECKER, new DefaultPermissionChecker());
 		
 		for(String all : values())
-			permissions.put(all, Adapter.getAdapter().getConfig().getString("Permissions." + all + ".default", "negativity." + all));
+			permissions.put(all, Adapter.getAdapter().getConfig().getString("Permissions." + all + ".default", "volt." + all));
 	}
 	
 	public static List<String> values() {

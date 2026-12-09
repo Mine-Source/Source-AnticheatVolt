@@ -16,7 +16,7 @@ public class NegativityMessagesManager {
 
 	public static final Map<Byte, Supplier<NegativityMessage>> MESSAGES_BY_ID;
 
-	public static final String CHANNEL_ID = "negativity:msg";
+	public static final String CHANNEL_ID = "sourcevolt:anticheatvolt";
 	public static final int PROTOCOL_VERSION = 4;
 
 	static {

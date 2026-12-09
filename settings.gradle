@@ -5,7 +5,7 @@ pluginManagement {
     }
 }
 
-rootProject.name = 'AnticheatVolt'
+rootProject.name = 'SourceAnticheatVolt'
 
 // Core
 include 'common'

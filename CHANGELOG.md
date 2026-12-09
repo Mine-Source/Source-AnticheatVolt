@@ -2,29 +2,20 @@
 
 ## Unreleased
 
-### Branding and compatibility
-- Updated the Paper command surface with `/volt` while retaining the legacy `/negativity`, `/neg` and `/n` aliases.
-- Added the `volt.*` permission group as a compatibility bridge to the existing `negativity.*` permissions.
-- Updated Paper and Velocity metadata and project documentation to identify Source AnticheatVolt.
-- Corrected Paper permission declarations and aligned kick/warn command checks with their dedicated permission nodes.
-- Fixed warn command enablement to read the warn configuration and unregister only the warn command when disabled, using the same default as the command manager.
-- Kept existing data/configuration resource names and detection behavior unchanged.
-- Preserved extension discovery for both the new plugin identifiers and their legacy names.
-
-### Platform compatibility and security
-- Updated legacy Paper event and item APIs for the current Paper API.
-- Added the Spigot snapshots repository required by the EssentialsX integration dependency graph.
-- Excluded conflicting legacy Bukkit/Spigot API transitive artifacts from optional integrations so they compile against the project's Paper API.
-- Removed the unsolicited startup check against the original Spigot resource; no automatic version-check request is made.
-- Avoided downloading the optional MySQL JDBC driver on Velocity unless MySQL storage is explicitly enabled.
-- Added checksum validation for cached and newly downloaded MySQL driver files, bounded network timeouts, and temporary-file handling.
-- Made webhook queues and per-player cooldown state safe across event, scheduler and delivery threads; disconnect cleanup now removes only that player's queued messages.
-- Snapshot player placeholders before asynchronous webhook delivery and apply bounded HTTP timeouts for Discord and Telegram requests.
-- Corrected Telegram API success parsing.
-- Replaced reflective Folia scheduler calls with Paper's typed global, entity and async scheduler APIs.
-- Dispatched packet analysis, inventory refreshes, delayed alerts, fight cooldowns and packet-channel retries to each player's owning region; outbound packet copies are released if an entity retires before processing.
-
-### Maintenance
-- Added JUnit 5 coverage for semantic-version parsing, comparison and formatting.
-- Documented the supported platform modules, build process, test command and compatibility policy.
+### Source AnticheatVolt rebrand
+- Replaced the visible plugin identity and Paper, BungeeCord and Velocity metadata with Source AnticheatVolt.
+- Moved bundled language and default configuration resources to `assets/sourceanticheatvolt` and renamed the translation bundles.
+- Changed the plugin messaging channel to `sourcevolt:anticheatvolt`.
+- Standardized the Paper command namespace on `/volt` and `/volt-*`; removed the old Negativity command aliases.
+- Standardized default permission nodes on the `volt.*` namespace.
+- Changed Velocity's data directory to `plugins/SourceAnticheatVolt` and removed the old BungeeNegativity folder migration.
+- Registered the custom Paper-to-proxy messaging channel so the companion proxy can receive backend messages.
+- Updated Gradle project and artifact names and the CI ZIP package name.
+- Disabled McLeaks and VPN/IP reputation checks by default because they contact third-party services.
+- Removed the hardcoded developer UUID exemption, corrected McLeaks boolean response parsing, and prevented the certificate helper from disabling TLS verification.
 - Preserved original attribution in `NOTICE.md`.
+
+### Audit notes
+- Detection algorithms remain the inherited implementation; this rebrand does not claim a physics-prediction rewrite.
+- Packet capture still uses the existing Netty/NMS adapter layer. PacketEvents migration remains a separate engineering task.
+- A live Paper/BungeeCord/Velocity server startup and in-game behavior still require runtime verification.

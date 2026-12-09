@@ -1,9 +1,18 @@
 # Roadmap
 
-1. **Base (done in code, pending first CI build):** Java 21, Paper API 1.21.11, only Paper platform, rename to AnticheatVolt, CI.
-2. **Fix compile errors from API jump 1.13 -> 1.21** (expected on first CI run: Material/Sound/Particle/PotionEffectType changes).
-3. **Branding pass:** rename classes (`SpigotNegativity`, `NegativityPlayer`...), commands/permissions (`negativity.*` -> `volt.*`), messages, config.
-4. **Version layer:** drop NMS adapters <= 1.20 and reflection; use Paper API + PacketEvents.
-5. **Movement checks:** rewrite Fly / Speed / NoFall with physics simulation (prediction) + unit tests.
-6. **Combat checks:** Reach, KillAura/ForceField, AutoClick, Scaffold, Timer.
-7. **Volt extras:** GUI panel, database, webhook alerts.
+## Current baseline
+- Java 21 and Paper 1.21+.
+- Paper, BungeeCord and Velocity modules.
+- Source AnticheatVolt branding, resource paths, commands, permissions and proxy message namespace.
+- Original attribution retained in `NOTICE.md`.
+
+## Remaining engineering work
+1. Replace the legacy version-specific packet/NMS layer with a maintained packet abstraction.
+2. Add movement prediction and scenario-based unit tests before changing detection thresholds.
+3. Expand combat and building checks with deterministic trace tests.
+4. Introduce configurable violation levels and staged punishments with unit tests.
+5. Add a staff panel and persistent violation/sanction history with schema migrations.
+6. Add a CI smoke test that exercises plugin initialization against a supported Paper test environment.
+7. Validate startup and behavior on live Paper, BungeeCord and Velocity installations.
+
+A build passing in CI is not evidence that all checks are cheat-proof or that runtime integration has been validated.

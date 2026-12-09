@@ -1,4 +1,4 @@
-name: Build AnticheatVolt
+name: Build Source AnticheatVolt
 
 on:
   push:
@@ -22,20 +22,20 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
-      - name: Build
-        run: ./gradlew build --stacktrace
+      - name: Build and test
+        run: ./gradlew clean build --stacktrace
 
       - name: Package ZIP
         run: |
           mkdir -p dist
-          cp spigot/build/libs/AnticheatVoltPaper*.jar dist/AnticheatVolt-Paper.jar
-          cp bungee/build/libs/AnticheatVoltBungee*.jar dist/AnticheatVolt-Bungee.jar
-          cp velocity/build/libs/AnticheatVoltVelocity*.jar dist/AnticheatVolt-Velocity.jar
+          cp spigot/build/libs/SourceAnticheatVoltPaper*.jar dist/SourceAnticheatVolt-Paper.jar
+          cp bungee/build/libs/SourceAnticheatVoltBungee*.jar dist/SourceAnticheatVolt-Bungee.jar
+          cp velocity/build/libs/SourceAnticheatVoltVelocity*.jar dist/SourceAnticheatVolt-Velocity.jar
           cp README.md NOTICE.md dist/
-          cd dist && zip -r ../AnticheatVolt.zip .
+          cd dist && zip -r ../SourceAnticheatVolt.zip .
 
       - name: Upload ZIP
         uses: actions/upload-artifact@v7
         with:
-          name: AnticheatVolt
-          path: AnticheatVolt.zip
+          name: SourceAnticheatVolt
+          path: SourceAnticheatVolt.zip

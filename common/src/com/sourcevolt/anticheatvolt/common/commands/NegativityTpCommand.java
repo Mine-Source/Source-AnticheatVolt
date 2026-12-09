@@ -16,7 +16,7 @@ public class NegativityTpCommand implements Listeners {
 	@EventListener
 	public void onCommandPreProcess(PlayerCommandPreProcessEvent e) {
 		Player p = e.getPlayer();
-		if(!e.getCommand().equalsIgnoreCase("negativitytp"))
+		if(!e.getCommand().equalsIgnoreCase("volt-tp"))
 			return; // not my command -> ignore
 		
 		if (!Perm.hasPerm(p, Perm.SHOW_ALERT)) { // don't have perm to run this command

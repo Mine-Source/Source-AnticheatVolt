@@ -69,7 +69,7 @@ public class SpigotNegativity extends JavaPlugin {
 		SpigotVersionAdapter versionAdapter = SpigotVersionAdapter.getVersionAdapter();
 		Version v = versionAdapter.getVersion();
 		if (v.equals(Version.HIGHER) || v.equals(Version.LOWER))
-			getLogger().warning("Unknow server version " + Adapter.getAdapter().getVersion() + " ! Some problems can appears.");
+			getLogger().warning("Unsupported or unknown server version " + Adapter.getAdapter().getVersion() + " ! The server may not be supported.");
 		else {
 			getLogger().info("Detected server version: " + v.getName().toLowerCase(Locale.ROOT) + " (" + Adapter.getAdapter().getVersion() + ") using " + getSubPlatform().getName() + " server.");
 		}
@@ -110,7 +110,7 @@ public class SpigotNegativity extends JavaPlugin {
 			} catch (Exception e) {
 				e.printStackTrace();
 			}
-		}, Duration.ofMillis(50), Duration.ofMillis(50), "negativity-tps");
+		}, Duration.ofMillis(50), Duration.ofMillis(50), "source-anticheatvolt-tps");
 	}
 
 	private void loadChannelInOut(Messenger messenger, String channel, ChannelListeners event) {

@@ -16,7 +16,7 @@ import com.velocitypowered.api.proxy.ProxyServer;
  *
  * @author Mine-Source
  */
-@Plugin(id = "anticheatvolt")
+@Plugin(id = "sourceanticheatvolt")
 public final class AnticheatVoltVelocity extends VelocityNegativity {
 
     @Inject

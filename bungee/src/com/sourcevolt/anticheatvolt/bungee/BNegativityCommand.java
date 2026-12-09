@@ -19,7 +19,7 @@ import net.md_5.bungee.event.EventHandler;
 public class BNegativityCommand extends Command {
 
 	public BNegativityCommand() {
-		super("volt", null, "bnegativity", "vnegativity");
+		super("volt");
 	}
 
 	@Override
@@ -59,8 +59,8 @@ public class BNegativityCommand extends Command {
 				return;
 			}
 
-			if (parts.length == 1 && !parts[0].equalsIgnoreCase("/volt") && !parts[0].equalsIgnoreCase("/bnegativity") && !parts[0].equalsIgnoreCase("/vnegativity")) {
-				if (("/volt".startsWith(parts[0]) || "/bnegativity".startsWith(parts[0]) || "/vnegativity".startsWith(parts[0])) && hasAdminPermission(event.getSender())) {
+			if (parts.length == 1 && !parts[0].equalsIgnoreCase("/volt")) {
+				if (("/volt".startsWith(parts[0])) && hasAdminPermission(event.getSender())) {
 					event.getSuggestions().add("/volt");
 				}
 				return;

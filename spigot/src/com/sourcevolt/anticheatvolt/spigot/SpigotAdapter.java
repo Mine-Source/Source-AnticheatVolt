@@ -78,7 +78,7 @@ public class SpigotAdapter extends Adapter {
 		}        
 		this.config = UniversalUtils.loadConfig(new File(pl.getDataFolder(), "config.yml"), "config.yml");
 		this.translationProviderFactory = new NegativityTranslationProviderFactory(
-				pl.getDataFolder().toPath().resolve("lang"), "Negativity", "CheatHover");
+				pl.getDataFolder().toPath().resolve("lang"), "SourceAnticheatVolt", "CheatHover");
 		this.logger = new JavaLoggerAdapter(pl.getLogger());
 		this.itemRegistrar = new SpigotItemRegistrar();
 		this.scheduler = SubPlatform.getSubPlatform().equals(SubPlatform.FOLIA) ? new FoliaScheduler(pl) : new SpigotScheduler(pl);

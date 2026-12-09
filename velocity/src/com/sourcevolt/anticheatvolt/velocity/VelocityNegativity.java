@@ -75,8 +75,7 @@ public class VelocityNegativity {
 		getLogger().info("Loading Source AnticheatVolt");
 		server.getEventManager().register(this, new VelocityListeners());
 		server.getChannelRegistrar().register(NEGATIVITY_CHANNEL_ID);
-		server.getCommandManager().register("vnegativity", new VNegativityCommand());
-		server.getCommandManager().register("volt", new VNegativityCommand());
+		server.getCommandManager().server.getCommandManager().register("volt", new VNegativityCommand());
 
         Adapter.setAdapter(new VelocityAdapter(this));
         // Only download the optional MySQL driver when the administrator has
@@ -99,11 +98,11 @@ public class VelocityNegativity {
 	}
 
 	public final File getDataFolder() {
-		return new File("./plugins/Negativity");
+		return new File("./plugins/SourceAnticheatVolt");
 	}
 
 	private void downloadAndInstallMysqlDriverIfNeeded() {
-		Path mysqlDriverPath = Paths.get("plugins", "Negativity", MYSQL_DRIVER_FILE_NAME).toAbsolutePath();
+		Path mysqlDriverPath = Paths.get("plugins", "SourceAnticheatVolt", MYSQL_DRIVER_FILE_NAME).toAbsolutePath();
 
 		if (Files.isDirectory(mysqlDriverPath)) {
 			getLogger().error("Unexpected directory at {}. Can't download and use MYSQL driver.", mysqlDriverPath);
@@ -113,7 +112,7 @@ public class VelocityNegativity {
 		try {
 			Files.createDirectories(mysqlDriverPath.getParent());
 		} catch (IOException e) {
-			getLogger().error("Failed to create Negativity configuration directory.", e);
+			getLogger().error("Failed to create Source AnticheatVolt configuration directory.", e);
 			return;
 		}
 

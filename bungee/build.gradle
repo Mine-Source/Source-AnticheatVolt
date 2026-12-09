@@ -37,7 +37,7 @@ processResources {
 }
 
 shadowJar {
-    archiveBaseName.set('AnticheatVoltBungee')
+    archiveBaseName.set('SourceAnticheatVoltBungee')
     archiveAppendix.set('all')
     archiveClassifier.set(null)
 

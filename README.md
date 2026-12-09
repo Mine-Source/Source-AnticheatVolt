@@ -1,86 +1,107 @@
 # Source AnticheatVolt
 
-**Source AnticheatVolt** is a server-side anti-cheat project for Paper 1.21.11+ (Java 21), with companion proxy modules for BungeeCord and Velocity. It is derived from Negativity 2.7.3 with permission; original attribution and license information are preserved in [NOTICE.md](NOTICE.md).
+Source AnticheatVolt is a server-side anti-cheat for **Paper 1.21+** and **Java 21**, with companion proxy modules for **BungeeCord** and **Velocity**.
 
-## Project status
+## Supported platforms
 
-The project is being modernized while preserving the existing detection behavior. The current priority is compatibility, maintainability, safe cleanup, and performance without destabilizing working checks.
-
-- **Minecraft server:** Paper 1.21+
-- **Java:** 21
-- **Build:** Gradle wrapper 8.12
-- **Platforms:** Paper, BungeeCord, Velocity
-- **Main package:** `com.sourcevolt.anticheatvolt`
-- **Language resources:** bundled in `common/resources/assets/negativity`
-- **Detection configuration:** `common/resources/modules`
-
-## Modules
-
-| Module | Purpose |
+| Component | Support |
 | --- | --- |
-| `common` | Shared API, detection engine, configuration, storage and platform abstractions |
-| `spigot` | Paper server integration, listeners, commands and platform adapters |
-| `bungee` | BungeeCord proxy integration |
-| `velocity` | Velocity proxy integration |
-| `common:integrations:litebans` | LiteBans integration |
-| `common:integrations:advancedban` | AdvancedBan integration |
-| `common:integrations:viaversion` | ViaVersion integration |
-| `common:integrations:floodgate` | Floodgate integration |
-| `spigot:integrations:essentials` | EssentialsX integration |
-| `spigot:integrations:worldguardv7` | WorldGuard 7 integration |
+| Minecraft server | Paper 1.21+ |
+| Java | 21 |
+| Proxies | BungeeCord and Velocity |
+| Build system | Gradle wrapper |
+| Paper scheduler | Paper and Folia scheduler APIs |
 
-Optional integrations are only active when their respective server plugin is installed and supported.
+Older server versions and other server platforms are not supported.
 
-## Build
+## Project modules
 
-Use the included Gradle wrapper and JDK 21:
+- `common`: shared API, checks, configuration, storage and proxy messaging.
+- `spigot`: Paper integration, commands, events and platform adapters.
+- `bungee`: BungeeCord companion.
+- `velocity`: Velocity companion.
+- `common:integrations:litebans` and `common:integrations:advancedban`: optional punishment integrations.
+- `common:integrations:viaversion` and `common:integrations:floodgate`: optional compatibility integrations.
+- `spigot:integrations:essentials` and `spigot:integrations:worldguardv7`: optional Paper integrations.
+
+Optional integrations are used only when their corresponding plugin is installed.
+
+## Installation
+
+1. Download the Paper jar and place it in the server's `plugins` directory.
+2. Start Paper once to generate `plugins/SourceAnticheatVolt/`.
+3. Configure the checks in the generated `modules/` directory and review `config.yml` and `bans.yml`.
+4. If using a proxy, install the matching BungeeCord or Velocity companion jar on the proxy. Install the Paper jar on each backend that should run detections.
+5. Restart the server/proxy after changing configuration.
+
+Do not install both proxy companions on the same proxy. Use the companion matching the proxy software.
+
+## Commands
+
+The main command is `/volt`. Moderation commands use the Source AnticheatVolt namespace:
+
+- `/volt-report`
+- `/volt-ban` and `/volt-unban`
+- `/volt-kick`
+- `/volt-mod`
+- `/volt-lang`
+- `/volt-clearchat` and `/volt-lockchat`
+- `/volt-warn`
+
+The proxy command is `/volt`.
+
+## Permissions
+
+- `volt.*`: administrator permission group.
+- `volt.admin`: administrative command access.
+- `volt.alert`: receive detection alerts.
+- `volt.check`: inspect checks.
+- `volt.managecheat`: manage checks.
+- `volt.report`, `volt.ban`, `volt.unban`, `volt.kick`, `volt.warn`: moderation actions.
+- `volt.bypass.all` and `volt.bypass.<check>`: detection bypass permissions.
+
+Additional per-feature permissions are documented in the generated `config.yml`.
+
+## Configuration and storage
+
+- Main configuration: `plugins/SourceAnticheatVolt/config.yml`
+- Ban configuration: `plugins/SourceAnticheatVolt/bans.yml`
+- Warning configuration: `plugins/SourceAnticheatVolt/warns.yml`
+- Detection modules: `plugins/SourceAnticheatVolt/modules/`
+- Language files: `plugins/SourceAnticheatVolt/lang/`
+
+Back up the complete plugin data folder before updating. The bundled configuration resources live in `common/resources/assets/sourceanticheatvolt`; detection-specific settings live in `common/resources/modules`.
+
+## Build and tests
+
+Use JDK 21 and the included Gradle wrapper:
 
 ```bash
 ./gradlew clean build
 ```
 
-On Windows:
+Windows:
 
 ```powershell
 .\gradlew.bat clean build
 ```
 
-The Paper, BungeeCord and Velocity artifacts are generated by their respective module build tasks. GitHub Actions runs the build and publishes an `AnticheatVolt.zip` artifact containing the platform jars, this README and NOTICE.
-
-JUnit 5 tests are available in the shared module:
+Run shared unit tests with:
 
 ```bash
 ./gradlew :common:test
 ```
 
-The Paper module uses Folia's global, entity and asynchronous schedulers when running on Folia; player-bound packet analysis and inventory refreshes are dispatched to the owning entity scheduler.
+GitHub Actions builds all modules and packages `SourceAnticheatVolt.zip` with the Paper, BungeeCord and Velocity jars, this README and `NOTICE.md`.
 
-## Paper commands
+## Runtime verification
 
-The main inspection command is available as `/volt`; the legacy `/negativity`, `/neg` and `/n` aliases remain available. Existing moderation commands are retained for compatibility:
+A successful CI build does not replace a live-server test. Verify startup on the exact Paper build you use, then test alerts, movement checks, combat checks, proxy messaging and each enabled punishment integration. Test Folia separately if you deploy on Folia.
 
-- `/nreport`
-- `/nban` and `/nunban`
-- `/nkick`
-- `/nmod`
-- `/nlang`
-- `/nclearchat` and `/nlockchat`
-- `/nwarn`
+## Privacy and network behavior
 
-The `volt.*` permission group grants the legacy `negativity.*` permission tree. Existing permission nodes remain valid so server permission setups do not need to be migrated immediately.
-
-## Configuration and data
-
-Configuration and detection modules are bundled from `common/resources/assets/negativity` and `common/resources/modules`. Review the generated plugin data folder after the first startup and back it up before upgrading. Existing data/configuration names are intentionally retained during the compatibility transition. On Velocity, the optional MySQL JDBC driver is downloaded only when MySQL storage is explicitly enabled; normal startup does not fetch it.
-
-## Compatibility and maintenance policy
-
-- Keep the current detection behavior stable unless a change is specifically designed and validated.
-- Do not remove a dependency, API adapter, protocol mapping, configuration key or legacy command solely because its name looks obsolete. Confirm all references and runtime paths first.
-- Preserve compatibility with existing installations where practical.
-- Do not add telemetry or unsolicited external network calls.
-- Keep original author attribution and notices intact.
+The project does not include telemetry. Webhooks, database connections and optional integrations perform network operations only when configured by the administrator. The McLeaks and VPN/IP reputation checks are disabled by default; enabling either check sends the relevant player UUID or IP address to its external service. MySQL driver retrieval is conditional on MySQL storage being enabled.
 
 ## Credits and licensing
 
-See [NOTICE.md](NOTICE.md) for the original project attribution, permission and applicable notices.
+Source AnticheatVolt preserves the original authorship and license notices. See [NOTICE.md](NOTICE.md).

@@ -1,5 +1,5 @@
-name: AnticheatVolt
-author: "Elikill58, RedNesto"
+name: SourceAnticheatVolt
+author: "Mine-Source, Elikill58, RedNesto"
 version: ${version}
 main: com.sourcevolt.anticheatvolt.bungee.AnticheatVoltBungee
 
