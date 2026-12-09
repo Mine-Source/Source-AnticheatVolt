@@ -1,6 +1,5 @@
 package com.sourcevolt.anticheatvolt.spigot;
 
-import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -84,7 +83,7 @@ public class ClickableText {
                     return message.clickEvent(ClickEvent.suggestCommand(value));
                 case OPEN_URL:
                     try {
-                        return message.clickEvent(ClickEvent.openUrl(URI.create(value)));
+                        return message.clickEvent(ClickEvent.openUrl(value));
                     } catch (IllegalArgumentException ignored) {
                         return message;
                     }
