@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Collectors;
 
 import org.bukkit.Bukkit;
@@ -41,6 +42,8 @@ import com.sourcevolt.anticheatvolt.universal.permissions.Perm;
 
 @SuppressWarnings("deprecation")
 public class SpigotPlayer extends AbstractPlayer implements Player {
+
+	private static final AtomicBoolean WARNED_MISSING_PLUGIN_MESSAGE_SECRET = new AtomicBoolean();
 
 	private org.bukkit.entity.Player entity;
 
@@ -179,7 +182,9 @@ public class SpigotPlayer extends AbstractPlayer implements Player {
 			try {
 				writeMessage = PluginMessageSecurity.sign(writeMessage, secret);
 			} catch (IllegalArgumentException missingSecret) {
-				pl.getLogger().severe("Internal proxy messaging is disabled: configure the same plugin-messaging.secret (at least 32 UTF-8 bytes) on Paper and Velocity.");
+				if (WARNED_MISSING_PLUGIN_MESSAGE_SECRET.compareAndSet(false, true)) {
+					pl.getLogger().severe("Internal proxy messaging is disabled: configure the same plugin-messaging.secret (at least 32 UTF-8 bytes) on Paper and Velocity.");
+				}
 				return;
 			}
 		}
