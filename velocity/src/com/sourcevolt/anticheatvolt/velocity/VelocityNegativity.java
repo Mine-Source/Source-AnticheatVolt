@@ -73,14 +73,20 @@ public class VelocityNegativity {
 	@Subscribe
 	public void onProxyInitialization(ProxyInitializeEvent event) {
 		getLogger().info("Loading Negativity");
-		downloadAndInstallMysqlDriverIfNeeded();
 		server.getEventManager().register(this, new VelocityListeners());
 		server.getChannelRegistrar().register(NEGATIVITY_CHANNEL_ID);
 		server.getCommandManager().register("vnegativity", new VNegativityCommand());
 		server.getCommandManager().register("volt", new VNegativityCommand());
 
-		Adapter.setAdapter(new VelocityAdapter(this));
-		Negativity.loadNegativity();
+        Adapter.setAdapter(new VelocityAdapter(this));
+        // Only download the optional MySQL driver when the administrator has
+        // explicitly enabled MySQL storage. Normal startup must not make a
+        // network request for an unused database dependency.
+        if (Adapter.getAdapter().getConfig().getBoolean("Database.isActive")
+                && Adapter.getAdapter().getConfig().getString("Database.type", "mysql").equalsIgnoreCase("mysql")) {
+            downloadAndInstallMysqlDriverIfNeeded();
+        }
+        Negativity.loadNegativity();
 
 		NegativityAccountStorage.setDefaultStorage("database");
 
