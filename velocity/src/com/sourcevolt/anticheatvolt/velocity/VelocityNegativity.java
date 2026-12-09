@@ -110,26 +110,6 @@ public class VelocityNegativity {
 			return;
 		}
 
-		MessageDigest messageDigest;
-		try {
-			messageDigest = MessageDigest.getInstance("SHA-1");
-		} catch (NoSuchAlgorithmException e) {
-			getLogger().error("Could not find SHA-1 digest algorithm");
-			return;
-		}
-
-		if (Files.exists(mysqlDriverPath)) {
-			try {
-				this.pluginManager.addToClasspath(this, mysqlDriverPath);
-				getLogger().info("Loaded previously downloaded MySQL driver ...");
-				return;
-			} catch (Exception e) {
-				getLogger().error("Failed add existing MySQL driver to classpath: {}", mysqlDriverPath, e);
-			}
-		} else {
-			getLogger().info("Missing MYSQL driver, downloading it...");
-		}
-
 		try {
 			Files.createDirectories(mysqlDriverPath.getParent());
 		} catch (IOException e) {
@@ -137,25 +117,78 @@ public class VelocityNegativity {
 			return;
 		}
 
+		if (Files.exists(mysqlDriverPath)) {
+			if (hasExpectedMysqlDriverHash(mysqlDriverPath)) {
+				try {
+					pluginManager.addToClasspath(this, mysqlDriverPath);
+					getLogger().info("Loaded verified MySQL driver.");
+					return;
+				} catch (Exception e) {
+					getLogger().error("Failed to add verified MySQL driver to classpath: {}", mysqlDriverPath, e);
+				}
+			} else {
+				getLogger().error("Existing MySQL driver checksum mismatch. Replacing the untrusted file.");
+			}
+		}
+
+		Path temporaryPath = mysqlDriverPath.resolveSibling(mysqlDriverPath.getFileName() + ".download");
 		try {
+			Files.deleteIfExists(temporaryPath);
 			URL url = new URL(MYSQL_DRIVER_URL);
 			HttpURLConnection connection = (HttpURLConnection) url.openConnection();
-			connection.setUseCaches(true);
-			connection.setRequestProperty("User-Agent", "Negativity Velocity - " + container.getDescription().getVersion());
-			try (InputStream inputStream = connection.getInputStream(); DigestInputStream digestInputStream = new DigestInputStream(inputStream, messageDigest)) {
-				Files.copy(digestInputStream, mysqlDriverPath, StandardCopyOption.REPLACE_EXISTING);
+			connection.setConnectTimeout(10_000);
+			connection.setReadTimeout(20_000);
+			connection.setInstanceFollowRedirects(true);
+			connection.setUseCaches(false);
+			connection.setRequestProperty("User-Agent", "Source AnticheatVolt - " + container.getDescription().getVersion());
+			try {
+				int status = connection.getResponseCode();
+				if (status < 200 || status >= 300) {
+					throw new IOException("MySQL driver download returned HTTP " + status);
+				}
+				MessageDigest messageDigest = MessageDigest.getInstance("SHA-1");
+				try (InputStream inputStream = connection.getInputStream();
+						DigestInputStream digestInputStream = new DigestInputStream(inputStream, messageDigest)) {
+					Files.copy(digestInputStream, temporaryPath, StandardCopyOption.REPLACE_EXISTING);
+				}
 				byte[] digest = messageDigest.digest();
-				if (MessageDigest.isEqual(EXPECTED_MYSQL_DRIVER_HASH, digest)) {
-					getLogger().info("Successfully downloaded MSQL driver. Adding it to the classpath.");
-					this.pluginManager.addToClasspath(this, mysqlDriverPath);
-				} else {
+				if (!MessageDigest.isEqual(EXPECTED_MYSQL_DRIVER_HASH, digest)) {
 					String digestString = UniversalUtils.hexToString(digest);
-					getLogger().error("MSQL driver SHA-1 checksum mismatch! Expected {} but got {}.", EXPECTED_MYSQL_DRIVER_HASH_STRING, digestString);
-					getLogger().error("The file won't be added to the classpath. This means database access might produce errors");
+					getLogger().error("MySQL driver SHA-1 checksum mismatch! Expected {} but got {}.",
+							EXPECTED_MYSQL_DRIVER_HASH_STRING, digestString);
+					return;
+				}
+				Files.move(temporaryPath, mysqlDriverPath, StandardCopyOption.REPLACE_EXISTING);
+				pluginManager.addToClasspath(this, mysqlDriverPath);
+				getLogger().info("Downloaded and verified the MySQL driver.");
+			} finally {
+				connection.disconnect();
+			}
+		} catch (IOException | NoSuchAlgorithmException e) {
+			getLogger().error("Failed to download or verify the MySQL driver.", e);
+		} finally {
+			try {
+				Files.deleteIfExists(temporaryPath);
+			} catch (IOException e) {
+				getLogger().warn("Could not remove temporary MySQL driver file: {}", temporaryPath, e);
+			}
+		}
+	}
+
+	private boolean hasExpectedMysqlDriverHash(Path path) {
+		try {
+			MessageDigest messageDigest = MessageDigest.getInstance("SHA-1");
+			try (InputStream inputStream = Files.newInputStream(path);
+					DigestInputStream digestInputStream = new DigestInputStream(inputStream, messageDigest)) {
+				byte[] buffer = new byte[8192];
+				while (digestInputStream.read(buffer) != -1) {
+					// Consume the complete file so the digest is calculated.
 				}
 			}
-		} catch (IOException e) {
-			getLogger().error("Failed to download MYSQL driver", e);
+			return MessageDigest.isEqual(EXPECTED_MYSQL_DRIVER_HASH, messageDigest.digest());
+		} catch (IOException | NoSuchAlgorithmException e) {
+			getLogger().warn("Could not verify existing MySQL driver: {}", path, e);
+			return false;
 		}
 	}
 }
