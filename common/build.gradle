@@ -11,6 +11,13 @@ dependencies {
     implementation "org.yaml:snakeyaml:2.0"
     implementation "com.viaversion:opennbt:2.1"
     implementation "it.unimi.dsi:fastutil:8.5.6"
+
+    testImplementation "org.junit.jupiter:junit-jupiter:5.11.4"
+    testRuntimeOnly "org.junit.platform:junit-platform-launcher:1.11.4"
+}
+
+tasks.named("test") {
+    useJUnitPlatform()
 }
 
 shadowJar {
