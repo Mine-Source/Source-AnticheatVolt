@@ -63,12 +63,14 @@ public class Timer extends Cheat {
 			return 0.0D;
 		}
 		long total = 0L;
+		int samples = 0;
 		for (Integer count : counts) {
 			if (count != null) {
 				total += count;
+				samples++;
 			}
 		}
-		return (double) total / counts.size();
+		return samples == 0 ? 0.0D : (double) total / samples;
 	}
 
 	static double medianPacketsPerWindow(List<Integer> counts) {
