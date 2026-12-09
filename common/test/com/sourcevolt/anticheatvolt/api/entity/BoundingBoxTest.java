@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import org.junit.jupiter.api.Test;
 
@@ -81,6 +82,19 @@ class BoundingBoxTest {
         BoundingBox box = new BoundingBox(0, 0, 0, 1, 1, 1);
         assertNull(box.getIntersectPoint(new Point(0.5, 0.5, 0.5), new Vector(0, 0, 0)));
         assertNull(box.getIntersectPoint(new Point(0.5, 0.5, 0.5), new Vector(Double.NaN, 0, 0)));
+    }
+
+
+    @Test
+    void rejectsNonFiniteGeometry() {
+        BoundingBox invalid = new BoundingBox(Double.NaN, 0, 0, 1, 1, 1);
+        BoundingBox valid = new BoundingBox(0, 0, 0, 1, 1, 1);
+
+        assertFalse(invalid.isCollide(valid));
+        assertFalse(invalid.isIn(0.5, 0.5, 0.5));
+        assertNull(invalid.getIntersectPoint(new Point(-1, 0.5, 0.5), new Vector(1, 0, 0)));
+        assertThrows(IllegalArgumentException.class,
+                () -> valid.getNearestPoint(new Point(Double.POSITIVE_INFINITY, 0, 0)));
     }
 
     @Test
