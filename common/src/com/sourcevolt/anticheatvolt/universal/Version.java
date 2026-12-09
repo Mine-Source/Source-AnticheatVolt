@@ -95,6 +95,14 @@ public enum Version {
 	 * @param other the version which will be compared
 	 * @return true is this version is newer than the given
 	 */
+	/**
+	 * Returns whether this value maps to a protocol version explicitly supported
+	 * by the bundled adapter. LOWER and HIGHER are sentinels, not known versions.
+	 */
+	public boolean isKnownVersion() {
+		return this != LOWER && this != HIGHER;
+	}
+
 	public boolean isNewerThan(Version other) {
 		return power > other.getPower();
 	}
