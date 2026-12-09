@@ -51,6 +51,7 @@ public final class PluginMessageSecurity {
         envelope.flip();
         envelope.get(authenticated);
         byte[] mac = hmac(key, authenticated);
+        envelope.limit(envelope.capacity());
         envelope.position(authenticated.length);
         envelope.put(mac);
         return envelope.array();
