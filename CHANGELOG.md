@@ -6,8 +6,15 @@
 - Updated the Paper command surface with `/volt` while retaining the legacy `/negativity`, `/neg` and `/n` aliases.
 - Added the `volt.*` permission group as a compatibility bridge to the existing `negativity.*` permissions.
 - Updated Paper and Velocity metadata and project documentation to identify Source AnticheatVolt.
-- Corrected the Paper chat permission node names for clear-chat and lock-chat commands.
+- Corrected Paper permission declarations and aligned kick/warn command checks with their dedicated permission nodes.
+- Fixed disabling the warn command so it no longer unregisters the ban command.
 - Kept existing data/configuration resource names and detection behavior unchanged.
+
+### Platform compatibility and security
+- Updated legacy Paper event and item APIs for the current Paper API.
+- Added the Spigot snapshots repository required by the EssentialsX integration dependency graph.
+- Avoided downloading the optional MySQL JDBC driver on Velocity unless MySQL storage is explicitly enabled.
+- Added checksum validation for cached and newly downloaded MySQL driver files, bounded network timeouts, and temporary-file handling.
 
 ### Maintenance
 - Documented the supported platform modules, build process and compatibility policy.
