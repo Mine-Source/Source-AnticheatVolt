@@ -35,7 +35,14 @@ public class BlockTransition {
 	}
 	
 	public boolean expired() {
-		return end < System.currentTimeMillis();
+		return expiredAt(System.currentTimeMillis());
+	}
+
+	/**
+	 * Deterministic expiry check; the end timestamp is exclusive.
+	 */
+	public boolean expiredAt(long currentTimeMillis) {
+		return currentTimeMillis >= end;
 	}
 	
 	public int getX() {
