@@ -25,7 +25,6 @@ import com.sourcevolt.anticheatvolt.api.location.Vector;
 import com.sourcevolt.anticheatvolt.api.potion.PotionEffect;
 import com.sourcevolt.anticheatvolt.api.potion.PotionEffectType;
 import com.sourcevolt.anticheatvolt.spigot.SpigotNegativity;
-import com.sourcevolt.anticheatvolt.spigot.SubPlatform;
 import com.sourcevolt.anticheatvolt.spigot.impl.SpigotPotionEffectType;
 import com.sourcevolt.anticheatvolt.spigot.impl.inventory.SpigotInventory;
 import com.sourcevolt.anticheatvolt.spigot.impl.inventory.SpigotPlayerInventory;
@@ -36,8 +35,6 @@ import com.sourcevolt.anticheatvolt.spigot.utils.Utils;
 import com.sourcevolt.anticheatvolt.universal.Adapter;
 import com.sourcevolt.anticheatvolt.universal.Version;
 import com.sourcevolt.anticheatvolt.universal.permissions.Perm;
-import com.google.common.io.ByteArrayDataOutput;
-import com.google.common.io.ByteStreams;
 
 @SuppressWarnings("deprecation")
 public class SpigotPlayer extends AbstractPlayer implements Player {
@@ -72,7 +69,7 @@ public class SpigotPlayer extends AbstractPlayer implements Player {
 
 	@Override
 	public boolean hasLineOfSight(Entity entity) {
-		return SpigotNegativity.getSubPlatform().equals(SubPlatform.CRAFTBUKKIT) || ((org.bukkit.entity.Entity) entity.getDefault()).hasMetadata("NPC")
+		return ((org.bukkit.entity.Entity) entity.getDefault()).hasMetadata("NPC")
 				|| this.entity.hasLineOfSight((org.bukkit.entity.Entity) entity.getDefault());
 	}
 
@@ -390,10 +387,7 @@ public class SpigotPlayer extends AbstractPlayer implements Player {
 
 	@Override
 	public void sendToServer(String serverName) {
-		ByteArrayDataOutput out = ByteStreams.newDataOutput();
-		out.writeUTF("Connect");
-		out.writeUTF(serverName);
-		entity.sendPluginMessage(SpigotNegativity.getInstance(), "BungeeCord", out.toByteArray());
+		throw new UnsupportedOperationException("Server transfers are managed by the Velocity proxy.");
 	}
 
 	@Override

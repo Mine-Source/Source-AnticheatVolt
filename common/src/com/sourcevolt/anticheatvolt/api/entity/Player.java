@@ -309,11 +309,7 @@ public interface Player extends OfflinePlayer {
 	void removePotionEffect(PotionEffectType type);
 	
 	/**
-	 * Send plugin message :
-	 * bungee to spigot
-	 * OR
-	 * spigot to bungee
-	 * On the specified channel
+	 * Send a plugin message to the connected proxy or backend on the specified channel
 	 * 
 	 * @param channelId the channel ID
 	 * @param message the message to sent
@@ -375,7 +371,7 @@ public interface Player extends OfflinePlayer {
 	
 	/**
 	 * Send current player to the given server name.<br>
-	 * Work only with proxy (Bungee/Velocity)
+	 * Works only when the player is connected through a supported proxy (Velocity)
 	 * 
 	 * @param serverName the name of the proxy server
 	 */

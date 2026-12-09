@@ -151,7 +151,7 @@ public class BukkitBanProcessor implements BanProcessor {
 		
 		@Override
 		public Platform getPlatform() {
-			return Platform.SPIGOT;
+			return Platform.PAPER;
 		}
 	}
 }

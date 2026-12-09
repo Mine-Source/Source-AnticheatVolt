@@ -8,8 +8,6 @@ import org.bukkit.Material;
 
 import com.sourcevolt.anticheatvolt.api.item.ItemRegistrar;
 import com.sourcevolt.anticheatvolt.api.item.Materials;
-import com.sourcevolt.anticheatvolt.spigot.SpigotNegativity;
-import com.sourcevolt.anticheatvolt.spigot.SubPlatform;
 
 public class SpigotItemRegistrar extends ItemRegistrar {
 
@@ -72,11 +70,6 @@ public class SpigotItemRegistrar extends ItemRegistrar {
 		} catch (IllegalArgumentException | IllegalAccessException | SecurityException e2) {
 			e2.printStackTrace();
 		} catch (NoSuchFieldException e) {}
-		if(SpigotNegativity.getSubPlatform().equals(SubPlatform.MOHIST)) {
-			try {
-				return Material.valueOf(name);
-			} catch (Exception e) {}
-		}
 		return null;
 	}
 }
