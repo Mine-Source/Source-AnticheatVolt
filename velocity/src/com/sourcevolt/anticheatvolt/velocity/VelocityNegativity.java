@@ -72,7 +72,7 @@ public class VelocityNegativity {
 
 	@Subscribe
 	public void onProxyInitialization(ProxyInitializeEvent event) {
-		getLogger().info("Loading Negativity");
+		getLogger().info("Loading Source AnticheatVolt");
 		server.getEventManager().register(this, new VelocityListeners());
 		server.getChannelRegistrar().register(NEGATIVITY_CHANNEL_ID);
 		server.getCommandManager().register("vnegativity", new VNegativityCommand());
@@ -90,7 +90,7 @@ public class VelocityNegativity {
 
 		NegativityAccountStorage.setDefaultStorage("database");
 
-		getLogger().info("Negativity enabled for server version " + getServer().getVersion().getVersion());
+		getLogger().info("Source AnticheatVolt enabled for server version " + getServer().getVersion().getVersion());
 	}
 
 	@Subscribe
