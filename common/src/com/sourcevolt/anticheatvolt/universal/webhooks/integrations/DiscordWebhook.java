@@ -113,7 +113,7 @@ public class DiscordWebhook extends Webhook {
 			webhook.setContent(getMessageReplaced(msgs, confMsg.get("content")));
 		} else { // is first message
 			alreadySent.add(playerId);
-			webhook.setContent(getMessageReplaced(p, msgs, confMsg.get("content_first", confMsg.get("content"))));
+			webhook.setContent(getMessageReplaced(msgs, confMsg.get("content_first", confMsg.get("content"))));
 		}
 		webhook.setAvatarUrl(msg.applyPlaceHolders(confMsg.getString("avatar_url", "https://www.spigotmc.org/data/resource_icons/86/86874.jpg")));
 		Configuration embed = confMsg.getSection("embed");
@@ -121,7 +121,7 @@ public class DiscordWebhook extends Webhook {
 			EmbedObject obj = new DiscordWebhookRequest.EmbedObject();
 			obj.setColor(Color.getColor(embed.getString("color", "red")));
 			obj.setTitle(msg.applyPlaceHolders(embed.getString("title", type.name().toLowerCase(Locale.ROOT))));
-			obj.setDescription(getMessageReplaced(p, msgs, embed.get("description")));
+			obj.setDescription(getMessageReplaced(msgs, embed.get("description")));
 
 			Configuration fields = embed.getSection("fields");
 			if (fields != null) {
