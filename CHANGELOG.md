@@ -19,7 +19,7 @@
 - Avoided downloading the optional MySQL JDBC driver on Velocity unless MySQL storage is explicitly enabled.
 - Added checksum validation for cached and newly downloaded MySQL driver files, bounded network timeouts, and temporary-file handling.
 - Replaced reflective Folia scheduler calls with Paper's typed global, entity and async scheduler APIs.
-- Dispatched packet analysis and inventory refresh work to each player's owning region; outbound packet copies are released if an entity retires before processing.
+- Dispatched packet analysis, inventory refreshes, delayed alerts, fight cooldowns and packet-channel retries to each player's owning region; outbound packet copies are released if an entity retires before processing.
 
 ### Maintenance
 - Added JUnit 5 coverage for semantic-version parsing, comparison and formatting.
