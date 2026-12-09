@@ -35,6 +35,7 @@ import com.sourcevolt.anticheatvolt.universal.logger.Debug;
 import com.sourcevolt.anticheatvolt.universal.pluginMessages.NegativityMessagesManager;
 import com.sourcevolt.anticheatvolt.universal.storage.account.NegativityAccountStorage;
 import com.sourcevolt.anticheatvolt.universal.utils.ReflectionUtils;
+import com.sourcevolt.anticheatvolt.universal.warn.WarnManager;
 
 public class SpigotNegativity extends JavaPlugin {
 
@@ -176,7 +177,7 @@ public class SpigotNegativity extends JavaPlugin {
 			unbanCmd.setTabCompleter(command);
 		}
 
-		Configuration warnConfig = BanManager.getBanConfig().getSection("commands");
+		Configuration warnConfig = WarnManager.getWarnConfig().getSection("commands");
 		PluginCommand warnCmd = getCommand("nwarn");
 		if (!warnConfig.getBoolean("warn", true))
 			unRegisterBukkitCommand(warnCmd);
