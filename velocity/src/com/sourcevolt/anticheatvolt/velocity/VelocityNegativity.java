@@ -79,6 +79,7 @@ public class VelocityNegativity {
 		server.getEventManager().register(this, new VelocityListeners());
 		server.getChannelRegistrar().register(NEGATIVITY_CHANNEL_ID);
 		server.getCommandManager().register("vnegativity", new VNegativityCommand());
+		server.getCommandManager().register("volt", new VNegativityCommand());
 
 		Adapter.setAdapter(new VelocityAdapter(this));
 		Negativity.loadNegativity();
