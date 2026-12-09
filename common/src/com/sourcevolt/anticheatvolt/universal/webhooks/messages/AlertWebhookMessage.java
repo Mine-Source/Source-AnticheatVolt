@@ -44,7 +44,7 @@ public class AlertWebhookMessage extends WebhookMessage {
 		if(!(msg instanceof AlertWebhookMessage))
 			return null;
 		AlertWebhookMessage o = (AlertWebhookMessage) msg;
-		if(o.cheat == cheat && concerned.getUniqueId().equals(o.concerned.getUniqueId()) && messageType.equals(o.messageType))
+		if(o.cheat == cheat && Objects.equals(getConcernedUUID(), o.getConcernedUUID()) && messageType.equals(o.messageType))
 			return new AlertWebhookMessage(this, Math.max(this.date, o.date), amount + o.amount, UniversalUtils.parseInPorcent(Math.max(this.reliability, o.reliability) + o.amount));
 		return null;
 	}
