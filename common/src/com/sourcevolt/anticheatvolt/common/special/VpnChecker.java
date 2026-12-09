@@ -32,6 +32,8 @@ public class VpnChecker extends Special implements Listeners {
 
 	private static final int MAX_RESPONSE_BYTES = 16_384;
 	private static final long CACHE_TTL_MILLIS = TimeUnit.HOURS.toMillis(6);
+	private static final long FAILED_LOOKUP_COOLDOWN_MILLIS = TimeUnit.MINUTES.toMillis(5);
+	private static final int MAX_FAILED_LOOKUP_ENTRIES = 4096;
 	private static final ThreadPoolExecutor LOOKUP_EXECUTOR = new ThreadPoolExecutor(
 			1, 2, 30L, TimeUnit.SECONDS, new ArrayBlockingQueue<>(128), task -> {
 				Thread thread = new Thread(task, "SourceAnticheatVolt-VPN-Lookup");
@@ -41,6 +43,7 @@ public class VpnChecker extends Special implements Listeners {
 
 	private final ConcurrentHashMap<IpAddressMatcher, VpnResult> subnets = new ConcurrentHashMap<>();
 	private final java.util.Set<String> pendingLookups = ConcurrentHashMap.newKeySet();
+	private final ConcurrentHashMap<String, Long> failedLookups = new ConcurrentHashMap<>();
 
 	public VpnChecker() {
 		super(SpecialKeys.VPN_CHECKER, Materials.EYE_OF_ENDER);
@@ -74,6 +77,14 @@ public class VpnChecker extends Special implements Listeners {
 	}
 
 	private void scheduleLookup(String ip) {
+		long now = System.currentTimeMillis();
+		Long retryAt = failedLookups.get(ip);
+		if (retryAt != null) {
+			if (retryAt > now) {
+				return;
+			}
+			failedLookups.remove(ip, retryAt);
+		}
 		if (!pendingLookups.add(ip)) {
 			return;
 		}
@@ -94,6 +105,7 @@ public class VpnChecker extends Special implements Listeners {
 
 	private void lookupAndCache(String ip) {
 		HttpURLConnection connection = null;
+		boolean cached = false;
 		try {
 			URL url = new URL("https://api.negativity.fr/ip/" + ip);
 			connection = (HttpURLConnection) url.openConnection();
@@ -119,12 +131,23 @@ public class VpnChecker extends Special implements Listeners {
 				VpnResult result = new VpnResult(json);
 				if (result.isValidFor(ip)) {
 					subnets.put(result.getMatcher(), result);
+					cached = true;
+					failedLookups.remove(ip);
 				}
 			}
 		} catch (ParseException | java.io.IOException | RuntimeException failure) {
 			Adapter.getAdapter().debug(com.sourcevolt.anticheatvolt.universal.logger.Debug.BEHAVIOR,
 					"VPN provider lookup failed (" + failure.getClass().getSimpleName() + ").");
 		} finally {
+			if (!cached) {
+				if (failedLookups.size() >= MAX_FAILED_LOOKUP_ENTRIES) {
+					long now = System.currentTimeMillis();
+					failedLookups.entrySet().removeIf(entry -> entry.getValue() <= now);
+				}
+				if (failedLookups.size() < MAX_FAILED_LOOKUP_ENTRIES) {
+					failedLookups.put(ip, System.currentTimeMillis() + FAILED_LOOKUP_COOLDOWN_MILLIS);
+				}
+			}
 			if (connection != null) {
 				connection.disconnect();
 			}
