@@ -74,13 +74,18 @@ public abstract class World implements NegativityObject {
 	 * @return the founded block or empty one
 	 */
 	public Block getBlockAt(double x, double y, double z) {
-		if (!Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(z)
-				|| x < Integer.MIN_VALUE || x > Integer.MAX_VALUE
-				|| y < Integer.MIN_VALUE || y > Integer.MAX_VALUE
-				|| z < Integer.MIN_VALUE || z > Integer.MAX_VALUE) {
-			throw new IllegalArgumentException("Block coordinates must be finite and within integer range");
+		return content.get(toBlockCoordinate(x), toBlockCoordinate(y), toBlockCoordinate(z));
+	}
+
+	/**
+	 * Converts a world coordinate to its containing block coordinate.
+	 * Minecraft uses floor semantics, including for negative fractional values.
+	 */
+	public static int toBlockCoordinate(double coordinate) {
+		if (!Double.isFinite(coordinate) || coordinate < Integer.MIN_VALUE || coordinate > Integer.MAX_VALUE) {
+			throw new IllegalArgumentException("Block coordinate must be finite and within integer range");
 		}
-		return content.get((int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z));
+		return (int) Math.floor(coordinate);
 	}
 
 	/**
