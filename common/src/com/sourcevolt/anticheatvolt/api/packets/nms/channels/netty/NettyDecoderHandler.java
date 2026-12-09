@@ -11,6 +11,7 @@ import com.sourcevolt.anticheatvolt.universal.Adapter;
 import com.sourcevolt.anticheatvolt.universal.Version;
 
 import io.netty.buffer.ByteBuf;
+import io.netty.util.ReferenceCountUtil;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelInboundHandlerAdapter;
 
@@ -46,6 +47,7 @@ public class NettyDecoderHandler extends ChannelInboundHandlerAdapter {
 	@Override
 	public void channelRead(ChannelHandlerContext ctx, Object obj) throws Exception {
 		if (getNegativityPlayer().isDisconnecting()) {
+			ReferenceCountUtil.release(obj);
 			return;
 		}
 		if (!(obj instanceof ByteBuf)) {
