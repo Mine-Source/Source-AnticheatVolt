@@ -232,9 +232,10 @@ public class UniversalUtils {
 			URL url = new URL(urlName);
 			HttpURLConnection connection = (HttpURLConnection) url.openConnection();
 			connection.setUseCaches(true);
-			connection.setRequestProperty("User-Agent", "Negativity" + ada.getName() + "/" + ada.getVersion() + "(Linux x64) GoogleChrome");
+			connection.setRequestProperty("User-Agent", "Source-AnticheatVolt/" + ada.getVersion());
 			connection.setDoOutput(true);
 			connection.setConnectTimeout(5000);
+			connection.setReadTimeout(10000);
 			if(!post.equalsIgnoreCase("")) {
 				connection.setRequestMethod("POST");
 				OutputStreamWriter writer = new OutputStreamWriter(connection.getOutputStream());
