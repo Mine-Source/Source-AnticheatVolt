@@ -45,38 +45,48 @@ public class NettyDecoderHandler extends ChannelInboundHandlerAdapter {
 
 	@Override
 	public void channelRead(ChannelHandlerContext ctx, Object obj) throws Exception {
-		if(getNegativityPlayer().isDisconnecting())
-			return; // cancel packets
+		if (getNegativityPlayer().isDisconnecting()) {
+			return;
+		}
+		if (!(obj instanceof ByteBuf)) {
+			super.channelRead(ctx, obj);
+			return;
+		}
+
+		ByteBuf incoming = (ByteBuf) obj;
+		// Do not duplicate or parse unexpectedly large payloads. The server's
+		// own decoder remains responsible for accepting/rejecting the packet.
+		if (incoming.readableBytes() > MAX_INSPECTED_PACKET_SIZE) {
+			super.channelRead(ctx, obj);
+			return;
+		}
+
+		NPacket packet = null;
+		ByteBuf inspectionCopy = incoming.copy();
 		try {
-			if (obj instanceof ByteBuf) {
-				ByteBuf incoming = (ByteBuf) obj;
-				// Do not duplicate or parse unexpectedly large payloads. The server's
-				// own decoder remains responsible for accepting/rejecting the packet.
-				if (incoming.readableBytes() > MAX_INSPECTED_PACKET_SIZE) {
-					super.channelRead(ctx, obj);
-					return;
+			try {
+				packet = NettyHandlerCommon.readPacketFromByteBuf(p, version, direction, inspectionCopy, "decode");
+			} catch (Exception parserFailure) {
+				// Inspection is best-effort: an unsupported or malformed packet must
+				// not be dropped merely because this anticheat cannot decode it.
+				Adapter.getAdapter().debug(com.sourcevolt.anticheatvolt.universal.logger.Debug.BEHAVIOR,
+						"Skipped packet inspection for " + p.getName() + ": " + parserFailure.getClass().getSimpleName());
+			}
+		} finally {
+			inspectionCopy.release();
+		}
+
+		// Forward the original buffer exactly once, independently of inspection.
+		super.channelRead(ctx, obj);
+		if (packet != null) {
+			NPacket inspectedPacket = packet;
+			Adapter.getAdapter().getScheduler().runEntity(p, () -> {
+				PacketPreReceiveEvent event = new PacketPreReceiveEvent(inspectedPacket, p);
+				EventManager.callEvent(event);
+				if (!event.isCancelled()) {
+					EventManager.callEvent(new PacketReceiveEvent(inspectedPacket, p));
 				}
-				ByteBuf msg = incoming.copy();
-				try {
-					NPacket packet = NettyHandlerCommon.readPacketFromByteBuf(p, version, direction, msg, "decode");
-					super.channelRead(ctx, obj); // let other plugin/server manage it
-					if (packet != null) {
-						Adapter.getAdapter().getScheduler().runEntity(p, () -> {
-							PacketPreReceiveEvent event = new PacketPreReceiveEvent(packet, p);
-							EventManager.callEvent(event);
-							if (event.isCancelled()) {
-								return;
-							}
-						EventManager.callEvent(new PacketReceiveEvent(packet, p));
-						});
-					}
-				} finally {
-					msg.release();
-				}
-			} else
-				super.channelRead(ctx, obj); 
-		} catch (Throwable e) { // manage error myself to let everything continue
-			NettyHandlerCommon.manageError(ctx, e, "internal receiving");
+			});
 		}
 	}
 }
