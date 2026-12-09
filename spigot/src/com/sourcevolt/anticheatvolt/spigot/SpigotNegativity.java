@@ -75,7 +75,6 @@ public class SpigotNegativity extends JavaPlugin {
 
 		Negativity.loadNegativity();
 
-		new Metrics(this, 1743).addCustomChart(new Metrics.SimplePie("custom_permission", () -> String.valueOf(Database.hasCustom)));
 
 		PluginManager pm = Bukkit.getPluginManager();
 		pm.registerEvents(new PlayersListeners(), this);

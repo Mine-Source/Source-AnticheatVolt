@@ -1,0 +1,11 @@
+{
+  "id": "anticheatvolt",
+  "name": "AnticheatVolt",
+  "version": "${version}",
+  "description": "Source AnticheatVolt - advanced anticheat. Based on Negativity by Elikill58 and RedNesto",
+  "authors": [
+    "Elikill58",
+    "RedNesto"
+  ],
+  "main": "com.sourcevolt.anticheatvolt.velocity.VelocityNegativity"
+}

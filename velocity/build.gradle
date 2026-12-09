@@ -1,0 +1,46 @@
+import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
+
+evaluationDependsOn(':common')
+
+sourceSets {
+    main {
+        java.srcDirs = ['src']
+        resources.srcDirs = ['resources']
+    }
+}
+
+repositories {
+    maven {
+        name 'velocity'
+        url 'https://repo.papermc.io/repository/maven-public/'
+    }
+}
+
+dependencies {
+    api project(':common')
+    compileOnly 'com.velocitypowered:velocity-api:3.4.0-SNAPSHOT'
+}
+
+processResources {
+    def props = [version: version]
+    inputs.properties(props)
+    // Do not try to expand service files, they may contain a dollar sign to mark inner classes
+    filesNotMatching('META-INF/services/*') {
+        expand(props)
+    }
+}
+
+shadowJar {
+    archiveBaseName.set('AnticheatVoltVelocity')
+    archiveAppendix.set(null)
+    archiveClassifier.set(null)
+
+    mergeServiceFiles()
+    from(project(':common').tasks.shadowJar)
+}
+
+build.dependsOn shadowJar
+
+parent.tasks.named('shadowJar', ShadowJar) {
+    it.from(shadowJar.outputs)
+}

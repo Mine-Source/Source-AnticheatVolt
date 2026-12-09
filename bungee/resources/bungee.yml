@@ -1,0 +1,6 @@
+name: AnticheatVolt
+author: "Elikill58, RedNesto"
+version: ${version}
+main: com.sourcevolt.anticheatvolt.bungee.BungeeNegativity
+
+softdepend: [RedisBungee, ViaVersion, AdvancedBan, LiteBans]
