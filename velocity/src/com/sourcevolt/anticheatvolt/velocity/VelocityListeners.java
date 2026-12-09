@@ -2,7 +2,7 @@ package com.sourcevolt.anticheatvolt.velocity;
 
 import java.io.IOException;
 import java.util.Collections;
-import java.util.HashMap;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -42,7 +42,7 @@ import net.kyori.adventure.text.format.NamedTextColor;
 
 public class VelocityListeners {
 	
-	public static HashMap<String, BiConsumer<com.sourcevolt.anticheatvolt.api.entity.Player, byte[]>> channelListeners = new HashMap<>();
+	public static final Map<String, BiConsumer<com.sourcevolt.anticheatvolt.api.entity.Player, byte[]>> channelListeners = new ConcurrentHashMap<>();
 	
 	/**
 	 * Handles backend-to-proxy Source AnticheatVolt messages.
