@@ -1,0 +1,57 @@
+name: Source AnticheatVolt Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: anticheatvolt-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+
+      # Release gate: keep the published build limited to Paper + Velocity.
+      # This intentionally blocks publication while legacy integrations remain.
+      - name: Verify platform scope
+        shell: bash
+        run: |
+          if grep -Eiq 'folia-supported|geyser|floodgate' spigot/resources/plugin.yml; then
+            echo "::error::Remove Folia/Geyser/Floodgate declarations before publishing."
+            exit 1
+          fi
+          if grep -Eiq 'bungee' settings.gradle; then
+            echo "::error::Remove the Bungee module before publishing."
+            exit 1
+          fi
+
+      - name: Build Paper and Velocity artifacts
+        run: ./gradlew :spigot:shadowJar :velocity:shadowJar --no-daemon
+
+      - name: Verify release artifacts
+        shell: bash
+        run: |
+          mkdir -p dist
+          find spigot/build/libs velocity/build/libs -maxdepth 1 -type f -name '*.jar' \
+            ! -name '*-sources.jar' ! -name '*-javadoc.jar' -exec cp {} dist/ \;
+          test -n "$(find dist -maxdepth 1 -name '*.jar' -print -quit)"
+          ls -lh dist/
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.jar
+          generate_release_notes: true
