@@ -53,7 +53,14 @@ public class Perm {
 
 	public static boolean hasPerm(NegativityPlayer np, String perm) {
 		PermissionChecker checker = getActiveChecker();
-		return checker != null && checker.hasPermission(np, permissions.get(perm));
+		if (checker == null) {
+			return false;
+		}
+		String permission = permissions.get(perm);
+		if (permission == null) {
+			permission = Adapter.getAdapter().getConfig().getString("Permissions." + perm + ".default", "negativity." + perm);
+		}
+		return checker.hasPermission(np, permission);
 	}
 
 	@Nullable
