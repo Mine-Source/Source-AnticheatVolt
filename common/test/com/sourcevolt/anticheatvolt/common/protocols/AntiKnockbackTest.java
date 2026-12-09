@@ -26,6 +26,14 @@ class AntiKnockbackTest {
     }
 
     @Test
+    void onlyEnvironmentalConditionsBypassVerticalKnockbackCheck() {
+        assertFalse(AntiKnockback.hasEnvironmentalBypass(false, false, false));
+        assertTrue(AntiKnockback.hasEnvironmentalBypass(true, false, false));
+        assertTrue(AntiKnockback.hasEnvironmentalBypass(false, true, false));
+        assertTrue(AntiKnockback.hasEnvironmentalBypass(false, false, true));
+    }
+
+    @Test
     void processesVelocityPacketsOnlyWhenTheCheckIsEnabled() {
         assertTrue(AntiKnockback.shouldProcessVelocityPacket(PacketType.Server.ENTITY_VELOCITY, true));
         assertFalse(AntiKnockback.shouldProcessVelocityPacket(PacketType.Server.ENTITY_VELOCITY, false));
