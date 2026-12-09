@@ -155,7 +155,7 @@ public class Negativity {
 						Messages.sendMessage(pl, "kick.well_kick", "%name%", p.getName(), "%reason%", np.getReason(c));
 					}
 				}
-				WebhookManager.send(new WebhookMessage(WebhookMessageType.KICK, p, "Negativity", System.currentTimeMillis(), "%reason%", np.getReason(c)));
+				WebhookManager.send(new WebhookMessage(WebhookMessageType.KICK, p, "Source AnticheatVolt", System.currentTimeMillis(), "%reason%", np.getReason(c)));
 				return false;
 			}
 		}
@@ -221,7 +221,7 @@ public class Negativity {
 					+ (alert.getNbAlertConsole() > 1 ? alert.getNbAlertConsole() + " times " : "") + "Reliability: " + reliability + " " + sLoc);
 		}
 		if (!alert.getReportType().equals(ReportType.INFO))
-			WebhookManager.addToQueue(new AlertWebhookMessage(WebhookMessageType.ALERT, p, "Negativity", System.currentTimeMillis(), alert.getNbAlert() == 0 ? 1 : alert.getNbAlert(),
+			WebhookManager.addToQueue(new AlertWebhookMessage(WebhookMessageType.ALERT, p, "Source AnticheatVolt", System.currentTimeMillis(), alert.getNbAlert() == 0 ? 1 : alert.getNbAlert(),
 					alert.getReliability(), alert.getCheat()));
 		CheatHover hoverMsg = alert.getHover();
 		if (ProxyCompanionManager.isIntegrationEnabled()) {
@@ -281,7 +281,7 @@ public class Negativity {
 	public static void loadNegativity() {
 		Adapter ada = Adapter.getAdapter();
 		ada.getLogger().info("Running with Java " + System.getProperty("java.version"));
-		ada.getLogger().info("Thanks for buying Negativity <3");
+		ada.getLogger().info("Starting Source AnticheatVolt.");
 		ada.reloadConfig();
 
 		integratedPlugins.clear();
@@ -336,13 +336,7 @@ public class Negativity {
 			ada.getLogger().info("Loaded support for " + String.join(", ", integratedPlugins) + ".");
 		}
 
-		CompletableFuture.runAsync(() -> {
-			SemVer latestVersion = UniversalUtils.getLatestVersionIfNewer();
-			if (latestVersion != null) {
-				ada.getLogger().warn("New version of Negativity available: " + latestVersion.toFormattedString() + ". Download it here: https://www.spigotmc.org/resources/86874/");
-			}
-		});
-		ada.getLogger().info("Negativity " + ada.getPluginVersion() + " loaded for server version " + ada.getServerVersion().getName());
+		ada.getLogger().info("Source AnticheatVolt " + ada.getPluginVersion() + " loaded for server version " + ada.getServerVersion().getName());
 	}
 
 	public static <T> void loadExtensions(Class<T> extensionClass, Predicate<T> extensionConsumer) {
