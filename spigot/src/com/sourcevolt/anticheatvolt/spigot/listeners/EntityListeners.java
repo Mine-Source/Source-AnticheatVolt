@@ -2,9 +2,9 @@ package com.sourcevolt.anticheatvolt.spigot.listeners;
 
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityDismountEvent;
 import org.bukkit.event.entity.EntityShootBowEvent;
 import org.bukkit.event.entity.ProjectileHitEvent;
-import org.spigotmc.event.entity.EntityDismountEvent;
 
 import com.sourcevolt.anticheatvolt.api.events.EventManager;
 import com.sourcevolt.anticheatvolt.spigot.impl.entity.SpigotEntityManager;
