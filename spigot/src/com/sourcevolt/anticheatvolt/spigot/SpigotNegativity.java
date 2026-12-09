@@ -69,16 +69,12 @@ public class SpigotNegativity extends JavaPlugin {
 			Bukkit.getPluginManager().disablePlugin(this);
 			return;
 		}
-		if (!v.isNewerOrEquals(Version.V1_21_11)) {
-			getLogger().severe("Source AnticheatVolt requires Paper 1.21.11 or newer. Detected: " + v.getName());
+		if (!v.isKnownVersion() || !v.isNewerOrEquals(Version.V1_21_11)) {
+			getLogger().severe("Source AnticheatVolt requires a known Paper protocol version 1.21.11 or newer. Detected: " + Adapter.getAdapter().getVersion());
 			Bukkit.getPluginManager().disablePlugin(this);
 			return;
 		}
-		if (v.equals(Version.HIGHER) || v.equals(Version.LOWER))
-			getLogger().warning("Unsupported or unknown server version " + Adapter.getAdapter().getVersion() + " ! The server may not be supported.");
-		else {
-			getLogger().info("Detected server version: " + v.getName().toLowerCase(Locale.ROOT) + " (" + Adapter.getAdapter().getVersion() + ") using " + serverSoftware + " server.");
-		}
+		getLogger().info("Detected server version: " + v.getName().toLowerCase(Locale.ROOT) + " (" + Adapter.getAdapter().getVersion() + ") using " + serverSoftware + " server.");
 
 		Negativity.loadNegativity();
 
