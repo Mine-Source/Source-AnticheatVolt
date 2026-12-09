@@ -48,6 +48,20 @@ public class AnalyzePacketTimer implements Runnable {
 		return flying - (Math.max(0, ping) / divisor);
 	}
 
+	static void updateMostClicksIfAccountReady(NegativityPlayer np, int click) {
+		java.util.concurrent.CompletableFuture<NegativityAccount> accountFuture =
+				Adapter.getAdapter().getAccountManager().get(np.getUUID());
+		// Account loading may involve disk/database I/O. Never join that future
+		// from the repeating server-thread timer.
+		if (!accountFuture.isDone() || accountFuture.isCompletedExceptionally() || accountFuture.isCancelled()) {
+			return;
+		}
+		NegativityAccount account = accountFuture.getNow(null);
+		if (account != null && account.getMostClicksPerSecond() < click) {
+			account.setMostClicksPerSecond(click);
+		}
+	}
+
 	private void analyzePlayer(NegativityPlayer np, Player p) {
 		if (!p.isOnline()) {
 			NegativityPlayer.removeFromCache(np.getUUID());
@@ -99,11 +113,8 @@ public class AnalyzePacketTimer implements Runnable {
 			}
 		}
 
-		NegativityAccount account = np.getAccount();
 		int click = np.getClick();
-		if (account.getMostClicksPerSecond() < click) {
-			account.setMostClicksPerSecond(click);
-		}
+		updateMostClicksIfAccountReady(np, click);
 		Cheat.forKey(CheatKeys.AUTO_CLICK).recordData(p.getUniqueId(), AutoClick.CLICKS, click);
 		np.lastClick = click;
 		np.clearClick();
