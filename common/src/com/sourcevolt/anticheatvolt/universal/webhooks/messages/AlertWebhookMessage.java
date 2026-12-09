@@ -1,5 +1,7 @@
 package com.sourcevolt.anticheatvolt.universal.webhooks.messages;
 
+import java.util.Objects;
+
 import org.checkerframework.checker.nullness.qual.Nullable;
 
 import com.sourcevolt.anticheatvolt.api.entity.Player;
