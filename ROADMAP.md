@@ -1,18 +1,31 @@
 # Roadmap
 
-## Current baseline
-- Java 21 and Paper 1.21+.
-- Paper and Velocity modules.
-- Source AnticheatVolt branding, resource paths, commands, permissions and proxy message namespace.
-- Original attribution retained in `NOTICE.md`.
+## Supported baseline
+
+- Paper 1.21.11+ and Java 21.
+- Velocity as the only supported proxy.
+- Gradle wrapper build; Paper scheduler API (Folia is not supported).
+- Original attribution and license notices retained in `NOTICE.md`.
+
+## Completed hardening baseline
+
+- Authenticated Paper ↔ Velocity internal messaging with replay protection and bounded payloads.
+- Velocity ingress origin validation and bounded Netty packet inspection.
+- Bukkit-free malformed-packet preflight for movement, block use, entity use and held slots.
+- Packet serializer bounds and malformed-input handling.
+- Event and detection dispatch indexing, listener cleanup and regression coverage.
+- Corrected block-coordinate flooring, block matching, hitbox intersection and ray/AABB geometry.
+- Bounded asynchronous VPN reputation lookups.
+- CI verifies unsupported platform integrations are absent and builds/tests on Java 21.
 
 ## Remaining engineering work
-1. Replace the legacy version-specific packet/NMS layer with a maintained packet abstraction.
-2. Add movement prediction and scenario-based unit tests before changing detection thresholds.
-3. Expand combat and building checks with deterministic trace tests.
-4. Introduce configurable violation levels and staged punishments with unit tests.
-5. Add a staff panel and persistent violation/sanction history with schema migrations.
-6. Add a CI smoke test that exercises plugin initialization against a supported Paper test environment.
-7. Validate startup and behavior on live Paper and Velocity installations.
 
-A build passing in CI is not evidence that all checks are cheat-proof or that runtime integration has been validated.
+1. **Packet policy migration:** move only checks that can be evaluated from immutable packet snapshots into a pre-Paper policy stage. Never block a Netty event loop waiting for Bukkit or a player/entity scheduler. Keep context-dependent checks on the entity scheduler.
+2. **Movement simulation:** build deterministic per-player movement state, input history and collision prediction. Model supported movement mechanics explicitly and test normal, edge-case and adversarial traces before changing thresholds.
+3. **World replication:** maintain bounded per-player snapshots of relevant block/entity changes, with explicit expiry, world/connection lifecycle cleanup and tests for ordering, chunk changes and memory limits.
+4. **Latency compensation:** account for measured ping and packet timing without allowing client-controlled timestamps or unbounded rewind windows to influence authoritative state.
+5. **Detection calibration:** modernize movement, combat, inventory and interaction checks using recorded legitimate-play traces and adversarial fixtures; document false-positive tradeoffs per check.
+6. **Violation model:** add structured evidence, confidence, per-check violation levels, decay and staged sanctions. Keep automatic punishments disabled by default until the evidence and policy are validated.
+7. **Validation:** add parser fuzzing, concurrency/race and load tests, then smoke-test startup and behavior on actual Paper 1.21.11+ and Velocity installations.
+
+A successful CI build proves compilation and automated tests only. It does not prove cheat-proof behavior, false-positive safety, or live-server compatibility. Do not deploy or advertise this project as a completed production anticheat until the remaining work and runtime validation are complete.
