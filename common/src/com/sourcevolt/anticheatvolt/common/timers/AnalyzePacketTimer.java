@@ -6,6 +6,7 @@ import java.util.List;
 import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
 import com.sourcevolt.anticheatvolt.api.entity.Player;
 import com.sourcevolt.anticheatvolt.api.item.ItemBuilder;
+import com.sourcevolt.anticheatvolt.api.item.ItemStack;
 import com.sourcevolt.anticheatvolt.api.item.Materials;
 import com.sourcevolt.anticheatvolt.api.packets.PacketType;
 import com.sourcevolt.anticheatvolt.api.potion.PotionEffect;
@@ -34,6 +35,19 @@ public class AnalyzePacketTimer implements Runnable {
 		}
 	}
 
+	static boolean isBowInHand(ItemStack item) {
+		return item != null && item.getType() != null && item.getType().equals(Materials.BOW);
+	}
+
+	static int getTpsAdjustedFlying(int flying, int ping, double[] tps) {
+		int divisor = 8;
+		if (tps != null && tps.length >= 2 && Double.isFinite(tps[0]) && Double.isFinite(tps[1])
+				&& tps[1] - tps[0] > 0.5D) {
+			divisor = 9;
+		}
+		return flying - (Math.max(0, ping) / divisor);
+	}
+
 	private void analyzePlayer(NegativityPlayer np, Player p) {
 		if (!p.isOnline()) {
 			NegativityPlayer.removeFromCache(np.getUUID());
@@ -44,14 +58,14 @@ public class AnalyzePacketTimer implements Runnable {
 			ping = 1;
 
 		int flying = np.packets.getOrDefault(PacketType.Client.FLYING, 0);
-		int flyingWithPing = flying - (ping / 6);
+		int flyingWithPing = flying - (Math.max(0, ping) / 6);
 		if (flyingWithPing > 28) {
-			if (p.getItemInHand().getType().equals(Materials.BOW))
+			if (isBowInHand(p.getItemInHand()))
 				np.flyingReason = FlyingReason.BOW;
 			Cheat c = np.flyingReason.getCheat();
 			if (np.hasDetectionActive(c) && c.checkActive("packet")) {
 				double[] allTps = Adapter.getAdapter().getTPS();
-				int porcent = UniversalUtils.parseInPorcent(flyingWithPing - (ping / (allTps[1] - allTps[0] > 0.5 ? 9 : 8)));
+				int porcent = UniversalUtils.parseInPorcent(getTpsAdjustedFlying(flyingWithPing, ping, allTps));
 				boolean back = Negativity.alertMod(flyingWithPing > 100 ? ReportType.VIOLATION : ReportType.WARNING, p, c, porcent,
 						"packet", "Flying in one second: " + flying + ", ping: " + ping,
 						c.hoverMsg("packet", "%flying%", flyingWithPing), flyingWithPing / 30);
