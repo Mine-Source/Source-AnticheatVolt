@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
+import com.sourcevolt.anticheatvolt.api.packets.packet.playin.NPacketPlayInBlockPlace;
 import com.sourcevolt.anticheatvolt.api.packets.packet.playin.NPacketPlayInFlying;
 import com.sourcevolt.anticheatvolt.api.packets.packet.playin.NPacketPlayInHeldItemSlot;
 import com.sourcevolt.anticheatvolt.api.packets.packet.playin.NPacketPlayInPositionLook;
@@ -58,7 +59,37 @@ class PacketPreflightPolicyTest {
     }
 
     @Test
-    void ignoresUnknownAndNonMovementPackets() {
-        assertTrue(PacketPreflightPolicy.isAllowed(new NPacketPlayInHeldItemSlot()));
+    void rejectsInvalidHotbarSlot() {
+        NPacketPlayInHeldItemSlot packet = new NPacketPlayInHeldItemSlot();
+        packet.slot = 9;
+
+        assertFalse(PacketPreflightPolicy.isAllowed(packet));
+    }
+
+    @Test
+    void rejectsInvalidBlockHitVector() {
+        NPacketPlayInBlockPlace packet = new NPacketPlayInBlockPlace();
+        packet.cursorX = 1.25F;
+        packet.cursorY = 0.5F;
+        packet.cursorZ = 0.5F;
+
+        // A null block position selects the modern rotation-based packet form.
+        packet.pos = new com.sourcevolt.anticheatvolt.api.block.BlockPosition(0, 64, 0);
+        assertFalse(PacketPreflightPolicy.isAllowed(packet));
+    }
+
+    @Test
+    void rejectsNonFiniteModernBlockUseRotation() {
+        NPacketPlayInBlockPlace packet = new NPacketPlayInBlockPlace();
+        packet.yaw = Float.NaN;
+
+        assertFalse(PacketPreflightPolicy.isAllowed(packet));
+    }
+
+    @Test
+    void allowsUnknownAndNonMovementPackets() {
+        NPacketPlayInHeldItemSlot packet = new NPacketPlayInHeldItemSlot();
+        packet.slot = 8;
+        assertTrue(PacketPreflightPolicy.isAllowed(packet));
     }
 }
