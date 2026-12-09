@@ -35,6 +35,7 @@ class WorldCoordinateTest {
         private String lastCoordinates;
 
         @Override public String getName() { return "test"; }
+        @Override public Object getDefault() { return null; }
         @Override public Block getBlockAt0(int x, int y, int z) {
             lastCoordinates = x + ":" + y + ":" + z;
             return null;
