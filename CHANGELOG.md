@@ -20,6 +20,7 @@
 ### Security, packet ingress and correctness hardening
 - Authenticated internal Paper ↔ Velocity plugin messages with HMAC-SHA256, freshness checks, replay protection and bounded payloads.
 - Hardened packet serialization and Netty inspection bounds; added a Bukkit-free ingress preflight for malformed movement, block-use, entity-use and held-slot packets.
+- Bounded queued inbound and outbound per-player packet inspection callbacks to 512; excess observer work is skipped without blocking or dropping the original server packet flow.
 - Corrected event listener unregistration and indexed detection dispatch while preserving inherited event handlers.
 - Corrected block matching, negative/fractional block coordinate conversion, bounded bounding-box block enumeration and ray/hitbox intersection math.
 - Fixed AntiKnockback activation, removed the inappropriate Netherite armor bypass for vertical knockback, accepted valid negative velocity values and bounded observation tasks.
