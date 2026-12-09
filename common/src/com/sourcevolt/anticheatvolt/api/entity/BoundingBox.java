@@ -245,59 +245,51 @@ public class BoundingBox {
 	 * @return intersection point
 	 */
 	public Point getIntersectPoint(Point begin, Vector dir) {
-		Point bb = begin.clone();
-		Vector baseDir = dir.clone();
-		if(dir.length() > 1)
-			dir.normalize(); // make vector less than 1
-		Point far = getMostFarPoint(begin);
-		double porcent = 0.1, multiplyDir = 0.5;
-		int cal = 1500;
-		while (true) {
-			Point current = begin.add(dir);
-			if(isIn(current)) {// just enter
-				if(porcent < 0.001)
-					return current;
-				begin.sub(dir); // go back to last one
-				dir.multiply(porcent); // reduce dir
-				porcent *= 0.5; // divide by 2 percent
-			} else if(shouldBeStopped(bb, far, current)) { // too far
-				current = begin.sub(dir); // go back to last one
-				if(!shouldBeStopped(bb, far, current)) { // if should not be stopped
-					porcent *= 0.5; // divide by 2 percent
-					dir.multiply(multiplyDir); // reduce dir but not too much
-				}
-			} else {
-				// now check if it's too far
-				if(shouldBeStopped(bb.x, far.x, current.x)) { // check x
-					Adapter.getAdapter().debug(Debug.GENERAL, "Return far for x");
+		if (begin == null || dir == null
+				|| !Double.isFinite(begin.x) || !Double.isFinite(begin.y) || !Double.isFinite(begin.z)
+				|| !Double.isFinite(dir.getX()) || !Double.isFinite(dir.getY()) || !Double.isFinite(dir.getZ())) {
+			return null;
+		}
+
+		double[] origin = { begin.x, begin.y, begin.z };
+		double[] direction = { dir.getX(), dir.getY(), dir.getZ() };
+		double[] minimum = { Math.min(minX, maxX), Math.min(minY, maxY), Math.min(minZ, maxZ) };
+		double[] maximum = { Math.max(minX, maxX), Math.max(minY, maxY), Math.max(minZ, maxZ) };
+
+		double entry = 0.0D;
+		double exit = Double.POSITIVE_INFINITY;
+		boolean hasDirection = false;
+		for (int axis = 0; axis < 3; axis++) {
+			double component = direction[axis];
+			if (Math.abs(component) < 1.0E-12D) {
+				if (origin[axis] < minimum[axis] || origin[axis] > maximum[axis]) {
 					return null;
 				}
-				if(shouldBeStopped(bb.y, far.y, current.y)) { // check y
-					Adapter.getAdapter().debug(Debug.GENERAL, "Return far for y");
-					return null;
-				}
-				if(shouldBeStopped(bb.z, far.z, current.z)) { // check z
-					Adapter.getAdapter().debug(Debug.GENERAL, "Return far for z");
-					return null;
-				}
-				
+				continue;
 			}
-			cal--;
-			if(cal <= 0) {
-				// prevent stack overflow
-				Adapter.getAdapter().debug(Debug.GENERAL, "Overflow ! Stopping for " + toString() + ", point: " + bb.toShowableString() + ", dir: " + baseDir.toString());
-				Adapter.getAdapter().debug(Debug.GENERAL, "Current: " + current.toString() + ", dir: " + dir.toString());
+
+			hasDirection = true;
+			double first = (minimum[axis] - origin[axis]) / component;
+			double second = (maximum[axis] - origin[axis]) / component;
+			if (first > second) {
+				double swap = first;
+				first = second;
+				second = swap;
+			}
+			entry = Math.max(entry, first);
+			exit = Math.min(exit, second);
+			if (entry > exit) {
 				return null;
 			}
 		}
-	}
-	
-	private boolean shouldBeStopped(Point bb, Point far, Point current) {
-		return shouldBeStopped(bb.x, far.x, current.x) || shouldBeStopped(bb.y, far.y, current.y) || shouldBeStopped(bb.z, far.z, current.z); // if start upper, check if current lower or inverse
-	}
-	
-	private boolean shouldBeStopped(double bb, double far, double current) {
-		return ((bb > far && current < far) || (bb < far && current > far)); // if start upper, check if current lower or inverse
+
+		if (!hasDirection || exit < 0.0D) {
+			return null;
+		}
+		return new Point(
+				origin[0] + direction[0] * entry,
+				origin[1] + direction[1] * entry,
+				origin[2] + direction[2] * entry);
 	}
 
 	public Point getMostFarPoint(Point p) {
