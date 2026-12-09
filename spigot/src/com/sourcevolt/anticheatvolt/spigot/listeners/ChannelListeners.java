@@ -19,8 +19,14 @@ public class ChannelListeners implements PluginMessageListener {
 
 	@Override
 	public void onPluginMessageReceived(String channel, Player p, byte[] data) {
-		if (channel.equalsIgnoreCase(SpigotNegativity.CHANNEL_NAME_FML) && data[0] == 2) {
-			NegativityPlayer.getCached(p.getUniqueId()).mods.putAll(getModData(data));
+		if (channel.equalsIgnoreCase(SpigotNegativity.CHANNEL_NAME_FML)) {
+			if (data.length > 0 && data[0] == 2) {
+				try {
+					NegativityPlayer.getCached(p.getUniqueId()).mods.putAll(getModData(data));
+				} catch (IllegalArgumentException malformedPacket) {
+					Adapter.getAdapter().debug(Debug.BEHAVIOR, "Ignored malformed Forge mod-list message.");
+				}
+			}
 			return;
 		}
 
@@ -35,7 +41,10 @@ public class ChannelListeners implements PluginMessageListener {
 		boolean store = false;
 		String tempName = null;
 		for (int i = 2; i < data.length; store = !store) {
-			int end = i + data[i] + 1;
+			int end = i + Byte.toUnsignedInt(data[i]) + 1;
+			if (end > data.length) {
+				throw new IllegalArgumentException("Incomplete Forge mod-list entry");
+			}
 			byte[] range = Arrays.copyOfRange(data, i + 1, end);
 			String string = new String(range);
 			if (store)
