@@ -340,15 +340,19 @@ public class BoundingBox {
         if (!isFiniteCoordinate(first) || !isFiniteCoordinate(second)) {
             throw new IllegalArgumentException("Bounding box coordinates must be finite and within integer range");
         }
-        return new long[] {
-                (long) Math.floor(Math.min(first, second)),
-                (long) Math.floor(Math.max(first, second))
-        };
+        double minimum = Math.min(first, second);
+        double maximum = Math.max(first, second);
+        long from = (long) Math.floor(minimum);
+        long to = minimum == maximum ? from - 1L : (long) Math.ceil(maximum) - 1L;
+        return new long[] { from, to };
     }
 
     static int getBlockVolume(long sizeX, long sizeY, long sizeZ) {
         final long maxVolume = 65_536L;
-        if (sizeX <= 0L || sizeY <= 0L || sizeZ <= 0L
+        if (sizeX == 0L || sizeY == 0L || sizeZ == 0L) {
+            return 0;
+        }
+        if (sizeX < 0L || sizeY < 0L || sizeZ < 0L
                 || sizeX > maxVolume || sizeY > maxVolume || sizeZ > maxVolume
                 || sizeX > maxVolume / sizeY
                 || sizeX * sizeY > maxVolume / sizeZ) {
