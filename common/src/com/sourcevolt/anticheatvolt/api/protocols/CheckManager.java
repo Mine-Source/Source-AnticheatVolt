@@ -1,9 +1,12 @@
 package com.sourcevolt.anticheatvolt.api.protocols;
 
+import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
@@ -16,135 +19,176 @@ import com.sourcevolt.anticheatvolt.universal.detections.Cheat;
 import com.sourcevolt.anticheatvolt.universal.monitor.MonitorType;
 import com.sourcevolt.anticheatvolt.universal.monitor.cpu.CpuMonitor;
 
+/**
+ * Dispatches detection methods by their exact event type. The index is built
+ * once during startup so normal event processing does not scan every check.
+ */
 public class CheckManager implements Listeners {
 
-	private final List<CheckMethod> allChecks = new ArrayList<>();
-	
-	public CheckManager(List<Cheat> cheats) {
-		for (Cheat cheat : cheats) {
-			for (Method possibleMethod : cheat.getClass().getMethods()) {
-				Check check = possibleMethod.getAnnotation(Check.class);
-				if (check == null) {
-					continue;
-				}
-				
-				List<MethodArgument> arguments = new ArrayList<>();
-				Class<?>[] parameterTypes = possibleMethod.getParameterTypes();
-				for(int i = 0; i < parameterTypes.length; i++) {
-					if (PlayerEvent.class.isAssignableFrom(parameterTypes[i])) {
-						arguments.add(MethodArgument.EVENT);
-					} else  if (NegativityPlayer.class.isAssignableFrom(parameterTypes[i])) {
-						arguments.add(MethodArgument.NEGATIVITY_PLAYER);
-					} else  if (CheckData.class.isAssignableFrom(parameterTypes[i])) {
-						arguments.add(MethodArgument.CHECK_DATA);
-					} else {
-						Adapter.getAdapter().getLogger().warn("Can't find valid assignable argument for " + check.name() + " and class " + parameterTypes[i].getSimpleName());
-					}
-				}
-				
-				if (parameterTypes.length != arguments.size()) {
-					Adapter.getAdapter().getLogger().warn("Method for check " + check.name() + " doesn't have known parameters.");
-					continue;
-				}
-				cheat.getChecks().add(check);
-				allChecks.add(new CheckMethod(cheat, check, possibleMethod, arguments.toArray(new MethodArgument[] {})));
-			}
-		}
-	}
-	
-	public List<CheckMethod> getCheckMethodForCheat(Cheat c){
-		return allChecks.stream().filter((ch) -> ch.getCheat().equals(c)).collect(Collectors.toList());
-	}
-	
-	@EventListener
-	public void onPlayerEvent(PlayerEvent e) {
-		if(!e.hasPlayer())
-			return;
-		Player p = e.getPlayer();
-		NegativityPlayer np = NegativityPlayer.getNegativityPlayer(p);
-		if(!np.canBeCheck()) // optimize for not allowed users
-			return;
-		HashMap<CheckConditions, Boolean> conditionResult = new HashMap<>();
-		CpuMonitor cpu = MonitorType.CPU.getMonitor();
-		allChecks.forEach((check) -> {
-			if(check.getCheat().isActive() && check.getFirstParam().equals(e.getClass())) {
-				// now checking all conditions
-				if(!np.hasDetectionActive(check.getCheat()) || !check.getCheat().checkActive(check.getCheck().name()))
-					return;
-				long beginTime = System.nanoTime();
-				if(!check.getCheck().ignoreCancel()) {
-					for(CheckConditions condition : check.getCheck().conditions()) {
-						if(condition.shouldBeCached()) { // should be cached, cache it and check it
-							if(conditionResult.computeIfAbsent(condition, (c) -> !condition.check(p)))
-								return;
-						} else if(!condition.check(p))// no cache, always check it
-							return;
-					}
-				}
-				check.invoke(e, np);
-				if(cpu.isEnabled())
-					cpu.getMeasureForDetection(check.getCheat().getKey()).add(check.getCheck().name(), (System.nanoTime() - beginTime) / 1000);
-			}
-		});
-	}
-	
-	public static class CheckMethod {
-		
-		private final Cheat cheat;
-		private final Check check;
-		private final Method method;
-		private final MethodArgument[] arguments;
-		private final Class<?> firstParam;
-		
-		public CheckMethod(Cheat cheat, Check check, Method method, MethodArgument... arguments) {
-			this.cheat = cheat;
-			this.check = check;
-			this.method = method;
-			this.arguments = arguments;
-			this.firstParam = method.getParameterTypes()[0];
-		}
-		
-		public Cheat getCheat() {
-			return cheat;
-		}
-		
-		public Check getCheck() {
-			return check;
-		}
-		
-		public Method getMethod() {
-			return method;
-		}
-		
-		public Class<?> getFirstParam() {
-			return firstParam;
-		}
-		
-		public void invoke(PlayerEvent event, NegativityPlayer np) {
-			try {
-				Object[] args = new Object[arguments.length];
-				for(int i = 0; i < arguments.length; i++) {
-					switch (arguments[i]) {
-					case EVENT:
-						args[i] = event;
-						break;
-					case CHECK_DATA:
-						args[i] = np.getCheckData(cheat);
-						break;
-					case NEGATIVITY_PLAYER:
-						args[i] = np;
-						break;
-					}
-				}
-				method.invoke(cheat, args);
-			} catch (Exception e) {
-				Adapter.getAdapter().getLogger().printError("Error while trying to invoke check method for event " + event.getClass().getSimpleName() + " and cheat " + cheat.getKey().getKey(), e);
-				e.printStackTrace();
-			}
-		}
-	}
-	
-	public static enum MethodArgument {
-		EVENT, NEGATIVITY_PLAYER, CHECK_DATA;
-	}
+    private final List<CheckMethod> allChecks = new ArrayList<>();
+    private final Map<Class<?>, List<CheckMethod>> checksByEvent;
+
+    public CheckManager(List<Cheat> cheats) {
+        Map<Class<?>, List<CheckMethod>> index = new HashMap<>();
+        for (Cheat cheat : cheats) {
+            for (Method method : cheat.getClass().getMethods()) {
+                Check check = method.getAnnotation(Check.class);
+                if (check == null) {
+                    continue;
+                }
+
+                Class<?>[] parameterTypes = method.getParameterTypes();
+                if (parameterTypes.length == 0 || !PlayerEvent.class.isAssignableFrom(parameterTypes[0])) {
+                    Adapter.getAdapter().getLogger().warn("Check " + check.name()
+                            + " must declare a PlayerEvent as its first parameter: " + method);
+                    continue;
+                }
+
+                List<MethodArgument> arguments = new ArrayList<>(parameterTypes.length);
+                boolean valid = true;
+                for (Class<?> parameterType : parameterTypes) {
+                    if (PlayerEvent.class.isAssignableFrom(parameterType)) {
+                        arguments.add(MethodArgument.EVENT);
+                    } else if (NegativityPlayer.class.isAssignableFrom(parameterType)) {
+                        arguments.add(MethodArgument.NEGATIVITY_PLAYER);
+                    } else if (CheckData.class.isAssignableFrom(parameterType)) {
+                        arguments.add(MethodArgument.CHECK_DATA);
+                    } else {
+                        Adapter.getAdapter().getLogger().warn("Unknown parameter " + parameterType.getName()
+                                + " in check " + check.name() + " (" + method + ")");
+                        valid = false;
+                        break;
+                    }
+                }
+                if (!valid) {
+                    continue;
+                }
+
+                CheckMethod checkMethod = new CheckMethod(cheat, check, method,
+                        arguments.toArray(new MethodArgument[0]));
+                cheat.getChecks().add(check);
+                allChecks.add(checkMethod);
+                index.computeIfAbsent(parameterTypes[0], ignored -> new ArrayList<>()).add(checkMethod);
+            }
+        }
+
+        Map<Class<?>, List<CheckMethod>> immutableIndex = new HashMap<>();
+        index.forEach((eventType, methods) ->
+                immutableIndex.put(eventType, Collections.unmodifiableList(new ArrayList<>(methods))));
+        this.checksByEvent = Collections.unmodifiableMap(immutableIndex);
+    }
+
+    public List<CheckMethod> getCheckMethodForCheat(Cheat cheat) {
+        return allChecks.stream().filter(check -> check.getCheat().equals(cheat)).collect(Collectors.toList());
+    }
+
+    @EventListener
+    public void onPlayerEvent(PlayerEvent event) {
+        if (!event.hasPlayer()) {
+            return;
+        }
+        List<CheckMethod> eventChecks = checksByEvent.get(event.getClass());
+        if (eventChecks == null || eventChecks.isEmpty()) {
+            return;
+        }
+
+        Player player = event.getPlayer();
+        NegativityPlayer negativityPlayer = NegativityPlayer.getNegativityPlayer(player);
+        if (!negativityPlayer.canBeCheck()) {
+            return;
+        }
+
+        Map<CheckConditions, Boolean> conditionResults = new HashMap<>();
+        CpuMonitor cpu = MonitorType.CPU.getMonitor();
+        for (CheckMethod check : eventChecks) {
+            if (!check.getCheat().isActive()
+                    || !negativityPlayer.hasDetectionActive(check.getCheat())
+                    || !check.getCheat().checkActive(check.getCheck().name())) {
+                continue;
+            }
+
+            long beginTime = System.nanoTime();
+            if (!check.getCheck().ignoreCancel()) {
+                boolean conditionsPassed = true;
+                for (CheckConditions condition : check.getCheck().conditions()) {
+                    boolean passed = condition.shouldBeCached()
+                            ? conditionResults.computeIfAbsent(condition, ignored -> condition.check(player))
+                            : condition.check(player);
+                    if (!passed) {
+                        conditionsPassed = false;
+                        break;
+                    }
+                }
+                if (!conditionsPassed) {
+                    continue;
+                }
+            }
+
+            check.invoke(event, negativityPlayer);
+            if (cpu.isEnabled()) {
+                cpu.getMeasureForDetection(check.getCheat().getKey())
+                        .add(check.getCheck().name(), (System.nanoTime() - beginTime) / 1_000);
+            }
+        }
+    }
+
+    public static class CheckMethod {
+        private final Cheat cheat;
+        private final Check check;
+        private final Method method;
+        private final MethodArgument[] arguments;
+
+        public CheckMethod(Cheat cheat, Check check, Method method, MethodArgument... arguments) {
+            this.cheat = cheat;
+            this.check = check;
+            this.method = method;
+            this.arguments = arguments;
+        }
+
+        public Cheat getCheat() {
+            return cheat;
+        }
+
+        public Check getCheck() {
+            return check;
+        }
+
+        public Method getMethod() {
+            return method;
+        }
+
+        public void invoke(PlayerEvent event, NegativityPlayer player) {
+            Object[] args = new Object[arguments.length];
+            for (int i = 0; i < arguments.length; i++) {
+                switch (arguments[i]) {
+                    case EVENT:
+                        args[i] = event;
+                        break;
+                    case CHECK_DATA:
+                        args[i] = player.getCheckData(cheat);
+                        break;
+                    case NEGATIVITY_PLAYER:
+                        args[i] = player;
+                        break;
+                    default:
+                        throw new IllegalStateException("Unhandled check argument " + arguments[i]);
+                }
+            }
+
+            try {
+                method.invoke(cheat, args);
+            } catch (IllegalAccessException | InvocationTargetException failure) {
+                Throwable cause = failure instanceof InvocationTargetException
+                        && ((InvocationTargetException) failure).getCause() != null
+                        ? ((InvocationTargetException) failure).getCause() : failure;
+                Adapter.getAdapter().getLogger().printError("Check " + check.name()
+                        + " failed for event " + event.getClass().getSimpleName()
+                        + " and player " + player.getPlayer().getName(), cause);
+            }
+        }
+    }
+
+    public enum MethodArgument {
+        EVENT, NEGATIVITY_PLAYER, CHECK_DATA
+    }
 }
