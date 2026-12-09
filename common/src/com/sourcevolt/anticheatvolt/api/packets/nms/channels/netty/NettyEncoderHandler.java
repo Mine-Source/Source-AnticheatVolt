@@ -19,11 +19,13 @@ import io.netty.channel.ChannelPromise;
 public class NettyEncoderHandler extends ChannelOutboundHandlerAdapter {
 
 	private static final int MAX_INSPECTED_PACKET_SIZE = 262_144;
+	private static final int MAX_PENDING_INSPECTIONS = 512;
 
 	private final Player p;
 	private final PacketDirection direction;
 	private final Version version;
 	private final NegativityPlayer np;
+	private final java.util.concurrent.atomic.AtomicInteger pendingInspections = new java.util.concurrent.atomic.AtomicInteger();
 	
 	public NettyEncoderHandler(Player p, PacketDirection direction, Version version) {
 		this.p = p;
@@ -48,28 +50,38 @@ public class NettyEncoderHandler extends ChannelOutboundHandlerAdapter {
 		try {
 			if (obj instanceof ByteBuf && ((ByteBuf) obj).readableBytes() <= MAX_INSPECTED_PACKET_SIZE) {
 				ByteBuf msg = ((ByteBuf) obj).copy();
-				AtomicBoolean released = new AtomicBoolean();
-				Runnable release = () -> {
-					if (released.compareAndSet(false, true)) {
-						msg.release();
-					}
-				};
-				try {
-					Adapter.getAdapter().getScheduler().runEntity(p, () -> {
-						try {
-							NPacket packet = NettyHandlerCommon.readPacketFromByteBuf(p, version, direction, msg, "encode");
-							if (packet != null) {
-								EventManager.callEvent(new PacketSendEvent(packet, p));
-							}
-						} catch (Exception e) {
-							Adapter.getAdapter().getLogger().printError("Failed to read packet and call event", e);
-						} finally {
-							release.run();
+				int pending = pendingInspections.incrementAndGet();
+				if (pending > MAX_PENDING_INSPECTIONS) {
+					pendingInspections.decrementAndGet();
+					msg.release();
+				} else {
+					AtomicBoolean completed = new AtomicBoolean();
+					Runnable release = () -> {
+						if (completed.compareAndSet(false, true)) {
+							pendingInspections.decrementAndGet();
+							msg.release();
 						}
-					}, release);
-				} catch (Throwable schedulingError) {
-					release.run();
-					throw schedulingError;
+					};
+					try {
+						Adapter.getAdapter().getScheduler().runEntity(p, () -> {
+							try {
+								if (np.isDisconnecting()) {
+									return;
+								}
+							NPacket packet = NettyHandlerCommon.readPacketFromByteBuf(p, version, direction, msg, "encode");
+								if (packet != null) {
+									EventManager.callEvent(new PacketSendEvent(packet, p));
+								}
+							} catch (Exception e) {
+								Adapter.getAdapter().getLogger().printError("Failed to read packet and call event", e);
+							} finally {
+								release.run();
+							}
+						}, release);
+					} catch (Throwable schedulingError) {
+						release.run();
+						throw schedulingError;
+					}
 				}
 			}
 		} catch (Throwable e) { // manage error myself to let everything continue
