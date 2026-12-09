@@ -74,7 +74,13 @@ public abstract class World implements NegativityObject {
 	 * @return the founded block or empty one
 	 */
 	public Block getBlockAt(double x, double y, double z) {
-		return content.get((int) x, (int) y, (int) z);
+		if (!Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(z)
+				|| x < Integer.MIN_VALUE || x > Integer.MAX_VALUE
+				|| y < Integer.MIN_VALUE || y > Integer.MAX_VALUE
+				|| z < Integer.MIN_VALUE || z > Integer.MAX_VALUE) {
+			throw new IllegalArgumentException("Block coordinates must be finite and within integer range");
+		}
+		return content.get((int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z));
 	}
 
 	/**
