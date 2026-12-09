@@ -3,6 +3,7 @@ package com.sourcevolt.anticheatvolt.velocity;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.file.Files;
@@ -41,6 +42,7 @@ public class VelocityNegativity {
 
 	private static final String MYSQL_DRIVER_URL = "https://repo1.maven.org/maven2/mysql/mysql-connector-java/8.0.25/mysql-connector-java-8.0.25.jar";
 	private static final String MYSQL_DRIVER_FILE_NAME = "mysql-connector-java-8.0.25.jar";
+	private static final long MAX_MYSQL_DRIVER_BYTES = 16L * 1024L * 1024L;
 	private static final String EXPECTED_MYSQL_DRIVER_HASH_STRING = "F8B9123ACD13058C941AFF25F308C9ED8000BB73";
 	private static final byte[] EXPECTED_MYSQL_DRIVER_HASH = UniversalUtils.stringToHex(EXPECTED_MYSQL_DRIVER_HASH_STRING);
 
@@ -148,7 +150,7 @@ public class VelocityNegativity {
 				MessageDigest messageDigest = MessageDigest.getInstance("SHA-1");
 				try (InputStream inputStream = connection.getInputStream();
 						DigestInputStream digestInputStream = new DigestInputStream(inputStream, messageDigest)) {
-					Files.copy(digestInputStream, temporaryPath, StandardCopyOption.REPLACE_EXISTING);
+					copyBounded(digestInputStream, temporaryPath, MAX_MYSQL_DRIVER_BYTES);
 				}
 				byte[] digest = messageDigest.digest();
 				if (!MessageDigest.isEqual(EXPECTED_MYSQL_DRIVER_HASH, digest)) {
@@ -174,8 +176,31 @@ public class VelocityNegativity {
 		}
 	}
 
+	static long copyBounded(InputStream input, Path destination, long maximumBytes) throws IOException {
+		if (maximumBytes <= 0L) {
+			throw new IllegalArgumentException("maximumBytes must be positive");
+		}
+		byte[] buffer = new byte[8192];
+		long total = 0L;
+		try (OutputStream output = Files.newOutputStream(destination)) {
+			int read;
+			while ((read = input.read(buffer)) != -1) {
+				if (read > maximumBytes - total) {
+					throw new IOException("Downloaded file exceeds the " + maximumBytes + " byte limit");
+				}
+				output.write(buffer, 0, read);
+				total += read;
+			}
+		}
+		return total;
+	}
+
 	private boolean hasExpectedMysqlDriverHash(Path path) {
 		try {
+			long size = Files.size(path);
+			if (size <= 0L || size > MAX_MYSQL_DRIVER_BYTES) {
+				return false;
+			}
 			MessageDigest messageDigest = MessageDigest.getInstance("SHA-1");
 			try (InputStream inputStream = Files.newInputStream(path);
 					DigestInputStream digestInputStream = new DigestInputStream(inputStream, messageDigest)) {
