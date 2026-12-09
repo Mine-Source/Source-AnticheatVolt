@@ -1,7 +1,7 @@
 package com.sourcevolt.anticheatvolt.common;
 
 import java.util.ArrayList;
-import java.util.Random;
+import java.util.concurrent.ThreadLocalRandom;
 
 import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
 import com.sourcevolt.anticheatvolt.api.block.Block;
@@ -142,7 +142,7 @@ public class PacketListener implements Listeners {
 			NPacketPlayOutEntityVelocity packet = (NPacketPlayOutEntityVelocity) e.getPacket();
 			if(!p.isSameId(packet.entityId)) // not giving velocity to itself - not useful to send packet
 				return;
-			int randomNb = new Random().nextInt();
+			int randomNb = ThreadLocalRandom.current().nextInt();
 			if(randomNb == -1)
 				randomNb = -26;
 			p.queuePacket(new NPacketPlayOutPing(np.idWaitingAppliedVelocity = randomNb));
