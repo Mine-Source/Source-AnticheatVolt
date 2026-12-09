@@ -52,7 +52,7 @@ public class CheckManager implements Listeners {
                     Class<?> parameterType = parameterTypes[i];
                     if (i == 0) {
                         arguments.add(MethodArgument.EVENT);
-                    } else if (NegativityPlayer.class.isAssignableFrom(parameterType)) {
+                    } else if (parameterType == NegativityPlayer.class) {
                         arguments.add(MethodArgument.NEGATIVITY_PLAYER);
                     } else {
                         arguments.add(MethodArgument.CHECK_DATA);
@@ -87,8 +87,8 @@ public class CheckManager implements Listeners {
         for (int i = 1; i < parameterTypes.length; i++) {
             Class<?> parameterType = parameterTypes[i];
             if (PlayerEvent.class.isAssignableFrom(parameterType)
-                    || (!NegativityPlayer.class.isAssignableFrom(parameterType)
-                    && !CheckData.class.isAssignableFrom(parameterType))) {
+                    || (parameterType != NegativityPlayer.class
+                    && parameterType != CheckData.class)) {
                 return false;
             }
         }
