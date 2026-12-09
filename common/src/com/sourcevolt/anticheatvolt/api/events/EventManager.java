@@ -51,6 +51,9 @@ public class EventManager {
 	 * @param src the given object which contains event method
 	 */
 	public static void registerEvent(Listeners src) {
+		if (src == null) {
+			return;
+		}
 		/*if (src instanceof BakedListeners) {
 			((BakedListeners) src).bakeListeners((eventClass, listener) -> registerListener((Listener) listener, (Class) eventClass));
 			return;
@@ -223,7 +226,8 @@ public class EventManager {
 			try {
 				method.invoke(source, ev);
 			} catch (Exception e) {
-				e.printStackTrace();
+				Adapter.getAdapter().getLogger().printError(
+						"Event listener failed: " + method.getDeclaringClass().getName() + "#" + method.getName(), e);
 			}
 		}
 	}
