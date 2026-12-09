@@ -7,7 +7,10 @@ import org.junit.jupiter.api.Test;
 
 import com.sourcevolt.anticheatvolt.api.packets.packet.playin.NPacketPlayInBlockPlace;
 import com.sourcevolt.anticheatvolt.api.packets.packet.playin.NPacketPlayInFlying;
+import com.sourcevolt.anticheatvolt.api.block.BlockFace;
+import com.sourcevolt.anticheatvolt.api.location.Vector;
 import com.sourcevolt.anticheatvolt.api.packets.packet.playin.NPacketPlayInHeldItemSlot;
+import com.sourcevolt.anticheatvolt.api.packets.packet.playin.NPacketPlayInUseEntity;
 import com.sourcevolt.anticheatvolt.api.packets.packet.playin.NPacketPlayInPositionLook;
 
 class PacketPreflightPolicyTest {
@@ -75,6 +78,7 @@ class PacketPreflightPolicyTest {
 
         // A null block position selects the modern rotation-based packet form.
         packet.pos = new com.sourcevolt.anticheatvolt.api.block.BlockPosition(0, 64, 0);
+        packet.face = BlockFace.UP;
         assertFalse(PacketPreflightPolicy.isAllowed(packet));
     }
 
@@ -84,6 +88,49 @@ class PacketPreflightPolicyTest {
         packet.yaw = Float.NaN;
 
         assertFalse(PacketPreflightPolicy.isAllowed(packet));
+    }
+
+
+    @Test
+    void rejectsInvalidLegacyBlockFace() {
+        NPacketPlayInBlockPlace packet = new NPacketPlayInBlockPlace();
+        packet.pos = new com.sourcevolt.anticheatvolt.api.block.BlockPosition(0, 64, 0);
+        packet.face = null;
+        packet.cursorX = 0.5F;
+        packet.cursorY = 0.5F;
+        packet.cursorZ = 0.5F;
+
+        assertFalse(PacketPreflightPolicy.isAllowed(packet));
+    }
+
+    @Test
+    void acceptsValidEntityAttackPacket() {
+        NPacketPlayInUseEntity packet = new NPacketPlayInUseEntity();
+        packet.entityId = 42;
+        packet.action = NPacketPlayInUseEntity.EnumEntityUseAction.ATTACK;
+
+        assertTrue(PacketPreflightPolicy.isAllowed(packet));
+    }
+
+    @Test
+    void rejectsEntityInteractionWithNonFiniteHitVector() {
+        NPacketPlayInUseEntity packet = new NPacketPlayInUseEntity();
+        packet.entityId = 42;
+        packet.action = NPacketPlayInUseEntity.EnumEntityUseAction.INTERACT_AT;
+        packet.hand = com.sourcevolt.anticheatvolt.api.inventory.Hand.MAIN;
+        packet.vector = new Vector(Double.NaN, 0.0D, 0.0D);
+
+        assertFalse(PacketPreflightPolicy.isAllowed(packet));
+    }
+
+    @Test
+    void rejectsNegativeEntityIdsAndNullPackets() {
+        NPacketPlayInUseEntity packet = new NPacketPlayInUseEntity();
+        packet.entityId = -1;
+        packet.action = NPacketPlayInUseEntity.EnumEntityUseAction.ATTACK;
+
+        assertFalse(PacketPreflightPolicy.isAllowed(packet));
+        assertFalse(PacketPreflightPolicy.isAllowed(null));
     }
 
     @Test
