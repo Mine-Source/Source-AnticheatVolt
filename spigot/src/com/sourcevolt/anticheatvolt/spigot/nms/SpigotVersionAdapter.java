@@ -118,12 +118,12 @@ public abstract class SpigotVersionAdapter extends VersionAdapter<Player> {
 			if (tps instanceof double[]) {
 				double[] samples = (double[]) tps;
 				if (samples.length == 0) {
-					return 20D;
+					return 20_000_000D;
 				}
 				double total = 0D;
 				for (double sample : samples) {
 					if (!Double.isFinite(sample) || sample < 0D) {
-						return 20D;
+						return 20_000_000D;
 					}
 					total += sample;
 				}
@@ -133,7 +133,7 @@ public abstract class SpigotVersionAdapter extends VersionAdapter<Player> {
 			// TPS is advisory; an unavailable server metric must not break checks.
 			return 20D;
 		}
-		return 20D;
+		return 20_000_000D;
 	}
 
 	public abstract String getTpsFieldName();
