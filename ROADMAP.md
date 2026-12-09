@@ -19,6 +19,7 @@
 - Fixed timed-cache cleanup so expired values are actually removed, with race-aware timestamp handling and regression tests.
 - Corrected AntiKnockback activation and environmental bypass logic, accepted valid negative velocity values, bounded observation tasks and guarded invalid prediction math; corrected Timer averages for missing samples and retained fractional precision.
 - Bounded asynchronous VPN reputation lookups.
+- Entity-bound tasks use Paper's entity scheduler for off-thread dispatch, with main-thread immediacy preserved and retired-entity cleanup honored.
 - CI verifies unsupported platform integrations are absent and builds/tests on Java 21.
 - Startup enforces the Paper 1.21.11 minimum and fails closed for unknown protocol versions; packet-rate analysis avoids waiting for account-storage I/O on the server thread and handles missing items/TPS data safely.
 
