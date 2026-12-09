@@ -120,7 +120,8 @@ public abstract class Webhook {
 		try {
 			executor.execute(() -> sendAsync(type, p, msg));
 		} catch (Exception e) {
-			Adapter.getAdapter().getLogger().printError("Error while executing async webhook message about " + p.getName(), e);
+			String playerName = msg.isEmpty() ? "unknown" : msg.get(msg.size() - 1).getConcernedName();
+			Adapter.getAdapter().getLogger().printError("Error while executing async webhook message about " + playerName, e);
 		}
 	}
 
