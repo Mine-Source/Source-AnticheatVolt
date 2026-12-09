@@ -187,7 +187,7 @@ public class BoundingBox {
 	}
 
 	public boolean isCollide(BoundingBox bb) {
-		if (bb == null) {
+		if (bb == null || !hasFiniteBounds() || !bb.hasFiniteBounds()) {
 			return false;
 		}
 		return Math.min(minX, maxX) <= Math.max(bb.minX, bb.maxX)
@@ -199,19 +199,26 @@ public class BoundingBox {
 	}
 
 	public boolean isIn(double x, double y, double z) {
-		return (Math.min(minX, maxX) <= x && x <= Math.max(minX, maxX))
+		return hasFiniteBounds() && Double.isFinite(x) && Double.isFinite(y) && Double.isFinite(z)
+				&& (Math.min(minX, maxX) <= x && x <= Math.max(minX, maxX))
 				&& (Math.min(minY, maxY) <= y && y <= Math.max(minY, maxY))
 				&& (Math.min(minZ, maxZ) <= z && z <= Math.max(minZ, maxZ));
 	}
 
 	public Point getNearestPoint(Point other) {
-		if (other == null) {
-			throw new IllegalArgumentException("Point cannot be null");
+		if (other == null || !hasFiniteBounds()
+				|| !Double.isFinite(other.x) || !Double.isFinite(other.y) || !Double.isFinite(other.z)) {
+			throw new IllegalArgumentException("Point and bounding box coordinates must be finite");
 		}
 		return new Point(
 				clamp(other.x, Math.min(minX, maxX), Math.max(minX, maxX)),
 				clamp(other.y, Math.min(minY, maxY), Math.max(minY, maxY)),
 				clamp(other.z, Math.min(minZ, maxZ), Math.max(minZ, maxZ)));
+	}
+
+	private boolean hasFiniteBounds() {
+		return Double.isFinite(minX) && Double.isFinite(minY) && Double.isFinite(minZ)
+				&& Double.isFinite(maxX) && Double.isFinite(maxY) && Double.isFinite(maxZ);
 	}
 
 	private double clamp(double value, double min, double max) {
@@ -245,7 +252,7 @@ public class BoundingBox {
 	 * @return intersection point
 	 */
 	public Point getIntersectPoint(Point begin, Vector dir) {
-		if (begin == null || dir == null
+		if (begin == null || dir == null || !hasFiniteBounds()
 				|| !Double.isFinite(begin.x) || !Double.isFinite(begin.y) || !Double.isFinite(begin.z)
 				|| !Double.isFinite(dir.getX()) || !Double.isFinite(dir.getY()) || !Double.isFinite(dir.getZ())) {
 			return null;
