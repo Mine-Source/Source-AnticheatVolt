@@ -34,10 +34,8 @@ public class NettyEncoderHandler extends ChannelOutboundHandlerAdapter {
 	
 	@Override
 	public void exceptionCaught(ChannelHandlerContext ctx, Throwable cause) throws Exception {
-		if(!p.isOnline()) {
-			NettyPacketListener.getInstance().left(p);
-			return;
-		}
+		// Netty callbacks must not query Bukkit-backed player state. The
+		// channel/quit lifecycle is responsible for removing these handlers.
 		NettyHandlerCommon.manageError(ctx, cause, "sending");
 	}
 	
