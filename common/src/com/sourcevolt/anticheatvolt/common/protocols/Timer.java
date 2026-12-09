@@ -48,10 +48,7 @@ public class Timer extends Cheat {
 		int maxVariation = MAX + variation;
 		if(maxVariation > sum)// in min/max variations
 			return;
-		List<Integer> medianList = new ArrayList<>(data.timerCount);
-		medianList.sort(Comparator.naturalOrder());
-		int middle = medianList.size() / 2;
-		int medianValue = (medianList.size() % 2 == 1) ? medianList.get(middle) : (int) ((medianList.get(middle-1) + medianList.get(middle)) / 2.0);
+		double medianValue = medianPacketsPerWindow(data.timerCount);
 		if(medianValue < MAX + 3) // if only one time, and median is safe
 			return;
 		boolean medianRespect = maxVariation > medianValue;
@@ -72,5 +69,22 @@ public class Timer extends Cheat {
 			}
 		}
 		return (double) total / counts.size();
+	}
+
+	static double medianPacketsPerWindow(List<Integer> counts) {
+		if (counts == null || counts.isEmpty()) {
+			return 0.0D;
+		}
+		List<Integer> sorted = new ArrayList<>(counts);
+		sorted.removeIf(java.util.Objects::isNull);
+		if (sorted.isEmpty()) {
+			return 0.0D;
+		}
+		sorted.sort(Comparator.naturalOrder());
+		int middle = sorted.size() / 2;
+		if ((sorted.size() & 1) == 1) {
+			return sorted.get(middle);
+		}
+		return (sorted.get(middle - 1) + (double) sorted.get(middle)) / 2.0D;
 	}
 }
