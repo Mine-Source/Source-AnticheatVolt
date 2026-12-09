@@ -60,10 +60,7 @@ public class Reach extends Cheat {
 				return;
 			}
 			Location cibleLocation = cible.getLocation();
-			Location eyeLocation = p.getEyeLocation();
-			Point eye = new Point(eyeLocation.getX(), eyeLocation.getY(), eyeLocation.getZ());
-			Point closestHitboxPoint = cible.getBoundingBox().getNearestPoint(eye);
-			double dis = eye.distance(closestHitboxPoint);
+			double dis = getDistanceNearest(p, cible);
 			Location loc = p.getLocation();
 			//p.sendMessage(ChatColor.color("&7Reach: " + getColoredDistance(dis) + "&7, basic: " + getColoredDistance(getDistanceBasic(p, cible)) + "&7, head: " + getColoredDistance(getDistanceHead(p, cible)) + "&7, nearest: " + getColoredDistance(getDistanceNearest(p, cible))));
 			recordData(p.getUniqueId(), HIT_DISTANCE, dis);
@@ -88,16 +85,11 @@ public class Reach extends Cheat {
 	}
 	
 	protected double getDistanceNearest(Player p, Entity et) {
-		BoundingBox bb1 = p.getBoundingBox(), bb2 = et.getBoundingBox();
-		return bb1.getNearestPoint(bb2.getMid()).distance(bb2.getNearestPoint(bb2.getMid()));
+		Location eyeLocation = p.getEyeLocation();
+		Point eye = new Point(eyeLocation.getX(), eyeLocation.getY(), eyeLocation.getZ());
+		return eye.distance(et.getBoundingBox().getNearestPoint(eye));
 	}
 
-	private double getDistance(Location loc, Location other) {
-		double width = 0.403125;
-		double dx = Math.min(Math.abs(loc.getX() - (other.getX() - width)), Math.abs(loc.getX() - (other.getX() + width)));
-		double dz = Math.min(Math.abs(loc.getZ() - (other.getZ() - width)), Math.abs(loc.getZ() - (other.getZ() + width)));
-		return Math.sqrt(dx * dx + dz * dz);
-	}
 
 	@Override
 	public String makeVerificationSummary(VerifData data, NegativityPlayer np) {
