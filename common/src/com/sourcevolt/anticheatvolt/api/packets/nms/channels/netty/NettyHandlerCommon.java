@@ -53,22 +53,26 @@ public class NettyHandlerCommon {
 			return null;
 		}
 		PacketSerializer serializer = new PacketSerializer(p, buf);
-		int packetId = serializer.readVarInt();
-		NPacket packet = version.getNamedVersion().getPacket(direction, packetId);
-		if (packet == null) {
-			return null;
-		}
 		try {
-			packet.read(serializer, version);
-		} catch (IndexOutOfBoundsException e) {
-			LoggerAdapter ada = Adapter.getAdapter().getLogger();
-			String key = packetId + "_" + packet.getPacketType() + "_" + String.valueOf(e.getMessage());
-			if (sentMessages.add(key)) {
-				ada.printError("Failed to read packet with ID " + packetId + " (" + (packet instanceof NPacketUnset ? ((NPacketUnset) packet).getPacketTypeCible() : packet.getPacketType())
-						+ ") to " + p.getName() + " (" + direction.name() + " - " + comment + " - " + version.getName() + ")", e);
+			int packetId = serializer.readVarInt();
+			NPacket packet = version.getNamedVersion().getPacket(direction, packetId);
+			if (packet == null) {
+				return null;
 			}
-			return null;
+			try {
+				packet.read(serializer, version);
+			} catch (IndexOutOfBoundsException e) {
+				LoggerAdapter ada = Adapter.getAdapter().getLogger();
+				String key = packetId + "_" + packet.getPacketType() + "_" + String.valueOf(e.getMessage());
+				if (sentMessages.add(key)) {
+					ada.printError("Failed to read packet with ID " + packetId + " (" + (packet instanceof NPacketUnset ? ((NPacketUnset) packet).getPacketTypeCible() : packet.getPacketType())
+							+ ") to " + p.getName() + " (" + direction.name() + " - " + comment + " - " + version.getName() + ")", e);
+				}
+				return null;
+			}
+			return packet;
+		} finally {
+			serializer.release();
 		}
-		return packet;
 	}
 }
