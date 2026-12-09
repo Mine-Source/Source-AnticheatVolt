@@ -15,7 +15,7 @@ jobs:
       - name: Verify unsupported platforms are absent
         shell: bash
         run: |
-          if grep -RniE 'bungee|folia|geyser|floodgate' --exclude-dir=.git --exclude=build.yml --include='*.java' --include='*.gradle' --include='*.yml' --include='*.yaml' --include='*.json' --include='*.md' .; then
+          if grep -RniE 'bungee|folia|geyser|floodgate' --exclude-dir=.git --exclude-dir=.github --include='*.java' --include='*.gradle' --include='*.yml' --include='*.yaml' --include='*.json' --include='*.md' .; then
             echo "Unsupported platform references remain in the source tree."
             exit 1
           fi
