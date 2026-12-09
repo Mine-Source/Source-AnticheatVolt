@@ -18,7 +18,7 @@ import io.netty.channel.ChannelInboundHandlerAdapter;
 
 public class NettyDecoderHandler extends ChannelInboundHandlerAdapter {
 
-	private static final int MAX_INSPECTED_PACKET_SIZE = 2_097_152;
+	private static final int MAX_INSPECTED_PACKET_SIZE = 262_144;
 
 	private final Player p;
 	private final PacketDirection direction;
@@ -65,18 +65,15 @@ public class NettyDecoderHandler extends ChannelInboundHandlerAdapter {
 		}
 
 		NPacket packet = null;
-		ByteBuf inspectionCopy = incoming.copy();
 		try {
-			try {
-				packet = NettyHandlerCommon.readPacketFromByteBuf(p, version, direction, inspectionCopy, "decode");
-			} catch (Exception parserFailure) {
-				// Inspection is best-effort: an unsupported or malformed packet must
-				// not be dropped merely because this anticheat cannot decode it.
-				Adapter.getAdapter().debug(com.sourcevolt.anticheatvolt.universal.logger.Debug.BEHAVIOR,
-						"Skipped packet inspection for " + p.getName() + ": " + parserFailure.getClass().getSimpleName());
-			}
-		} finally {
-			inspectionCopy.release();
+			// NettyHandlerCommon creates and releases its own serializer copy without
+			// advancing this buffer's reader index. Avoid a second full ByteBuf copy.
+			packet = NettyHandlerCommon.readPacketFromByteBuf(p, version, direction, incoming, "decode");
+		} catch (Exception parserFailure) {
+			// Inspection is best-effort: an unsupported or malformed packet must
+			// not be dropped merely because this anticheat cannot decode it.
+			Adapter.getAdapter().debug(com.sourcevolt.anticheatvolt.universal.logger.Debug.BEHAVIOR,
+					"Skipped packet inspection for " + p.getName() + ": " + parserFailure.getClass().getSimpleName());
 		}
 
 		// Only immutable packet fields are inspected here. Never call Bukkit,
