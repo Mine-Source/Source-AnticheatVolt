@@ -5,9 +5,13 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -22,11 +26,21 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
+      - name: Verify build environment
+        run: |
+          java -version
+          ./gradlew --version
+
       - name: Build
-        run: ./gradlew build --stacktrace
+        shell: bash
+        run: |
+          set -o pipefail
+          ./gradlew clean build --no-daemon --stacktrace --info 2>&1 | tee build.log
 
       - name: Package ZIP
+        if: success()
         run: |
+          set -euo pipefail
           mkdir -p dist
           cp spigot/build/libs/AnticheatVoltPaper*.jar dist/AnticheatVolt-Paper.jar
           cp bungee/build/libs/AnticheatVoltBungee*.jar dist/AnticheatVolt-Bungee.jar
@@ -34,8 +48,21 @@ jobs:
           cp README.md NOTICE.md dist/
           cd dist && zip -r ../AnticheatVolt.zip .
 
+      - name: Upload build diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: AnticheatVolt-build-diagnostics
+          path: |
+            build.log
+            **/build/reports/
+          if-no-files-found: warn
+          retention-days: 7
+
       - name: Upload ZIP
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: AnticheatVolt
           path: AnticheatVolt.zip
+          if-no-files-found: error
