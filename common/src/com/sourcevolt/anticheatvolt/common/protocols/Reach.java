@@ -16,6 +16,7 @@ import com.sourcevolt.anticheatvolt.api.item.ItemStack;
 import com.sourcevolt.anticheatvolt.api.item.Material;
 import com.sourcevolt.anticheatvolt.api.item.Materials;
 import com.sourcevolt.anticheatvolt.api.location.Location;
+import com.sourcevolt.anticheatvolt.api.maths.Point;
 import com.sourcevolt.anticheatvolt.api.packets.packet.NPacket;
 import com.sourcevolt.anticheatvolt.api.packets.packet.playin.NPacketPlayInUseEntity;
 import com.sourcevolt.anticheatvolt.api.protocols.Check;
@@ -59,17 +60,18 @@ public class Reach extends Cheat {
 				return;
 			}
 			Location cibleLocation = cible.getLocation();
-			Adapter.getAdapter().debug(Debug.CHECK, "Select entity with ID " + useEntity.entityId + ", type: " + cible.getType());
+			Location eyeLocation = p.getEyeLocation();
+			Point eye = new Point(eyeLocation.getX(), eyeLocation.getY(), eyeLocation.getZ());
+			Point closestHitboxPoint = cible.getBoundingBox().getNearestPoint(eye);
+			double dis = eye.distance(closestHitboxPoint);
 			Location loc = p.getLocation();
-			Adapter.getAdapter().debug(Debug.CHECK, "Positions: " + cibleLocation + ", locs: " + loc);
-			double dis = getDistance(loc, cibleLocation);
 			//p.sendMessage(ChatColor.color("&7Reach: " + getColoredDistance(dis) + "&7, basic: " + getColoredDistance(getDistanceBasic(p, cible)) + "&7, head: " + getColoredDistance(getDistanceHead(p, cible)) + "&7, nearest: " + getColoredDistance(getDistanceNearest(p, cible))));
 			recordData(p.getUniqueId(), HIT_DISTANCE, dis);
 			Adapter.getAdapter().debug(Debug.CHECK, "Distance between " + p.getName() + " and " + cible.getName() + ": " + dis);
 			double max = getConfig().getDouble("checks.reach-event.value", 3.2) + (p.getGameMode().equals(GameMode.CREATIVE) ? 1 : 0);
 			if (dis > max) {
 				if (Negativity.alertMod(ReportType.WARNING, p, this, parseInPorcent((dis - max) * 90), "reach-event",
-						"Exact distance: " + dis + ". Loc: " + loc.toString() + ", cible: " + cibleLocation,
+						"Eye-to-hitbox distance: " + dis + ". Loc: " + loc + ", target: " + cibleLocation,
 						hoverMsg("distance", "%name%", cible.getName(), "%distance%", String.format("%.2f", dis))) && isSetBack())
 					e.setCancelled(true);
 			}
