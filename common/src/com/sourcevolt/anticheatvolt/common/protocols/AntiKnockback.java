@@ -156,9 +156,14 @@ public class AntiKnockback extends Cheat {
 	}
 
 	public static boolean hasAntiKbBypass(Player p) {
-		for(ItemStack item : p.getInventory().getArmorContent())
-			if(item != null && item.getType().getId().contains("NETHERITE"))
-				return true;
+		ItemStack[] armor = p.getInventory() == null ? null : p.getInventory().getArmorContent();
+		if (armor != null) {
+			for (ItemStack item : armor) {
+				if (item != null && item.getType().getId().contains("NETHERITE")) {
+					return true;
+				}
+			}
+		}
 		return isInWater(p.getLocation()) || isInWeb(p.getLocation()) || hasCeiling(p);
 	}
 
@@ -208,14 +213,20 @@ public class AntiKnockback extends Cheat {
 	private static boolean hasCeilingForLoc(Player player, Location loc) {
 		if (loc.getBlock().getType().isSolid())
 			return true;
-		else if (loc.getX() > 0.66 && loc.getBlock().getRelative(BlockFace.EAST).getType().isSolid())
+		double fractionX = getBlockFraction(loc.getX());
+		double fractionZ = getBlockFraction(loc.getZ());
+		if (fractionX > 0.66 && loc.getBlock().getRelative(BlockFace.EAST).getType().isSolid())
 			return true;
-		else if (loc.getX() < -0.66 && loc.getBlock().getRelative(BlockFace.WEST).getType().isSolid())
+		else if (fractionX < 0.34 && loc.getBlock().getRelative(BlockFace.WEST).getType().isSolid())
 			return true;
-		else if (loc.getZ() > 0.66 && loc.getBlock().getRelative(BlockFace.SOUTH).getType().isSolid())
+		else if (fractionZ > 0.66 && loc.getBlock().getRelative(BlockFace.SOUTH).getType().isSolid())
 			return true;
-		else if (loc.getZ() < -0.66 && loc.getBlock().getRelative(BlockFace.NORTH).getType().isSolid())
+		else if (fractionZ < 0.34 && loc.getBlock().getRelative(BlockFace.NORTH).getType().isSolid())
 			return true;
 		return false;
+	}
+
+	static double getBlockFraction(double coordinate) {
+		return coordinate - Math.floor(coordinate);
 	}
 }
