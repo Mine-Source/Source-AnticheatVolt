@@ -96,7 +96,7 @@ items:
     cheats: speed,fly
 
 # Configuration of the permissions subsystem. For more information
-# see https://github.com/Elikill58/Source AnticheatVolt/wiki/Permissions
+# see https://github.com/Mine-Source/Source-AnticheatVolt/wiki/Permissions
 Permissions:
   # The checker indicates if a player has a specific permission.
   # By default only 'platform' is available
@@ -500,7 +500,7 @@ webhooks:
             # Author details of the message
             author:
               name: ""
-              link: "https://github.com/Elikill58/Source AnticheatVolt"
+              link: "https://github.com/Mine-Source/Source-AnticheatVolt"
               icon: "https://www.spigotmc.org/data/resource_icons/86/86874.jpg"
         # Configure discord webhook message for ban.
         #
@@ -551,7 +551,7 @@ webhooks:
             # Author details of the message
             author:
               name: "Source AnticheatVolt"
-              link: "https://github.com/Elikill58/Source AnticheatVolt"
+              link: "https://github.com/Mine-Source/Source-AnticheatVolt"
               icon: "https://www.spigotmc.org/data/resource_icons/86/86874.jpg"
         # Configure discord webhook message for kick.
         #
@@ -597,7 +597,7 @@ webhooks:
             # Author details of the message
             author:
               name: "Source AnticheatVolt"
-              link: "https://github.com/Elikill58/Source AnticheatVolt"
+              link: "https://github.com/Mine-Source/Source-AnticheatVolt"
               icon: "https://www.spigotmc.org/data/resource_icons/86/86874.jpg"
         # Configure discord webhook message for report.
         #
@@ -643,7 +643,7 @@ webhooks:
             # Author details of the message
             author:
               name: "Source AnticheatVolt"
-              link: "https://github.com/Elikill58/Source AnticheatVolt"
+              link: "https://github.com/Mine-Source/Source-AnticheatVolt"
               icon: "https://www.spigotmc.org/data/resource_icons/86/86874.jpg"
         # Configure discord webhook message for warn.
         #
@@ -689,7 +689,7 @@ webhooks:
             # Author details of the message
             author:
               name: "Source AnticheatVolt"
-              link: "https://github.com/Elikill58/Source AnticheatVolt"
+              link: "https://github.com/Mine-Source/Source-AnticheatVolt"
               icon: "https://www.spigotmc.org/data/resource_icons/86/86874.jpg"
 
     telegram-example:
