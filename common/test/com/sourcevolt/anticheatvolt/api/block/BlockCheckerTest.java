@@ -53,6 +53,7 @@ class BlockCheckerTest {
             @Override public boolean isLiquid() { return false; }
             @Override public void setType(Material type) { }
             @Override public boolean isWaterLogged() { return false; }
+            @Override public Object getDefault() { return null; }
         };
     }
 
@@ -62,5 +63,6 @@ class BlockCheckerTest {
         @Override public boolean isSolid() { return true; }
         @Override public boolean isTransparent() { return false; }
         @Override public String getId() { return id; }
+        @Override public Object getDefault() { return null; }
     }
 }
