@@ -1,0 +1,41 @@
+name: Build AnticheatVolt
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+
+      - name: Build
+        run: ./gradlew build --stacktrace
+
+      - name: Package ZIP
+        run: |
+          mkdir -p dist
+          cp spigot/build/libs/AnticheatVoltPaper*.jar dist/AnticheatVolt-Paper.jar
+          cp bungee/build/libs/AnticheatVoltBungee*.jar dist/AnticheatVolt-Bungee.jar
+          cp velocity/build/libs/AnticheatVoltVelocity*.jar dist/AnticheatVolt-Velocity.jar
+          cp README.md NOTICE.md dist/
+          cd dist && zip -r ../AnticheatVolt.zip .
+
+      - name: Upload ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: AnticheatVolt
+          path: AnticheatVolt.zip
