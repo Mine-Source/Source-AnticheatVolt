@@ -53,8 +53,10 @@ public class DiscordWebhook extends Webhook {
 	}
 
 	private long getCooldown(UUID playerId, WebhookMessageType type) {
-		long saved = players.get(type, playerId.toString(), System.currentTimeMillis() + getTheoricCooldown(type));
-		return saved == 0 ? 0 : System.currentTimeMillis() - saved;
+		synchronized (players) {
+			long saved = players.get(type, playerId.toString(), System.currentTimeMillis() + getTheoricCooldown(type));
+			return saved == 0 ? 0 : System.currentTimeMillis() - saved;
+		}
 	}
 
 	public boolean hasCooldown(Player p, WebhookMessageType type) {
@@ -66,14 +68,19 @@ public class DiscordWebhook extends Webhook {
 	}
 
 	private void setCooldown(UUID playerId, WebhookMessageType type) {
-		players.set(type, playerId.toString(), System.currentTimeMillis() + getTheoricCooldown(type));
+		synchronized (players) {
+			players.set(type, playerId.toString(), System.currentTimeMillis() + getTheoricCooldown(type));
+		}
 	}
 
 	@Override
 	public void clean(Player p) {
 		super.clean(p);
-		for (WebhookMessageType type : WebhookMessageType.values())
-			players.remove(type, p.getUniqueId().toString());
+		synchronized (players) {
+			for (WebhookMessageType type : WebhookMessageType.values()) {
+				players.remove(type, p.getUniqueId().toString());
+			}
+		}
 		alreadySent.remove(p.getUniqueId());
 	}
 
