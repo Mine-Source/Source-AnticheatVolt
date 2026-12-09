@@ -69,18 +69,23 @@ public class EventManager {
 	 * @param src the instance that will not longer be in listener
 	 */
 	public static void unregisterEvent(Listeners src) {
-		ConcurrentHashMap<ListenerCaller, EventListener> allCall = EVENT_METHOD.get(src.getClass());
-		if(allCall == null)
+		if (src == null) {
 			return;
-		synchronized (allCall) {
-			for(Entry<ListenerCaller, EventListener> entries : allCall.entrySet()) {
-				ListenerCaller call = entries.getKey();
-				// TODO allow any Listener implementation to be unregistered
-				if(call instanceof ReflectionBasedListener && ((ReflectionBasedListener) call).source == src) {
-					allCall.remove(call); // remove concerned call
-				}
-			}
 		}
+		EVENT_METHOD.forEach((eventType, listeners) -> {
+			listeners.keySet().removeIf(listener -> {
+				if (listener instanceof ReflectionBasedListener) {
+					return ((ReflectionBasedListener) listener).source == src;
+				}
+				if (listener instanceof HandleBasedListener) {
+					return ((HandleBasedListener) listener).source == src;
+				}
+				return false;
+			});
+			if (listeners.isEmpty()) {
+				EVENT_METHOD.remove(eventType, listeners);
+			}
+		});
 	}
 	
 	/**
@@ -106,7 +111,16 @@ public class EventManager {
 			else {
 				Class<?> paramEvent = m.getParameterTypes()[0];
 				if(isAssignableFrom(paramEvent)) {
-					ListenerCaller listener = new HandleBasedListener(m, MethodHandles.privateLookupIn(clazz, MethodHandles.lookup()).unreflect(m), src);
+					ListenerCaller listener;
+					try {
+						listener = new HandleBasedListener(m, MethodHandles.privateLookupIn(clazz, MethodHandles.lookup()).unreflect(m), src);
+					} catch (IllegalAccessException inaccessible) {
+						if (!m.trySetAccessible()) {
+							Adapter.getAdapter().getLogger().printError("Cannot access event listener " + m, inaccessible);
+							continue;
+						}
+						listener = new ReflectionBasedListener(m, src);
+					}
 					registerListener(listener, (Class<Event>) paramEvent, eventListener);
 				} else {
 					Adapter.getAdapter().getLogger().error(paramEvent.getCanonicalName() + " isn't an Event ! (Located at " + clazz.getCanonicalName() + ")");
@@ -129,8 +143,9 @@ public class EventManager {
 				else if(isAssignableFrom(Class.forName(type.getTypeName())))
 					return true;
 			}
-			if(!clazz.getSuperclass().equals(Object.class))
-				return isAssignableFrom(clazz.getSuperclass());
+			Class<?> parent = clazz.getSuperclass();
+			if (parent != null && parent != Object.class)
+				return isAssignableFrom(parent);
 			return false;
 		} catch (Exception e) {
 			e.printStackTrace();
