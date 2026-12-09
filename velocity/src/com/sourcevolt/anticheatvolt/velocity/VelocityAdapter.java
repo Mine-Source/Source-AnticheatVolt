@@ -45,7 +45,7 @@ public class VelocityAdapter extends ProxyAdapter {
 
 	public VelocityAdapter(VelocityNegativity pl) {
 		this.pl = pl;
-		this.config = UniversalUtils.loadConfig(new File(pl.getDataFolder(), "config.yml"), "config_bungee.yml");
+		this.config = UniversalUtils.loadConfig(new File(pl.getDataFolder(), "config.yml"), "config_velocity.yml");
 		this.translationProviderFactory = new NegativityTranslationProviderFactory(pl.getDataFolder().toPath().resolve("lang"), "SourceAnticheatVoltProxy", "CheatHover");
 		this.logger = new Slf4jLoggerAdapter(pl.getLogger());
 		this.scheduler = new VelocityScheduler(pl);
@@ -94,7 +94,7 @@ public class VelocityAdapter extends ProxyAdapter {
 
 	@Override
 	public void reloadConfig() {
-		config = UniversalUtils.loadConfig(new File(pl.getDataFolder(), "config.yml"), "config_bungee.yml");
+		config = UniversalUtils.loadConfig(new File(pl.getDataFolder(), "config.yml"), "config_velocity.yml");
 	}
 
 	@Override
