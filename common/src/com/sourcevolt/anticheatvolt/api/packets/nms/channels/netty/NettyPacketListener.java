@@ -66,7 +66,7 @@ public abstract class NettyPacketListener {
 			ada.getLogger().warn("Please, don't use reload, this can produce some problem. Currently, " + p.getName()
 					+ " isn't fully checked because of that. More details: " + exc.getMessage() + " (NoSuchElementException)." + (!hadChannel ? "Trying again ..." : ""));
 			if(!hadChannel)
-				Adapter.getAdapter().getScheduler().runDelayed(() -> addChannel(p), 10);
+				Adapter.getAdapter().getScheduler().runEntityDelayed(p, () -> addChannel(p), 10);
 		} catch (IllegalArgumentException exc) {
 			if (exc.getMessage().contains("Duplicate handler")) {
 				removeChannel(channel, DECODER_KEY_HANDLER);
