@@ -3,7 +3,6 @@ package com.sourcevolt.anticheatvolt.spigot;
 import java.io.File;
 import java.lang.reflect.Field;
 import java.time.Duration;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Locale;
 
@@ -89,8 +88,7 @@ public class SpigotNegativity extends JavaPlugin {
 
 		Messenger messenger = getServer().getMessenger();
 		ChannelListeners channelListeners = new ChannelListeners();
-		// loadChannelInOut(messenger, NegativityMessagesManager.CHANNEL_ID,
-		// channelListeners);
+		loadChannelInOut(messenger, NegativityMessagesManager.CHANNEL_ID, channelListeners);
 		loadChannelInOut(messenger, CHANNEL_NAME_FML = v.isNewerOrEquals(Version.V1_13) ? "fml:hs" : "FML|HS", channelListeners);
 		messenger.registerOutgoingPluginChannel(this, "BungeeCord");
 
@@ -123,11 +121,11 @@ public class SpigotNegativity extends JavaPlugin {
 	private void loadCommand() {
 		CommandsListeners command = new CommandsListeners();
 		Configuration commandSection = Adapter.getAdapter().getConfig().getSection("commands");
-		PluginCommand negativity = getCommand("negativity");
+		PluginCommand negativity = getCommand("volt");
 		negativity.setExecutor(command);
 		negativity.setTabCompleter(command);
 
-		PluginCommand reportCmd = getCommand("nreport");
+		PluginCommand reportCmd = getCommand("volt-report");
 		if (!commandSection.getBoolean("report", true))
 			unRegisterBukkitCommand(reportCmd);
 		else {
@@ -135,16 +133,16 @@ public class SpigotNegativity extends JavaPlugin {
 			reportCmd.setTabCompleter(command);
 		}
 
-		PluginCommand kickCmd = getCommand("nkick");
+		PluginCommand kickCmd = getCommand("volt-kick");
 		if (!commandSection.getBoolean("kick", true))
 			unRegisterBukkitCommand(kickCmd);
 		else {
-			kickCmd.setAliases(Arrays.asList("kigk"));
+			
 			kickCmd.setExecutor(command);
 			kickCmd.setTabCompleter(command);
 		}
 
-		PluginCommand langCmd = getCommand("nlang");
+		PluginCommand langCmd = getCommand("volt-lang");
 		if (!commandSection.getBoolean("lang", true))
 			unRegisterBukkitCommand(langCmd);
 		else {
@@ -152,54 +150,54 @@ public class SpigotNegativity extends JavaPlugin {
 			langCmd.setTabCompleter(command);
 		}
 
-		PluginCommand modCmd = getCommand("nmod");
+		PluginCommand modCmd = getCommand("volt-mod");
 		if (!commandSection.getBoolean("mod", true))
 			unRegisterBukkitCommand(modCmd);
 		else
 			modCmd.setExecutor(command);
 
 		Configuration banConfig = BanManager.getBanConfig().getSection("commands");
-		PluginCommand banCmd = getCommand("nban");
+		PluginCommand banCmd = getCommand("volt-ban");
 		if (!banConfig.getBoolean("ban", true))
 			unRegisterBukkitCommand(banCmd);
 		else {
-			banCmd.setAliases(Arrays.asList("ban"));
+			
 			banCmd.setExecutor(command);
 			banCmd.setTabCompleter(command);
 		}
 
-		PluginCommand unbanCmd = getCommand("nunban");
+		PluginCommand unbanCmd = getCommand("volt-unban");
 		if (!banConfig.getBoolean("unban", true))
 			unRegisterBukkitCommand(unbanCmd);
 		else {
-			unbanCmd.setAliases(Arrays.asList("unban"));
+			
 			unbanCmd.setExecutor(command);
 			unbanCmd.setTabCompleter(command);
 		}
 
 		Configuration warnConfig = WarnManager.getWarnConfig().getSection("commands");
-		PluginCommand warnCmd = getCommand("nwarn");
+		PluginCommand warnCmd = getCommand("volt-warn");
 		if (!warnConfig.getBoolean("warn", false))
 			unRegisterBukkitCommand(warnCmd);
 		else {
-			warnCmd.setAliases(Arrays.asList("warn"));
+			
 			warnCmd.setExecutor(command);
 			warnCmd.setTabCompleter(command);
 		}
 
-		PluginCommand clearCheatCmd = getCommand("nclearchat");
+		PluginCommand clearCheatCmd = getCommand("volt-clearchat");
 		if (!commandSection.getBoolean("chat.clear", true))
 			unRegisterBukkitCommand(clearCheatCmd);
 		else {
-			clearCheatCmd.setAliases(Arrays.asList("clearchat"));
+			
 			clearCheatCmd.setExecutor(command);
 		}
 
-		PluginCommand lockChatCmd = getCommand("nlockchat");
+		PluginCommand lockChatCmd = getCommand("volt-lockchat");
 		if (!commandSection.getBoolean("chat.lock", true))
 			unRegisterBukkitCommand(lockChatCmd);
 		else {
-			lockChatCmd.setAliases(Arrays.asList("lockchat"));
+			
 			lockChatCmd.setExecutor(command);
 		}
 	}

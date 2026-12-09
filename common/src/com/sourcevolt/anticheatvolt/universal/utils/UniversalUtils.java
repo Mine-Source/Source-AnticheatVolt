@@ -52,7 +52,7 @@ import com.sourcevolt.anticheatvolt.universal.detections.Special;
 
 public class UniversalUtils {
 
-	public static final String BUNDLED_ASSETS_BASE = "/assets/negativity/";
+	public static final String BUNDLED_ASSETS_BASE = "/assets/sourceanticheatvolt/";
 	public static final char[] HEX_DIGITS = "0123456789ABCDEF".toCharArray();
 	public static boolean HAVE_INTERNET = true, checkAgainForMcleaks = true;
 
@@ -405,36 +405,7 @@ public class UniversalUtils {
 	}
 
 	public static void doTrustToCertificates() throws KeyManagementException, NoSuchAlgorithmException {
-		TrustManager[] trustAllCerts = new TrustManager[] { new X509TrustManager() {
-			@Override
-			public X509Certificate[] getAcceptedIssuers() {
-				return null;
-			}
-
-			@Override
-			public void checkServerTrusted(X509Certificate[] certs, String authType) throws CertificateException {
-				return;
-			}
-
-			@Override
-			public void checkClientTrusted(X509Certificate[] certs, String authType) throws CertificateException {
-				return;
-			}
-		} };
-		SSLContext sc = SSLContext.getInstance("SSL");
-		sc.init(null, trustAllCerts, new SecureRandom());
-		HttpsURLConnection.setDefaultSSLSocketFactory(sc.getSocketFactory());
-		HostnameVerifier hv = new HostnameVerifier() {
-			@Override
-			public boolean verify(String urlHostName, SSLSession session) {
-				if (!urlHostName.equalsIgnoreCase(session.getPeerHost())) {
-					Adapter.getAdapter().getLogger().warn("Warning: URL host '" + urlHostName + "' is different to SSLSession host '"
-							+ session.getPeerHost() + "'.");
-				}
-				return true;
-			}
-		};
-		HttpsURLConnection.setDefaultHostnameVerifier(hv);
+		// Intentionally do nothing: TLS certificate and hostname verification must remain enabled.
 	}
 
 	public static String replacePlaceholders(String rawMessage, Object... placeholders) {
