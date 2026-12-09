@@ -7,7 +7,7 @@
 - Added the `volt.*` permission group as a compatibility bridge to the existing `negativity.*` permissions.
 - Updated Paper and Velocity metadata and project documentation to identify Source AnticheatVolt.
 - Corrected Paper permission declarations and aligned kick/warn command checks with their dedicated permission nodes.
-- Fixed warn command enablement to read the warn configuration and unregister only the warn command when disabled.
+- Fixed warn command enablement to read the warn configuration and unregister only the warn command when disabled, using the same default as the command manager.
 - Kept existing data/configuration resource names and detection behavior unchanged.
 
 ### Platform compatibility and security
