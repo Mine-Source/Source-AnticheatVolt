@@ -28,6 +28,7 @@ public class FastEat extends Cheat implements Listeners {
 		Material consumedMaterial = getConsumedMaterial(e.getItem());
 		if (consumedMaterial == null) {
 			np.eatMaterial = null;
+			np.flyingReason = FlyingReason.REGEN;
 			return;
 		}
 		np.flyingReason = FlyingReason.EAT;
