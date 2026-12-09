@@ -35,6 +35,7 @@ import com.sourcevolt.anticheatvolt.spigot.utils.Utils;
 import com.sourcevolt.anticheatvolt.universal.Adapter;
 import com.sourcevolt.anticheatvolt.universal.Version;
 import com.sourcevolt.anticheatvolt.universal.pluginMessages.NegativityMessagesManager;
+import com.sourcevolt.anticheatvolt.universal.pluginMessages.PluginMessageSecurity;
 import com.sourcevolt.anticheatvolt.universal.pluginMessages.ProxyConnectMessage;
 import com.sourcevolt.anticheatvolt.universal.permissions.Perm;
 
@@ -173,6 +174,15 @@ public class SpigotPlayer extends AbstractPlayer implements Player {
 	@Override
 	public void sendPluginMessage(String channelId, byte[] writeMessage) {
 		SpigotNegativity pl = SpigotNegativity.getInstance();
+		if (NegativityMessagesManager.CHANNEL_ID.equals(channelId)) {
+			String secret = Adapter.getAdapter().getConfig().getString("plugin-messaging.secret", "");
+			try {
+				writeMessage = PluginMessageSecurity.sign(writeMessage, secret);
+			} catch (IllegalArgumentException missingSecret) {
+				pl.getLogger().severe("Internal proxy messaging is disabled: configure the same plugin-messaging.secret (at least 32 UTF-8 bytes) on Paper and Velocity.");
+				return;
+			}
+		}
 		try {
 			entity.sendPluginMessage(pl, channelId, writeMessage);
 		} catch (ChannelNotRegisteredException e) {
