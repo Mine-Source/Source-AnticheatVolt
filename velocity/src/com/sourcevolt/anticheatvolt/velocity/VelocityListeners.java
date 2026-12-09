@@ -2,6 +2,7 @@ package com.sourcevolt.anticheatvolt.velocity;
 
 import java.io.IOException;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.List;
 import java.util.Locale;
