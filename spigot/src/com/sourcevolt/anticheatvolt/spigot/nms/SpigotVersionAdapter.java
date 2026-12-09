@@ -101,23 +101,39 @@ public abstract class SpigotVersionAdapter extends VersionAdapter<Player> {
 	public double getAverageTps() {
 		try {
 			Object tps = tpsField.get(dedicatedServer);
-			if(tps instanceof long[]) {
-				long[] array = (long[]) tps;
-				long l = 0L;
-				for (long m : array)
-					l += m;
-				return l / array.length;
-			} else if (tps instanceof double[]) {
-				double[] array = (double[]) tps;
-				double l = 0L;
-				for (double m : array)
-					l += m;
-				return l / array.length;
+			if (tps instanceof long[]) {
+				long[] samples = (long[]) tps;
+				if (samples.length == 0) {
+					return 20_000_000D;
+				}
+				double total = 0D;
+				for (long sample : samples) {
+					if (sample < 0L) {
+						return 20_000_000D;
+					}
+					total += sample;
+				}
+				return total / samples.length;
+			}
+			if (tps instanceof double[]) {
+				double[] samples = (double[]) tps;
+				if (samples.length == 0) {
+					return 20D;
+				}
+				double total = 0D;
+				for (double sample : samples) {
+					if (!Double.isFinite(sample) || sample < 0D) {
+						return 20D;
+					}
+					total += sample;
+				}
+				return total / samples.length;
 			}
 		} catch (Exception e) {
-			e.printStackTrace();
+			// TPS is advisory; an unavailable server metric must not break checks.
+			return 20D;
 		}
-		return 0;
+		return 20D;
 	}
 
 	public abstract String getTpsFieldName();
@@ -140,12 +156,21 @@ public abstract class SpigotVersionAdapter extends VersionAdapter<Player> {
 	}
 
 	public double[] getTps() {
-				try {
-			return (double[]) recentTpsField.get(dedicatedServer);
-		} catch (Exception e) {
-			e.printStackTrace();
-			return new double[] { 20, 20, 20 };
+		try {
+			Object value = recentTpsField.get(dedicatedServer);
+			if (value instanceof double[]) {
+				double[] samples = (double[]) value;
+				if (samples.length >= 3
+						&& Double.isFinite(samples[0])
+						&& Double.isFinite(samples[1])
+						&& Double.isFinite(samples[2])) {
+					return new double[] { samples[0], samples[1], samples[2] };
+				}
+			}
+		} catch (Exception ignored) {
+			// Fall through to a neutral TPS sample when Paper's metric is unavailable.
 		}
+		return new double[] { 20D, 20D, 20D };
 	}
 
 	public Object getPlayerConnection(Player p) {
