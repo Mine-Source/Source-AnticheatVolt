@@ -32,7 +32,9 @@ public class CommandManager implements Listeners {
 	public CommandManager() {
 		NegativityCommand negativity = new NegativityCommand();
 		commands.put("negativity", negativity);
+		commands.put("volt", negativity);
 		tabs.put("negativity", negativity);
+		tabs.put("volt", negativity);
 
 		EventManager.registerEvent(new NegativityTpCommand());
 		
