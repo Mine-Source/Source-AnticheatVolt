@@ -54,18 +54,23 @@ public class NettyEncoderHandler extends ChannelOutboundHandlerAdapter {
 						msg.release();
 					}
 				};
-				Adapter.getAdapter().getScheduler().runEntity(p, () -> {
-					try {
+				try {
+					Adapter.getAdapter().getScheduler().runEntity(p, () -> {
+						try {
 						NPacket packet = NettyHandlerCommon.readPacketFromByteBuf(p, version, direction, msg, "encode");
 						if (packet != null) {
 							EventManager.callEvent(new PacketSendEvent(packet, p));
 						}
 					} catch (Exception e) {
 						Adapter.getAdapter().getLogger().printError("Failed to read packet and call event", e);
-					} finally {
-						release.run();
-					}
-				}, release);
+						} finally {
+							release.run();
+						}
+					}, release);
+				} catch (Throwable schedulingError) {
+					release.run();
+					throw schedulingError;
+				}
 			}
 		} catch (Throwable e) { // manage error myself to let everything continue
 			NettyHandlerCommon.manageError(ctx, e, "internal sending");
