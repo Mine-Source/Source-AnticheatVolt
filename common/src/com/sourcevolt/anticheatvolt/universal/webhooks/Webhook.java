@@ -139,8 +139,11 @@ public abstract class Webhook {
 	 * @param p the player that left
 	 */
 	public void clean(Player p) {
+		if (p == null) {
+			return;
+		}
 		synchronized (queue) {
-			queue.clear();
+			queue.removeIf(message -> p.getUniqueId().equals(message.getConcernedUUID()));
 		}
 	}
 
