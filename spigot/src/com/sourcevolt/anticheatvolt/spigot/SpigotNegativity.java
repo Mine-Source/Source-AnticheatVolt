@@ -65,7 +65,7 @@ public class SpigotNegativity extends JavaPlugin {
 		String serverSoftware = Bukkit.getServer().getName();
 		String normalizedSoftware = serverSoftware.toLowerCase(Locale.ROOT);
 		if (!normalizedSoftware.contains("paper")) {
-			getLogger().severe("Source AnticheatVolt requires Paper 1.21+. Detected: " + serverSoftware);
+			getLogger().severe("Source AnticheatVolt requires Paper 1.21.11 or newer. Detected: " + serverSoftware);
 			Bukkit.getPluginManager().disablePlugin(this);
 			return;
 		}
