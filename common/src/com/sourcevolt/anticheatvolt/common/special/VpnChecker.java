@@ -71,7 +71,7 @@ public class VpnChecker extends Special implements Listeners {
 		String reason = getConfig().getString("message-reason");
 		if (shouldBan) {
 			String banTime = getConfig().getString("vpn.time");
-			BanManager.executeBan(Ban.active(e.getUUID(), reason, "Source AnticheatVolt", SanctionnerType.CONSOLE, banTime == "" ? -1 : Integer.parseInt(banTime) * 1000, "VPN/Proxy", ip));
+			BanManager.executeBan(Ban.active(e.getUUID(), reason, "Source AnticheatVolt", SanctionnerType.CONSOLE, banTime == null || banTime.isBlank() ? -1 : Integer.parseInt(banTime.trim()) * 1000, "VPN/Proxy", ip));
 		} else if (shouldKick) {
 			e.setKickMessage(reason);
 			e.setLoginResult(Result.KICK_OTHER);
