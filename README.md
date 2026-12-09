@@ -110,7 +110,7 @@ A successful CI build does not replace a live-server test. Verify startup on Pap
 
 ## Privacy and network behavior
 
-The project does not include telemetry. Webhooks, database connections and optional integrations perform network operations only when configured by the administrator. The McLeaks and VPN/IP reputation checks are disabled by default; enabling either check sends the relevant player UUID or IP address to its external service. MySQL driver retrieval is conditional on MySQL storage being enabled.
+The project does not include telemetry. Webhooks, database connections and optional integrations perform network operations only when configured by the administrator. The McLeaks and VPN/IP reputation checks are disabled by default; enabling either check sends the relevant player UUID or IP address to its external service. MySQL driver retrieval is conditional on MySQL storage being enabled and is size-bounded to 16 MiB before checksum verification.
 
 ## Credits and licensing
 
