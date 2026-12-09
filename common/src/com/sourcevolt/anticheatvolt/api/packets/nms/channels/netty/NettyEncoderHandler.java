@@ -18,7 +18,7 @@ import io.netty.channel.ChannelPromise;
 
 public class NettyEncoderHandler extends ChannelOutboundHandlerAdapter {
 
-	private static final int MAX_INSPECTED_PACKET_SIZE = 2_097_152;
+	private static final int MAX_INSPECTED_PACKET_SIZE = 262_144;
 
 	private final Player p;
 	private final PacketDirection direction;
