@@ -9,6 +9,10 @@ sourceSets {
 
 repositories {
     maven {
+        name 'spigot'
+        url 'https://hub.spigotmc.org/nexus/content/repositories/snapshots/'
+    }
+    maven {
         name 'essentials'
         url 'https://repo.essentialsx.net/releases/'
     }
