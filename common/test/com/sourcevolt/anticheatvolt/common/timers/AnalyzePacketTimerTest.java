@@ -27,6 +27,14 @@ class AnalyzePacketTimerTest {
     }
 
     @Test
+    void regenRollbackDamageWorkIsBounded() {
+        assertEquals(0, AnalyzePacketTimer.getRegenDamageIterations(0));
+        assertEquals(0, AnalyzePacketTimer.getRegenDamageIterations(20));
+        assertEquals(1, AnalyzePacketTimer.getRegenDamageIterations(21));
+        assertEquals(40, AnalyzePacketTimer.getRegenDamageIterations(10_000));
+    }
+
+    @Test
     void mostClicksPerSecondNeverDecreases() {
         assertEquals(25, AnalyzePacketTimer.updatedMostClicks(20, 25));
         assertEquals(25, AnalyzePacketTimer.updatedMostClicks(25, 20));
