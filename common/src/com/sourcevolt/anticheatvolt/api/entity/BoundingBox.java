@@ -309,31 +309,19 @@ public class BoundingBox {
         if (w == null) {
             throw new IllegalArgumentException("World cannot be null");
         }
-        if (!isFiniteCoordinate(minX) || !isFiniteCoordinate(minY) || !isFiniteCoordinate(minZ)
-                || !isFiniteCoordinate(maxX) || !isFiniteCoordinate(maxY) || !isFiniteCoordinate(maxZ)) {
-            throw new IllegalArgumentException("Bounding box coordinates must be finite and within integer range");
-        }
 
-        long fromX = (long) Math.floor(Math.min(minX, maxX));
-        long fromY = (long) Math.floor(Math.min(minY, maxY));
-        long fromZ = (long) Math.floor(Math.min(minZ, maxZ));
-        long toX = (long) Math.floor(Math.max(minX, maxX));
-        long toY = (long) Math.floor(Math.max(minY, maxY));
-        long toZ = (long) Math.floor(Math.max(minZ, maxZ));
+        long[] xRange = getBlockRange(minX, maxX);
+        long[] yRange = getBlockRange(minY, maxY);
+        long[] zRange = getBlockRange(minZ, maxZ);
+        long sizeX = xRange[1] - xRange[0] + 1L;
+        long sizeY = yRange[1] - yRange[0] + 1L;
+        long sizeZ = zRange[1] - zRange[0] + 1L;
+        int volume = getBlockVolume(sizeX, sizeY, sizeZ);
 
-        long sizeX = toX - fromX + 1L;
-        long sizeY = toY - fromY + 1L;
-        long sizeZ = toZ - fromZ + 1L;
-        if (sizeX > 65_536L || sizeY > 65_536L || sizeZ > 65_536L
-                || sizeX * sizeY > 65_536L || sizeX * sizeY * sizeZ > 65_536L) {
-            throw new IllegalArgumentException("Bounding box covers too many blocks to enumerate");
-        }
-        long volume = sizeX * sizeY * sizeZ;
-
-        List<Block> blocks = new ArrayList<>((int) volume);
-        for (long x = fromX; x <= toX; x++) {
-            for (long y = fromY; y <= toY; y++) {
-                for (long z = fromZ; z <= toZ; z++) {
+        List<Block> blocks = new ArrayList<>(volume);
+        for (long x = xRange[0]; x <= xRange[1]; x++) {
+            for (long y = yRange[0]; y <= yRange[1]; y++) {
+                for (long z = zRange[0]; z <= zRange[1]; z++) {
                     blocks.add(w.getBlockAt((int) x, (int) y, (int) z));
                 }
             }
@@ -341,10 +329,31 @@ public class BoundingBox {
         return new BlockChecker(blocks);
 	}
 
+    static long[] getBlockRange(double first, double second) {
+        if (!isFiniteCoordinate(first) || !isFiniteCoordinate(second)) {
+            throw new IllegalArgumentException("Bounding box coordinates must be finite and within integer range");
+        }
+        return new long[] {
+                (long) Math.floor(Math.min(first, second)),
+                (long) Math.floor(Math.max(first, second))
+        };
+    }
+
+    static int getBlockVolume(long sizeX, long sizeY, long sizeZ) {
+        final long maxVolume = 65_536L;
+        if (sizeX <= 0L || sizeY <= 0L || sizeZ <= 0L
+                || sizeX > maxVolume || sizeY > maxVolume || sizeZ > maxVolume
+                || sizeX > maxVolume / sizeY
+                || sizeX * sizeY > maxVolume / sizeZ) {
+            throw new IllegalArgumentException("Bounding box covers too many blocks to enumerate");
+        }
+        return (int) (sizeX * sizeY * sizeZ);
+    }
+
     private static boolean isFiniteCoordinate(double value) {
         return Double.isFinite(value) && value >= Integer.MIN_VALUE && value <= Integer.MAX_VALUE;
     }
-	
+
 	@Override
 	public String toString() {
 		return "BoundingBox[minX=" + fd(minX) + ",minY=" + fd(minY) + ",minZ=" + fd(minZ) + "/then/maxX=" + fd(maxX)
