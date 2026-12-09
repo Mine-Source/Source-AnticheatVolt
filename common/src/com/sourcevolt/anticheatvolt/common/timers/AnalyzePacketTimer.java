@@ -62,8 +62,8 @@ public class AnalyzePacketTimer implements Runnable {
 		if (flyingWithPing > 28) {
 			if (isBowInHand(p.getItemInHand()))
 				np.flyingReason = FlyingReason.BOW;
-			Cheat c = np.flyingReason.getCheat();
-			if (np.hasDetectionActive(c) && c.checkActive("packet")) {
+			Cheat c = np.flyingReason == null ? null : np.flyingReason.getCheat();
+			if (c != null && np.hasDetectionActive(c) && c.checkActive("packet")) {
 				double[] allTps = Adapter.getAdapter().getTPS();
 				int porcent = UniversalUtils.parseInPorcent(getTpsAdjustedFlying(flyingWithPing, ping, allTps));
 				boolean back = Negativity.alertMod(flyingWithPing > 100 ? ReportType.VIOLATION : ReportType.WARNING, p, c, porcent,
@@ -74,7 +74,9 @@ public class AnalyzePacketTimer implements Runnable {
 					case BOW:
 						break;
 					case EAT:
-						p.getInventory().addItem(ItemBuilder.Builder(np.eatMaterial).build());
+						if (np.eatMaterial != null) {
+							p.getInventory().addItem(ItemBuilder.Builder(np.eatMaterial).build());
+						}
 						break;
 					case POTION:
 						List<PotionEffect> effects = new ArrayList<>(np.potionEffects);
