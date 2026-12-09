@@ -63,7 +63,7 @@ The `volt.*` permission group grants the legacy `negativity.*` permission tree. 
 
 ## Configuration and data
 
-Configuration and detection modules are bundled from `common/resources/assets/negativity` and `common/resources/modules`. Review the generated plugin data folder after the first startup and back it up before upgrading. Existing data/configuration names are intentionally retained during the compatibility transition.
+Configuration and detection modules are bundled from `common/resources/assets/negativity` and `common/resources/modules`. Review the generated plugin data folder after the first startup and back it up before upgrading. Existing data/configuration names are intentionally retained during the compatibility transition. On Velocity, the optional MySQL JDBC driver is downloaded only when MySQL storage is explicitly enabled; normal startup does not fetch it.
 
 ## Compatibility and maintenance policy
 
