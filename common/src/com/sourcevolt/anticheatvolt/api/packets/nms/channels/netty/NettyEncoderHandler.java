@@ -57,12 +57,12 @@ public class NettyEncoderHandler extends ChannelOutboundHandlerAdapter {
 				try {
 					Adapter.getAdapter().getScheduler().runEntity(p, () -> {
 						try {
-						NPacket packet = NettyHandlerCommon.readPacketFromByteBuf(p, version, direction, msg, "encode");
-						if (packet != null) {
-							EventManager.callEvent(new PacketSendEvent(packet, p));
-						}
-					} catch (Exception e) {
-						Adapter.getAdapter().getLogger().printError("Failed to read packet and call event", e);
+							NPacket packet = NettyHandlerCommon.readPacketFromByteBuf(p, version, direction, msg, "encode");
+							if (packet != null) {
+								EventManager.callEvent(new PacketSendEvent(packet, p));
+							}
+						} catch (Exception e) {
+							Adapter.getAdapter().getLogger().printError("Failed to read packet and call event", e);
 						} finally {
 							release.run();
 						}
