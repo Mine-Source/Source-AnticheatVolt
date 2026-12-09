@@ -35,6 +35,17 @@ Optional integrations are used only when their corresponding plugin is installed
 
 Install the Velocity companion on the Velocity proxy.
 
+## Secure Paper ↔ Velocity messaging
+
+When Paper backends and the Velocity companion communicate over the internal `sourcevolt:anticheatvolt` channel, configure a shared secret on **every** participating instance:
+
+1. Generate a unique secret, for example with `openssl rand -hex 32`.
+2. Set the exact same value in `plugins/SourceAnticheatVolt/config.yml` on each Paper backend and on Velocity.
+3. Keep the secret private. Do not commit it, post it in logs, or give it to players.
+4. Restart Paper and Velocity.
+
+The protocol uses HMAC-SHA256, a timestamp freshness window, a random nonce, constant-time MAC comparison, payload bounds and replay rejection. If the secret is missing, too short or mismatched, internal cross-server messages are rejected (fail closed). Configure the secret before expecting proxy alerts, reports, punishment synchronization or client-mod forwarding to work. Use a different secret for unrelated networks.
+
 ## Commands
 
 The main command is `/volt`. Moderation commands use the Source AnticheatVolt namespace:
