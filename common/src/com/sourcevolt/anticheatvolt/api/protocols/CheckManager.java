@@ -7,6 +7,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
 import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
@@ -20,13 +21,14 @@ import com.sourcevolt.anticheatvolt.universal.monitor.MonitorType;
 import com.sourcevolt.anticheatvolt.universal.monitor.cpu.CpuMonitor;
 
 /**
- * Dispatches detection methods by their exact event type. The index is built
- * once during startup so normal event processing does not scan every check.
+ * Dispatches detection methods by event type. The index is built once during
+ * startup and resolves inherited event parameter types lazily per runtime type.
  */
 public class CheckManager implements Listeners {
 
     private final List<CheckMethod> allChecks = new ArrayList<>();
     private final Map<Class<?>, List<CheckMethod>> checksByEvent;
+    private final ConcurrentHashMap<Class<?>, List<CheckMethod>> dispatchCache = new ConcurrentHashMap<>();
 
     public CheckManager(List<Cheat> cheats) {
         Map<Class<?>, List<CheckMethod>> index = new HashMap<>();
@@ -82,13 +84,29 @@ public class CheckManager implements Listeners {
         return allChecks.stream().filter(check -> check.getCheat().equals(cheat)).collect(Collectors.toList());
     }
 
+    /**
+     * A check declared for a base event class must also receive its subclasses.
+     * Cache the resolved set so normal packet dispatch remains constant-time.
+     */
+    private List<CheckMethod> getChecksForEvent(Class<?> runtimeEventType) {
+        return dispatchCache.computeIfAbsent(runtimeEventType, eventType -> {
+            List<CheckMethod> applicable = new ArrayList<>();
+            checksByEvent.forEach((declaredType, methods) -> {
+                if (declaredType.isAssignableFrom(eventType)) {
+                    applicable.addAll(methods);
+                }
+            });
+            return Collections.unmodifiableList(applicable);
+        });
+    }
+
     @EventListener
     public void onPlayerEvent(PlayerEvent event) {
         if (!event.hasPlayer()) {
             return;
         }
-        List<CheckMethod> eventChecks = checksByEvent.get(event.getClass());
-        if (eventChecks == null || eventChecks.isEmpty()) {
+        List<CheckMethod> eventChecks = getChecksForEvent(event.getClass());
+        if (eventChecks.isEmpty()) {
             return;
         }
 
