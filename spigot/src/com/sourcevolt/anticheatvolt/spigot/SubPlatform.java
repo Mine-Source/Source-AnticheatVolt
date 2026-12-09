@@ -1,35 +1,45 @@
 package com.sourcevolt.anticheatvolt.spigot;
 
-import com.sourcevolt.anticheatvolt.universal.utils.ReflectionUtils;
+import java.util.Locale;
+
+import org.bukkit.Bukkit;
 
 public enum SubPlatform {
 
-	CRAFTBUKKIT("CraftBukkit", ReflectionUtils.isClassExist("org.spigotmc.SpigotConfig")),
-	SPIGOT("Spigot", false),
-	FOLIA("Folia", ReflectionUtils.isClassExist("io.papermc.paper.threadedregions.RegionizedServer")),
-	PAPER("Paper", ReflectionUtils.isClassExist("com.destroystokyo.paper.PaperVersionFetcher")),
-	MOHIST("Mohist", ReflectionUtils.isClassExist("com.mohistmc.MohistMC"));
-	
-	private final String name;
-	private final boolean isThis;
-	
-	private SubPlatform(String name, boolean isThis) {
-		this.name = name;
-		this.isThis = isThis;
-	}
-	
-	public String getName() {
-		return name;
-	}
-	
-	public boolean isThis() {
-		return isThis;
-	}
-	
-	public static SubPlatform getSubPlatform() {
-		for(SubPlatform sub : values())
-			if(sub.isThis())
-				return sub;
-		return SPIGOT; // default platform
-	}
+    CRAFTBUKKIT("CraftBukkit"),
+    SPIGOT("Spigot"),
+    FOLIA("Folia"),
+    PAPER("Paper"),
+    MOHIST("Mohist");
+
+    private final String name;
+
+    SubPlatform(String name) {
+        this.name = name;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public boolean isThis() {
+        return getSubPlatform() == this;
+    }
+
+    public static SubPlatform getSubPlatform() {
+        String software = Bukkit.getServer().getName().toLowerCase(Locale.ROOT);
+        if (software.contains("folia")) {
+            return FOLIA;
+        }
+        if (software.contains("paper")) {
+            return PAPER;
+        }
+        if (software.contains("mohist")) {
+            return MOHIST;
+        }
+        if (software.contains("craftbukkit")) {
+            return CRAFTBUKKIT;
+        }
+        return SPIGOT;
+    }
 }

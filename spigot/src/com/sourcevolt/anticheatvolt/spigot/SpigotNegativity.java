@@ -67,10 +67,22 @@ public class SpigotNegativity extends JavaPlugin {
 
 		SpigotVersionAdapter versionAdapter = SpigotVersionAdapter.getVersionAdapter();
 		Version v = versionAdapter.getVersion();
+		String serverSoftware = Bukkit.getServer().getName();
+		String normalizedSoftware = serverSoftware.toLowerCase(Locale.ROOT);
+		if (!normalizedSoftware.contains("paper") && !normalizedSoftware.contains("folia")) {
+			getLogger().severe("Source AnticheatVolt requires Paper 1.21+ (or Folia). Detected: " + serverSoftware);
+			Bukkit.getPluginManager().disablePlugin(this);
+			return;
+		}
+		if (!v.isNewerOrEquals(Version.V1_21)) {
+			getLogger().severe("Source AnticheatVolt requires Minecraft 1.21 or newer. Detected: " + v.getName());
+			Bukkit.getPluginManager().disablePlugin(this);
+			return;
+		}
 		if (v.equals(Version.HIGHER) || v.equals(Version.LOWER))
 			getLogger().warning("Unsupported or unknown server version " + Adapter.getAdapter().getVersion() + " ! The server may not be supported.");
 		else {
-			getLogger().info("Detected server version: " + v.getName().toLowerCase(Locale.ROOT) + " (" + Adapter.getAdapter().getVersion() + ") using " + getSubPlatform().getName() + " server.");
+			getLogger().info("Detected server version: " + v.getName().toLowerCase(Locale.ROOT) + " (" + Adapter.getAdapter().getVersion() + ") using " + serverSoftware + " server.");
 		}
 
 		Negativity.loadNegativity();
