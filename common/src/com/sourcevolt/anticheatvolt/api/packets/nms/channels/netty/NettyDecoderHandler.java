@@ -48,24 +48,22 @@ public class NettyDecoderHandler extends ChannelInboundHandlerAdapter {
 		try {
 			if (obj instanceof ByteBuf) {
 				ByteBuf msg = ((ByteBuf) obj).copy();
-				NPacket packet = NettyHandlerCommon.readPacketFromByteBuf(p, version, direction, msg, "decode");
-				super.channelRead(ctx, obj); // let other plugin/server manage it
-				if(packet != null) {
-					Adapter.getAdapter().getScheduler().runEntity(p, () -> {
-						PacketPreReceiveEvent event = new PacketPreReceiveEvent(packet, p);
-						EventManager.callEvent(event);
-						if (event.isCancelled())
-							return;
-						/*try {
-							NettyDecoderHandler.super.channelRead(ctx, obj);
-						} catch (Exception e) {
-							e.printStackTrace();
-						}*/ // call before use
+				try {
+					NPacket packet = NettyHandlerCommon.readPacketFromByteBuf(p, version, direction, msg, "decode");
+					super.channelRead(ctx, obj); // let other plugin/server manage it
+					if (packet != null) {
+						Adapter.getAdapter().getScheduler().runEntity(p, () -> {
+							PacketPreReceiveEvent event = new PacketPreReceiveEvent(packet, p);
+							EventManager.callEvent(event);
+							if (event.isCancelled()) {
+								return;
+							}
 						EventManager.callEvent(new PacketReceiveEvent(packet, p));
-					});
-				}/* else
-					super.channelRead(ctx, obj); */
-				msg.release();
+						});
+					}
+				} finally {
+					msg.release();
+				}
 			} else
 				super.channelRead(ctx, obj); 
 		} catch (Throwable e) { // manage error myself to let everything continue
