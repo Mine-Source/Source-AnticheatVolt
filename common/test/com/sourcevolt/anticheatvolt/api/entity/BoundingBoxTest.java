@@ -3,10 +3,12 @@ package com.sourcevolt.anticheatvolt.api.entity;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 import org.junit.jupiter.api.Test;
 
 import com.sourcevolt.anticheatvolt.api.maths.Point;
+import com.sourcevolt.anticheatvolt.api.location.Vector;
 
 class BoundingBoxTest {
 
@@ -39,6 +41,46 @@ class BoundingBoxTest {
         assertEquals(2.25, nearest.x, 1.0E-9);
         assertEquals(6.0, nearest.y, 1.0E-9);
         assertEquals(3.0, nearest.z, 1.0E-9);
+    }
+
+
+    @Test
+    void rayIntersectionFindsNearestForwardFace() {
+        BoundingBox box = new BoundingBox(0, 0, 0, 1, 1, 1);
+        Point hit = box.getIntersectPoint(new Point(-2, 0.5, 0.5), new Vector(1, 0, 0));
+
+        assertEquals(0.0, hit.x, 1.0E-9);
+        assertEquals(0.5, hit.y, 1.0E-9);
+        assertEquals(0.5, hit.z, 1.0E-9);
+    }
+
+    @Test
+    void rayStartingInsideBoxReturnsItsOrigin() {
+        BoundingBox box = new BoundingBox(0, 0, 0, 1, 1, 1);
+        Point hit = box.getIntersectPoint(new Point(0.25, 0.5, 0.75), new Vector(0, 1, 0));
+
+        assertEquals(0.25, hit.x, 1.0E-9);
+        assertEquals(0.5, hit.y, 1.0E-9);
+        assertEquals(0.75, hit.z, 1.0E-9);
+    }
+
+    @Test
+    void rayParallelToAndOutsideBoxDoesNotIntersect() {
+        BoundingBox box = new BoundingBox(0, 0, 0, 1, 1, 1);
+        assertNull(box.getIntersectPoint(new Point(-1, 2, 0.5), new Vector(0, 0, 1)));
+    }
+
+    @Test
+    void rayPointingAwayFromBoxDoesNotIntersect() {
+        BoundingBox box = new BoundingBox(0, 0, 0, 1, 1, 1);
+        assertNull(box.getIntersectPoint(new Point(2, 0.5, 0.5), new Vector(1, 0, 0)));
+    }
+
+    @Test
+    void zeroOrNonFiniteRayDirectionIsRejected() {
+        BoundingBox box = new BoundingBox(0, 0, 0, 1, 1, 1);
+        assertNull(box.getIntersectPoint(new Point(0.5, 0.5, 0.5), new Vector(0, 0, 0)));
+        assertNull(box.getIntersectPoint(new Point(0.5, 0.5, 0.5), new Vector(Double.NaN, 0, 0)));
     }
 
     @Test
