@@ -29,8 +29,7 @@ public class AnalyzePacketTimer implements Runnable {
 				NegativityPlayer.removeFromCache(np.getUUID());
 				continue;
 			}
-			// Player state and Bukkit entity access must run on the player's owning
-			// region on Folia. On regular Paper this executes synchronously.
+			// Schedule player-state analysis through the Paper entity scheduler.
 			Adapter.getAdapter().getScheduler().runEntity(player, () -> analyzePlayer(np, player));
 		}
 	}

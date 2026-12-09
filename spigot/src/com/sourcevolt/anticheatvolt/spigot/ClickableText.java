@@ -1,5 +1,6 @@
 package com.sourcevolt.anticheatvolt.spigot;
 
+import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -7,81 +8,102 @@ import org.bukkit.entity.Player;
 
 import com.sourcevolt.anticheatvolt.spigot.utils.Utils;
 
-import net.md_5.bungee.api.chat.ClickEvent;
-import net.md_5.bungee.api.chat.ComponentBuilder;
-import net.md_5.bungee.api.chat.HoverEvent;
-import net.md_5.bungee.api.chat.TextComponent;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.ClickEvent;
+import net.kyori.adventure.text.event.HoverEvent;
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 
 public class ClickableText {
 
-	private List<MessageComponent> component = new ArrayList<>();
+    private static final LegacyComponentSerializer LEGACY = LegacyComponentSerializer.legacySection();
+    private final List<MessageComponent> component = new ArrayList<>();
 
-	public ClickableText addMessage(MessageComponent... comp) {
-		for (MessageComponent c : comp)
-			component.add(c);
-		return this;
-	}
+    public ClickableText addMessage(MessageComponent... comp) {
+        for (MessageComponent value : comp) {
+            component.add(value);
+        }
+        return this;
+    }
 
-	public ClickableText addRunnableHoverEvent(String text, String hover, String cmd) {
-		component.add(new MessageComponent(text, hover, Action.SHOW_TEXT, cmd, Action.RUN_COMMAND));
-		return this;
-	}
+    public ClickableText addRunnableHoverEvent(String text, String hover, String cmd) {
+        component.add(new MessageComponent(text, hover, Action.SHOW_TEXT, cmd, Action.RUN_COMMAND));
+        return this;
+    }
 
-	public void sendToPlayer(Player player) {
-		for (MessageComponent mc : component)
-			mc.send(player);
-	}
+    public void sendToPlayer(Player player) {
+        for (MessageComponent value : component) {
+            value.send(player);
+        }
+    }
 
-	public void sendToAllPlayers() {
-		for (Player player : Utils.getOnlinePlayers())
-			sendToPlayer(player);
-	}
+    public void sendToAllPlayers() {
+        for (Player player : Utils.getOnlinePlayers()) {
+            sendToPlayer(player);
+        }
+    }
 
-	static class MessageComponent {
+    static class MessageComponent {
 
-		Action action, secondAction = null;
-		String data, secondData = null;
-		String text;
+        private final Action action;
+        private final Action secondAction;
+        private final String data;
+        private final String secondData;
+        private final String text;
 
-		public MessageComponent(String text, String data, Action action) {
-			this.text = text;
-			this.action = action;
-			this.data = data;
-		}
+        public MessageComponent(String text, String data, Action action) {
+            this(text, data, action, null, null);
+        }
 
-		public MessageComponent(String text, String data, Action action, String secondData, Action secondAction) {
-			this.text = text;
-			this.action = action;
-			this.data = data;
-			this.secondAction = secondAction;
-			this.secondData = secondData;
-		}
+        public MessageComponent(String text, String data, Action action, String secondData, Action secondAction) {
+            this.text = text;
+            this.data = data;
+            this.action = action;
+            this.secondData = secondData;
+            this.secondAction = secondAction;
+        }
 
-		public void send(Player p) {
-			TextComponent text = new TextComponent(this.text);
-			if (action == Action.SHOW_TEXT)
-				text.setHoverEvent(new HoverEvent(net.md_5.bungee.api.chat.HoverEvent.Action.SHOW_TEXT,
-						new ComponentBuilder(data).create()));
-			else if (action == Action.SUGGEST_COMMAND)
-				text.setClickEvent(new ClickEvent(net.md_5.bungee.api.chat.ClickEvent.Action.SUGGEST_COMMAND, data));
-			else if (action == Action.OPEN_URL)
-				text.setClickEvent(new ClickEvent(net.md_5.bungee.api.chat.ClickEvent.Action.OPEN_URL, data));
-			else if (action == Action.RUN_COMMAND)
-				text.setClickEvent(new ClickEvent(net.md_5.bungee.api.chat.ClickEvent.Action.RUN_COMMAND, data));
+        public void send(Player player) {
+            Component message = LEGACY.deserialize(text == null ? "" : text);
+            if (action == Action.SHOW_TEXT) {
+                message = message.hoverEvent(HoverEvent.showText(LEGACY.deserialize(data == null ? "" : data)));
+            } else {
+                message = applyClick(message, action, data);
+            }
+            if (secondAction != null) {
+                message = applyClick(message, secondAction, secondData);
+            }
+            player.sendMessage(message);
+        }
 
-			if (secondAction == Action.OPEN_URL)
-				text.setClickEvent(new ClickEvent(net.md_5.bungee.api.chat.ClickEvent.Action.OPEN_URL, secondData));
-			else if (secondAction == Action.RUN_COMMAND)
-				text.setClickEvent(new ClickEvent(net.md_5.bungee.api.chat.ClickEvent.Action.RUN_COMMAND, secondData));
-			p.spigot().sendMessage(text);
-		}
-	}
+        private Component applyClick(Component message, Action action, String value) {
+            if (value == null) {
+                return message;
+            }
+            switch (action) {
+                case SUGGEST_COMMAND:
+                    return message.clickEvent(ClickEvent.suggestCommand(value));
+                case OPEN_URL:
+                    try {
+                        return message.clickEvent(ClickEvent.openUrl(URI.create(value)));
+                    } catch (IllegalArgumentException ignored) {
+                        return message;
+                    }
+                case RUN_COMMAND:
+                    return message.clickEvent(ClickEvent.runCommand(value));
+                case CHANGE_PAGE:
+                    try {
+                        return message.clickEvent(ClickEvent.changePage(Integer.parseInt(value)));
+                    } catch (NumberFormatException ignored) {
+                        return message;
+                    }
+                default:
+                    return message;
+            }
+        }
+    }
 
-	public enum Action {
-
-		SHOW_TEXT, SHOW_ENTITY, SHOW_ACHIEVEMENT, SHOW_ITEM,
-
-		OPEN_URL, OPEN_FILE, RUN_COMMAND, SUGGEST_COMMAND, CHANGE_PAGE, TWITCH_USER_INFO;
-
-	}
+    public enum Action {
+        SHOW_TEXT, SHOW_ENTITY, SHOW_ACHIEVEMENT, SHOW_ITEM,
+        OPEN_URL, OPEN_FILE, RUN_COMMAND, SUGGEST_COMMAND, CHANGE_PAGE, TWITCH_USER_INFO
+    }
 }

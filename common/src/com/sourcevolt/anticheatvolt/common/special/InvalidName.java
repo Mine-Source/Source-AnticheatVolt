@@ -9,7 +9,6 @@ import com.sourcevolt.anticheatvolt.api.events.player.LoginEvent.Result;
 import com.sourcevolt.anticheatvolt.api.item.Materials;
 import com.sourcevolt.anticheatvolt.universal.Adapter;
 import com.sourcevolt.anticheatvolt.universal.Messages;
-import com.sourcevolt.anticheatvolt.universal.ProxyCompanionManager;
 import com.sourcevolt.anticheatvolt.universal.SanctionnerType;
 import com.sourcevolt.anticheatvolt.universal.account.NegativityAccount;
 import com.sourcevolt.anticheatvolt.universal.ban.Ban;
@@ -35,9 +34,6 @@ public class InvalidName extends Special implements Listeners {
 			return;
 		if (BedrockPlayerManager.isBedrockPlayer(playerId) || couldBeAdded(e.getName())) // bedrock player, we are sure about this
 			return;
-		if (ProxyCompanionManager.isIntegrationEnabled() && UniversalUtils.isValidName(e.getName().substring(1)))
-			return; // seems to be geyser player with invalid char at begin
-
 		// check for ban / kick only if the player is not already banned
 		if (getConfig().getBoolean("ban")) {
 			if (!BanManager.banActive) {

@@ -137,7 +137,7 @@ public class NegativityCommand implements CommandListeners, TabListeners {
 			boolean newVal = !acc.isShowAlert();
 			acc.setShowAlert(newVal);
 			if(ProxyCompanionManager.isIntegrationEnabled()) {
-				playerSender.sendPluginMessage(NegativityMessagesManager.CHANNEL_ID, new ShowAlertStatusMessage(uuid, newVal)); // send message to bungee
+				playerSender.sendPluginMessage(NegativityMessagesManager.CHANNEL_ID, new ShowAlertStatusMessage(uuid, newVal)); // synchronize alert preference with Velocity
 			}
 			Messages.sendMessage(playerSender, newVal ? "negativity.see_alert" : "negativity.see_no_longer_alert");
 			Adapter.getAdapter().getAccountManager().save(acc.getPlayerId());
