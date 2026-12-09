@@ -9,7 +9,6 @@ import com.sourcevolt.anticheatvolt.api.block.BlockFace;
 import com.sourcevolt.anticheatvolt.api.colors.ChatColor;
 import com.sourcevolt.anticheatvolt.api.entity.Player;
 import com.sourcevolt.anticheatvolt.api.events.packets.PacketSendEvent;
-import com.sourcevolt.anticheatvolt.api.item.ItemStack;
 import com.sourcevolt.anticheatvolt.api.item.Materials;
 import com.sourcevolt.anticheatvolt.api.location.Location;
 import com.sourcevolt.anticheatvolt.api.maths.Expression;
@@ -175,15 +174,13 @@ public class AntiKnockback extends Cheat {
 	}
 
 	public static boolean hasAntiKbBypass(Player p) {
-		ItemStack[] armor = p.getInventory() == null ? null : p.getInventory().getArmorContent();
-		if (armor != null) {
-			for (ItemStack item : armor) {
-				if (item != null && item.getType().getId().contains("NETHERITE")) {
-					return true;
-				}
-			}
-		}
-		return isInWater(p.getLocation()) || isInWeb(p.getLocation()) || hasCeiling(p);
+		// Netherite knockback resistance affects horizontal knockback, while this
+		// legacy check evaluates vertical displacement. Armor must not disable it.
+		return hasEnvironmentalBypass(isInWater(p.getLocation()), isInWeb(p.getLocation()), hasCeiling(p));
+	}
+
+	static boolean hasEnvironmentalBypass(boolean inWater, boolean inWeb, boolean hasCeiling) {
+		return inWater || inWeb || hasCeiling;
 	}
 
 	public static boolean isInWater(Location loc) {
