@@ -22,6 +22,7 @@ dependencies {
     compileOnly('com.sk89q.worldguard:worldguard-bukkit:7.0.0') {
         // Compile against the Paper API supplied by :spigot.
         exclude group: 'org.spigotmc', module: 'spigot-api'
+        exclude group: 'org.bukkit', module: 'bukkit'
     }
     api(project(':spigot'))
     compileOnly(project(path: ':spigot', configuration: 'spigot'))
