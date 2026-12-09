@@ -24,7 +24,7 @@ public class FastEat extends Cheat implements Listeners {
 
 	@EventListener
 	public void onItemConsume(PlayerItemConsumeEvent e) {
-		Player p = e.getPlayer();
+		NegativityPlayer np = NegativityPlayer.getNegativityPlayer(e.getPlayer());
 		Material consumedMaterial = getConsumedMaterial(e.getItem());
 		if (consumedMaterial == null) {
 			np.eatMaterial = null;
