@@ -12,6 +12,14 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
+      - name: Verify unsupported platforms are absent
+        shell: bash
+        run: |
+          if grep -RniE 'bungee|folia|geyser|floodgate' --exclude-dir=.git --include='*.java' --include='*.gradle' --include='*.yml' --include='*.yaml' --include='*.json' --include='*.md' .; then
+            echo "Unsupported platform references remain in the source tree."
+            exit 1
+          fi
+
       - name: Set up JDK 21
         uses: actions/setup-java@v6
         with:
