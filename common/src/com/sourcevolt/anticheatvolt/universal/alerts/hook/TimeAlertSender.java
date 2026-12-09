@@ -60,8 +60,18 @@ public class TimeAlertSender extends AlertSender {
 		time = config.getInt("value", getDefaultValue());
 		task = Adapter.getAdapter().getScheduler().runRepeating(() -> {
 			new HashMap<>(NegativityPlayer.getAllPlayers()).forEach((uuid, np) -> {
-				for(PlayerCheatAlertEvent alert : new ArrayList<>(np.getAlertForAllCheat()))
-					Negativity.sendAlertMessage(np, alert);
+				com.sourcevolt.anticheatvolt.api.entity.Player player = np.getPlayer();
+				if (player == null) {
+					return;
+				}
+				Adapter.getAdapter().getScheduler().runEntity(player, () -> {
+					if (!player.isOnline()) {
+						return;
+					}
+					for (PlayerCheatAlertEvent alert : new ArrayList<>(np.getAlertForAllCheat())) {
+						Negativity.sendAlertMessage(np, alert);
+					}
+				});
 			});
 		}, (time * 20) / 1000);
 	}
