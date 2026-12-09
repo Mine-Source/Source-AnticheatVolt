@@ -103,7 +103,7 @@ public class DiscordWebhook extends Webhook {
 		DiscordWebhookRequest webhook = new DiscordWebhookRequest(webhookUrl);
 		webhook.setUsername(msg.applyPlaceHolders(confMsg.getString("username", "Negativity")));
 		if (alreadySent.contains(playerId)) { // if already sent first message
-			webhook.setContent(getMessageReplaced(p, msgs, confMsg.get("content")));
+			webhook.setContent(getMessageReplaced(msgs, confMsg.get("content")));
 		} else { // is first message
 			alreadySent.add(playerId);
 			webhook.setContent(getMessageReplaced(p, msgs, confMsg.get("content_first", confMsg.get("content"))));
@@ -159,7 +159,7 @@ public class DiscordWebhook extends Webhook {
 		}
 	}
 
-	private String getMessageReplaced(Player p, List<WebhookMessage> msgs, Object content) {
+	private String getMessageReplaced(List<WebhookMessage> msgs, Object content) {
 		StringJoiner text = new StringJoiner("\n");
 		List<String> lines;
 		if(content == null)
