@@ -27,6 +27,13 @@ class AnalyzePacketTimerTest {
     }
 
     @Test
+    void mostClicksPerSecondNeverDecreases() {
+        assertEquals(25, AnalyzePacketTimer.updatedMostClicks(20, 25));
+        assertEquals(25, AnalyzePacketTimer.updatedMostClicks(25, 20));
+        assertEquals(0, AnalyzePacketTimer.updatedMostClicks(0, -10));
+    }
+
+    @Test
     void nullHeldItemIsNotMistakenForBow() {
         assertFalse(AnalyzePacketTimer.isBowInHand(null));
     }
