@@ -1,0 +1,63 @@
+import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
+
+evaluationDependsOn(':common')
+
+sourceSets {
+    main {
+        java.srcDirs = ['src']
+        resources.srcDirs = ['resources']
+    }
+}
+
+repositories {
+    maven {
+        name 'papermc'
+        url 'https://repo.papermc.io/repository/maven-public/'
+    }
+}
+
+configurations {
+    spigot
+    compileClasspath.extendsFrom spigot
+}
+
+dependencies {
+    api project(':common')
+    spigot 'io.papermc.paper:paper-api:1.21.11-R0.1-SNAPSHOT'
+}
+
+processResources {
+    def props = [version: version]
+    inputs.properties(props)
+    // Do not try to expand service files, they may contain a dollar sign to mark inner classes
+    filesNotMatching('META-INF/services/*') {
+        expand(props)
+    }
+}
+
+shadowJar {
+    archiveBaseName.set('AnticheatVoltPaper')
+    archiveAppendix.set(null)
+    archiveClassifier.set(null)
+
+    mergeServiceFiles()
+    from(project(':common').tasks.shadowJar,
+            project('integrations:essentials').jar.outputs.files,
+            project('integrations:worldguardv7').jar.outputs.files
+    )
+}
+
+build.dependsOn shadowJar
+
+parent.tasks.named('shadowJar', ShadowJar) {
+    it.from(shadowJar.outputs)
+}
+
+subprojects {
+    repositories {
+        maven {
+            name 'papermc'
+            url 'https://repo.papermc.io/repository/maven-public/'
+        }
+    }
+}

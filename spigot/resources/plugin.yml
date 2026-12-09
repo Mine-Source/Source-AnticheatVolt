@@ -1,0 +1,82 @@
+name: AnticheatVolt
+main: com.sourcevolt.anticheatvolt.spigot.SpigotNegativity
+version: ${version}
+authors: [Elikill58, RedNesto]
+description: Source AnticheatVolt - advanced anticheat for Paper 1.21+. Based on Negativity by Elikill58 and RedNesto.
+api-version: '1.21'
+folia-supported: true
+softdepend: [ProtocolLib, Essentials, WorldGuard, AdvancedBan, LiteBans, ViaVersion, floodgate, Geyser-Spigot]
+
+commands:
+  negativity:
+    description: See all informations about a player and start verif
+    permission: negativity.negativity
+    aliases: [neg, n]
+  nreport:
+    description: Report a player
+    permission: negativity.report
+    aliases: [report]
+  nban:
+    description: Ban a player
+    permission: negativity.ban
+  nunban:
+    description: Unban a player
+    permission: negativity.unban
+  nkick:
+    description: Kick a player
+    permission: negativity.kick
+  nmod:
+    description: Option for mod
+    permission: negativity.mod
+    aliases: [mod]
+  nlang:
+    description: Language management
+    permission: negativity.lang
+    aliases: [lang]
+  nclearchat:
+    description: Clear chat of everyone
+    permission: negativity.chat.cleat
+    aliases: [clearchat]
+  nlockchat:
+    description: Lock chat for not-bypass people
+    permission: negativity.chat.lock
+    aliases: [lockchat]
+  nwarn:
+    description: Warn a player
+    permission: negativity.warn
+    aliases: [warn]
+
+permissions:
+  negativity.*:
+    description: Gives access to everything.
+    children:
+      negativity.negativity: true
+      negativity.report: true
+      negativity.ban: true
+      negativity.unban: true
+      negativity.kick: true
+      negativity.mod: true
+      negativity.verif: true
+      negativity.alert: true
+      negativity.mod: true
+      negativity.managecheat: true
+      negativity.reportwait: true
+      negativity.warn: true
+  negativity.negativity:
+    description: See all informations about a player and start verif
+    default: op
+  negativity.report:
+    description: Report a player
+    default: op
+  negativity.ban:
+    description: Ban a player
+    default: op
+  negativity.unban:
+    description: Unban a player
+    default: op
+  negativity.kick:
+    description: Kick a player
+    default: op
+  negativity.mod:
+    description: Option for mod
+    default: op

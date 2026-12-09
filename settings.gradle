@@ -1,0 +1,17 @@
+pluginManagement {
+    repositories {
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
+rootProject.name = 'AnticheatVolt'
+
+// Core
+include 'common'
+include 'spigot'
+
+// Integrations (common)
+include 'common:integrations:litebans', 'common:integrations:advancedban', 'common:integrations:viaversion', 'common:integrations:floodgate'
+// Integrations (Paper/Spigot)
+include 'spigot:integrations:essentials', 'spigot:integrations:worldguardv7'
