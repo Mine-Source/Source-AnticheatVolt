@@ -36,7 +36,10 @@ public enum CheckConditions {
 	NO_TELEPORT("No teleport", p -> !NegativityPlayer.getNegativityPlayer(p).isTeleporting),
 	NO_MID_ENTITY_AROUND("No mid entity around", (p) -> !LocationUtils.hasEntityAround(p.getWorld(), p.getLocation(), EntityType.BOAT, EntityType.SHULKER), true),
 	NO_ON_BEDROCK("Not on bedrock", (p) -> !NegativityPlayer.getNegativityPlayer(p).isBedrockPlayer()),
-	NO_USE_TRIDENT("Using trident", (p) -> !p.getItemInHand().getType().getId().contains("TRIDENT")),
+	NO_USE_TRIDENT("Using trident", (p) -> {
+		com.sourcevolt.anticheatvolt.api.item.ItemStack item = p.getItemInHand();
+		return item == null || item.getType() == null || !item.getType().getId().contains("TRIDENT");
+	}),
 	NO_USE_SLIME("Using slime", (p) -> !NegativityPlayer.getNegativityPlayer(p).isUsingSlimeBlock),
 	NO_USE_JUMP_BOOST("Using jump boost", (p) -> !NegativityPlayer.getNegativityPlayer(p).isUsingJumpBoost),
 	NO_USE_ELEVATOR("Using elevator", (p) -> !LocationUtils.isUsingElevator(p), true),
