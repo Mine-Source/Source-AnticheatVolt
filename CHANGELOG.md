@@ -13,6 +13,7 @@
 ### Platform compatibility and security
 - Updated legacy Paper event and item APIs for the current Paper API.
 - Added the Spigot snapshots repository required by the EssentialsX integration dependency graph.
+- Excluded conflicting legacy Bukkit/Spigot API transitive artifacts from optional integrations so they compile against the project's Paper API.
 - Removed the unsolicited startup check against the original Spigot resource; no automatic version-check request is made.
 - Avoided downloading the optional MySQL JDBC driver on Velocity unless MySQL storage is explicitly enabled.
 - Added checksum validation for cached and newly downloaded MySQL driver files, bounded network timeouts, and temporary-file handling.
