@@ -75,7 +75,7 @@ public class VelocityNegativity {
 		getLogger().info("Loading Source AnticheatVolt");
 		server.getEventManager().register(this, new VelocityListeners());
 		server.getChannelRegistrar().register(NEGATIVITY_CHANNEL_ID);
-		server.getCommandManager().server.getCommandManager().register("volt", new VNegativityCommand());
+		server.getCommandManager().register("volt", new VNegativityCommand());
 
         Adapter.setAdapter(new VelocityAdapter(this));
         // Only download the optional MySQL driver when the administrator has
