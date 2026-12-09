@@ -1,0 +1,42 @@
+package com.sourcevolt.anticheatvolt.api.packets.packet.playin;
+
+import com.sourcevolt.anticheatvolt.api.inventory.Hand;
+import com.sourcevolt.anticheatvolt.api.location.Vector;
+import com.sourcevolt.anticheatvolt.api.packets.PacketType;
+import com.sourcevolt.anticheatvolt.api.packets.nms.PacketSerializer;
+import com.sourcevolt.anticheatvolt.api.packets.packet.NPacketPlayIn;
+import com.sourcevolt.anticheatvolt.universal.Version;
+
+public class NPacketPlayInUseEntity implements NPacketPlayIn {
+
+	public int entityId;
+	/**
+	 * WARN: this value seems to be not present in 1.17+
+	 */
+	public Vector vector;
+	public EnumEntityUseAction action;
+	public Hand hand;
+
+	public NPacketPlayInUseEntity() {
+
+	}
+
+	@Override
+	public void read(PacketSerializer serializer, Version version) {
+		this.entityId = serializer.readVarInt();
+		this.action = serializer.getEnum(EnumEntityUseAction.class);
+		if (this.action == EnumEntityUseAction.INTERACT_AT)
+			this.vector = new Vector(serializer.readFloat(), serializer.readFloat(), serializer.readFloat());
+		if (this.action == EnumEntityUseAction.INTERACT || this.action == EnumEntityUseAction.INTERACT_AT)
+			this.hand = serializer.getEnum(Hand.class);
+	}
+
+	public static enum EnumEntityUseAction {
+		INTERACT, ATTACK, INTERACT_AT;
+	}
+
+	@Override
+	public PacketType getPacketType() {
+		return PacketType.Client.USE_ENTITY;
+	}
+}
