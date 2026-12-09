@@ -43,7 +43,7 @@ public class AntiKnockback extends Cheat {
 
 	@Check(name = "packet", description = "Packet velocity", conditions = { CheckConditions.SURVIVAL })
 	public void onPacket(PacketSendEvent e) {
-		if (!e.getPacket().getPacketType().equals(PacketType.Server.ENTITY_VELOCITY) || checkActive("packet"))
+		if (!shouldProcessVelocityPacket(e.getPacket().getPacketType(), checkActive("packet")))
 			return;
 		NPacketPlayOutEntityVelocity packet = (NPacketPlayOutEntityVelocity) e.getPacket();
 		int entId = packet.entityId;
@@ -75,6 +75,10 @@ public class AntiKnockback extends Cheat {
 				return;
 			}
 		}
+	}
+
+	static boolean shouldProcessVelocityPacket(PacketType packetType, boolean checkEnabled) {
+		return checkEnabled && PacketType.Server.ENTITY_VELOCITY.equals(packetType);
 	}
 
 	private void checkPlayerForVectorPacketAntiKb(Player p, double velY, String algo) {
