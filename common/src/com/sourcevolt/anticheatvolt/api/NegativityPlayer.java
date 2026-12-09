@@ -113,9 +113,19 @@ public class NegativityPlayer {
 	private void load() {
 		NegativityAccountManager accManager = Adapter.getAdapter().getAccountManager();
 		accManager.get(getUUID()).thenAccept(account -> {
-			account.setPlayerName(p.getName());
-			account.setIp(p.getIP());
-			accManager.save(playerId);
+			if (account == null) {
+				return;
+			}
+			// Account storage may complete on an I/O thread. Player metadata is
+			// platform state and must only be read on the owning entity scheduler.
+			Scheduler.getInstance().runEntity(p, () -> {
+				if (disconnecting || !p.isOnline()) {
+					return;
+				}
+				account.setPlayerName(p.getName());
+				account.setIp(p.getIP());
+				accManager.save(playerId);
+			});
 		});
 	}
 	
