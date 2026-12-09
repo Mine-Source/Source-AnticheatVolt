@@ -14,6 +14,7 @@ import com.sourcevolt.anticheatvolt.spigot.impl.entity.SpigotEntityManager;
 import com.sourcevolt.anticheatvolt.universal.Adapter;
 import com.sourcevolt.anticheatvolt.universal.logger.Debug;
 import com.sourcevolt.anticheatvolt.universal.pluginMessages.NegativityMessagesManager;
+import com.sourcevolt.anticheatvolt.universal.pluginMessages.PluginMessageSecurity;
 
 public class ChannelListeners implements PluginMessageListener {
 
@@ -38,8 +39,13 @@ public class ChannelListeners implements PluginMessageListener {
 		}
 
 		if (channel.equalsIgnoreCase(NegativityMessagesManager.CHANNEL_ID)) {
-			Adapter.getAdapter().debug(Debug.GENERAL, "Receiving channel message");
-			EventManager.callEvent(new GameChannelNegativityMessageEvent(SpigotEntityManager.getPlayer(p), data));
+			String secret = Adapter.getAdapter().getConfig().getString("plugin-messaging.secret", "");
+			byte[] verifiedPayload = PluginMessageSecurity.verify(data, secret);
+			if (verifiedPayload == null) {
+				Adapter.getAdapter().debug(Debug.BEHAVIOR, "Rejected unauthenticated or replayed proxy plugin message.");
+				return;
+			}
+			EventManager.callEvent(new GameChannelNegativityMessageEvent(SpigotEntityManager.getPlayer(p), verifiedPayload));
 		}
 	}
 
