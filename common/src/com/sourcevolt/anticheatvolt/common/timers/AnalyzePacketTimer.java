@@ -48,6 +48,10 @@ public class AnalyzePacketTimer implements Runnable {
 		return flying - (Math.max(0, ping) / divisor);
 	}
 
+	static int updatedMostClicks(int currentMaximum, int observedClicks) {
+		return Math.max(currentMaximum, observedClicks);
+	}
+
 	static void updateMostClicksIfAccountReady(NegativityPlayer np, int click) {
 		java.util.concurrent.CompletableFuture<NegativityAccount> accountFuture =
 				Adapter.getAdapter().getAccountManager().get(np.getUUID());
@@ -57,8 +61,8 @@ public class AnalyzePacketTimer implements Runnable {
 			return;
 		}
 		NegativityAccount account = accountFuture.getNow(null);
-		if (account != null && account.getMostClicksPerSecond() < click) {
-			account.setMostClicksPerSecond(click);
+		if (account != null) {
+			account.setMostClicksPerSecond(updatedMostClicks(account.getMostClicksPerSecond(), click));
 		}
 	}
 
