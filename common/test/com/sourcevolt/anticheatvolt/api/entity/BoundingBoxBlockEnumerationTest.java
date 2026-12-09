@@ -59,6 +59,7 @@ class BoundingBoxBlockEnumerationTest {
         private final List<String> coordinates = new ArrayList<>();
 
         @Override public String getName() { return "test"; }
+        @Override public Object getDefault() { return null; }
         @Override public Block getBlockAt0(int x, int y, int z) {
             coordinates.add(x + ":" + y + ":" + z);
             return null;
