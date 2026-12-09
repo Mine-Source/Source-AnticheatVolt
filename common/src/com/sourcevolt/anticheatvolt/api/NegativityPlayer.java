@@ -90,7 +90,8 @@ public class NegativityPlayer {
 	// general values
 	public boolean isInFight = false, isFreeze = false, isUsingSlimeBlock = false, isUsingJumpBoost = false, isInvisible = false, isAttacking = false, shouldCheckSensitivity = true,
 			buggedVersion = false, hadValidPing = false;
-	private boolean isBedrockPlayer = false, disconnecting = false;
+	private boolean isBedrockPlayer = false;
+	private volatile boolean disconnecting = false;
 	public double sensitivity = 0.0;
 	private String clientName, invincibilityReason = "";
 	private @Nullable ScheduledTask fightCooldownTask;
