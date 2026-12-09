@@ -85,7 +85,7 @@ public class SpigotAdapter extends Adapter {
 	
 	@Override
 	public Platform getPlatformID() {
-		return Platform.SPIGOT;
+		return Platform.PAPER;
 	}
 
 	@Override
