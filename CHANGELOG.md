@@ -9,6 +9,7 @@
 - Corrected Paper permission declarations and aligned kick/warn command checks with their dedicated permission nodes.
 - Fixed warn command enablement to read the warn configuration and unregister only the warn command when disabled, using the same default as the command manager.
 - Kept existing data/configuration resource names and detection behavior unchanged.
+- Preserved extension discovery for both the new plugin identifiers and their legacy names.
 
 ### Platform compatibility and security
 - Updated legacy Paper event and item APIs for the current Paper API.
@@ -17,7 +18,10 @@
 - Removed the unsolicited startup check against the original Spigot resource; no automatic version-check request is made.
 - Avoided downloading the optional MySQL JDBC driver on Velocity unless MySQL storage is explicitly enabled.
 - Added checksum validation for cached and newly downloaded MySQL driver files, bounded network timeouts, and temporary-file handling.
+- Replaced reflective Folia scheduler calls with Paper's typed global, entity and async scheduler APIs.
+- Dispatched packet analysis and inventory refresh work to each player's owning region; outbound packet copies are released if an entity retires before processing.
 
 ### Maintenance
-- Documented the supported platform modules, build process and compatibility policy.
+- Added JUnit 5 coverage for semantic-version parsing, comparison and formatting.
+- Documented the supported platform modules, build process, test command and compatibility policy.
 - Preserved original attribution in `NOTICE.md`.
