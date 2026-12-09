@@ -27,6 +27,7 @@
 - Hardened periodic packet analysis against absent held items, invalid TPS samples and missing detection state. Account statistics now skip unfinished storage futures instead of blocking the server thread.
 - FastEat now records the actual consumed item supplied by the Paper consume event rather than assuming the main-hand item.
 - Bounded the optional Velocity-side MySQL driver download and rejected oversized existing driver files before checksum verification.
+- Paper startup now rejects unknown protocol-version sentinels instead of assuming an unrecognized future release is compatible.
 - Added regression tests covering the security envelope, packet validation, serializer edge cases, block matching, geometry, coordinate conversion and empty-hand conditions.
 
 ### Audit notes
