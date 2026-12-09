@@ -165,7 +165,8 @@ public class BungeeAdapter extends ProxyAdapter {
 		return pl.getProxy().getPluginManager().getPlugins().stream()
 				.filter(plugin -> {
 					PluginDescription description = plugin.getDescription();
-					return description.getDepends().contains("BungeeNegativity") || description.getSoftDepends().contains("BungeeNegativity");
+					return description.getDepends().contains("AnticheatVolt") || description.getSoftDepends().contains("AnticheatVolt")
+						|| description.getDepends().contains("BungeeNegativity") || description.getSoftDepends().contains("BungeeNegativity");
 				})
 				.map(BungeeExternalPlugin::new)
 				.collect(Collectors.toList());
