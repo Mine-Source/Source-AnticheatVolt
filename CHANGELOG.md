@@ -28,6 +28,7 @@
 - FastEat now records the actual consumed item supplied by the Paper consume event rather than assuming the main-hand item.
 - Bounded the optional Velocity-side MySQL driver download and rejected oversized existing driver files before checksum verification.
 - Paper startup now rejects unknown protocol-version sentinels instead of assuming an unrecognized future release is compatible.
+- Routed off-thread entity-bound work through Paper's entity scheduler, preserving immediate execution for tasks already on the main thread and invoking retirement cleanup when an entity is unavailable.
 - Added regression tests covering the security envelope, packet validation, serializer edge cases, block matching, geometry, coordinate conversion and empty-hand conditions.
 
 ### Audit notes
