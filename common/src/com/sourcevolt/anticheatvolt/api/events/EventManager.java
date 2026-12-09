@@ -194,7 +194,7 @@ public class EventManager {
 						cpuMeasure.add(method.getMethod().getName(), (System.nanoTime() - beginTime) / 1000);
 				}
 			} catch (Exception e) {
-				Adapter.getAdapter().getLogger().printError("Event listener failed: " + method.getDeclaringClass().getName() + "#" + method.getName(), e);
+				Adapter.getAdapter().getLogger().printError("Event listener failed: " + method.getMethod().getDeclaringClass().getName() + "#" + method.getMethod().getName(), e);
 			}
 		});
 	}
