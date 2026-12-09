@@ -21,6 +21,7 @@ import io.netty.channel.ChannelHandlerContext;
 public class NettyHandlerCommon {
 
 	private static final Set<String> sentMessages = ConcurrentHashMap.newKeySet();
+	private static final int MAX_RECORDED_PARSE_ERRORS = 4096;
 
 	public static void manageError(ChannelHandlerContext ctx, Throwable cause, String source) {
 		if (cause == null) {
@@ -64,6 +65,9 @@ public class NettyHandlerCommon {
 			} catch (IndexOutOfBoundsException e) {
 				LoggerAdapter ada = Adapter.getAdapter().getLogger();
 				String key = packetId + "_" + packet.getPacketType() + "_" + String.valueOf(e.getMessage());
+				if (sentMessages.size() >= MAX_RECORDED_PARSE_ERRORS) {
+					sentMessages.clear();
+				}
 				if (sentMessages.add(key)) {
 					ada.printError("Failed to read packet with ID " + packetId + " (" + (packet instanceof NPacketUnset ? ((NPacketUnset) packet).getPacketTypeCible() : packet.getPacketType())
 							+ ") to " + p.getName() + " (" + direction.name() + " - " + comment + " - " + version.getName() + ")", e);
