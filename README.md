@@ -6,13 +6,13 @@ Source AnticheatVolt is a server-side anti-cheat for **Paper 1.21.11+** and **Ja
 
 | Component | Support |
 | --- | --- |
-| Minecraft server | Paper 1.21.11+ |
+| Minecraft server | Paper 1.21.11; newer versions only after their protocol adapter is explicitly added and verified |
 | Java | 21 |
 | Proxy | Velocity |
 | Build system | Gradle wrapper |
 | Scheduler | Paper scheduler API |
 
-Older server versions and other server platforms are not supported.
+Older server versions and other server platforms are not supported. Unknown protocol versions fail closed at startup; a newer Minecraft release is not assumed compatible until its adapter is included.
 
 ## Project modules
 
@@ -106,7 +106,7 @@ GitHub Actions builds all modules and packages `SourceAnticheatVolt.zip` with th
 
 ## Runtime verification
 
-A successful CI build does not replace a live-server test. Verify startup on Paper 1.21.11+, then test alerts, movement checks, combat checks, Velocity messaging and each enabled punishment integration. The Netty ingress path applies a Bukkit-free preflight policy before forwarding malformed movement coordinates/rotations, invalid block-use faces/hit vectors, malformed entity-interaction payloads and out-of-range hotbar slots. Packet inspection is size-bounded and avoids an unnecessary second inbound buffer copy. Block queries now use Minecraft floor semantics for negative coordinates, bounding-box block enumeration covers fractional boundaries with a hard volume limit, block-type exclusion checks use true any-match semantics, and ray/hitbox intersections use a bounded slab calculation. Gameplay checks still execute on the Paper entity scheduler. The legacy `PacketPreReceiveEvent` is dispatched after forwarding and its cancellation only suppresses the follow-up anticheat notification; it cannot cancel Paper's processing of the original packet. This preflight is deliberately not a substitute for full predictive movement simulation or a complete packet-policy engine.
+A successful CI build does not replace a live-server test. Verify startup on Paper 1.21.11, then test alerts, movement checks, combat checks, Velocity messaging and each enabled punishment integration. The Netty ingress path applies a Bukkit-free preflight policy before forwarding malformed movement coordinates/rotations, invalid block-use faces/hit vectors, malformed entity-interaction payloads and out-of-range hotbar slots. Packet inspection is size-bounded and avoids an unnecessary second inbound buffer copy. Block queries now use Minecraft floor semantics for negative coordinates, bounding-box block enumeration covers fractional boundaries with a hard volume limit, block-type exclusion checks use true any-match semantics, and ray/hitbox intersections use a bounded slab calculation. Gameplay checks still execute on the Paper entity scheduler. The legacy `PacketPreReceiveEvent` is dispatched after forwarding and its cancellation only suppresses the follow-up anticheat notification; it cannot cancel Paper's processing of the original packet. This preflight is deliberately not a substitute for full predictive movement simulation or a complete packet-policy engine.
 
 ## Privacy and network behavior
 
