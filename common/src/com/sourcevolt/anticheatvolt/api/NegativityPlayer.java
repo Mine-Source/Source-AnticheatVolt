@@ -1,7 +1,6 @@
 package com.sourcevolt.anticheatvolt.api;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -52,8 +51,8 @@ import it.unimi.dsi.fastutil.objects.Object2IntMap;
 
 public class NegativityPlayer {
 
-	private static final Map<UUID, NegativityPlayer> NEGATIVITY_PLAYERS = Collections.synchronizedMap(new ConcurrentHashMap<UUID, NegativityPlayer>());
-	private static final Map<UUID, Player> PLAYERS = Collections.synchronizedMap(new ConcurrentHashMap<UUID, Player>());
+	private static final Map<UUID, NegativityPlayer> NEGATIVITY_PLAYERS = new ConcurrentHashMap<>();
+	private static final Map<UUID, Player> PLAYERS = new ConcurrentHashMap<>();
 
 	private final UUID playerId;
 	private final Player p;
@@ -577,13 +576,11 @@ public class NegativityPlayer {
 	 * @return the negativity player
 	 */
 	public static NegativityPlayer getNegativityPlayer(Player p) {
-		NegativityPlayer np = NEGATIVITY_PLAYERS.get(p.getUniqueId());
-		if(np != null)
+		return NEGATIVITY_PLAYERS.computeIfAbsent(p.getUniqueId(), uuid -> {
+			NegativityPlayer np = new NegativityPlayer(p);
+			np.load();
 			return np;
-		np = new NegativityPlayer(p);
-		np.load();
-		NEGATIVITY_PLAYERS.put(p.getUniqueId(), np);
-		return np;
+		});
 	}
 
 	/**
@@ -594,13 +591,11 @@ public class NegativityPlayer {
 	 * @return the negativity player
 	 */
 	public static NegativityPlayer getNegativityPlayer(UUID uuid, Callable<Player> call) {
-		NegativityPlayer np = NEGATIVITY_PLAYERS.get(uuid);
-		if(np != null)
+		return NEGATIVITY_PLAYERS.computeIfAbsent(uuid, playerId -> {
+			NegativityPlayer np = new NegativityPlayer(getPlayer(playerId, call));
+			np.load();
 			return np;
-		np = new NegativityPlayer(getPlayer(uuid, call));
-		np.load();
-		NEGATIVITY_PLAYERS.put(uuid, np);
-		return np;
+		});
 	}
 
 	/**
