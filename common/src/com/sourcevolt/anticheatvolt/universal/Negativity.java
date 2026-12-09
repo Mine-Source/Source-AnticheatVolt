@@ -8,7 +8,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.ServiceLoader;
 import java.util.Set;
-import java.util.concurrent.CompletableFuture;
 import java.util.function.Predicate;
 
 import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
@@ -44,7 +43,6 @@ import com.sourcevolt.anticheatvolt.universal.pluginMessages.ReportMessage;
 import com.sourcevolt.anticheatvolt.universal.report.ReportType;
 import com.sourcevolt.anticheatvolt.universal.storage.account.NegativityAccountStorage;
 import com.sourcevolt.anticheatvolt.universal.storage.proof.NegativityProofStorage;
-import com.sourcevolt.anticheatvolt.universal.utils.SemVer;
 import com.sourcevolt.anticheatvolt.universal.utils.UniversalUtils;
 import com.sourcevolt.anticheatvolt.universal.verif.VerificationManager;
 import com.sourcevolt.anticheatvolt.universal.warn.WarnManager;
