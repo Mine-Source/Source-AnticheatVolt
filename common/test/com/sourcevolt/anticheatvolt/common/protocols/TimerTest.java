@@ -16,6 +16,12 @@ class TimerTest {
     }
 
     @Test
+    void medianRetainsHalfPacketValues() {
+        assertEquals(20.5D, Timer.medianPacketsPerWindow(Arrays.asList(20, 21)), 1.0E-9D);
+        assertEquals(21.0D, Timer.medianPacketsPerWindow(Arrays.asList(19, 20, 21, 22)), 1.0E-9D);
+    }
+
+    @Test
     void averageHandlesEmptyAndLargeWindows() {
         assertEquals(0.0D, Timer.averagePacketsPerWindow(Collections.emptyList()));
         assertEquals(1_573_741_823.5D,
