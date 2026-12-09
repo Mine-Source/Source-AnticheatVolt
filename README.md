@@ -1,12 +1,12 @@
 # Source AnticheatVolt
 
-Source AnticheatVolt is a server-side anti-cheat for **Paper 1.21+** and **Java 21**, with a companion proxy module for **Velocity**.
+Source AnticheatVolt is a server-side anti-cheat for **Paper 1.21.11+** and **Java 21**, with a companion proxy module for **Velocity**.
 
 ## Supported platforms
 
 | Component | Support |
 | --- | --- |
-| Minecraft server | Paper 1.21+ |
+| Minecraft server | Paper 1.21.11+ |
 | Java | 21 |
 | Proxy | Velocity |
 | Build system | Gradle wrapper |
@@ -106,7 +106,7 @@ GitHub Actions builds all modules and packages `SourceAnticheatVolt.zip` with th
 
 ## Runtime verification
 
-A successful CI build does not replace a live-server test. Verify startup on the exact Paper build you use, then test alerts, movement checks, combat checks, Velocity messaging and each enabled punishment integration.
+A successful CI build does not replace a live-server test. Verify startup on Paper 1.21.11+, then test alerts, movement checks, combat checks, Velocity messaging and each enabled punishment integration. The Netty ingress path applies a Bukkit-free preflight policy before forwarding malformed movement coordinates/rotations, invalid block-use hit vectors and out-of-range hotbar slots. Gameplay checks still execute on the Paper entity scheduler; this preflight is deliberately not a substitute for full predictive movement simulation or a complete packet-policy engine.
 
 ## Privacy and network behavior
 
