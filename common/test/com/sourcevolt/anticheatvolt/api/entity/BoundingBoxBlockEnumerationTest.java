@@ -23,6 +23,18 @@ class BoundingBoxBlockEnumerationTest {
         assertArrayEquals(new long[] {-2L, 1L}, BoundingBox.getBlockRange(1.2D, -1.2D));
     }
 
+
+    @Test
+    void excludesBlocksTouchedOnlyAtTheMaximumFace() {
+        assertArrayEquals(new long[] {0L, 0L}, BoundingBox.getBlockRange(0.2D, 1.0D));
+    }
+
+    @Test
+    void zeroWidthRangeContainsNoBlocks() {
+        assertArrayEquals(new long[] {0L, -1L}, BoundingBox.getBlockRange(0.5D, 0.5D));
+        assertEquals(0, BoundingBox.getBlockVolume(0, 2, 2));
+    }
+
     @Test
     void computesSmallThreeDimensionalVolume() {
         assertEquals(8, BoundingBox.getBlockVolume(2, 2, 2));
