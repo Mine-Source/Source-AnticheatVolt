@@ -54,14 +54,14 @@ public class SpigotNegativity extends JavaPlugin {
 		new File(getDataFolder().getAbsolutePath() + File.separator + "user" + File.separator + "proof").mkdirs();
 		if (!new File(getDataFolder().getAbsolutePath(), "config.yml").exists()) {
 			// show message before setting adapter (which create config file)
-			getLogger().info("------ Negativity Information ------");
+			getLogger().info("------ Source AnticheatVolt ------");
 			getLogger().info("");
-			getLogger().info(" > Thanks for downloading Negativity :)");
+			getLogger().info(" > Thanks for installing Source AnticheatVolt.");
 			getLogger().info("I'm trying to make the better anti-cheat has possible.");
-			getLogger().info("If you get error/false positive, or just have suggestion, you can contact me via:");
-			getLogger().info("Discord: @Elikill58#0743, @Elikill58 on twitter or in all other web site like Spigotmc ...");
+			getLogger().info("For bug reports, false positives, or suggestions, contact the project maintainers.");
+			getLogger().info("Please include your server version and relevant detection details in reports.");
 			getLogger().info("");
-			getLogger().info("------ Negativity Information ------");
+			getLogger().info("------ Source AnticheatVolt ------");
 		}
 		Adapter.setAdapter(new SpigotAdapter(this));
 
@@ -179,7 +179,7 @@ public class SpigotNegativity extends JavaPlugin {
 		Configuration warnConfig = BanManager.getBanConfig().getSection("commands");
 		PluginCommand warnCmd = getCommand("nwarn");
 		if (!warnConfig.getBoolean("warn", true))
-			unRegisterBukkitCommand(banCmd);
+			unRegisterBukkitCommand(warnCmd);
 		else {
 			warnCmd.setAliases(Arrays.asList("warn"));
 			warnCmd.setExecutor(command);
