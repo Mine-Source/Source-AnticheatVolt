@@ -35,7 +35,12 @@ public final class FoliaScheduler implements Scheduler {
 
     @Override
     public void runEntity(Entity entity, Runnable task) {
-        getEntityScheduler(entity).run(plugin, ignored -> task.run(), null);
+        runEntity(entity, task, null);
+    }
+
+    @Override
+    public void runEntity(Entity entity, Runnable task, Runnable retired) {
+        getEntityScheduler(entity).run(plugin, ignored -> task.run(), retired);
     }
 
     @Override
