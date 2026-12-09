@@ -72,4 +72,24 @@ class PacketSerializerTest {
             serializer.release();
         }
     }
+    @Test
+    void rejectsMalformedUtf8Strings() {
+        PacketSerializer serializer = new PacketSerializer(null, new byte[] {0x02, (byte) 0xC3, 0x28});
+        try {
+            assertThrows(DecoderException.class, serializer::readString);
+        } finally {
+            serializer.release();
+        }
+    }
+
+    @Test
+    void rejectsTruncatedVarInts() {
+        PacketSerializer serializer = new PacketSerializer(null, new byte[] {(byte) 0x80});
+        try {
+            assertThrows(IndexOutOfBoundsException.class, serializer::readVarInt);
+        } finally {
+            serializer.release();
+        }
+    }
+
 }
