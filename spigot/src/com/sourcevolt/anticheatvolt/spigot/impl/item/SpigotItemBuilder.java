@@ -24,30 +24,14 @@ public class SpigotItemBuilder extends ItemBuilder {
     private ItemStack itemStack;
     private ItemMeta itemMeta;
 
-    @SuppressWarnings("deprecation")
-	public SpigotItemBuilder(Material type) {
-    	this.itemStack = new ItemStack((org.bukkit.Material) type.getDefault());
-    	byte damage = ((SpigotMaterial) type).getDamage();
-    	this.itemMeta = (itemStack.hasItemMeta() ? itemStack.getItemMeta() : Bukkit.getItemFactory().getItemMeta(itemStack.getType()));
-    	if(!Version.getVersion().isNewerOrEquals(Version.V1_13) && damage > 0) {
-    		if(itemMeta instanceof BannerMeta)
-    			((BannerMeta) this.itemMeta).setBaseColor(org.bukkit.DyeColor.getByDyeData(damage));
-    		else
-    			this.itemStack.setDurability(damage);
-    	}
+    public SpigotItemBuilder(Material type) {
+        this.itemStack = new ItemStack((org.bukkit.Material) type.getDefault());
+        this.itemMeta = (itemStack.hasItemMeta() ? itemStack.getItemMeta() : Bukkit.getItemFactory().getItemMeta(itemStack.getType()));
     }
 
-    @SuppressWarnings("deprecation")
-	public SpigotItemBuilder(com.sourcevolt.anticheatvolt.api.item.ItemStack item) {
-    	this.itemStack = (ItemStack) item.getDefault();
-    	byte damage = ((SpigotMaterial) item.getType()).getDamage();
-    	this.itemMeta = (itemStack.hasItemMeta() ? itemStack.getItemMeta() : Bukkit.getItemFactory().getItemMeta(itemStack.getType()));
-    	if(!Version.getVersion().isNewerOrEquals(Version.V1_13) && damage > 0) {
-    		if(itemMeta instanceof BannerMeta)
-    			((BannerMeta) this.itemMeta).setBaseColor(org.bukkit.DyeColor.getByDyeData(damage));
-    		else
-    			this.itemStack.setDurability(damage);
-    	}
+    public SpigotItemBuilder(com.sourcevolt.anticheatvolt.api.item.ItemStack item) {
+        this.itemStack = (ItemStack) item.getDefault();
+        this.itemMeta = (itemStack.hasItemMeta() ? itemStack.getItemMeta() : Bukkit.getItemFactory().getItemMeta(itemStack.getType()));
     }
 
     public SpigotItemBuilder(String material) {
