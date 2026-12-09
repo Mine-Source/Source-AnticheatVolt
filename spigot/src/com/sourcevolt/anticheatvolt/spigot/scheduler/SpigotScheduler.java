@@ -42,7 +42,18 @@ public class SpigotScheduler implements Scheduler {
 			}
 			return;
 		}
+		// Preserve synchronous behavior when already on Paper's main thread.
+		if (Bukkit.isPrimaryThread()) {
+			task.run();
+			return;
+		}
 		Object handle = entity.getDefault();
+		if (handle == null) {
+			if (retired != null) {
+				retired.run();
+			}
+			return;
+		}
 		if (!(handle instanceof org.bukkit.entity.Entity)) {
 			run(task);
 			return;
