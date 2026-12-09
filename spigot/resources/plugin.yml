@@ -1,5 +1,5 @@
 name: AnticheatVolt
-main: com.sourcevolt.anticheatvolt.spigot.SpigotNegativity
+main: com.sourcevolt.anticheatvolt.spigot.AnticheatVoltPlugin
 version: ${version}
 authors: [Elikill58, RedNesto]
 description: Source AnticheatVolt - advanced anticheat for Paper 1.21+. Derived from Negativity 2.7.3; see NOTICE.md.
