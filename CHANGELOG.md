@@ -18,6 +18,9 @@
 - Removed the unsolicited startup check against the original Spigot resource; no automatic version-check request is made.
 - Avoided downloading the optional MySQL JDBC driver on Velocity unless MySQL storage is explicitly enabled.
 - Added checksum validation for cached and newly downloaded MySQL driver files, bounded network timeouts, and temporary-file handling.
+- Made webhook queues and per-player cooldown state safe across event, scheduler and delivery threads; disconnect cleanup now removes only that player's queued messages.
+- Snapshot player placeholders before asynchronous webhook delivery and apply bounded HTTP timeouts for Discord and Telegram requests.
+- Corrected Telegram API success parsing.
 - Replaced reflective Folia scheduler calls with Paper's typed global, entity and async scheduler APIs.
 - Dispatched packet analysis, inventory refreshes, delayed alerts, fight cooldowns and packet-channel retries to each player's owning region; outbound packet copies are released if an entity retires before processing.
 
