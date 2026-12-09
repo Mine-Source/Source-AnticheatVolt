@@ -71,7 +71,6 @@ permissions:
       negativity.seereport: true
       negativity.reportwait: true
       negativity.managecheat: true
-      negativity.reportwait: true
       negativity.warn: true
       negativity.lang: true
       negativity.chat.clear: true
@@ -88,8 +87,17 @@ permissions:
   negativity.reload:
     description: Reload AnticheatVolt
     default: op
+  negativity.alert:
+    description: Receive anti-cheat alerts
+    default: op
   negativity.seereport:
     description: Receive player reports
+    default: op
+  negativity.verif:
+    description: Start player verification
+    default: op
+  negativity.managecheat:
+    description: Manage anti-cheat checks
     default: op
   negativity.reportwait:
     description: Bypass the report cooldown
