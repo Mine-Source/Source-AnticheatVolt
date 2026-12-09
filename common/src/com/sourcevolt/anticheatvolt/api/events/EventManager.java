@@ -5,6 +5,7 @@ import java.lang.invoke.MethodHandles;
 import java.lang.reflect.Method;
 import java.lang.reflect.Type;
 import java.util.HashMap;
+import java.util.Collections;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.Map.Entry;
 
@@ -105,7 +106,7 @@ public class EventManager {
 			else {
 				Class<?> paramEvent = m.getParameterTypes()[0];
 				if(isAssignableFrom(paramEvent)) {
-					ListenerCaller listener = new HandleBasedListener(m, MethodHandles.lookup().unreflect(m), src);
+					ListenerCaller listener = new HandleBasedListener(m, MethodHandles.privateLookupIn(clazz, MethodHandles.lookup()).unreflect(m), src);
 					registerListener(listener, (Class<Event>) paramEvent, eventListener);
 				} else {
 					Adapter.getAdapter().getLogger().error(paramEvent.getCanonicalName() + " isn't an Event ! (Located at " + clazz.getCanonicalName() + ")");
@@ -145,10 +146,10 @@ public class EventManager {
 	public static void callEvent(Event ev) {
 		CpuMeasure cpuMeasure = MonitorType.CPU.getMonitor().getMeasure(ev);
 		HashMap<ListenerCaller, EventListener> allMethods = new HashMap<>();
-		allMethods.putAll(getEventForClass(ev, ev.getClass()));
+		allMethods.putAll(getEventForClass(ev.getClass()));
 		Class<?> superClass = ev.getClass().getSuperclass();
 		while(superClass != Object.class) {
-			allMethods.putAll(getEventForClass(ev, superClass));
+			allMethods.putAll(getEventForClass(superClass));
 			superClass = superClass.getSuperclass();
 		}
 		HashMap<ListenerCaller, EventListener> map = new HashMap<>(allMethods);
@@ -178,13 +179,14 @@ public class EventManager {
 						cpuMeasure.add(method.getMethod().getName(), (System.nanoTime() - beginTime) / 1000);
 				}
 			} catch (Exception e) {
-				e.printStackTrace();
+				Adapter.getAdapter().getLogger().printError("Event listener failed: " + method.getDeclaringClass().getName() + "#" + method.getName(), e);
 			}
 		});
 	}
 	
-	private static ConcurrentHashMap<ListenerCaller, EventListener> getEventForClass(Event ev, Class<?> clazz) {
-		return EVENT_METHOD.getOrDefault(clazz, new ConcurrentHashMap<>());
+	private static java.util.Map<ListenerCaller, EventListener> getEventForClass(Class<?> clazz) {
+		java.util.Map<ListenerCaller, EventListener> listeners = EVENT_METHOD.get(clazz);
+		return listeners == null ? Collections.emptyMap() : listeners;
 	}
 	
 	public static class ReflectionBasedListener implements ListenerCaller {
@@ -233,7 +235,7 @@ public class EventManager {
 			try {
 				method.invoke(source, ev);
 			} catch (Throwable e) {
-				e.printStackTrace();
+				Adapter.getAdapter().getLogger().printError("Event listener failed: " + m.getDeclaringClass().getName() + "#" + m.getName(), e);
 			}
 		}
 	}
