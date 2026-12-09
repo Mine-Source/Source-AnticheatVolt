@@ -69,8 +69,8 @@ public class SpigotNegativity extends JavaPlugin {
 			Bukkit.getPluginManager().disablePlugin(this);
 			return;
 		}
-		if (!v.isNewerOrEquals(Version.V1_21)) {
-			getLogger().severe("Source AnticheatVolt requires Minecraft 1.21 or newer. Detected: " + v.getName());
+		if (!v.isNewerOrEquals(Version.V1_21_11)) {
+			getLogger().severe("Source AnticheatVolt requires Paper 1.21.11 or newer. Detected: " + v.getName());
 			Bukkit.getPluginManager().disablePlugin(this);
 			return;
 		}
