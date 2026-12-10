@@ -25,8 +25,8 @@ public class DatabaseBanLogsStorage implements BanLogsStorage {
 				DatabaseMigrator.executeRemainingMigrations(connection, "bans/logs");
 			}
 		} catch (Exception e) {
-			Adapter.getAdapter().getLogger().error("Failed to execute ban logs database migration: " + e.getMessage());
-			e.printStackTrace();
+			Adapter.getAdapter().getLogger().printError("Failed to execute ban logs database migration.", e);
+			Adapter.getAdapter().getLogger().printError("Ban log database migration failed.", e);
 		}
 	}
 
