@@ -73,7 +73,7 @@ public class VelocityListeners {
 		}
 
 		byte[] data = event.getData();
-		if (data == null || data.length == 0 || data.length > 1_048_576) {
+		if (data == null || data.length == 0 || data.length > PluginMessageSecurity.MAX_ENVELOPE_LENGTH) {
 			return;
 		}
 
