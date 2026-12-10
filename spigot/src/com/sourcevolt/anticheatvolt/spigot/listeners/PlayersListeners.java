@@ -42,6 +42,9 @@ public class PlayersListeners implements Listener {
 		if(p.hasMetadata("NPC"))
 			return;
 		NegativityPlayer np = NegativityPlayer.getNegativityPlayer(p.getUniqueId(), () -> new SpigotPlayer(p));
+		// Stop packet/check processing immediately; cache removal remains
+		// delayed briefly so the platform can finish its quit callbacks safely.
+		np.setDisconnecting(true);
 		PlayerLeaveEvent event = new PlayerLeaveEvent(np.getPlayer(), np, e.getQuitMessage());
 		EventManager.callEvent(event);
 		e.setQuitMessage(event.getQuitMessage());
