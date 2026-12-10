@@ -70,6 +70,11 @@ public class BlockRayBuilder extends AbstractRayBuilder<BlockRayBuilder, BlockRa
 	 */
 	public BlockRayBuilder neededType(Material... type) {
 		this.neededType = type == null ? new Material[0] : type.clone();
+		for (Material material : this.neededType) {
+			if (material == null) {
+				throw new IllegalArgumentException("Searched block materials cannot contain null");
+			}
+		}
 		this.search = BlockRaySearch.TYPE_SPECIFIC;
 		return this;
 	}
@@ -82,6 +87,11 @@ public class BlockRayBuilder extends AbstractRayBuilder<BlockRayBuilder, BlockRa
 	 */
 	public BlockRayBuilder filter(Material... filter) {
 		this.filter = filter == null ? new Material[0] : filter.clone();
+		for (Material material : this.filter) {
+			if (material == null) {
+				throw new IllegalArgumentException("Transparent block filters cannot contain null");
+			}
+		}
 		this.search = BlockRaySearch.FILTERED;
 		return this;
 	}
@@ -93,6 +103,9 @@ public class BlockRayBuilder extends AbstractRayBuilder<BlockRayBuilder, BlockRa
 	 * @return this builder
 	 */
 	public BlockRayBuilder neededPositions(Vector... vec) {
+		if (vec == null) {
+			throw new IllegalArgumentException("Ray target positions cannot be null");
+		}
 		return neededPositions(Arrays.asList(vec));
 	}
 	
