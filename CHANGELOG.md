@@ -1,4 +1,5 @@
 ## Unreleased
+- Block-ray results now correctly flag the first non-transparent block instead of always reporting `hasBlockExceptSearched=false`.
 - Fixed block-ray filtering: `ignoreAir(false)` now includes air as a hit, while custom transparent materials are honored and air remains ignored by default.
 - Ray construction now rejects zero/non-finite directions, invalid positions and non-positive ranges, and normalizes a defensive vector copy to prevent unbounded ray loops and caller-state mutation.
 - Database reconnect failures now surface as SQL errors instead of returning a stale or closed connection; connection lifecycle diagnostics use the plugin logger.
