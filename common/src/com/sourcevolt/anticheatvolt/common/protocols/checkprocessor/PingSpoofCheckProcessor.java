@@ -104,10 +104,15 @@ public class PingSpoofCheckProcessor implements CheckProcessor {
 	 * Legacy transaction acknowledgements carry only an 8-bit action value.
 	 */
 	private long createPingId(Player player) {
-		boolean modern = player.getPlayerVersion().isNewerOrEquals(com.sourcevolt.anticheatvolt.universal.Version.V1_17);
-		for (int attempt = 0; attempt < 256; attempt++) {
+		com.sourcevolt.anticheatvolt.universal.Version version = player.getPlayerVersion();
+		if (version == null) {
+			return Long.MIN_VALUE;
+		}
+		boolean modern = version.isNewerOrEquals(com.sourcevolt.anticheatvolt.universal.Version.V1_17);
+		int legacyBound = version.isNewerOrEquals(com.sourcevolt.anticheatvolt.universal.Version.V1_9) ? 256 : 128;
+		for (int attempt = 0; attempt < legacyBound; attempt++) {
 			long candidate = modern ? ThreadLocalRandom.current().nextInt()
-					: ThreadLocalRandom.current().nextInt(256);
+					: ThreadLocalRandom.current().nextInt(legacyBound);
 			if (!pendingPings.containsKey(candidate)) {
 				return candidate;
 			}
