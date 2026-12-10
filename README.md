@@ -102,7 +102,7 @@ Run shared and Paper collision regression tests with:
 ./gradlew :common:test :spigot:test
 ```
 
-GitHub Actions builds all modules and packages `SourceAnticheatVolt.zip` with the Paper and Velocity jars, this README and `NOTICE.md`. A separate Paper 1.21.11 runtime smoke workflow starts a clean server, verifies plugin enablement and checks that staged punishments remain disabled in the generated config.
+GitHub Actions builds all modules and packages `SourceAnticheatVolt.zip` with the Paper and Velocity jars, this README and `NOTICE.md`. A separate Paper 1.21.11 and Velocity 3.4.0 runtime smoke workflow starts clean servers, verifies plugin enablement and checks the generated Paper config keeps staged punishments and shadow prediction disabled.
 
 ## Runtime verification
 
