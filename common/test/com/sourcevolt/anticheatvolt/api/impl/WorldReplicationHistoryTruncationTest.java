@@ -47,6 +47,20 @@ class WorldReplicationHistoryTruncationTest {
         assertEquals("minecraft:dirt", history.blockDataAt("world", 4, 64, 4, 115L));
     }
 
+
+    @Test
+    void chunkLifecycleBoundaryOnlyInvalidatesItsOwnChunkBaseline() {
+        WorldReplicationHistory history = new WorldReplicationHistory(32, 10_000L);
+        history.recordBlock("world", 2, 64, 2, "DIRT", "STONE", "minecraft:dirt", "minecraft:stone", 100L);
+        history.recordBlock("world", 34, 64, 2, "DIRT", "STONE", "minecraft:dirt", "minecraft:stone", 101L);
+        history.recordChunkBoundary("world", 0, 0, 150L);
+        assertNull(history.blockStateAt("world", 2, 64, 2, 160L));
+        assertEquals("STONE", history.blockStateAt("world", 34, 64, 2, 160L));
+        history.recordBlock("world", 2, 64, 2, "DIRT", "GOLD_BLOCK", "minecraft:dirt", "minecraft:gold_block", 200L);
+        assertEquals("DIRT", history.blockStateAt("world", 2, 64, 2, 175L));
+        assertEquals("GOLD_BLOCK", history.blockStateAt("world", 2, 64, 2, 210L));
+    }
+
     @Test
     void explicitCoverageGapPreventsInventingAnEarlierBlockState() {
         WorldReplicationHistory history = new WorldReplicationHistory(32, 10_000L);

@@ -64,6 +64,11 @@ public final class WorldReplicationHistory {
         return append(new BlockChange(world, x, y, z, before, after, beforeState, afterState, timestampNanos));
     }
 
+    public synchronized boolean recordChunkBoundary(String world, int chunkX, int chunkZ, long timestampNanos) {
+        if (world == null || world.isBlank()) throw new IllegalArgumentException("Invalid chunk boundary");
+        return append(new ChunkBoundaryChange(world, chunkX, chunkZ, timestampNanos));
+    }
+
     public synchronized boolean recordEntity(int entityId, UUID uuid, String world, String type,
             double x, double y, double z, float yaw, float pitch,
             double minX, double minY, double minZ, double maxX, double maxY, double maxZ,
@@ -135,6 +140,7 @@ public final class WorldReplicationHistory {
     }
 
     private void markEvicted(Change change) {
+        if (change instanceof ChunkBoundaryChange) blockHistoryTruncated = true;
         if (change instanceof BlockChange) {
             BlockChange block = (BlockChange) change;
             truncatedBlockCoordinates.add(new BlockCoordinate(block.world, block.x, block.y, block.z));
@@ -172,38 +178,40 @@ public final class WorldReplicationHistory {
      */
     public synchronized String blockStateAt(String world, int x, int y, int z, long timestampNanos) {
         prune(timestampNanos);
+        long boundary = latestChunkBoundaryAtOrBefore(world, x >> 4, z >> 4, timestampNanos);
         BlockChange previous = null;
         BlockChange next = null;
         for (Change change : changes) {
             if (!(change instanceof BlockChange)) continue;
             BlockChange block = (BlockChange) change;
-            if (!block.world.equals(world) || block.x != x || block.y != y || block.z != z) continue;
+            if (!block.world.equals(world) || block.x != x || block.y != y || block.z != z
+                    || (boundary != Long.MIN_VALUE && block.timestampNanos < boundary)) continue;
             if (block.timestampNanos <= timestampNanos) {
                 if (previous == null || block.timestampNanos >= previous.timestampNanos) previous = block;
-            } else if (next == null || block.timestampNanos < next.timestampNanos) {
-                next = block;
-            }
+            } else if (next == null || block.timestampNanos < next.timestampNanos) next = block;
         }
         if (previous != null) return previous.after;
+        if (boundary != Long.MIN_VALUE) return next == null ? null : next.before;
         return !hasTruncatedBlockHistory(world, x, y, z) && next != null ? next.before : null;
     }
 
     /** Returns the complete serialized BlockData visible at a historical server timestamp. */
     public synchronized String blockDataAt(String world, int x, int y, int z, long timestampNanos) {
         prune(timestampNanos);
+        long boundary = latestChunkBoundaryAtOrBefore(world, x >> 4, z >> 4, timestampNanos);
         BlockChange previous = null;
         BlockChange next = null;
         for (Change change : changes) {
             if (!(change instanceof BlockChange)) continue;
             BlockChange block = (BlockChange) change;
-            if (!block.world.equals(world) || block.x != x || block.y != y || block.z != z) continue;
+            if (!block.world.equals(world) || block.x != x || block.y != y || block.z != z
+                    || (boundary != Long.MIN_VALUE && block.timestampNanos < boundary)) continue;
             if (block.timestampNanos <= timestampNanos) {
                 if (previous == null || block.timestampNanos >= previous.timestampNanos) previous = block;
-            } else if (next == null || block.timestampNanos < next.timestampNanos) {
-                next = block;
-            }
+            } else if (next == null || block.timestampNanos < next.timestampNanos) next = block;
         }
         if (previous != null) return previous.afterState;
+        if (boundary != Long.MIN_VALUE) return next == null ? null : next.beforeState;
         return !hasTruncatedBlockHistory(world, x, y, z) && next != null ? next.beforeState : null;
     }
 
@@ -223,6 +231,16 @@ public final class WorldReplicationHistory {
         EntityChange previous = previousEntities.get(entityId);
         return previous != null && previous.timestampNanos <= timestampNanos
                 && previous.world.equals(world) ? previous : null;
+    }
+
+    private long latestChunkBoundaryAtOrBefore(String world, int chunkX, int chunkZ, long timestampNanos) {
+        long boundary = Long.MIN_VALUE;
+        for (Change change : changes) {
+            if (change instanceof ChunkBoundaryChange marker && marker.world.equals(world)
+                    && marker.chunkX == chunkX && marker.chunkZ == chunkZ
+                    && marker.timestampNanos <= timestampNanos && marker.timestampNanos > boundary) boundary = marker.timestampNanos;
+        }
+        return boundary;
     }
 
     public synchronized List<Change> snapshot(long nowNanos) {
@@ -301,6 +319,13 @@ public final class WorldReplicationHistory {
         private Change(String world, long timestampNanos) {
             this.world = world;
             this.timestampNanos = timestampNanos;
+        }
+    }
+
+    public static final class ChunkBoundaryChange extends Change {
+        public final int chunkX, chunkZ;
+        private ChunkBoundaryChange(String world, int chunkX, int chunkZ, long timestamp) {
+            super(world, timestamp); this.chunkX = chunkX; this.chunkZ = chunkZ;
         }
     }
 
