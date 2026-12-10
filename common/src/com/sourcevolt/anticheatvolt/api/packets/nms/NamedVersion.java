@@ -197,9 +197,11 @@ public abstract class NamedVersion {
 	 * @return the material of the given id
 	 */
 	public Material getMaterial(int id) {
-		if (!materials.containsKey(id))
-			Adapter.getAdapter().debug(Debug.BEHAVIOR, "Can't find material with id " + id);
-		return materials.getOrDefault(id, Materials.AIR);
+		Material material = materials.get(id);
+		if (material != null) return material;
+		Adapter adapter = Adapter.getAdapter();
+		if (adapter != null) adapter.debug(Debug.BEHAVIOR, "Can't find material with id " + id);
+		return Materials.AIR;
 	}
 
 	public Material getMaterialForEntityBlock(int id) {
