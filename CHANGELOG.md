@@ -1,4 +1,5 @@
 ## Unreleased
+- Packet-derived movement now reconciles with Paper's final native move outcome, respecting third-party cancellations and modified destinations before updating compensated player state.
 - Marked packet-derived movement/chat notifications non-cancellable and deprecated their ineffective mutation setters; native Paper events remain the supported way to alter gameplay.
 - Fixed latency-compensated movement history selection: low ping now selects the newest sample and higher ping walks backward through bounded history.
 - Completed native cancellation propagation for victim damage and item consumption, alongside the existing attack, block, toggle, command and interaction bridges.
