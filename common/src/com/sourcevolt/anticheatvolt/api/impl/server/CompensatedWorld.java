@@ -12,6 +12,7 @@ import com.sourcevolt.anticheatvolt.api.block.BlockTransition;
 import com.sourcevolt.anticheatvolt.api.entity.Entity;
 import com.sourcevolt.anticheatvolt.api.entity.Player;
 import com.sourcevolt.anticheatvolt.api.impl.server.block.CompensatedBlock;
+import com.sourcevolt.anticheatvolt.api.item.ItemRegistrar;
 import com.sourcevolt.anticheatvolt.api.item.Material;
 import com.sourcevolt.anticheatvolt.api.location.Difficulty;
 import com.sourcevolt.anticheatvolt.api.location.Location;
@@ -54,6 +55,17 @@ public class CompensatedWorld extends World {
     /** Returns this player's bounded, latency-queryable world change journal. */
     public WorldReplicationHistory getReplicationHistory() {
         return replicationHistory;
+    }
+
+    /**
+     * Returns the known block state for this player's view at a server timestamp.
+     * Empty means the journal has no authoritative observation for that block.
+     */
+    public Optional<Block> getBlockAtAtTime(int x, int y, int z, long timestampNanos) {
+        String materialId = replicationHistory.blockStateAt(getName(), x, y, z, timestampNanos);
+        if (materialId == null) return Optional.empty();
+        Material material = ItemRegistrar.getInstance().get(materialId);
+        return Optional.of(new CompensatedBlock(new Location(this, x, y, z), material));
     }
 
     /** Historical block transition for this player's view at a server timestamp. */
