@@ -290,6 +290,7 @@ public class PlayersListeners implements Listener {
 		NegativityPlayer state = NegativityPlayer.getCached(e.getPlayer().getUniqueId());
 		if (state != null) {
 			state.movementHistory.clear();
+			if (state.getPlayer().getWorld() != null) state.getPlayer().getWorld().clearBlockHistory();
 		}
 		org.bukkit.World old = e.getPlayer().getWorld();
 		EventManager.callEvent(new PlayerChangeWorldEvent(SpigotEntityManager.getPlayer(e.getPlayer()), World.getWorld(old.getName(), (a) -> new SpigotWorld(old))));
@@ -331,6 +332,7 @@ public class PlayersListeners implements Listener {
 		NegativityPlayer state = NegativityPlayer.getCached(e.getPlayer().getUniqueId());
 		if (state != null) {
 			state.movementHistory.clear();
+			if (state.getPlayer().getWorld() != null) state.getPlayer().getWorld().clearBlockHistory();
 		}
 		com.sourcevolt.anticheatvolt.api.entity.Player p = SpigotEntityManager.getPlayer(e.getPlayer());
 		EventManager.callEvent(new PlayerTeleportEvent(p, SpigotLocation.toCommon(e.getFrom(), p), SpigotLocation.toCommon(e.getTo(), p)));
