@@ -16,6 +16,7 @@
 - Event and detection dispatch indexing, listener cleanup and regression coverage.
 - Corrected block-coordinate flooring, block matching, hitbox intersection and ray/AABB geometry.
 - Added bounded per-player short-lived block rollback overlays, invalidated stale cached blocks when overlays are registered/expired, and clear the overlay on world changes. This is a limited compensation layer, not full world replication.
+- Added a deterministic, platform-independent movement integrator with explicit input/environment snapshots, configurable ground/air/water/climb parameters, collision-resolver boundary and finite-value validation. Added a fixed-capacity authoritative movement history that records final Paper move outcomes, ignores stale frames, and clears on disconnect/world change. These are prediction foundations, not yet a complete vanilla-equivalent simulator or an active enforcement check.
 - Fixed timed-cache cleanup so expired values are actually removed, with race-aware timestamp handling and regression tests.
 - Corrected AntiKnockback activation and environmental bypass logic, accepted valid negative velocity values, bounded observation tasks and guarded invalid prediction math; corrected Timer averages for missing samples and retained fractional precision.
 - Bounded asynchronous VPN reputation lookups.
@@ -26,7 +27,7 @@
 ## Remaining engineering work
 
 1. **Packet policy migration:** move only checks that can be evaluated from immutable packet snapshots into a pre-Paper policy stage. Never block a Netty event loop waiting for Bukkit or a player/entity scheduler. Keep context-dependent checks on the entity scheduler.
-2. **Movement simulation:** build deterministic per-player movement state, input history and collision prediction. Model supported movement mechanics explicitly and test normal, edge-case and adversarial traces before changing thresholds.
+2. **Movement simulation:** integrate the new deterministic simulator with a Paper 1.21.11 collision resolver and authoritative snapshots for effects, attributes, surfaces, fluids, vehicles, sprint/sneak and special movement. Model supported movement mechanics explicitly and test normal, edge-case and adversarial traces before changing thresholds.
 3. **World replication:** maintain bounded per-player snapshots of relevant block/entity changes, with explicit expiry, world/connection lifecycle cleanup and tests for ordering, chunk changes and memory limits.
 4. **Latency compensation:** account for measured ping and packet timing without allowing client-controlled timestamps or unbounded rewind windows to influence authoritative state.
 5. **Detection calibration:** modernize movement, combat, inventory and interaction checks using recorded legitimate-play traces and adversarial fixtures; document false-positive tradeoffs per check.
