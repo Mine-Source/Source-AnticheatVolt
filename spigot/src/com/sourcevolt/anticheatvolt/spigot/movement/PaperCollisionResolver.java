@@ -99,7 +99,7 @@ public final class PaperCollisionResolver implements MovementSimulator.Collision
         return result;
     }
 
-    private static double clipY(BoundingBox box, List<BoundingBox> obstacles, double amount) {
+    static double clipY(BoundingBox box, List<BoundingBox> obstacles, double amount) {
         for (BoundingBox obstacle : obstacles) {
             if (!overlap(box.getMinX(), box.getMaxX(), obstacle.getMinX(), obstacle.getMaxX())
                     || !overlap(box.getMinZ(), box.getMaxZ(), obstacle.getMinZ(), obstacle.getMaxZ())) continue;
@@ -112,7 +112,7 @@ public final class PaperCollisionResolver implements MovementSimulator.Collision
         return amount;
     }
 
-    private static double clipX(BoundingBox box, List<BoundingBox> obstacles, double amount) {
+    static double clipX(BoundingBox box, List<BoundingBox> obstacles, double amount) {
         for (BoundingBox obstacle : obstacles) {
             if (!overlap(box.getMinY(), box.getMaxY(), obstacle.getMinY(), obstacle.getMaxY())
                     || !overlap(box.getMinZ(), box.getMaxZ(), obstacle.getMinZ(), obstacle.getMaxZ())) continue;
@@ -125,7 +125,7 @@ public final class PaperCollisionResolver implements MovementSimulator.Collision
         return amount;
     }
 
-    private static double clipZ(BoundingBox box, List<BoundingBox> obstacles, double amount) {
+    static double clipZ(BoundingBox box, List<BoundingBox> obstacles, double amount) {
         for (BoundingBox obstacle : obstacles) {
             if (!overlap(box.getMinX(), box.getMaxX(), obstacle.getMinX(), obstacle.getMaxX())
                     || !overlap(box.getMinY(), box.getMaxY(), obstacle.getMinY(), obstacle.getMaxY())) continue;
