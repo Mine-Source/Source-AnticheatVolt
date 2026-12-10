@@ -22,6 +22,7 @@ public final class WorldReplicationHistory {
     // Retains the last known state of stationary tracked entities after their
     // movement events age out of the short rewind journal.
     private final LinkedHashMap<Integer, EntityChange> latestEntities = new LinkedHashMap<>();
+    private final LinkedHashMap<Integer, EntityChange> previousEntities = new LinkedHashMap<>();
     private long latestTimestamp = Long.MIN_VALUE;
     private String world;
 
@@ -88,10 +89,17 @@ public final class WorldReplicationHistory {
         changes.addLast(change);
         if (change instanceof EntityChange) {
             EntityChange entity = (EntityChange) change;
+            EntityChange previous = latestEntities.get(entity.entityId);
+            if (previous != null) previousEntities.put(entity.entityId, previous);
             latestEntities.put(entity.entityId, entity);
             while (latestEntities.size() > capacity) {
                 Integer eldest = latestEntities.keySet().iterator().next();
                 latestEntities.remove(eldest);
+                previousEntities.remove(eldest);
+            }
+            while (previousEntities.size() > capacity) {
+                Integer eldest = previousEntities.keySet().iterator().next();
+                previousEntities.remove(eldest);
             }
         }
         while (changes.size() > capacity) changes.removeFirst();
@@ -172,8 +180,12 @@ public final class WorldReplicationHistory {
             if (entity.world.equals(world) && entity.entityId == entityId) return entity;
         }
         EntityChange baseline = latestEntities.get(entityId);
-        return baseline != null && baseline.timestampNanos <= timestampNanos
-                && baseline.world.equals(world) ? baseline : null;
+        if (baseline != null && baseline.timestampNanos <= timestampNanos && baseline.world.equals(world)) {
+            return baseline;
+        }
+        EntityChange previous = previousEntities.get(entityId);
+        return previous != null && previous.timestampNanos <= timestampNanos
+                && previous.world.equals(world) ? previous : null;
     }
 
     public synchronized List<Change> snapshot(long nowNanos) {
@@ -184,6 +196,7 @@ public final class WorldReplicationHistory {
     public synchronized void clear() {
         changes.clear();
         latestEntities.clear();
+        previousEntities.clear();
         latestTimestamp = Long.MIN_VALUE;
         world = null;
     }
