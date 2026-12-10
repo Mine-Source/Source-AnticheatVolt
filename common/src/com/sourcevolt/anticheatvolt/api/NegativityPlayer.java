@@ -478,10 +478,16 @@ public class NegativityPlayer {
 		if (p != null && p.getWorld() != null) {
 			p.getWorld().clearBlockHistory();
 		}
-		CompletableFuture.runAsync(() -> {
-			NegativityAccountManager accountManager = Adapter.getAdapter().getAccountManager();
-			accountManager.save(playerId);
-			accountManager.dispose(playerId);
+		NegativityAccountManager accountManager = Adapter.getAdapter().getAccountManager();
+		// Saving is asynchronous. Do not evict the cached account before the
+		// storage future completes, otherwise implementations that resolve the
+		// account from their cache can race the write and lose the final state.
+		accountManager.save(playerId).whenComplete((ignored, failure) -> {
+			// A reconnect may already have created a new lifecycle for this UUID.
+			// Its account must remain cached for the active session.
+			if (NEGATIVITY_PLAYERS.get(playerId) != this) {
+				accountManager.dispose(playerId);
+			}
 		});
 	}
 
