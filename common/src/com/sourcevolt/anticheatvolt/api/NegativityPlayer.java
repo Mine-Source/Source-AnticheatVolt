@@ -84,7 +84,7 @@ public class NegativityPlayer {
 	public Location delta = new Location(null, 0, 0, 0), lastDelta = new Location(null, 0, 0, 0);
 	// Final native Paper movement outcome, consumed by the packet observer.
 	public Location nativeMoveFrom, nativeMoveTo;
-	/** Bounded authoritative Paper movement outcomes used by prediction and latency analysis. */
+	/** Bounded final Paper PlayerMoveEvent destinations used by prediction and latency analysis. */
 	public final MovementHistory movementHistory = new MovementHistory();
 	/** Recent block placements observed by Paper, not inferred from client coordinates. */
 	public final BlockPlacementHistory blockPlacementHistory = new BlockPlacementHistory();
