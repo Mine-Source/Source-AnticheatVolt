@@ -25,7 +25,7 @@ Run these with automatic kick, auto-ban and setback disabled (`punishments.stage
 
 ## Evidence and false-positive review
 
-For each supported server build, preserve timestamped server logs and anonymized test traces. Label each candidate as legitimate, confirmed abuse or inconclusive. Review confidence and per-check VL with `/volt debug <player> violations`, alongside ping, TPS, world, potion/effect state, vehicle state and relevant block/entity snapshots. Reach must use a paired historical attacker frame and target hitbox; incomplete history must skip the sample rather than fall back to live coordinates. Do not tune thresholds from a single session or from synthetic fixtures alone.
+For each supported server build, preserve timestamped server logs and anonymized test traces. Label each candidate as legitimate, confirmed abuse or inconclusive. Review confidence and per-check VL with `/volt debug <player> violations`, alongside ping, TPS, world, potion/effect state, vehicle state and relevant block/entity snapshots. Reach must use a paired historical attacker frame (including the eye height for the pose at that timestamp) and target hitbox; incomplete history must skip the sample rather than fall back to live coordinates. Verify standing, sneaking, swimming, sleeping and pose transitions. Do not tune thresholds from a single session or from synthetic fixtures alone.
 
 Before enabling `punishments.staged.enabled`, require repeatable legitimate-play coverage across multiple clients and network conditions, review all false positives, and explicitly approve each check's enforcement threshold. If any scenario is inconclusive, leave automatic actions disabled.
 
