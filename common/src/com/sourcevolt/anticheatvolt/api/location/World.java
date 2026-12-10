@@ -166,7 +166,16 @@ public abstract class World implements NegativityObject {
 	public abstract List<Entity> getNearEntity(Location loc, double distance);
 	
 	public boolean isChunkLoaded(Location loc) {
-		return isChunkLoaded(loc.getBlockX() / 16, loc.getBlockZ() / 16);
+		return isChunkLoaded(toChunkCoordinate(loc.getBlockX()), toChunkCoordinate(loc.getBlockZ()));
+	}
+
+	/**
+	 * Converts a block coordinate to its chunk coordinate using floor division.
+	 * Java's integer division truncates toward zero and is incorrect west/north
+	 * of the world origin.
+	 */
+	public static int toChunkCoordinate(int blockCoordinate) {
+		return Math.floorDiv(blockCoordinate, 16);
 	}
 
 	public abstract boolean isChunkLoaded(int chunkX, int chunkZ);
