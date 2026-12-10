@@ -77,6 +77,21 @@ class ProxyConnectMessageTest {
     }
 
     @Test
+    void normalizesUnknownSanctionEnumValuesToIOException() throws IOException {
+        java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+        try (java.io.DataOutputStream output = new java.io.DataOutputStream(bytes)) {
+            output.writeByte(ProxyExecuteBanMessage.MESSAGE_ID);
+            output.writeLong(0L);
+            output.writeLong(1L);
+            output.writeUTF("test");
+            output.writeUTF("admin");
+            output.writeUTF("NOT_A_SANCTION_TYPE");
+        }
+
+        assertThrows(IOException.class, () -> NegativityMessagesManager.readMessage(bytes.toByteArray()));
+    }
+
+    @Test
     void rejectsUnknownNestedRedisMessageIds() throws IOException {
         java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
         try (java.io.DataOutputStream output = new java.io.DataOutputStream(bytes)) {
