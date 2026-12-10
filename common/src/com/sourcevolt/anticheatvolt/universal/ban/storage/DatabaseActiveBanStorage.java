@@ -28,8 +28,8 @@ public class DatabaseActiveBanStorage implements ActiveBanStorage {
 				DatabaseMigrator.executeRemainingMigrations(connection, "bans/active");
 			}
 		} catch (Exception e) {
-			Adapter.getAdapter().getLogger().error("Failed to execute active bans database migration: " + e.getMessage());
-			e.printStackTrace();
+			Adapter.getAdapter().getLogger().printError("Failed to execute active bans database migration.", e);
+			Adapter.getAdapter().getLogger().printError("Active ban database migration failed.", e);
 		}
 	}
 
