@@ -7,6 +7,15 @@ import org.junit.jupiter.api.Test;
 class NegativityPlayerHistoryTest {
 
     @Test
+    void estimatesOneWayLatencyFromRoundTripPing() {
+        assertEquals(0, NegativityPlayer.estimateOneWayLatencyMillis(0));
+        assertEquals(25, NegativityPlayer.estimateOneWayLatencyMillis(50));
+        assertEquals(51, NegativityPlayer.estimateOneWayLatencyMillis(101));
+        assertEquals(1_000, NegativityPlayer.estimateOneWayLatencyMillis(2_500));
+        assertEquals(0, NegativityPlayer.estimateOneWayLatencyMillis(-50));
+    }
+
+    @Test
     void zeroPingUsesNewestMovementSample() {
         assertEquals(9, NegativityPlayer.getPingedHistoryIndex(10, 0));
     }
