@@ -45,7 +45,7 @@ public class BlockListeners implements Listener {
 
 	@EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
 	public void recordBlockPlace(org.bukkit.event.block.BlockPlaceEvent e) {
-		recordNearbyBlockChange(e.getBlockPlaced(), "AIR", e.getBlockPlaced().getType().name());
+		recordNearbyBlockChange(e.getBlockPlaced(), e.getBlockReplacedState().getType().name(), e.getBlockPlaced().getType().name());
 	}
 
 	private void recordNearbyBlockChange(Block block, String before, String after) {
