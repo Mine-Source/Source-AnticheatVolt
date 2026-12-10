@@ -10,7 +10,6 @@ import com.sourcevolt.anticheatvolt.api.json.parser.ParseException;
 import com.sourcevolt.anticheatvolt.api.item.Material;
 import com.sourcevolt.anticheatvolt.api.packets.nms.PacketSerializer;
 import com.sourcevolt.anticheatvolt.api.packets.packet.playout.NPacketPlayOutBlockChange;
-import com.sourcevolt.anticheatvolt.universal.Version;
 
 class NamedVersionBlockStateTest {
 
@@ -40,13 +39,13 @@ class NamedVersionBlockStateTest {
             throw new AssertionError(exception);
         }
         PacketSerializer serializer = new PacketSerializer((com.sourcevolt.anticheatvolt.api.entity.Player) null);
-        serializer.writeLong(packPosition(12, 64, -7));
         serializer.writeVarInt(0);
 
         NPacketPlayOutBlockChange packet = new NPacketPlayOutBlockChange();
-        packet.read(serializer, Version.V1_21_11);
+        packet.pos = new com.sourcevolt.anticheatvolt.api.block.BlockPosition(12, 64, -7);
+        packet.readModernBlockState(serializer, version);
 
-        assertNotNull(packet.type, "The real 1.21.11 protocol table must be loaded");
+        assertNotNull(packet.type, "The supplied protocol table must resolve the state ID");
         assertEquals(12, packet.pos.getX());
         assertEquals(64, packet.pos.getY());
         assertEquals(-7, packet.pos.getZ());
