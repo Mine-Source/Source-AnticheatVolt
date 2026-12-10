@@ -34,6 +34,7 @@ public class DatabaseMigrator {
 	private static final Pattern BLANK_PATTERN = Pattern.compile("\\s*");
 
 	public static MigrationResult executeRemainingMigrations(Connection connection, String subsystem) throws SQLException {
+		synchronized (Database.class) {
 		try (PreparedStatement createMigrationsStm = connection.prepareStatement(
 				"CREATE TABLE IF NOT EXISTS negativity_migrations_history (subsystem VARCHAR(32), version INT, update_time TIMESTAMP DEFAULT NOW())")) {
 			createMigrationsStm.executeUpdate();
@@ -73,7 +74,8 @@ public class DatabaseMigrator {
 			newVersion = migrationScript.version;
 		}
 		return new MigrationResult(previousVersion, newVersion);
-	}
+	
+		}}
 
 	private static RemainingMigrations getMigrationsToExecute(int currentVersion, String subsystem) throws SQLException {
 		URL migrationsResource = DatabaseMigrator.class.getResource("/databaseMigrations");

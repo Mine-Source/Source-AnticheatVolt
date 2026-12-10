@@ -24,6 +24,7 @@ public class NegativityDatabaseWarnProcessor implements WarnProcessor {
 
 	@Override
 	public void enable() {
+		synchronized (Database.class) {
 		try {
 			Connection connection = Database.getConnection();
 			if (connection != null) {
@@ -33,10 +34,12 @@ public class NegativityDatabaseWarnProcessor implements WarnProcessor {
 			Adapter.getAdapter().getLogger().error("Failed to execute active bans database migration: " + e.getMessage());
 			e.printStackTrace();
 		}
-	}
+	
+		}}
 
 	@Override
 	public WarnResult executeWarn(Warn warn) {
+		synchronized (Database.class) {
 		try (PreparedStatement stm = Database.getConnection().prepareStatement(
 				"INSERT INTO negativity_warns (uuid, reason, warned_by, sanctionner, ip, execution_time, active, revocation_time, revocation_by) VALUES (?,?,?,?,?,?,?,?,?)")) {
 			stm.setString(1, warn.getPlayerId().toString());
@@ -55,10 +58,12 @@ public class NegativityDatabaseWarnProcessor implements WarnProcessor {
 			e.printStackTrace();
 			return new WarnResult(WarnResultType.EXCEPTION);
 		}
-	}
+	
+		}}
 
 	@Override
 	public WarnResult revokeWarn(UUID playerId, String revoker) {
+		synchronized (Database.class) {
 		try (PreparedStatement stm = Database.getConnection().prepareStatement(
 				"UPDATE negativity_warns SET active = 0, revocation_time = CURRENT_TIMESTAMP, revocation_by = ? WHERE uuid = ? AND active = 1")) {
 			stm.setString(1, revoker);
@@ -70,10 +75,12 @@ public class NegativityDatabaseWarnProcessor implements WarnProcessor {
 			e.printStackTrace();
 			return new WarnResult(WarnResultType.EXCEPTION);
 		}
-	}
+	
+		}}
 
 	@Override
 	public WarnResult revokeWarn(Warn warn, String revoker) {
+		synchronized (Database.class) {
 		try (PreparedStatement stm = Database.getConnection().prepareStatement(
 				"UPDATE negativity_warns SET active = 0, revocation_time = CURRENT_TIMESTAMP, revocation_by = ? WHERE id = ?")) {
 			stm.setString(1, revoker);
@@ -85,10 +92,12 @@ public class NegativityDatabaseWarnProcessor implements WarnProcessor {
 			e.printStackTrace();
 			return new WarnResult(WarnResultType.EXCEPTION);
 		}
-	}
+	
+		}}
 	
 	@Override
 	public boolean isWarned(UUID playerId) {
+		synchronized (Database.class) {
 		try (PreparedStatement stm = Database.getConnection().prepareStatement("SELECT count(*) as nb FROM negativity_warns WHERE uuid = ?")) {
 			stm.setString(1, playerId.toString());
 			try (ResultSet rs = stm.executeQuery()) {
@@ -98,10 +107,12 @@ public class NegativityDatabaseWarnProcessor implements WarnProcessor {
 			e.printStackTrace();
 		}
 		return false;
-	}
+	
+		}}
 
 	@Override
 	public List<Warn> getWarn(UUID playerId) {
+		synchronized (Database.class) {
 		List<Warn> list = new ArrayList<>();
 		try (PreparedStatement stm = Database.getConnection().prepareStatement("SELECT * FROM negativity_warns WHERE uuid = ?")) {
 			stm.setString(1, playerId.toString());
@@ -114,10 +125,12 @@ public class NegativityDatabaseWarnProcessor implements WarnProcessor {
 			e.printStackTrace();
 		}
 		return list;
-	}
+	
+		}}
 
 	@Override
 	public List<Warn> getActiveWarn(UUID playerId) {
+		synchronized (Database.class) {
 		List<Warn> list = new ArrayList<>();
 		try (PreparedStatement stm = Database.getConnection().prepareStatement("SELECT * FROM negativity_warns WHERE uuid = ? AND active = 1")) {
 			stm.setString(1, playerId.toString());
@@ -129,10 +142,12 @@ public class NegativityDatabaseWarnProcessor implements WarnProcessor {
 			e.printStackTrace();
 		}
 		return list;
-	}
+	
+		}}
 
 	@Override
 	public List<Warn> getActiveWarnOnSameIP(String ip) {
+		synchronized (Database.class) {
 		List<Warn> list = new ArrayList<>();
 		try (PreparedStatement stm = Database.getConnection().prepareStatement("SELECT * FROM negativity_warns WHERE ip = ? AND active = 1")) {
 			stm.setString(1, ip);
@@ -144,7 +159,8 @@ public class NegativityDatabaseWarnProcessor implements WarnProcessor {
 			e.printStackTrace();
 		}
 		return list;
-	}
+	
+		}}
 
 	@Override
 	public String getName() {

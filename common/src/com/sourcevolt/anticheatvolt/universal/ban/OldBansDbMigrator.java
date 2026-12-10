@@ -15,6 +15,7 @@ import com.sourcevolt.anticheatvolt.universal.database.Database;
 public class OldBansDbMigrator {
 
 	public static void performMigration() throws SQLException {
+		synchronized (Database.class) {
 		Adapter adapter = Adapter.getAdapter();
 		adapter.getLogger().info("[Bans DB Migration] Performing old bans database migration.");
 
@@ -68,7 +69,8 @@ public class OldBansDbMigrator {
 		} else {
 			adapter.getLogger().info("[Bans DB Migration] Out of " + bansProcessed + " bans processed, " + bansTransferred + " were transferred and " + (bansProcessed - bansTransferred) + " were skipped because they were expired.");
 		}
-	}
+	
+		}}
 
 	private static String getConfigString(Adapter adapter, String key) {
 		String value = adapter.getConfig().getString(key);

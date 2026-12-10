@@ -27,6 +27,7 @@ import com.sourcevolt.anticheatvolt.universal.verif.storage.VerificationStorage;
 public class DatabaseVerificationStorage extends VerificationStorage {
 
 	public DatabaseVerificationStorage() {
+		 synchronized (Database.class) {
 		try {
 			Connection connection = Database.getConnection();
 			if (connection != null) {
@@ -35,11 +36,13 @@ public class DatabaseVerificationStorage extends VerificationStorage {
 		} catch (SQLException e) {
 			Adapter.getAdapter().getLogger().printError("Verification database migration failed.", e);
 		}
-	}
+	
+		 }}
 
 	@Override
 	public CompletableFuture<List<Verificator>> loadAllVerifications(UUID playerId) {
 		return CompletableFuture.supplyAsync(() -> {
+		 synchronized (Database.class) {
 			NegativityPlayer np = NegativityPlayer.getCached(playerId);
 			List<Verificator> list = new ArrayList<>();
 			try (PreparedStatement stm = Database.getConnection().prepareStatement("SELECT * FROM negativity_verifications WHERE uuid = ?")) {
@@ -58,12 +61,14 @@ public class DatabaseVerificationStorage extends VerificationStorage {
 				Adapter.getAdapter().getLogger().printError("Database verification storage operation failed.", e);
 			}
 			return list;
-		});
+		
+		 }});
 	}
 
 	@Override
 	public CompletableFuture<Void> saveVerification(Verificator verif) {
 		return CompletableFuture.runAsync(() -> {
+		 synchronized (Database.class) {
 			try (PreparedStatement stm = Database.getConnection().prepareStatement(
 					"INSERT INTO negativity_verifications (uuid, startedBy, result, cheats, player_version, version) VALUES (?, ?, ?, ?, ?, ?)")) {
 				stm.setString(1, verif.getPlayerId().toString());
@@ -83,6 +88,7 @@ public class DatabaseVerificationStorage extends VerificationStorage {
 			} catch (SQLException e) {
 				Adapter.getAdapter().getLogger().printError("Failed to save verification for player " + verif.getPlayerId() + ".", e);
 			}
-		});
+		
+		 }});
 	}
 }

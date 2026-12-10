@@ -28,6 +28,7 @@ public class DatabaseNegativityAccountStorage extends NegativityAccountStorage {
 
 	@Override
 	public void enable() {
+		synchronized (Database.class) {
 		try {
 			Connection connection = Database.getConnection();
 			if (connection != null) {
@@ -38,11 +39,13 @@ public class DatabaseNegativityAccountStorage extends NegativityAccountStorage {
 		} catch (SQLException e) {
 			Adapter.getAdapter().getLogger().printError("Failed to initialize account database migrations.", e);
 		}
-	}
+	
+		}}
 
 	@Override
 	public CompletableFuture<@Nullable NegativityAccount> loadAccount(UUID playerId) {
 		return CompletableFuture.supplyAsync(() -> {
+				synchronized (Database.class) {
 			try {
 				Connection connection = Database.getConnection();
 				if (connection == null || connection.isClosed()) {
@@ -69,12 +72,14 @@ public class DatabaseNegativityAccountStorage extends NegativityAccountStorage {
 				throw new CompletionException("Failed to load account " + playerId, e);
 			}
 			return null;
-		});
+		
+				}});
 	}
 
 	@Override
 	public CompletableFuture<Void> saveAccount(NegativityAccount account) {
 		return CompletableFuture.runAsync(() -> {
+				synchronized (Database.class) {
 			try {
 				Connection connection = Database.getConnection();
 				if (connection == null || connection.isClosed()) {
@@ -98,7 +103,8 @@ public class DatabaseNegativityAccountStorage extends NegativityAccountStorage {
 			} catch (SQLException e) {
 				throw new CompletionException("Failed to save account " + account.getPlayerId(), e);
 			}
-		});
+		
+				}});
 	}
 
 	private static String serializeMinerate(Minerate minerate) {
@@ -181,6 +187,7 @@ public class DatabaseNegativityAccountStorage extends NegativityAccountStorage {
 	
 	@Override
 	public List<UUID> getPlayersOnIP(String ip) {
+		synchronized (Database.class) {
 		List<UUID> players = new ArrayList<>();
 		try {
 			Connection connection = Database.getConnection();
@@ -199,5 +206,6 @@ public class DatabaseNegativityAccountStorage extends NegativityAccountStorage {
 			Adapter.getAdapter().getLogger().printError("Failed to load accounts for IP lookup.", e);
 		}
 		return players;
-	}
+	
+		}}
 }

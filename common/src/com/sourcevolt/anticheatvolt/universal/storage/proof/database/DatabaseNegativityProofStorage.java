@@ -28,6 +28,7 @@ import com.sourcevolt.anticheatvolt.universal.utils.UniversalUtils;
 public class DatabaseNegativityProofStorage extends NegativityProofStorage {
 
 	public DatabaseNegativityProofStorage() {
+		synchronized (Database.class) {
 		try {
 			Connection connection = Database.getConnection();
 			if (connection != null) {
@@ -38,10 +39,12 @@ public class DatabaseNegativityProofStorage extends NegativityProofStorage {
 		} catch (SQLException e) {
 			Adapter.getAdapter().getLogger().printError("Proof database migration failed.", e);
 		}
-	}
+	
+		}}
 	
 	@Override
 	public void enable() {
+		synchronized (Database.class) {
 		try {
 			File folder = Adapter.getAdapter().getDataFolder().toPath().resolve("user").resolve("proof").toFile();
 			if (!folder.exists()) return;
@@ -90,11 +93,13 @@ public class DatabaseNegativityProofStorage extends NegativityProofStorage {
 		} catch (Exception e) {
 			Adapter.getAdapter().getLogger().printError("Failed to migrate old proof file to new database. Unmigrated source files were retained.", e);
 		}
-	}
+	
+		}}
 
 	@Override
 	public CompletableFuture<List<Proof>> getProof(UUID playerId) {
 		return CompletableFuture.supplyAsync(() -> {
+				synchronized (Database.class) {
 			List<Proof> proofs = new ArrayList<>();
 			try (PreparedStatement stm = Database.getConnection()
 					.prepareStatement("SELECT * FROM negativity_proofs WHERE uuid = ?")) {
@@ -108,12 +113,14 @@ public class DatabaseNegativityProofStorage extends NegativityProofStorage {
 				Adapter.getAdapter().getLogger().printError("Failed to load proofs for player " + playerId + ".", e);
 			}
 			return proofs;
-		});
+		
+				}});
 	}
 
 	@Override
 	public CompletableFuture<List<Proof>> getProofForCheat(UUID playerId, CheatKeys key) {
 		return CompletableFuture.supplyAsync(() -> {
+				synchronized (Database.class) {
 			List<Proof> proofs = new ArrayList<>();
 			try (PreparedStatement stm = Database.getConnection()
 					.prepareStatement("SELECT * FROM negativity_proofs WHERE uuid = ? AND cheat_key = ?")) {
@@ -128,7 +135,8 @@ public class DatabaseNegativityProofStorage extends NegativityProofStorage {
 				Adapter.getAdapter().getLogger().printError("Failed to load proofs for player " + playerId + " and check " + key + ".", e);
 			}
 			return proofs;
-		});
+		
+				}});
 	}
 
 	private Proof getWithSet(ResultSet rs) throws SQLException {
@@ -168,6 +176,7 @@ public class DatabaseNegativityProofStorage extends NegativityProofStorage {
 	private CompletableFuture<Void> saveProofsAsync(List<Proof> proofs) {
 		if (proofs.isEmpty()) return CompletableFuture.completedFuture(null);
 		return CompletableFuture.runAsync(() -> {
+				synchronized (Database.class) {
 			try (PreparedStatement stm = Database.getConnection().prepareStatement(
 					"INSERT INTO negativity_proofs(uuid, report_type, cheat_key, check_name, ping, amount, reliability, time, check_informations, version, warn, tps) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)")) {
 				for (Proof proof : proofs) {
@@ -188,7 +197,8 @@ public class DatabaseNegativityProofStorage extends NegativityProofStorage {
 			} catch (SQLException e) {
 				throw new CompletionException("Failed to persist migrated proofs", e);
 			}
-		});
+		
+				}});
 	}
 
 	private Throwable unwrap(Throwable error) {
