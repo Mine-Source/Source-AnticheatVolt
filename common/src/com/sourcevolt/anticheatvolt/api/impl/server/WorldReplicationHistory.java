@@ -82,9 +82,9 @@ public final class WorldReplicationHistory {
     }
 
     private boolean append(Change change) {
+        if (change.timestampNanos < latestTimestamp) return false;
         if (world != null && !world.equals(change.world)) clear();
         world = change.world;
-        if (change.timestampNanos < latestTimestamp) return false;
         latestTimestamp = change.timestampNanos;
         changes.addLast(change);
         if (change instanceof EntityChange) {
