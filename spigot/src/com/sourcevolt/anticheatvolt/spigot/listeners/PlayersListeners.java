@@ -113,8 +113,12 @@ public class PlayersListeners implements Listener {
 			return;
 		}
 		com.sourcevolt.anticheatvolt.api.entity.Player wrapped = np.getPlayer();
-		com.sourcevolt.anticheatvolt.api.location.Location from = SpigotLocation.toCommon(e.getFrom(), wrapped);
-		com.sourcevolt.anticheatvolt.api.location.Location to = SpigotLocation.toCommon(e.getTo(), wrapped);
+		com.sourcevolt.anticheatvolt.api.location.Location from = new com.sourcevolt.anticheatvolt.api.location.Location(
+				wrapped.getWorld(), e.getFrom().getX(), e.getFrom().getY(), e.getFrom().getZ(),
+				e.getFrom().getYaw(), e.getFrom().getPitch());
+		com.sourcevolt.anticheatvolt.api.location.Location to = new com.sourcevolt.anticheatvolt.api.location.Location(
+				wrapped.getWorld(), e.getTo().getX(), e.getTo().getY(), e.getTo().getZ(),
+				e.getTo().getYaw(), e.getTo().getPitch());
 		np.lastDelta = np.delta;
 		np.delta = new com.sourcevolt.anticheatvolt.api.location.Location(wrapped.getWorld(),
 				to.getX() - from.getX(), to.getY() - from.getY(), to.getZ() - from.getZ(),
@@ -152,8 +156,12 @@ public class PlayersListeners implements Listener {
 			return;
 		}
 		com.sourcevolt.anticheatvolt.api.entity.Player wrapped = SpigotEntityManager.getPlayer(e.getPlayer());
-		com.sourcevolt.anticheatvolt.api.location.Location from = SpigotLocation.toCommon(e.getFrom(), wrapped);
-		com.sourcevolt.anticheatvolt.api.location.Location to = SpigotLocation.toCommon(e.getTo(), wrapped);
+		com.sourcevolt.anticheatvolt.api.location.Location from = new com.sourcevolt.anticheatvolt.api.location.Location(
+				wrapped.getWorld(), e.getFrom().getX(), e.getFrom().getY(), e.getFrom().getZ(),
+				e.getFrom().getYaw(), e.getFrom().getPitch());
+		com.sourcevolt.anticheatvolt.api.location.Location to = new com.sourcevolt.anticheatvolt.api.location.Location(
+				wrapped.getWorld(), e.getTo().getX(), e.getTo().getY(), e.getTo().getZ(),
+				e.getTo().getYaw(), e.getTo().getPitch());
 		np.nativeMoveFrom = from;
 		np.nativeMoveTo = to;
 		np.nativeMoveCancelled = e.isCancelled();
