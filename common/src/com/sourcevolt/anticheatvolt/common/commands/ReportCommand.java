@@ -94,7 +94,7 @@ public class ReportCommand implements CommandListeners, TabListeners {
 				REPORT_LAST.add(msg);
 			}
 		}
-		NegativityAccount.get(target.getUniqueId()).getReports().add(new Report(reason, reporter.getUniqueId()));
+		NegativityAccount.get(target.getUniqueId()).addReport(new Report(reason, reporter.getUniqueId()));
 		Adapter.getAdapter().getAccountManager().save(target.getUniqueId());
 
 		NegativityPlayer.getNegativityPlayer(reporter).longs.set(CheatKeys.ALL, "report-cmd", System.currentTimeMillis()
