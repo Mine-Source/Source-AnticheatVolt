@@ -66,21 +66,29 @@ public final class MovementHistory {
     public static final class Frame {
         public final long tick, timestampNanos;
         public final String world;
-        public final double x, y, z, deltaX, deltaY, deltaZ;
+        public final double x, y, z, deltaX, deltaY, deltaZ, eyeHeight;
         public final float yaw, pitch;
         public final boolean onGround, cancelled;
 
         public Frame(long tick, long timestampNanos, String world, double x, double y, double z,
                      double deltaX, double deltaY, double deltaZ, float yaw, float pitch,
                      boolean onGround, boolean cancelled) {
+            this(tick, timestampNanos, world, x, y, z, deltaX, deltaY, deltaZ,
+                    yaw, pitch, onGround, cancelled, 1.62D);
+        }
+
+        public Frame(long tick, long timestampNanos, String world, double x, double y, double z,
+                     double deltaX, double deltaY, double deltaZ, float yaw, float pitch,
+                     boolean onGround, boolean cancelled, double eyeHeight) {
             if (tick < 0 || world == null || world.isEmpty()
-                    || !finite(x, y, z, deltaX, deltaY, deltaZ, yaw, pitch)) {
+                    || !finite(x, y, z, deltaX, deltaY, deltaZ, yaw, pitch, eyeHeight)
+                    || eyeHeight < 0.0D || eyeHeight > 3.0D) {
                 throw new IllegalArgumentException("Invalid movement frame");
             }
             this.tick = tick; this.timestampNanos = timestampNanos; this.world = world;
             this.x = x; this.y = y; this.z = z; this.deltaX = deltaX; this.deltaY = deltaY;
             this.deltaZ = deltaZ; this.yaw = yaw; this.pitch = pitch;
-            this.onGround = onGround; this.cancelled = cancelled;
+            this.onGround = onGround; this.cancelled = cancelled; this.eyeHeight = eyeHeight;
         }
 
         private static boolean finite(double... values) {
