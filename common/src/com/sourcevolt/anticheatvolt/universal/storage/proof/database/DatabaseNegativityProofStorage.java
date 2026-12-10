@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.StringJoiner;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 import java.util.stream.Collectors;
 
 import com.sourcevolt.anticheatvolt.universal.Adapter;
@@ -43,26 +44,51 @@ public class DatabaseNegativityProofStorage extends NegativityProofStorage {
 	public void enable() {
 		try {
 			File folder = Adapter.getAdapter().getDataFolder().toPath().resolve("user").resolve("proof").toFile();
-			if(!folder.exists())
-				return;
+			if (!folder.exists()) return;
+			File[] files = folder.listFiles();
+			if (files == null) throw new IllegalStateException("Cannot list legacy proof files in " + folder);
+
 			int migrated = 0;
-			for(File file : Adapter.getAdapter().getDataFolder().toPath().resolve("user").resolve("proof").toFile().listFiles()) {
-				if(!file.isFile())
+			for (File file : files) {
+				if (!file.isFile()) continue;
+				String fileName = file.getName();
+				int extension = fileName.lastIndexOf('.');
+				if (extension <= 0) continue;
+				UUID uuid;
+				try {
+					uuid = UUID.fromString(fileName.substring(0, extension));
+				} catch (IllegalArgumentException ignored) {
 					continue;
-				UUID uuid = UUID.fromString(file.getName().split("\\.")[0]);
-				if(file.getName().endsWith(".txt")) {
-					saveProof(Files.readAllLines(file.toPath()).stream().map(line -> OldProofFileMigration.getProof(uuid, line)).collect(Collectors.toList()));
-					migrated++;
-				} else if(file.getName().endsWith(".yml")) {
-					NegativityProofStorage.getStorages().get("file").getProof(uuid).thenAccept(this::saveProof);
-					migrated++;
 				}
+
+				List<Proof> proofs;
+				if (fileName.endsWith(".txt")) {
+					proofs = Files.readAllLines(file.toPath()).stream()
+							.map(line -> OldProofFileMigration.getProof(uuid, line))
+							.filter(java.util.Objects::nonNull)
+							.collect(Collectors.toList());
+				} else if (fileName.endsWith(".yml")) {
+					proofs = NegativityProofStorage.getStorages().get("file").getProof(uuid).join();
+					if (proofs.isEmpty() && file.length() > 0) {
+						throw new IllegalStateException("Legacy proof file produced no records; keeping it to avoid data loss: " + file);
+					}
+				} else {
+					continue;
+				}
+
+				// Keep the source file unless every database write has completed successfully.
+				saveProofsAsync(proofs).join();
+				if (!file.delete()) {
+					throw new IllegalStateException("Proofs were migrated but the legacy file could not be deleted: " + file);
+				}
+				migrated++;
 			}
-			folder.delete();
-			if(migrated > 0)
-				Adapter.getAdapter().getLogger().info("Migrated " + migrated + " files from text files to database one.");
+			if (migrated > 0) {
+				Adapter.getAdapter().getLogger().info("Migrated " + migrated + " legacy proof files to the database.");
+			}
+			if (folder.isDirectory() && folder.list() != null && folder.list().length == 0) folder.delete();
 		} catch (Exception e) {
-			Adapter.getAdapter().getLogger().printError("Failed to migrate old proof file to new database.", e);
+			Adapter.getAdapter().getLogger().printError("Failed to migrate old proof file to new database. Unmigrated source files were retained.", e);
 		}
 	}
 
@@ -133,25 +159,39 @@ public class DatabaseNegativityProofStorage extends NegativityProofStorage {
 
 	@Override
 	public void saveProof(Proof proof) {
-		CompletableFuture.runAsync(() -> {
+		saveProofsAsync(java.util.Collections.singletonList(proof)).exceptionally(error -> {
+			Adapter.getAdapter().getLogger().printError("Failed to save proof " + proof, unwrap(error));
+			return null;
+		});
+	}
+
+	private CompletableFuture<Void> saveProofsAsync(List<Proof> proofs) {
+		if (proofs.isEmpty()) return CompletableFuture.completedFuture(null);
+		return CompletableFuture.runAsync(() -> {
 			try (PreparedStatement stm = Database.getConnection().prepareStatement(
 					"INSERT INTO negativity_proofs(uuid, report_type, cheat_key, check_name, ping, amount, reliability, time, check_informations, version, warn, tps) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)")) {
-				stm.setString(1, proof.getUUID().toString());
-				stm.setString(2, proof.getReportType().name());
-				stm.setString(3, proof.getCheatKey().getLowerKey());
-				stm.setString(4, proof.getCheckName());
-				stm.setInt(5, proof.getPing());
-				stm.setLong(6, proof.getAmount());
-				stm.setInt(7, proof.getReliability());
-				stm.setTimestamp(8, proof.getTime());
-				stm.setString(9, proof.getCheckInformations());
-				stm.setString(10, proof.getVersion().name());
-				stm.setLong(11, proof.getWarn());
-				stm.setString(12, tpsToSql(proof.getTps()));
-				stm.executeUpdate();
+				for (Proof proof : proofs) {
+					stm.setString(1, proof.getUUID().toString());
+					stm.setString(2, proof.getReportType().name());
+					stm.setString(3, proof.getCheatKey().getLowerKey());
+					stm.setString(4, proof.getCheckName());
+					stm.setInt(5, proof.getPing());
+					stm.setLong(6, proof.getAmount());
+					stm.setInt(7, proof.getReliability());
+					stm.setTimestamp(8, proof.getTime());
+					stm.setString(9, proof.getCheckInformations());
+					stm.setString(10, proof.getVersion().name());
+					stm.setLong(11, proof.getWarn());
+					stm.setString(12, tpsToSql(proof.getTps()));
+					stm.executeUpdate();
+				}
 			} catch (SQLException e) {
-				Adapter.getAdapter().getLogger().printError("Failed to save proof " + proof, e);
+				throw new CompletionException("Failed to persist migrated proofs", e);
 			}
 		});
+	}
+
+	private Throwable unwrap(Throwable error) {
+		return error instanceof CompletionException && error.getCause() != null ? error.getCause() : error;
 	}
 }
