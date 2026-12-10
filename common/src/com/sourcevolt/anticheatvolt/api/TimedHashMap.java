@@ -106,6 +106,7 @@ public class TimedHashMap<K, V> extends ConcurrentHashMap<K, V> {
 
     @Override
     public synchronized boolean replace(K key, V oldValue, V newValue) {
+        initialize();
         boolean replaced = super.replace(key, oldValue, newValue);
         if (replaced) {
             timeMap.put(key, System.currentTimeMillis());
@@ -115,6 +116,7 @@ public class TimedHashMap<K, V> extends ConcurrentHashMap<K, V> {
 
     @Override
     public synchronized V replace(K key, V value) {
+        initialize();
         V previous = super.replace(key, value);
         if (previous != null) {
             timeMap.put(key, System.currentTimeMillis());
@@ -124,6 +126,7 @@ public class TimedHashMap<K, V> extends ConcurrentHashMap<K, V> {
 
     @Override
     public synchronized void replaceAll(BiFunction<? super K, ? super V, ? extends V> function) {
+        initialize();
         super.replaceAll((key, value) -> {
             V replacement = function.apply(key, value);
             timeMap.put(key, System.currentTimeMillis());
@@ -134,6 +137,7 @@ public class TimedHashMap<K, V> extends ConcurrentHashMap<K, V> {
     @Override
     public synchronized V computeIfPresent(K key,
             BiFunction<? super K, ? super V, ? extends V> remappingFunction) {
+        initialize();
         V value = super.computeIfPresent(key, remappingFunction);
         if (value == null) {
             timeMap.remove(key);
@@ -145,6 +149,7 @@ public class TimedHashMap<K, V> extends ConcurrentHashMap<K, V> {
 
     @Override
     public synchronized V compute(K key, BiFunction<? super K, ? super V, ? extends V> remappingFunction) {
+        initialize();
         V value = super.compute(key, remappingFunction);
         if (value == null) {
             timeMap.remove(key);
@@ -157,6 +162,7 @@ public class TimedHashMap<K, V> extends ConcurrentHashMap<K, V> {
     @Override
     public synchronized V merge(K key, V value,
             BiFunction<? super V, ? super V, ? extends V> remappingFunction) {
+        initialize();
         V merged = super.merge(key, value, remappingFunction);
         if (merged == null) {
             timeMap.remove(key);
