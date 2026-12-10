@@ -31,6 +31,7 @@ jobs:
           rm tools/rebrand_once.py
           rm .github/workflows/rebrand-once.yml
           git diff --check
+          git add -A
 
       - name: Reject remaining legacy identifiers outside legal attribution
         shell: bash
