@@ -36,6 +36,24 @@ class ProxyConnectMessageTest {
     }
 
     @Test
+    void rejectsMalformedOptionalAlertHoverInsteadOfTreatingItAsAbsent() throws IOException {
+        java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+        try (java.io.DataOutputStream output = new java.io.DataOutputStream(bytes)) {
+            output.writeByte(AlertMessage.MESSAGE_ID);
+            output.writeUTF("00000000-0000-0000-0000-000000000001");
+            output.writeUTF("Reach");
+            output.writeInt(90);
+            output.writeInt(40);
+            // Invalid modified UTF-8 sequence in the optional hover key.
+            output.writeShort(1);
+            output.writeByte(0xC0);
+            output.writeLong(1L);
+        }
+
+        assertThrows(IOException.class, () -> NegativityMessagesManager.readMessage(bytes.toByteArray()));
+    }
+
+    @Test
     void rejectsNegativeCollectionCounts() throws IOException {
         java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
         try (java.io.DataOutputStream output = new java.io.DataOutputStream(bytes)) {
