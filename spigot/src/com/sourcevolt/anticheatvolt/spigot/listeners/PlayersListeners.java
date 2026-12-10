@@ -340,7 +340,7 @@ public class PlayersListeners implements Listener {
 		e.setLoginResult(AsyncPlayerPreLoginEvent.Result.valueOf(event.getLoginResult().name()));
 	}
 	
-	@EventHandler
+	@EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
 	public void onTeleport(org.bukkit.event.player.PlayerTeleportEvent e) {
 		if(e.getPlayer().hasMetadata("NPC"))
 			return;
@@ -351,18 +351,12 @@ public class PlayersListeners implements Listener {
 			state.movementHistory.clear();
 			state.blockPlacementHistory.clear();
 			if (state.getPlayer().getWorld() != null) state.getPlayer().getWorld().clearBlockHistory();
+			recordMovementBaseline(e.getPlayer(), state, e.getTo());
 		}
 		com.sourcevolt.anticheatvolt.api.entity.Player p = SpigotEntityManager.getPlayer(e.getPlayer());
 		EventManager.callEvent(new PlayerTeleportEvent(p, SpigotLocation.toCommon(e.getFrom(), p), SpigotLocation.toCommon(e.getTo(), p)));
 	}
 	
-	@EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-	public void captureTeleportMovementBaseline(org.bukkit.event.player.PlayerTeleportEvent e) {
-		if (e.getPlayer().hasMetadata("NPC") || e.getTo() == null || e.getTo().getWorld() == null) return;
-		NegativityPlayer state = NegativityPlayer.getCached(e.getPlayer().getUniqueId());
-		if (state != null) recordMovementBaseline(e.getPlayer(), state, e.getTo());
-	}
-
 	private static void recordMovementBaseline(Player player, NegativityPlayer state, org.bukkit.Location location) {
 		if (player == null || state == null || location == null || location.getWorld() == null) return;
 		state.movementHistory.add(new com.sourcevolt.anticheatvolt.api.movement.MovementHistory.Frame(
