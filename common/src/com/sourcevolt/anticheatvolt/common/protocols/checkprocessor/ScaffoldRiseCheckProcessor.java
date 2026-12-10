@@ -87,7 +87,7 @@ public class ScaffoldRiseCheckProcessor implements CheckProcessor {
 				return;
 			}
 			speed = flying.hasPos && lastFlying.hasPos ? lastFlying.getLocation(p.getWorld()).distance(flying.getLocation(p.getWorld())) : speed;
-			String sloc = ", dis: " + String.format("%.3f", speed) + ": " + amount + " (" + amountInvalid + "%), { \"yaw\": " + String.format("%.3f", flying.yaw).replace(",", ".") + ", \"pitch\": " + String.format("%.3f", flying.pitch).replace(",", ".") + ", \"sprint\": " + (p.isSprinting() ? 1 : 0) +  "}, ";
+			String sloc = ", dis: " + String.format(Locale.ROOT, "%.3f", speed) + ": " + amount + " (" + amountInvalid + "%), { \"yaw\": " + String.format(Locale.ROOT, "%.3f", flying.yaw) + ", \"pitch\": " + String.format(Locale.ROOT, "%.3f", flying.pitch) + ", \"sprint\": " + (p.isSprinting() ? 1 : 0) +  "}, ";
 			if(flying.pitch > 65) { // looking strangely
 				lastInvalid = System.currentTimeMillis();
 				String proofLine = "Seems fucking strange: ";
@@ -98,7 +98,7 @@ public class ScaffoldRiseCheckProcessor implements CheckProcessor {
 						proofLine = "Strange guy: ";
 					else
 						proofLine = "";
-					amountInvalid++;
+					amountInvalid = Math.min(MAX_INVALID_SAMPLES, amountInvalid + 1);
 				}
 				//Adapter.getAdapter().debug(proofLine + amountInvalid + sloc);
 				addProof(proofLine + " { \"yaw\": " + String.format(Locale.ROOT, "%.3f", flying.yaw) + ", \"pitch\": " + String.format(Locale.ROOT, "%.3f", flying.pitch) + ", \"sprint\": " + (p.isSprinting() ? 1 : 0) + "} ");
@@ -106,14 +106,14 @@ public class ScaffoldRiseCheckProcessor implements CheckProcessor {
 				if (p.isSprinting())
 					amount = Math.min(MAX_INVALID_SAMPLES, amount + amountInvalid);
 				if ((System.currentTimeMillis() - lastValid) > 1000)
-					amount += amountInvalid;
+					amount = Math.min(MAX_INVALID_SAMPLES, amount + amountInvalid);
 			} else {
 				lastValid = System.currentTimeMillis();
 				if(state == RiseCheckState.SLOT_CHANGE_INVALID) {
 					Adapter.getAdapter().debug(Debug.CHECK, "CHEAT !!! " + amountInvalid + " / " + amount + sloc);
-					proofs.add(System.currentTimeMillis() + ": Cheat ! Is that clear now ? " + sloc);
+					addProof(System.currentTimeMillis() + ": Cheat ! Is that clear now ? " + sloc);
 				} else if(state == RiseCheckState.INVALID) {
-					proofs.add(System.currentTimeMillis() + ": Now valid, before wasn't: " + amountInvalid + sloc);
+					addProof(System.currentTimeMillis() + ": Now valid, before wasn't: " + amountInvalid + sloc);
 					Adapter.getAdapter().debug(Debug.CHECK, "Now valid, before wasn't: " + amountInvalid + sloc);
 					amountInvalid = 0;
 				}
