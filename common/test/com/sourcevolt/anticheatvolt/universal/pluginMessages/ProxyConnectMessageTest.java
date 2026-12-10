@@ -47,6 +47,18 @@ class ProxyConnectMessageTest {
     }
 
     @Test
+    void rejectsOversizedProxyPluginCountsBeforeReadingEntries() throws IOException {
+        java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+        try (java.io.DataOutputStream output = new java.io.DataOutputStream(bytes)) {
+            output.writeByte(ProxyPingMessage.MESSAGE_ID);
+            output.writeInt(1);
+            output.writeInt(4097);
+        }
+
+        assertThrows(IOException.class, () -> NegativityMessagesManager.readMessage(bytes.toByteArray()));
+    }
+
+    @Test
     void rejectsUnknownNestedRedisMessageIds() throws IOException {
         java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
         try (java.io.DataOutputStream output = new java.io.DataOutputStream(bytes)) {
