@@ -52,6 +52,20 @@ class WorldReplicationHistoryTest {
     }
 
     @Test
+    void resolvesMultipleChangesAtTheSameTimestampInInsertionOrder() {
+        WorldReplicationHistory history = new WorldReplicationHistory(32, 1_000L);
+        history.recordBlock("world", 2, 64, 3, "STONE", "AIR",
+                "minecraft:stone", "minecraft:air", 100L);
+        history.recordBlock("world", 2, 64, 3, "AIR", "WATER",
+                "minecraft:air", "minecraft:water[level=0]", 100L);
+
+        assertEquals("STONE", history.blockStateAt("world", 2, 64, 3, 99L));
+        assertEquals("WATER", history.blockStateAt("world", 2, 64, 3, 100L));
+        assertEquals("minecraft:stone", history.blockDataAt("world", 2, 64, 3, 99L));
+        assertEquals("minecraft:water[level=0]", history.blockDataAt("world", 2, 64, 3, 100L));
+    }
+
+    @Test
     void rejectsOutOfOrderSnapshotsAndBoundsCapacity() {
         WorldReplicationHistory history = new WorldReplicationHistory(16, 10_000L);
         assertTrue(history.recordBlock("world", 0, 0, 0, "AIR", "STONE", 10L));
