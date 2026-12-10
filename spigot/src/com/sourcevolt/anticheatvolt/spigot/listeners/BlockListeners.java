@@ -2,7 +2,6 @@ package com.sourcevolt.anticheatvolt.spigot.listeners;
 
 import org.bukkit.Bukkit;
 import org.bukkit.block.Block;
-import org.bukkit.entity.Player;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -53,7 +52,7 @@ public class BlockListeners implements Listener {
 		org.bukkit.World world = block.getWorld();
 		long timestamp = System.nanoTime();
 		int x = block.getX(), y = block.getY(), z = block.getZ();
-		for (Player viewer : Bukkit.getOnlinePlayers()) {
+		for (org.bukkit.entity.Player viewer : Bukkit.getOnlinePlayers()) {
 			if (viewer.hasMetadata("NPC") || viewer.getWorld() != world
 					|| viewer.getLocation().distanceSquared(block.getLocation()) > 1024.0D) {
 				continue;
