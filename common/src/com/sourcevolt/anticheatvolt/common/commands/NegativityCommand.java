@@ -643,9 +643,11 @@ public class NegativityCommand implements CommandListeners, TabListeners {
 					}
 				} else if (Adapter.getAdapter().getPlayer(arg[1]) != null) {
 					// /negativity verif <target> | or /negativity debug <target> movement
-					if (arg[0].equalsIgnoreCase("debug") && Perm.hasPerm(sender, Perm.ADMIN)
-							&& (prefix.isEmpty() || "movement".startsWith(prefix.toLowerCase(Locale.ROOT)))) {
-						suggestions.add("movement");
+					if (arg[0].equalsIgnoreCase("debug") && Perm.hasPerm(sender, Perm.ADMIN)) {
+						if (prefix.isEmpty() || "movement".startsWith(prefix.toLowerCase(Locale.ROOT)))
+							suggestions.add("movement");
+						if (prefix.isEmpty() || "violations".startsWith(prefix.toLowerCase(Locale.ROOT)))
+							suggestions.add("violations");
 					}
 					for (Cheat c : Cheat.values()) {
 						if (prefix.isEmpty() || c.getCommandName().toLowerCase(Locale.ROOT).startsWith(prefix.toLowerCase(Locale.ROOT))) {
