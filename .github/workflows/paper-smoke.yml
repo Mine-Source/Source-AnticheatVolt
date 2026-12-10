@@ -1,4 +1,4 @@
-name: Paper 1.21.11 and Velocity 3.4.0 runtime smoke
+name: Paper 1.21.11 and Velocity 3.4.0-SNAPSHOT runtime smoke
 
 on:
   pull_request:
