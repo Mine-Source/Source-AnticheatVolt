@@ -22,6 +22,9 @@ import com.sourcevolt.anticheatvolt.universal.utils.UniversalUtils;
  */
 public final class NegativityAccount {
 
+	/** Maximum report history retained per player account. */
+	public static final int MAX_STORED_REPORTS = 1_024;
+
 	private final UUID playerId;
 	private String lang, playerName, ip;
 	private final Minerate minerate;
@@ -43,6 +46,11 @@ public final class NegativityAccount {
 		this.mostClicksPerSecond = mostClicksPerSecond;
 		this.warns = warns;
 		this.reports = reports;
+		synchronized (this.reports) {
+			while (this.reports.size() > MAX_STORED_REPORTS) {
+				this.reports.remove(0);
+			}
+		}
 		this.ip = ip;
 		this.creationTime = creationTime;
 		this.showAlert = showAlert;
@@ -122,6 +130,19 @@ public final class NegativityAccount {
 	
 	public List<Report> getReports() {
 		return reports;
+	}
+
+	/** Adds a report while retaining only the newest account history entries. */
+	public void addReport(Report report) {
+		if (report == null) {
+			throw new IllegalArgumentException("Report cannot be null");
+		}
+		synchronized (reports) {
+			while (reports.size() >= MAX_STORED_REPORTS) {
+				reports.remove(0);
+			}
+			reports.add(report);
+		}
 	}
 
 	public long getCreationTime() {
