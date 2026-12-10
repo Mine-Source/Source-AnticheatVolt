@@ -468,6 +468,11 @@ public class NegativityPlayer {
 	 */
 	public void destroy() {
 		checkProcessors.forEach(CheckProcessor::stop);
+		if (fightCooldownTask != null) {
+			fightCooldownTask.cancel();
+			fightCooldownTask = null;
+		}
+		isInFight = false;
 		// The per-player compensated world is no longer observable after the
 		// player leaves. Release its cached blocks and temporary rollback overlay.
 		if (p != null && p.getWorld() != null) {
