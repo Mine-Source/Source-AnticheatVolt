@@ -3,10 +3,8 @@ package com.sourcevolt.anticheatvolt.common.server;
 import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
 import com.sourcevolt.anticheatvolt.api.entity.Player;
 import com.sourcevolt.anticheatvolt.api.events.EventListener;
-import com.sourcevolt.anticheatvolt.api.events.EventManager;
 import com.sourcevolt.anticheatvolt.api.events.Listeners;
 import com.sourcevolt.anticheatvolt.api.events.packets.PacketPreReceiveEvent;
-import com.sourcevolt.anticheatvolt.api.events.player.PlayerMoveEvent;
 import com.sourcevolt.anticheatvolt.api.location.Location;
 import com.sourcevolt.anticheatvolt.api.item.Materials;
 import com.sourcevolt.anticheatvolt.api.packets.PacketType;
@@ -39,9 +37,17 @@ public class NegativityPacketInListener implements Listeners {
 			NPacketPlayInFlying flying = (NPacketPlayInFlying) packet;
 			if (np.cancelNextFlyingPacket) {
 				np.cancelNextFlyingPacket = false;
-				if (flying.hasPos) {
+				long outcomeAge = System.nanoTime() - np.nativeMoveAtNanos;
+				boolean hasFreshOutcome = np.nativeMoveAtNanos != 0L
+						&& outcomeAge >= 0L && outcomeAge <= 250_000_000L
+						&& np.nativeMoveFrom != null && np.nativeMoveTo != null;
+				if (flying.hasPos && !hasFreshOutcome) {
 					p.setLocation(flying.getLocation(p.getWorld()));
 				}
+				np.nativeMoveFrom = null;
+				np.nativeMoveTo = null;
+				np.nativeMoveCancelled = false;
+				np.nativeMoveAtNanos = 0L;
 				np.lastDelta = np.delta;
 				np.delta = new Location(p.getWorld(), 0, 0, 0, 0, 0);
 				return;
@@ -84,16 +90,13 @@ public class NegativityPacketInListener implements Listeners {
 				} else if (blockedByFreeze) {
 					np.lastDelta = np.delta;
 					np.delta = new Location(p.getWorld(), 0, 0, 0, 0, 0);
-				} else {
-					EventManager.callEvent(new PlayerMoveEvent(p, from, target));
-					if (!hasNativeOutcome) {
-						np.lastDelta = np.delta;
-						np.delta = new Location(p.getWorld(),
-								target.getX() - from.getX(), target.getY() - from.getY(), target.getZ() - from.getZ(),
-								flying.hasLook ? target.getYaw() - from.getYaw() : np.lastDelta.getYaw(),
-								flying.hasLook ? target.getPitch() - from.getPitch() : np.lastDelta.getPitch());
-						p.setLocation(target);
-					}
+				} else if (!hasNativeOutcome) {
+					np.lastDelta = np.delta;
+					np.delta = new Location(p.getWorld(),
+							target.getX() - from.getX(), target.getY() - from.getY(), target.getZ() - from.getZ(),
+							flying.hasLook ? target.getYaw() - from.getYaw() : np.lastDelta.getYaw(),
+							flying.hasLook ? target.getPitch() - from.getPitch() : np.lastDelta.getPitch());
+					p.setLocation(target);
 				}
 			}
 			if (flying.hasPos) {
