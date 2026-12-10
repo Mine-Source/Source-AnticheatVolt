@@ -181,18 +181,23 @@ public class DatabaseNegativityAccountStorage extends NegativityAccountStorage {
 	
 	@Override
 	public List<UUID> getPlayersOnIP(String ip) {
-		return CompletableFuture.supplyAsync(() -> {
-			List<UUID> list = new ArrayList<>();
-			try (PreparedStatement stm = Database.getConnection().prepareStatement("SELECT * FROM negativity_accounts WHERE ip = ?")) {
-				stm.setString(1, ip);
-				ResultSet result = stm.executeQuery();
-				while (result.next()) {
-					list.add(UUID.fromString(result.getString("id")));
-				}
-			} catch (SQLException e) {
-				e.printStackTrace();
+		List<UUID> players = new ArrayList<>();
+		try {
+			Connection connection = Database.getConnection();
+			if (connection == null || connection.isClosed()) {
+				throw new SQLException("Account database connection is unavailable");
 			}
-			return list;
-		}).join();
+			try (PreparedStatement stm = connection.prepareStatement("SELECT id FROM negativity_accounts WHERE ip = ?")) {
+				stm.setString(1, ip);
+				try (ResultSet result = stm.executeQuery()) {
+					while (result.next()) {
+						players.add(UUID.fromString(result.getString("id")));
+					}
+				}
+			}
+		} catch (SQLException | IllegalStateException e) {
+			Adapter.getAdapter().getLogger().printError("Failed to load accounts for IP lookup.", e);
+		}
+		return players;
 	}
 }
