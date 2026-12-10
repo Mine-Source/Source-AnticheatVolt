@@ -36,7 +36,17 @@ public class FileNegativityProofStorage extends NegativityProofStorage {
 
 	private final File proofDir;
 	private final ConcurrentHashMap<UUID, Configuration> filetoSave = new ConcurrentHashMap<>();
-	private final ConcurrentHashMap<UUID, Object> fileLocks = new ConcurrentHashMap<>();
+	private final Object[] fileLocks = createLocks();
+
+	private static Object[] createLocks() {
+		Object[] locks = new Object[64];
+		for (int i = 0; i < locks.length; i++) locks[i] = new Object();
+		return locks;
+	}
+
+	private Object lockFor(UUID playerId) {
+		return fileLocks[(playerId.hashCode() & 0x7fffffff) % fileLocks.length];
+	}
 
 	public FileNegativityProofStorage(File proofDir) {
 		this.proofDir = proofDir;
@@ -61,7 +71,7 @@ public class FileNegativityProofStorage extends NegativityProofStorage {
 				Adapter.getAdapter().getLogger().info("Migrated " + migrated + " files from old (txt) to new system (yml).");
 			Adapter.getAdapter().getScheduler().runRepeatingAsync(() -> {
 				new ArrayList<>(filetoSave.entrySet()).forEach(entry -> {
-					Object lock = fileLocks.computeIfAbsent(entry.getKey(), uuid -> new Object());
+					Object lock = lockFor(entry.getKey());
 					synchronized (lock) {
 						if (filetoSave.remove(entry.getKey(), entry.getValue())) {
 							entry.getValue().directSave();
@@ -140,7 +150,7 @@ public class FileNegativityProofStorage extends NegativityProofStorage {
 	public void saveProof(Proof proof) {
 		CompletableFuture.runAsync(() -> {
 			try {
-				Object lock = fileLocks.computeIfAbsent(proof.getUUID(), uuid -> new Object());
+				Object lock = lockFor(proof.getUUID());
 				synchronized (lock) {
 				Configuration accountConfig = filetoSave.computeIfAbsent(proof.getUUID(), (uuid) -> {
 					File file = new File(proofDir, uuid.toString() + ".yml");
@@ -199,7 +209,7 @@ public class FileNegativityProofStorage extends NegativityProofStorage {
 			allProofs.forEach(p -> proofsPerUUID.computeIfAbsent(p.getUUID(), (a) -> new HashMap<>()).computeIfAbsent(p.getCheatKey(), a -> new ArrayList<>()).add(p));
 
 			proofsPerUUID.forEach((uuid, proofPerKey) -> {
-				Object lock = fileLocks.computeIfAbsent(uuid, ignored -> new Object());
+				Object lock = lockFor(uuid);
 				synchronized (lock) {
 				Configuration accountConfig = filetoSave.computeIfAbsent(uuid, (a) -> {
 					File file = new File(proofDir, uuid.toString() + ".yml");
