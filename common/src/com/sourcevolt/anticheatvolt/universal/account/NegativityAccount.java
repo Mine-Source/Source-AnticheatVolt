@@ -46,7 +46,7 @@ public final class NegativityAccount {
 		this.minerate = minerate;
 		this.mostClicksPerSecond = mostClicksPerSecond;
 		this.warns = new ConcurrentHashMap<>(warns);
-		this.reports = reports;
+		this.reports = reports == null ? new ArrayList<>() : new ArrayList<>(reports);
 		synchronized (this.reports) {
 			while (this.reports.size() > MAX_STORED_REPORTS) {
 				this.reports.remove(0);
