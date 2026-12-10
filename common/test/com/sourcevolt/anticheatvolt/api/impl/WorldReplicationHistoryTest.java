@@ -70,4 +70,14 @@ class WorldReplicationHistoryTest {
         assertThrows(IllegalArgumentException.class, () -> history.recordEntity(8, id, "world", "ZOMBIE",
                 1, 2, 3, 0, 0, 4, 2, 2, 1, 3, 3, false, 22L));
     }
+    @Test
+    void remainsBoundedUnderLargeChangeBursts() {
+        WorldReplicationHistory history = new WorldReplicationHistory(2_048, 2_000_000_000L);
+        for (int i = 0; i < 100_000; i++) {
+            history.recordBlock("world", i, 64, 0, "AIR", "STONE", i);
+        }
+        assertEquals(2_048, history.size());
+        assertEquals(2_048, history.snapshot(100_000L).size());
+    }
+
 }
