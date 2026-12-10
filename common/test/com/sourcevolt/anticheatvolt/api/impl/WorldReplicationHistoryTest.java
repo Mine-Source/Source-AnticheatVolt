@@ -172,6 +172,31 @@ class WorldReplicationHistoryTest {
     }
 
     @Test
+    void frequentlyUpdatedEntityBaselineSurvivesNewEntityChurn() {
+        WorldReplicationHistory history = new WorldReplicationHistory(16, 10_000L);
+        UUID active = UUID.randomUUID();
+        history.recordEntity(0, active, "world", "PLAYER",
+                0, 64, 0, 0, 0, -0.3, 64, -0.3, 0.3, 65.8, 0.3,
+                false, 1L);
+        for (int i = 1; i < 16; i++) {
+            history.recordEntity(i, UUID.randomUUID(), "world", "ZOMBIE",
+                    i, 64, 0, 0, 0, i - 0.3, 64, -0.3, i + 0.3, 65.8, 0.3,
+                    false, 1L + i);
+        }
+        history.recordEntity(0, active, "world", "PLAYER",
+                2, 64, 0, 0, 0, 1.7, 64, -0.3, 2.3, 65.8, 0.3,
+                false, 20L);
+        history.recordEntity(16, UUID.randomUUID(), "world", "ZOMBIE",
+                16, 64, 0, 0, 0, 15.7, 64, -0.3, 16.3, 65.8, 0.3,
+                false, 21L);
+
+        WorldReplicationHistory.EntityChange retained = history.entityAtOrBefore("world", 0, 22L);
+        assertNotNull(retained);
+        assertEquals(2.0D, retained.x, 0.0D);
+        assertEquals(16, history.trackedEntityCount());
+    }
+
+    @Test
     void concurrentReadersAndWriterKeepJournalConsistentAndBounded() throws Exception {
         WorldReplicationHistory history = new WorldReplicationHistory(128, 2_000_000_000L);
         ExecutorService pool = Executors.newFixedThreadPool(5);

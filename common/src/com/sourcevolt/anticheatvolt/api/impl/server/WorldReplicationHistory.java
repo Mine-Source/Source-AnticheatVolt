@@ -94,7 +94,13 @@ public final class WorldReplicationHistory {
         if (change instanceof EntityChange) {
             EntityChange entity = (EntityChange) change;
             EntityChange previous = latestEntities.get(entity.entityId);
-            if (previous != null) previousEntities.put(entity.entityId, previous);
+            if (previous != null) {
+                // Refresh insertion order so frequently updated tracked entities
+                // are not evicted as if they were inactive when new entities appear.
+                previousEntities.remove(entity.entityId);
+                previousEntities.put(entity.entityId, previous);
+            }
+            latestEntities.remove(entity.entityId);
             latestEntities.put(entity.entityId, entity);
             while (latestEntities.size() > capacity) {
                 Integer eldest = latestEntities.keySet().iterator().next();
@@ -222,7 +228,7 @@ public final class WorldReplicationHistory {
         return age >= 0L && age <= retentionNanos;
     }
 
-    public synchronized int size() { return changes.size(); }
+    public synchronized int size() { return changes.size(); }\n    public synchronized int trackedEntityCount() { return latestEntities.size(); }
     public int capacity() { return capacity; }
     public long retentionNanos() { return retentionNanos; }
 
