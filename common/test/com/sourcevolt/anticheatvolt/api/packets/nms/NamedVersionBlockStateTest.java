@@ -2,6 +2,7 @@ package com.sourcevolt.anticheatvolt.api.packets.nms;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import org.junit.jupiter.api.Test;
 
@@ -43,8 +44,9 @@ class NamedVersionBlockStateTest {
         serializer.writeVarInt(0);
 
         NPacketPlayOutBlockChange packet = new NPacketPlayOutBlockChange();
-        packet.read(serializer, Version.V1_21_11, version);
+        packet.read(serializer, Version.V1_21_11);
 
+        assertNotNull(packet.type, "The real 1.21.11 protocol table must be loaded");
         assertEquals(12, packet.pos.getX());
         assertEquals(64, packet.pos.getY());
         assertEquals(-7, packet.pos.getZ());
