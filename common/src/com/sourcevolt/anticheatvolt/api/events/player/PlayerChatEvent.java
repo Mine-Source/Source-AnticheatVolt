@@ -4,6 +4,13 @@ import com.sourcevolt.anticheatvolt.api.entity.Player;
 import com.sourcevolt.anticheatvolt.api.events.CancellableEvent;
 import com.sourcevolt.anticheatvolt.api.events.PlayerEvent;
 
+/**
+ * Chat notification emitted from the packet observer.
+ *
+ * <p>When emitted from the post-forward packet path, cancellation cannot retract
+ * the message from the server. Platform chat events are required for actual
+ * message cancellation.</p>
+ */
 public class PlayerChatEvent extends PlayerEvent implements CancellableEvent {
 	
 	private String message;
