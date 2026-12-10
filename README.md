@@ -96,17 +96,24 @@ Windows:
 .\gradlew.bat clean build
 ```
 
-Run shared unit tests with:
+Run shared and Paper collision regression tests with:
 
 ```bash
-./gradlew :common:test
+./gradlew :common:test :spigot:test
 ```
 
 GitHub Actions builds all modules and packages `SourceAnticheatVolt.zip` with the Paper and Velocity jars, this README and `NOTICE.md`.
 
 ## Runtime verification
 
-A successful CI build does not replace a live-server test. Verify startup on Paper 1.21.11, then test alerts, movement checks, combat checks, Velocity messaging and each enabled punishment integration. The Netty ingress path applies a Bukkit-free preflight policy before forwarding malformed movement coordinates/rotations, invalid block-use faces/hit vectors, malformed entity-interaction payloads and out-of-range hotbar slots. Packet inspection is size-bounded, avoids an unnecessary second inbound buffer copy, and caps queued per-player inbound/outbound inspection callbacks at 512; excess observer work is skipped while the original server packet flow is preserved. Block queries now use Minecraft floor semantics for negative coordinates, bounding-box block enumeration covers fractional boundaries with a hard volume limit, block-type exclusion checks use true any-match semantics, and ray/hitbox intersections use a bounded slab calculation. Gameplay checks execute on the Paper entity scheduler; off-thread entity work is dispatched through that scheduler, while already-main-thread calls remain immediate. The legacy `PacketPreReceiveEvent` is dispatched after forwarding and its cancellation only suppresses the follow-up anticheat notification; it cannot cancel Paper's processing of the original packet. This preflight is deliberately not a substitute for full predictive movement simulation or a complete packet-policy engine.
+A successful CI build does not replace a live-server test. Verify startup on Paper 1.21.11, then test alerts, movement checks, combat checks, Velocity messaging and each enabled punishment integration. The Paper movement collision resolver uses native block VoxelShapes and bounded Y/X/Z clipping, but it is not a complete vanilla-equivalent movement simulator: entity collisions, step-up, piston/vehicle mechanics and several special movement states still need implementation and live validation. Nearby block changes and Paper entity lifecycle/movement are stored in a bounded, per-player 2-second journal; this is not full chunk replication. Latency rewind prefers server-timestamped accepted Paper movement outcomes and is capped at 2 seconds. The Netty ingress path applies a Bukkit-free preflight policy before forwarding malformed movement coordinates/rotations, invalid block-use faces/hit vectors, malformed entity-interaction payloads and out-of-range hotbar slots. Packet inspection is size-bounded, avoids an unnecessary second inbound buffer copy, and caps queued per-player inbound/outbound inspection callbacks at 512; excess observer work is skipped while the original server packet flow is preserved. Block queries now use Minecraft floor semantics for negative coordinates, bounding-box block enumeration covers fractional boundaries with a hard volume limit, block-type exclusion checks use true any-match semantics, and ray/hitbox intersections use a bounded slab calculation. Gameplay checks execute on the Paper entity scheduler; off-thread entity work is dispatched through that scheduler, while already-main-thread calls remain immediate. The legacy `PacketPreReceiveEvent` is dispatched after forwarding and its cancellation only suppresses the follow-up anticheat notification; it cannot cancel Paper's processing of the original packet. This preflight is deliberately not a substitute for full predictive movement simulation or a complete packet-policy engine.
+
+
+## Evidence and staged punishments
+
+Eligible detection candidates are retained in a bounded per-player, per-check evidence ledger with confidence, severity, proof excerpts and an exponentially decaying session VL. This ledger is separate from the legacy persisted warning counters and is cleared when the player session ends.
+
+Automatic kick, auto-ban and setback actions require the opt-in setting `punishments.staged.enabled: true`. The setting defaults to **false**. Keep it disabled while collecting legitimate-play traces and measuring false positives; a successful build or synthetic test is not sufficient calibration evidence.
 
 ## Privacy and network behavior
 
