@@ -37,4 +37,5 @@
 - Packet capture still uses the existing Netty/NMS adapter layer. PacketEvents migration remains a separate engineering task.
 - Player disconnect now marks the cached player as disconnecting before leave hooks; Velocity immediately removes the player cache after leave listeners, while Paper retains its short delayed cache removal.
 - Paper's delayed quit cleanup now removes only the exact player-session instance; a fast reconnect retires stale disconnecting state before creating the new session, preventing old cleanup from deleting the reconnected player's cache.
+- Player teardown now cancels its pending fight cooldown task and clears fight state so a disconnected player is not retained by a scheduled callback.
 - A live Paper/Velocity server startup and in-game behavior still require runtime verification.
