@@ -69,7 +69,7 @@ public class BlockRayBuilder extends AbstractRayBuilder<BlockRayBuilder, BlockRa
 	 * @return this builder
 	 */
 	public BlockRayBuilder neededType(Material... type) {
-		this.neededType = type;
+		this.neededType = type == null ? new Material[0] : type.clone();
 		this.search = BlockRaySearch.TYPE_SPECIFIC;
 		return this;
 	}
@@ -103,7 +103,16 @@ public class BlockRayBuilder extends AbstractRayBuilder<BlockRayBuilder, BlockRa
 	 * @return this builder
 	 */
 	public BlockRayBuilder neededPositions(List<Vector> vec) {
-		this.positions.addAll(vec);
+		if (vec == null || vec.isEmpty()) {
+			throw new IllegalArgumentException("At least one ray target position is required");
+		}
+		for (Vector target : vec) {
+			if (target == null || !Double.isFinite(target.getX())
+					|| !Double.isFinite(target.getY()) || !Double.isFinite(target.getZ())) {
+				throw new IllegalArgumentException("Ray target positions must be finite and non-null");
+			}
+			this.positions.add(target.clone());
+		}
 		this.search = BlockRaySearch.POSITION;
 		return this;
 	}
@@ -118,6 +127,6 @@ public class BlockRayBuilder extends AbstractRayBuilder<BlockRayBuilder, BlockRa
 	public BlockRay build() {
 		if(search == null || !search.isValid(this))
 			throw new IllegalArgumentException("Please check what you set as param before running ray.");
-		return new BlockRay(w, position, vector, maxDistance, neededType, search, filter, ignoreAir, positions);
+		return new BlockRay(w, position, vector, maxDistance, neededType.clone(), search, filter.clone(), ignoreAir, new ArrayList<>(positions));
 	}
 }
