@@ -19,10 +19,13 @@ public class NPacketPlayInPong implements NPacketPlayIn {
 
 	@Override
 	public void read(PacketSerializer serializer, Version v) {
-		if(v.isNewerOrEquals(Version.V1_9))
+		if (v.isNewerOrEquals(Version.V1_17)) {
+			this.id = serializer.readInt();
+		} else if (v.isNewerOrEquals(Version.V1_9)) {
 			this.id = serializer.readUnsignedByte();
-		else
+		} else {
 			this.id = serializer.readByte();
+		}
 		
 
 	    // 1.8 fields
