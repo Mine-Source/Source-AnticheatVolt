@@ -174,29 +174,52 @@ public class DatabaseNegativityProofStorage extends NegativityProofStorage {
 	private CompletableFuture<Void> saveProofsAsync(List<Proof> proofs) {
 		if (proofs.isEmpty()) return CompletableFuture.completedFuture(null);
 		return CompletableFuture.runAsync(() -> {
-				synchronized (Database.class) {
-			try (PreparedStatement stm = Database.getConnection().prepareStatement(
-					"INSERT INTO negativity_proofs(uuid, report_type, cheat_key, check_name, ping, amount, reliability, time, check_informations, version, warn, tps) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)")) {
-				for (Proof proof : proofs) {
-					stm.setString(1, proof.getUUID().toString());
-					stm.setString(2, proof.getReportType().name());
-					stm.setString(3, proof.getCheatKey().getLowerKey());
-					stm.setString(4, proof.getCheckName());
-					stm.setInt(5, proof.getPing());
-					stm.setLong(6, proof.getAmount());
-					stm.setInt(7, proof.getReliability());
-					stm.setTimestamp(8, proof.getTime());
-					stm.setString(9, proof.getCheckInformations());
-					stm.setString(10, proof.getVersion().name());
-					stm.setLong(11, proof.getWarn());
-					stm.setString(12, tpsToSql(proof.getTps()));
-					stm.executeUpdate();
+			synchronized (Database.class) {
+				Connection connection = null;
+				boolean previousAutoCommit = true;
+				try {
+					connection = Database.getConnection();
+					previousAutoCommit = connection.getAutoCommit();
+					connection.setAutoCommit(false);
+					try (PreparedStatement stm = connection.prepareStatement(
+							"INSERT INTO negativity_proofs(uuid, report_type, cheat_key, check_name, ping, amount, reliability, time, check_informations, version, warn, tps) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)")) {
+						for (Proof proof : proofs) {
+							stm.setString(1, proof.getUUID().toString());
+							stm.setString(2, proof.getReportType().name());
+							stm.setString(3, proof.getCheatKey().getLowerKey());
+							stm.setString(4, proof.getCheckName());
+							stm.setInt(5, proof.getPing());
+							stm.setLong(6, proof.getAmount());
+							stm.setInt(7, proof.getReliability());
+							stm.setTimestamp(8, proof.getTime());
+							stm.setString(9, proof.getCheckInformations());
+							stm.setString(10, proof.getVersion().name());
+							stm.setLong(11, proof.getWarn());
+							stm.setString(12, tpsToSql(proof.getTps()));
+							stm.executeUpdate();
+						}
+					}
+					connection.commit();
+				} catch (SQLException failure) {
+					if (connection != null) {
+						try {
+							connection.rollback();
+						} catch (SQLException rollbackFailure) {
+							failure.addSuppressed(rollbackFailure);
+						}
+					}
+					throw new CompletionException("Failed to persist proof batch atomically", failure);
+				} finally {
+					if (connection != null) {
+						try {
+							connection.setAutoCommit(previousAutoCommit);
+						} catch (SQLException restoreFailure) {
+							throw new CompletionException("Failed to restore proof database transaction state", restoreFailure);
+						}
+					}
 				}
-			} catch (SQLException e) {
-				throw new CompletionException("Failed to persist migrated proofs", e);
 			}
-		
-				}});
+		});
 	}
 
 	private Throwable unwrap(Throwable error) {
