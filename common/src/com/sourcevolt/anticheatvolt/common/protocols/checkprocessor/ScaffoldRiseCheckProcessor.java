@@ -2,6 +2,7 @@ package com.sourcevolt.anticheatvolt.common.protocols.checkprocessor;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
 import com.sourcevolt.anticheatvolt.api.entity.Player;
@@ -25,6 +26,9 @@ import com.sourcevolt.anticheatvolt.universal.report.ReportType;
 import com.sourcevolt.anticheatvolt.universal.utils.UniversalUtils;
 
 public class ScaffoldRiseCheckProcessor implements CheckProcessor {
+
+	private static final int MAX_PROOFS = 64;
+	private static final int MAX_INVALID_SAMPLES = 1_000;
 
 	private final Cheat c = Cheat.forKey(CheatKeys.SCAFFOLD);
 	private final NegativityPlayer np;
@@ -51,8 +55,13 @@ public class ScaffoldRiseCheckProcessor implements CheckProcessor {
 			NPacketPlayInHeldItemSlot held = (NPacketPlayInHeldItemSlot) pa;
 			int possibleSlot = -1;
 			PlayerInventory inv = p.getInventory();
-			ItemStack item = null;
-			while(possibleSlot < inv.getSize() && ((item = inv.get(++possibleSlot)) == null || !item.getType().isSolid()));
+			for (int slot = 0; slot < inv.getSize(); slot++) {
+				ItemStack candidate = inv.get(slot);
+				if (candidate != null && candidate.getType().isSolid()) {
+					possibleSlot = slot;
+					break;
+				}
+			}
 			if(possibleSlot == held.slot) { // select first with block
 				setState(amountInvalid > 0 ? RiseCheckState.SLOT_CHANGE_INVALID : RiseCheckState.SLOT_CHANGE_VALID);
 			} else
@@ -64,7 +73,7 @@ public class ScaffoldRiseCheckProcessor implements CheckProcessor {
 				proofs.clear();
 				proofs.add(last);
 			}
-			proofs.add(System.currentTimeMillis() + ": Change slot: " + held.slot + ", invalid: " + amountInvalid + ", times v/inv: " + (System.currentTimeMillis() - lastValid) + "/" + (System.currentTimeMillis() - lastInvalid));
+			addProof(System.currentTimeMillis() + ": Change slot: " + held.slot + ", invalid: " + amountInvalid + ", times v/inv: " + (System.currentTimeMillis() - lastValid) + "/" + (System.currentTimeMillis() - lastInvalid));
 			
 			amount = 0;
 			amountInvalid = 0;
@@ -92,10 +101,10 @@ public class ScaffoldRiseCheckProcessor implements CheckProcessor {
 					amountInvalid++;
 				}
 				//Adapter.getAdapter().debug(proofLine + amountInvalid + sloc);
-				proofs.add(proofLine + " { \"yaw\": " + String.format("%.3f", flying.yaw).replace(",", ".") + ", \"pitch\": " + String.format("%.3f", flying.pitch).replace(",", ".") + ", \"sprint\": " + (p.isSprinting() ? 1 : 0) + "} ");
+				addProof(proofLine + " { \"yaw\": " + String.format(Locale.ROOT, "%.3f", flying.yaw) + ", \"pitch\": " + String.format(Locale.ROOT, "%.3f", flying.pitch) + ", \"sprint\": " + (p.isSprinting() ? 1 : 0) + "} ");
 				setState(RiseCheckState.INVALID);
 				if (p.isSprinting())
-					amount += amountInvalid;
+					amount = Math.min(MAX_INVALID_SAMPLES, amount + amountInvalid);
 				if ((System.currentTimeMillis() - lastValid) > 1000)
 					amount += amountInvalid;
 			} else {
@@ -117,12 +126,19 @@ public class ScaffoldRiseCheckProcessor implements CheckProcessor {
 				Location loc = p.getLocation();
 				if(place.getBlockX() == loc.getBlockX() && place.getBlockY() == loc.getBlockY() - 1 && place.getBlockZ() == loc.getBlockZ()) {
 					if(amountInvalid > 40 && speed >= p.getWalkSpeed()) // if lot of invalid changes and go fast
-						Negativity.alertMod(ReportType.WARNING, p, c, UniversalUtils.parseInPorcent(amountInvalid), "rise-slot", proofs.toString(), new CheatHover.Literal("Pitch: " + lastFlying.pitch), amount);
+						Negativity.alertMod(ReportType.WARNING, p, c, UniversalUtils.parseInPorcent(amountInvalid), "rise-slot", proofs.toString(), new CheatHover.Literal("Pitch: " + lastFlying.pitch), Math.max(1, amount));
 					else
 						Adapter.getAdapter().debug(Debug.CHECK, "Amount invalid: " + amountInvalid);
 				}
 			}
 		}
+	}
+
+	private void addProof(String proof) {
+		if (proofs.size() >= MAX_PROOFS) {
+			proofs.remove(0);
+		}
+		proofs.add(proof);
 	}
 
 	private void setState(RiseCheckState state) {
