@@ -40,10 +40,11 @@ public abstract class AbstractRayBuilder<T extends AbstractRayBuilder<T, R>, R e
 	 */
 	public AbstractRayBuilder(Player p) {
 		//NegativityPlayer np = NegativityPlayer.getNegativityPlayer(p);
-		if (p == null || p.getEyeLocation() == null || p.getEyeLocation().getWorld() == null) {
+		Location eyeLocation = p == null ? null : p.getEyeLocation();
+		if (eyeLocation == null || eyeLocation.getWorld() == null) {
 			throw new IllegalArgumentException("Ray player must have a valid eye location");
 		}
-		this.position = p.getEyeLocation().clone();
+		this.position = eyeLocation.clone();
 		this.w = this.position.getWorld();
 		Vector rotation = p.getRotation();
 		this.vector = rotation == null ? Vector.ZERO : rotation.clone();
