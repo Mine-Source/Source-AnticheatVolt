@@ -100,6 +100,21 @@ class WorldReplicationHistoryTest {
     }
 
     @Test
+    void capturesEntityVelocityAndGroundState() {
+        WorldReplicationHistory history = new WorldReplicationHistory(32, 1_000L);
+        UUID id = UUID.randomUUID();
+        history.recordEntity(12, id, "world", "PLAYER",
+                1, 64, 2, 45, 0, 0.7, 64, 1.7, 1.3, 65.8, 2.3,
+                0.25, -0.08, 0.5, true, false, 50L);
+        WorldReplicationHistory.EntityChange snapshot = history.entityAtOrBefore("world", 12, 50L);
+        assertNotNull(snapshot);
+        assertEquals(0.25D, snapshot.velocityX, 0.0D);
+        assertEquals(-0.08D, snapshot.velocityY, 0.0D);
+        assertEquals(0.5D, snapshot.velocityZ, 0.0D);
+        assertTrue(snapshot.onGround);
+    }
+
+    @Test
     void retainsLastKnownStationaryEntityBaselineAfterJournalExpiry() {
         WorldReplicationHistory history = new WorldReplicationHistory(16, 100L);
         UUID id = UUID.randomUUID();
