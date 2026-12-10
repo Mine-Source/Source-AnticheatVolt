@@ -125,7 +125,15 @@ public class PlayersListeners implements Listener {
 		if (event.isCancelled()) {
 			e.setCancelled(true);
 		} else if (event.hasToSet()) {
-			e.setTo(SpigotLocation.fromCommon(event.getTo()));
+			com.sourcevolt.anticheatvolt.api.location.Location destination = event.getTo();
+			if (destination == null || destination.getWorld() == null
+					|| !destination.getWorld().equals(from.getWorld())
+					|| !Double.isFinite(destination.getX()) || !Double.isFinite(destination.getY())
+					|| !Double.isFinite(destination.getZ())) {
+				e.setCancelled(true);
+				return;
+			}
+			e.setTo(SpigotLocation.fromCommon(destination));
 		}
 	}
 
