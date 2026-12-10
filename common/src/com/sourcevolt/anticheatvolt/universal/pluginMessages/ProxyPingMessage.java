@@ -34,6 +34,9 @@ public class ProxyPingMessage implements NegativityMessage {
 	public void readFrom(DataInputStream input) throws IOException {
 		protocol = input.readInt();
 		int nbPlugins = input.readInt();
+		if (nbPlugins < 0 || nbPlugins > 4096) {
+			throw new IOException("Invalid proxy plugin count: " + nbPlugins);
+		}
 		for(int i = 0; i < nbPlugins; i++)
 			plugins.add(input.readUTF());
 	}
