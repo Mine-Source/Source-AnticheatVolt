@@ -53,7 +53,15 @@ public class NegativityPacketInListener implements Listeners {
 				return;
 			}
 
-			np.addTick();
+			long tickAge = System.nanoTime() - np.nativeMoveTickAtNanos;
+			boolean tickAlreadyAdvanced = np.nativeMoveTickPreIncremented
+					&& tickAge >= 0L && tickAge <= 250_000_000L;
+			if (tickAlreadyAdvanced) {
+				np.nativeMoveTickPreIncremented = false;
+				np.nativeMoveTickAtNanos = 0L;
+			} else {
+				np.addTick();
+			}
 			if (flying.hasLocation()) {
 				long nativeOutcomeAge = System.nanoTime() - np.nativeMoveAtNanos;
 				boolean hasNativeOutcome = np.nativeMoveAtNanos != 0L
