@@ -25,8 +25,12 @@ public class NPacketPlayOutBlockChange implements NPacketPlayOut {
 	@Override
 	public void read(PacketSerializer serializer, Version version) {
 		this.pos = serializer.readBlockPosition(version);
-		/*this.stateId = serializer.readVarInt();
-		this.type = version.getNamedVersion().getMaterial((int) (stateId));*/
+		// Modern block-change packets carry the global block-state ID after
+		// the packed position. Consume it to keep packet decoding synchronized.
+		if (version.isNewerOrEquals(Version.V1_13)) {
+			this.stateId = serializer.readVarInt();
+			this.type = version.getNamedVersion().getMaterial((int) this.stateId);
+		}
 	}
 	
 	@Override

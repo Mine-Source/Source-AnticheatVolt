@@ -7,6 +7,9 @@ import org.junit.jupiter.api.Test;
 
 import com.sourcevolt.anticheatvolt.api.json.parser.ParseException;
 import com.sourcevolt.anticheatvolt.api.item.Material;
+import com.sourcevolt.anticheatvolt.api.packets.nms.PacketSerializer;
+import com.sourcevolt.anticheatvolt.api.packets.packet.playout.NPacketPlayOutBlockChange;
+import com.sourcevolt.anticheatvolt.universal.Version;
 
 class NamedVersionBlockStateTest {
 
@@ -25,6 +28,29 @@ class NamedVersionBlockStateTest {
         assertTrue(first.isSolid());
         assertTrue(!first.isTransparent());
         assertEquals("air", version.material(0).getId());
+    }
+
+    @Test
+    void modernSingleBlockChangeConsumesAndResolvesItsStateId() {
+        PacketSerializer serializer = new PacketSerializer(null);
+        serializer.writeLong(packPosition(12, 64, -7));
+        serializer.writeVarInt(0);
+
+        NPacketPlayOutBlockChange packet = new NPacketPlayOutBlockChange();
+        packet.read(serializer, Version.V1_21_11);
+
+        assertEquals(12, packet.pos.getX());
+        assertEquals(64, packet.pos.getY());
+        assertEquals(-7, packet.pos.getZ());
+        assertEquals(0L, packet.stateId);
+        assertEquals("air", packet.type.getId());
+        assertEquals(0, serializer.readableBytes());
+    }
+
+    private static long packPosition(int x, int y, int z) {
+        return ((long) x & 0x3FFFFFFL) << 38
+                | ((long) z & 0x3FFFFFFL) << 12
+                | ((long) y & 0xFFFL);
     }
 
     private static final class TestNamedVersion extends NamedVersion {
