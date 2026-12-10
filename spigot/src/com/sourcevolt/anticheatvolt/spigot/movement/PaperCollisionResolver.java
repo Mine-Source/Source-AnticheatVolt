@@ -91,20 +91,12 @@ public final class PaperCollisionResolver implements MovementSimulator.Collision
                     if (shape == null || shape.getBoundingBoxes().isEmpty()) continue;
                     for (BoundingBox local : shape.getBoundingBoxes()) {
                         BoundingBox absolute = local.clone().shift(x, y, z);
-                        if (absolute.overlaps(moving) || intersectsSwept(absolute, moving, delta)) {
-                            result.add(absolute);
-                        }
+                        result.add(absolute);
                     }
                 }
             }
         }
         return result;
-    }
-
-    private static boolean intersectsSwept(BoundingBox obstacle, BoundingBox box,
-            MovementSimulator.Vec3 delta) {
-        BoundingBox swept = box.clone().expandDirectional(delta.x, delta.y, delta.z);
-        return obstacle.overlaps(swept);
     }
 
     private static double clipY(BoundingBox box, List<BoundingBox> obstacles, double amount) {
