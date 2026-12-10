@@ -32,6 +32,21 @@ class WorldReplicationHistoryTest {
     }
 
     @Test
+    void rewindsCompleteBlockDataProperties() {
+        WorldReplicationHistory history = new WorldReplicationHistory(32, 1_000L);
+        history.recordBlock("world", 1, 64, 1, "OAK_STAIRS", "AIR",
+                "minecraft:oak_stairs[facing=east,half=bottom,shape=straight,waterlogged=false]",
+                "minecraft:air", 100L);
+        history.recordBlock("world", 1, 64, 1, "AIR", "OAK_STAIRS",
+                "minecraft:air", "minecraft:oak_stairs[facing=west,half=top,shape=inner_left,waterlogged=true]", 200L);
+
+        assertEquals("minecraft:oak_stairs[facing=east,half=bottom,shape=straight,waterlogged=false]",
+                history.blockDataAt("world", 1, 64, 1, 150L));
+        assertEquals("minecraft:oak_stairs[facing=west,half=top,shape=inner_left,waterlogged=true]",
+                history.blockDataAt("world", 1, 64, 1, 250L));
+    }
+
+    @Test
     void rejectsOutOfOrderSnapshotsAndBoundsCapacity() {
         WorldReplicationHistory history = new WorldReplicationHistory(16, 10_000L);
         assertTrue(history.recordBlock("world", 0, 0, 0, "AIR", "STONE", 10L));
