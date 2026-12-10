@@ -53,7 +53,7 @@ class BlockRayBuilderTest {
     void ignoreAirFlagControlsWhetherAirIsInTheTransparentFilter() {
         assertEquals(true, new BlockRayBuilder(origin, Vector.UNIT_Z).build().getFilter().contains(AIR));
         assertEquals(false, new BlockRayBuilder(origin, Vector.UNIT_Z)
-                .ignoreAir(false).build().getFilter().contains(Materials.AIR));
+                .ignoreAir(false).build().getFilter().contains(AIR));
     }
 
     @Test
@@ -61,8 +61,8 @@ class BlockRayBuilderTest {
         BlockRay ray = new BlockRayBuilder(origin, Vector.UNIT_Z)
                 .filter(STONE).build();
 
-        assertEquals(true, ray.getFilter().contains(Materials.AIR));
-        assertEquals(true, ray.getFilter().contains(Materials.STONE));
+        assertEquals(true, ray.getFilter().contains(AIR));
+        assertEquals(true, ray.getFilter().contains(STONE));
     }
 
     @Test
@@ -70,7 +70,7 @@ class BlockRayBuilderTest {
         BlockRayResult result = new BlockRayBuilder(origin, Vector.UNIT_Z).build().compile();
 
         assertEquals(true, result.hasBlockExceptSearched());
-        assertEquals(Materials.STONE, result.getType());
+        assertEquals(STONE, result.getType());
     }
 
     @Test
@@ -90,7 +90,7 @@ class BlockRayBuilderTest {
 
         @Override
         public Block getBlockAt0(int x, int y, int z) {
-            return new CompensatedBlock(new Location(this, x, y, z), Materials.STONE);
+            return new CompensatedBlock(new Location(this, x, y, z), STONE);
         }
 
         @Override
