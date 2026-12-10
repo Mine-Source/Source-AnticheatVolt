@@ -175,7 +175,7 @@ public class PlayersListeners implements Listener {
 			EventManager.callEvent(event);
 		}
 
-		if (event.isCancelled()) {
+		if (event.isCancelled() || event.getMessage() == null) {
 			e.setCancelled(true);
 		} else if (!event.getMessage().equals(e.getMessage())) {
 			e.setMessage(event.getMessage());
