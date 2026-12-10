@@ -8,14 +8,14 @@ class ViolationLedgerTest {
 
     @Test
     void accumulatesConfidenceWeightedViolationAndDecaysIt() {
-        ViolationLedger ledger = new ViolationLedger(1_000L);
-        ViolationLedger.Snapshot first = ledger.record("speed", 80, 5, "delta=0.8", 1_000L);
+        ViolationLedger ledger = new ViolationLedger(1_000_000L);
+        ViolationLedger.Snapshot first = ledger.record("speed", 80, 5, "delta=0.8", 1_000_000L);
         assertEquals(4.0D, first.violationLevel, 0.0001D);
-        ViolationLedger.Snapshot second = ledger.record("speed", 50, 2, "delta=0.7", 2_000L);
+        ViolationLedger.Snapshot second = ledger.record("speed", 50, 2, "delta=0.7", 2_000_000L);
         assertEquals(3.0D, second.violationLevel, 0.0001D);
         assertEquals(2, second.evidence.size());
         assertEquals(50, second.confidence);
-        assertEquals(1.5D, ledger.get("speed", 3_000L).violationLevel, 0.0001D);
+        assertEquals(1.5D, ledger.get("speed", 3_000_000L).violationLevel, 0.0001D);
     }
 
     @Test
@@ -31,7 +31,7 @@ class ViolationLedgerTest {
 
     @Test
     void boundsEvidenceAndCheckCount() {
-        ViolationLedger ledger = new ViolationLedger(10_000L);
+        ViolationLedger ledger = new ViolationLedger(1_000_000L);
         for (int i = 0; i < 30; i++) ledger.record("check", 100, 1, "e" + i, i);
         assertEquals(16, ledger.get("check", 30).evidence.size());
         for (int i = 0; i < 140; i++) ledger.record("check-" + i, 100, 1, "proof", 100 + i);
