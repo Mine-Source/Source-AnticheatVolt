@@ -149,15 +149,15 @@ public class PlayersListeners implements Listener {
 		if (e.getPlayer().hasMetadata("NPC")) {
 			return;
 		}
-		com.sourcevolt.anticheatvolt.api.events.player.PlayerChatEvent event =
-				new com.sourcevolt.anticheatvolt.api.events.player.PlayerChatEvent(
-						SpigotEntityManager.getPlayer(e.getPlayer()), e.getMessage());
-
+		com.sourcevolt.anticheatvolt.api.events.player.PlayerChatEvent event;
 		if (e.isAsynchronous()) {
 			try {
-				Bukkit.getScheduler().callSyncMethod(SpigotNegativity.getInstance(), () -> {
-					EventManager.callEvent(event);
-					return null;
+				event = Bukkit.getScheduler().callSyncMethod(SpigotNegativity.getInstance(), () -> {
+					com.sourcevolt.anticheatvolt.api.events.player.PlayerChatEvent syncEvent =
+							new com.sourcevolt.anticheatvolt.api.events.player.PlayerChatEvent(
+									SpigotEntityManager.getPlayer(e.getPlayer()), e.getMessage());
+					EventManager.callEvent(syncEvent);
+					return syncEvent;
 				}).get();
 			} catch (InterruptedException interrupted) {
 				Thread.currentThread().interrupt();
@@ -168,6 +168,8 @@ public class PlayersListeners implements Listener {
 				return;
 			}
 		} else {
+			event = new com.sourcevolt.anticheatvolt.api.events.player.PlayerChatEvent(
+					SpigotEntityManager.getPlayer(e.getPlayer()), e.getMessage());
 			EventManager.callEvent(event);
 		}
 
