@@ -26,7 +26,7 @@ public class PlayerMoveEvent extends PlayerEvent implements CancellableEvent {
 	}
 
 	public Location getTo() {
-		return to.clone();
+		return to == null ? null : to.clone();
 	}
 
 	public void setTo(Location to) {
