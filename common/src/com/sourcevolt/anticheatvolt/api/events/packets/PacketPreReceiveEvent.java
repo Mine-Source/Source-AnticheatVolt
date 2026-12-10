@@ -1,7 +1,6 @@
 package com.sourcevolt.anticheatvolt.api.events.packets;
 
 import com.sourcevolt.anticheatvolt.api.entity.Player;
-import com.sourcevolt.anticheatvolt.api.events.CancellableEvent;
 import com.sourcevolt.anticheatvolt.api.packets.packet.NPacket;
 
 /**
@@ -18,7 +17,7 @@ import com.sourcevolt.anticheatvolt.api.packets.packet.NPacket;
  * <p>Only the Bukkit-free packet preflight policy in the Netty ingress path can
  * currently reject malformed packets before Paper handles them.</p>
  */
-public class PacketPreReceiveEvent extends PacketEvent implements CancellableEvent {
+public class PacketPreReceiveEvent extends PacketEvent {
 
 	private boolean cancelled = false;
 	
@@ -26,12 +25,22 @@ public class PacketPreReceiveEvent extends PacketEvent implements CancellableEve
 		super(packet, p);
 	}
 
-	@Override
+	/**
+	 * Legacy informational flag; it does not cancel packet processing or event dispatch.
+	 *
+	 * @deprecated PacketPreReceiveEvent is an observation event, not a cancellable event.
+	 */
+	@Deprecated
 	public boolean isCancelled() {
 		return cancelled;
 	}
 
-	@Override
+	/**
+	 * Retained for source compatibility only.
+	 *
+	 * @deprecated Use native Paper gameplay events to cancel actions.
+	 */
+	@Deprecated
 	public void setCancelled(boolean cancel) {
 		this.cancelled = cancel;
 	}
