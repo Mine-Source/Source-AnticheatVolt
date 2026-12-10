@@ -32,12 +32,15 @@ jobs:
         run: |
           set -euo pipefail
           version="1.21.11"
-          build="$(curl -fsSL "https://api.papermc.io/v2/projects/paper/versions/$version/builds" | jq -r '.builds[-1].build')"
-          test "$build" != "null"
-          file="paper-$version-$build.jar"
-          curl -fL --retry 3 --retry-delay 2 \
-            "https://api.papermc.io/v2/projects/paper/versions/$version/builds/$build/downloads/$file" \
-            -o "$file"
+          user_agent="SourceAnticheatVolt-CI/1.0 (https://github.com/Mine-Source/Source-AnticheatVolt)"
+          response="$(curl -fsSL -H "User-Agent: $user_agent" \
+            "https://fill.papermc.io/v3/projects/paper/versions/$version/builds?channel=STABLE&limit=1")"
+          file="$(echo "$response" | jq -r 'first(.[] | select(.channel == "STABLE") | .downloads."server:default".name) // empty')"
+          url="$(echo "$response" | jq -r 'first(.[] | select(.channel == "STABLE") | .downloads."server:default".url) // empty')"
+          checksum="$(echo "$response" | jq -r 'first(.[] | select(.channel == "STABLE") | .downloads."server:default".checksums.sha256) // empty')"
+          test -n "$file" && test -n "$url" && test -n "$checksum"
+          curl -fL --retry 3 --retry-delay 2 -H "User-Agent: $user_agent" "$url" -o "$file"
+          echo "$checksum  $file" | sha256sum -c -
           echo "PAPER_SERVER_JAR=$file" >> "$GITHUB_ENV"
 
       - name: Start Paper and verify plugin enablement
