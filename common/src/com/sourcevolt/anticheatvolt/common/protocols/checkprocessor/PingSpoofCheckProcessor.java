@@ -1,7 +1,9 @@
 package com.sourcevolt.anticheatvolt.common.protocols.checkprocessor;
 
-import java.io.IOException;
-import java.util.Random;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.concurrent.ThreadLocalRandom;
 
 import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
 import com.sourcevolt.anticheatvolt.api.entity.Player;
@@ -20,20 +22,17 @@ import com.sourcevolt.anticheatvolt.universal.detections.keys.CheatKeys;
 import com.sourcevolt.anticheatvolt.universal.report.ReportType;
 import com.sourcevolt.anticheatvolt.universal.utils.UniversalUtils;
 
-import it.unimi.dsi.fastutil.longs.Long2LongMap;
-import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap;
-import it.unimi.dsi.fastutil.longs.LongArrayList;
-import it.unimi.dsi.fastutil.longs.LongList;
 
 public class PingSpoofCheckProcessor implements CheckProcessor {
 
-	private static final Random R = new Random();
-	
+	private static final int MAX_PENDING_PINGS = 32;
+	private static final long PING_TIMEOUT_MS = 15_000L;
+
 	private final Cheat c = Cheat.forKey(CheatKeys.PINGSPOOF);
 	private final NegativityPlayer np;
-	private final LongList waitingIds = new LongArrayList();
-	private final Long2LongMap timeById = new Long2LongOpenHashMap();
+	private final Map<Long, Long> pendingPings = new LinkedHashMap<>();
 	private NPacketPlayOutKeepAlive lastKeepAliveSent = null;
+	private int suspiciousSamples;
 	
 	public PingSpoofCheckProcessor(NegativityPlayer np) {
 		this.np = np;
@@ -44,12 +43,19 @@ public class PingSpoofCheckProcessor implements CheckProcessor {
 		if(!np.hasDetectionActive(c) || !c.checkActive("packet"))
 			return;
 		NPacket packet = e.getPacket();
-		if(packet.getPacketType().equals(PacketType.Server.KEEP_ALIVE)) {
-			long pingId = R.nextInt(50000);
-			waitingIds.add(pingId);
-			timeById.put(pingId, System.currentTimeMillis());
+		if (packet.getPacketType().equals(PacketType.Server.KEEP_ALIVE)) {
+			long now = System.currentTimeMillis();
+			pruneExpired(now);
+			if (pendingPings.size() >= MAX_PENDING_PINGS) {
+				return;
+			}
+			long pingId = createPingId(e.getPlayer());
+			if (pingId == Long.MIN_VALUE) {
+				return;
+			}
+			pendingPings.put(pingId, now);
 			lastKeepAliveSent = (NPacketPlayOutKeepAlive) packet;
-			e.getPlayer().queuePacket(new NPacketPlayOutPing(pingId)); // send ping packet
+			e.getPlayer().queuePacket(new NPacketPlayOutPing(pingId));
 		}
 	}
 	
@@ -65,24 +71,64 @@ public class PingSpoofCheckProcessor implements CheckProcessor {
 			NPacketPlayInPong pong = (NPacketPlayInPong) packet;
 			if(lastKeepAliveSent == null)// already received
 				return;
-			if(waitingIds.rem(pong.id)) { // is good id
-				Long packetTime = timeById.remove(pong.id);
-				long realPing = System.currentTimeMillis() - packetTime;
-				long reliability = p.getPing() > realPing ? p.getPing() - realPing : realPing - p.getPing(); // check if ping isn't updated yet
-				long amount = (isReachable(p, p.getPing()) ? 5 : 1) * reliability / 100;
-				if(amount == 0)
-					amount = 1;
-				Negativity.alertMod(ReportType.WARNING, p, c, UniversalUtils.parseInPorcent(reliability), "packet", "Ping: " + p.getPing() + ", real: " + realPing, new CheatHover.Literal("Real ping seems to be: " + realPing), amount);
+			Long sentAt = pendingPings.remove(pong.id);
+			if (sentAt != null) {
+				long realPing = Math.max(0L, System.currentTimeMillis() - sentAt);
+				long reportedPing = p.getPing();
+				if (reportedPing <= 0) {
+					return;
+				}
+				long reliability = Math.abs(realPing - reportedPing);
+				// The platform ping is an estimate and can lag behind a fresh sample.
+				// Require repeated, very large deviations instead of one noisy RTT.
+				long threshold = Math.max(250L, reportedPing * 2L);
+				if (reliability <= threshold) {
+					suspiciousSamples = Math.max(0, suspiciousSamples - 1);
+					return;
+				}
+				if (++suspiciousSamples < 3) {
+					return;
+				}
+				suspiciousSamples = 0;
+				long amount = Math.max(1L, Math.min(5L, reliability / 250L));
+				Negativity.alertMod(ReportType.WARNING, p, c,
+						UniversalUtils.parseInPorcent(Math.min(100L, reliability * 100L / Math.max(1L, realPing))),
+						"packet", "Reported ping: " + reportedPing + ", measured RTT: " + realPing,
+						new CheatHover.Literal("Repeated RTT deviation: " + reliability + " ms"), amount);
 			}
 		}
 	}
 	
-	private boolean isReachable(Player p, long ping) {
-		try {
-			return p.getAddress().getAddress().isReachable((int) ping + 50);
-		} catch (IOException e1) {
-			e1.printStackTrace();
+	/**
+	 * Creates an ID compatible with the wire representation used by each protocol.
+	 * Legacy transaction acknowledgements carry only an 8-bit action value.
+	 */
+	private long createPingId(Player player) {
+		boolean modern = player.getPlayerVersion().isNewerOrEquals(com.sourcevolt.anticheatvolt.universal.Version.V1_17);
+		for (int attempt = 0; attempt < 256; attempt++) {
+			long candidate = modern ? ThreadLocalRandom.current().nextInt()
+					: ThreadLocalRandom.current().nextInt(256);
+			if (!pendingPings.containsKey(candidate)) {
+				return candidate;
+			}
 		}
-		return false;
+		return Long.MIN_VALUE;
+	}
+
+	private void pruneExpired(long now) {
+		Iterator<Map.Entry<Long, Long>> iterator = pendingPings.entrySet().iterator();
+		while (iterator.hasNext()) {
+			Map.Entry<Long, Long> entry = iterator.next();
+			if (now - entry.getValue() > PING_TIMEOUT_MS) {
+				iterator.remove();
+			}
+		}
+	}
+
+	@Override
+	public void stop() {
+		pendingPings.clear();
+		suspiciousSamples = 0;
+		lastKeepAliveSent = null;
 	}
 }
