@@ -25,6 +25,10 @@ public final class WorldReplicationHistory {
     private final LinkedHashMap<Integer, EntityChange> previousEntities = new LinkedHashMap<>();
     private long latestTimestamp = Long.MIN_VALUE;
     private String world;
+    // Once a block event is evicted, the journal can no longer prove the
+    // before-state of the first retained event for an arbitrary older query.
+    // Fail closed for that ambiguous interval rather than inventing a state.
+    private boolean blockHistoryTruncated;
 
     public WorldReplicationHistory() {
         this(DEFAULT_CAPACITY, DEFAULT_RETENTION_NANOS);
@@ -102,7 +106,9 @@ public final class WorldReplicationHistory {
                 previousEntities.remove(eldest);
             }
         }
-        while (changes.size() > capacity) changes.removeFirst();
+        while (changes.size() > capacity) {
+            markEvicted(changes.removeFirst());
+        }
         prune(change.timestampNanos);
         return true;
     }
@@ -113,7 +119,13 @@ public final class WorldReplicationHistory {
             // Subtraction is safe for normal monotonic intervals and handles a
             // negative System.nanoTime origin without assuming it is positive.
             if (nowNanos - oldest.timestampNanos <= retentionNanos) break;
-            changes.removeFirst();
+            markEvicted(changes.removeFirst());
+        }
+    }
+
+    private void markEvicted(Change change) {
+        if (change instanceof BlockChange) {
+            blockHistoryTruncated = true;
         }
     }
 
@@ -130,10 +142,10 @@ public final class WorldReplicationHistory {
     }
 
     /**
-     * Resolves the material visible at a historical server timestamp. When the
-     * query predates the first recorded change, the first change's before-state
-     * is authoritative for that interval. Returns null when this block was
-     * never observed in the retained journal.
+     * Resolves material visible at a historical timestamp. A before-state from
+     * the first retained event is usable only while no block event has been
+     * evicted; after truncation, an older query with no retained predecessor is
+     * unknown and returns null.
      */
     public synchronized String blockStateAt(String world, int x, int y, int z, long timestampNanos) {
         prune(timestampNanos);
@@ -149,7 +161,8 @@ public final class WorldReplicationHistory {
                 next = block;
             }
         }
-        return previous != null ? previous.after : next != null ? next.before : null;
+        if (previous != null) return previous.after;
+        return !blockHistoryTruncated && next != null ? next.before : null;
     }
 
     /** Returns the complete serialized BlockData visible at a historical server timestamp. */
@@ -167,7 +180,8 @@ public final class WorldReplicationHistory {
                 next = block;
             }
         }
-        return previous != null ? previous.afterState : next != null ? next.beforeState : null;
+        if (previous != null) return previous.afterState;
+        return !blockHistoryTruncated && next != null ? next.beforeState : null;
     }
 
     public synchronized EntityChange entityAtOrBefore(String world, int entityId, long timestampNanos) {
@@ -199,6 +213,7 @@ public final class WorldReplicationHistory {
         previousEntities.clear();
         latestTimestamp = Long.MIN_VALUE;
         world = null;
+        blockHistoryTruncated = false;
     }
 
     /** Validates a server timestamp against this journal's bounded rewind window. */
