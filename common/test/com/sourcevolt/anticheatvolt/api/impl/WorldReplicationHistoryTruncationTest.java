@@ -34,15 +34,17 @@ class WorldReplicationHistoryTruncationTest {
     @Test
     void evictionOfAnotherCoordinateDoesNotInvalidateKnownBeforeState() {
         WorldReplicationHistory history = new WorldReplicationHistory(16, 10_000L);
-        history.recordBlock("world", 4, 64, 4, "DIRT", "STONE",
-                "minecraft:dirt", "minecraft:stone", 100L);
         for (int i = 0; i < 16; i++) {
             history.recordBlock("world", 100 + i, 64, 4, "AIR", "STONE",
-                    "minecraft:air", "minecraft:stone", 101L + i);
+                    "minecraft:air", "minecraft:stone", 100L + i);
         }
+        history.recordBlock("world", 4, 64, 4, "DIRT", "STONE",
+                "minecraft:dirt", "minecraft:stone", 116L);
 
-        assertEquals("DIRT", history.blockStateAt("world", 4, 64, 4, 99L));
-        assertEquals("minecraft:dirt", history.blockDataAt("world", 4, 64, 4, 99L));
+        // The oldest unrelated coordinate was evicted; this coordinate's
+        // first retained transition still proves its before-state.
+        assertEquals("DIRT", history.blockStateAt("world", 4, 64, 4, 115L));
+        assertEquals("minecraft:dirt", history.blockDataAt("world", 4, 64, 4, 115L));
     }
 
     @Test
