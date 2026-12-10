@@ -33,14 +33,16 @@ public class AirPlace extends Cheat {
 	@Check(name = "block-around", description = "Check blocks around", conditions = { CheckConditions.SURVIVAL })
 	public void onPlaceBlock(BlockPlaceEvent e, NegativityPlayer np) {
 		Player p = e.getPlayer();
-		if(e.isCancelled() || !e.getOldBlock().getType().equals(Materials.AIR))
-			return;
 		Block theBlock = e.getBlock();
+		long rewindTimestamp = np.getPingedTimestampNanos();
+		Optional<Block> historicalTarget = p.getWorld().getBlockAtAtTime(
+				theBlock.getX(), theBlock.getY(), theBlock.getZ(), rewindTimestamp);
+		Material oldType = historicalTarget.map(Block::getType).orElse(e.getOldBlock().getType());
+		if (e.isCancelled() || !oldType.equals(Materials.AIR)) return;
 		Material type = theBlock.getType();
 		if(type.equals(Materials.WATER_LILY))
 			return;
 		StringJoiner blockNames = new StringJoiner(", ");
-		long rewindTimestamp = np.getPingedTimestampNanos();
 		for(BlockFace face : BLOCK_FACES) {
 			Block b = theBlock.getRelative(face);
 			Optional<Block> historical = p.getWorld().getBlockAtAtTime(b.getX(), b.getY(), b.getZ(), rewindTimestamp);
