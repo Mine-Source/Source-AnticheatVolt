@@ -39,9 +39,17 @@ public class ProxyEventsManager implements Listeners {
 		Player p = e.getPlayer();
 		NegativityMessage message = e.getMessage();
 		Adapter ada = Adapter.getAdapter();
+		if (message == null) {
+			ada.getLogger().warn("Ignored proxy plugin event without a decoded message.");
+			return;
+		}
 		if (message instanceof AlertMessage) {
 			AlertMessage alert = (AlertMessage) message;
 			Player cible = ada.getPlayer(alert.getPlayerUUID());
+			if (cible == null) {
+				ada.debug(Debug.BEHAVIOR, "Ignored alert for a player who is no longer connected.");
+				return;
+			}
 			String playername = cible.getName();
 			String serverName = cible.getServerName();
 			Object[] place = new Object[] { "%name%", playername, "%cheat%", alert.getCheat(), "%server_name%",
