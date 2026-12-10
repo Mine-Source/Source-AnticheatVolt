@@ -89,7 +89,7 @@ public class PlayersListeners implements Listener {
 		}
 	}
 
-	@EventHandler
+	@EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
 	public void onPlayerMove(org.bukkit.event.player.PlayerMoveEvent e) {
 		if (e.getTo() == null || e instanceof org.bukkit.event.player.PlayerTeleportEvent
 				|| e.getFrom().getWorld() != e.getTo().getWorld() || e.getPlayer().hasMetadata("NPC")
@@ -99,9 +99,33 @@ public class PlayersListeners implements Listener {
 			return;
 		}
 		NegativityPlayer np = NegativityPlayer.getCached(e.getPlayer().getUniqueId());
-		if (np != null && np.isFreeze
+		if (np == null) {
+			return;
+		}
+		if (np.isFreeze
 				&& !e.getTo().getBlock().getRelative(org.bukkit.block.BlockFace.DOWN).getType().isAir()) {
 			e.setCancelled(true);
+			return;
+		}
+		// The native event runs before Paper applies the move, so custom
+		// movement checks can now cancel or adjust the actual server movement.
+		if (np.cancelNextFlyingPacket) {
+			return;
+		}
+		com.sourcevolt.anticheatvolt.api.entity.Player wrapped = np.getPlayer();
+		com.sourcevolt.anticheatvolt.api.location.Location from = SpigotLocation.toCommon(e.getFrom(), wrapped);
+		com.sourcevolt.anticheatvolt.api.location.Location to = SpigotLocation.toCommon(e.getTo(), wrapped);
+		np.lastDelta = np.delta;
+		np.delta = new com.sourcevolt.anticheatvolt.api.location.Location(wrapped.getWorld(),
+				to.getX() - from.getX(), to.getY() - from.getY(), to.getZ() - from.getZ(),
+				to.getYaw() - from.getYaw(), to.getPitch() - from.getPitch());
+		com.sourcevolt.anticheatvolt.api.events.player.PlayerMoveEvent event =
+				new com.sourcevolt.anticheatvolt.api.events.player.PlayerMoveEvent(wrapped, from, to);
+		EventManager.callEvent(event);
+		if (event.isCancelled()) {
+			e.setCancelled(true);
+		} else if (event.hasToSet()) {
+			e.setTo(SpigotLocation.fromCommon(event.getTo()));
 		}
 	}
 
