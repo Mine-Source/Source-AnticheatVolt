@@ -40,7 +40,7 @@ public class ProxyEventsManager implements Listeners {
 	public static final int MAX_PENDING_REPORTS = 1_000;
 	public static final List<ReportMessage> REPORTS = new ArrayList<>();
 
-	private static void enqueuePendingReport(ReportMessage report) {
+	static void enqueuePendingReport(ReportMessage report) {
 		synchronized (REPORTS) {
 			if (REPORTS.size() >= MAX_PENDING_REPORTS) {
 				REPORTS.remove(0);
