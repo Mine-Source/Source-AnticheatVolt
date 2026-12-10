@@ -60,22 +60,33 @@ public class NegativityPacketInListener implements Listeners {
 				});
 			}
 		} else if (type.isFlyingPacket()) {
-			if(np.cancelNextFlyingPacket) { // to prevent some tp with high locs changes
+			NPacketPlayInFlying flying = (NPacketPlayInFlying) packet;
+			if (np.cancelNextFlyingPacket) {
 				np.cancelNextFlyingPacket = false;
+				if (flying.hasPos) {
+					p.setLocation(flying.getLocation(p.getWorld()));
+				}
 				return;
 			}
 			np.addTick();
-			NPacketPlayInFlying flying = (NPacketPlayInFlying) packet;
 			if (flying.hasLocation()) {
-				if (p.getLocation() == null) {
-					p.setLocation(flying.getLocation(p.getWorld()));
+				Location target = flying.getLocation(p.getWorld());
+				Location from = p.getLocation();
+				if (from == null) {
+					from = target;
 				}
-				PlayerMoveEvent moveEvent = new PlayerMoveEvent(p, p.getLocation(), flying.getLocation(p.getWorld()));
+				PlayerMoveEvent moveEvent = new PlayerMoveEvent(p, from, target);
 				EventManager.callEvent(moveEvent);
-				if (moveEvent.isCancelled())
-					e.setCancelled(true);
-				else
-					p.setLocation(flying.getLocation(p.getWorld()));
+
+				// This packet observer runs after forwarding the original packet.
+				// Keep the internal location synchronized with the packet stream;
+				// cancellation here cannot roll back vanilla movement.
+				np.lastDelta = np.delta;
+				np.delta = new Location(p.getWorld(),
+						target.getX() - from.getX(), target.getY() - from.getY(), target.getZ() - from.getZ(),
+						flying.hasLook ? target.getYaw() - from.getYaw() : np.lastDelta.getYaw(),
+						flying.hasLook ? target.getPitch() - from.getPitch() : np.lastDelta.getPitch());
+				p.setLocation(target);
 			}
 			if(flying.hasPos)
 				np.downInvincibilityTicks();
