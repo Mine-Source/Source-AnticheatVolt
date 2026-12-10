@@ -41,7 +41,8 @@ class WorldReplicationHistoryTest {
                 "minecraft:air", "minecraft:oak_stairs[facing=west,half=top,shape=inner_left,waterlogged=true]", 200L);
 
         assertEquals("minecraft:oak_stairs[facing=east,half=bottom,shape=straight,waterlogged=false]",
-                history.blockDataAt("world", 1, 64, 1, 150L));
+                history.blockDataAt("world", 1, 64, 1, 50L));
+        assertEquals("minecraft:air", history.blockDataAt("world", 1, 64, 1, 150L));
         assertEquals("minecraft:oak_stairs[facing=west,half=top,shape=inner_left,waterlogged=true]",
                 history.blockDataAt("world", 1, 64, 1, 250L));
     }
