@@ -356,6 +356,10 @@ public class NegativityPlayer {
 		return (bounded + 1) / 2;
 	}
 
+	public int getEstimatedOneWayLatencyMillis() {
+		return estimateOneWayLatencyMillis(p.getPing());
+	}
+
 	/** Server-owned rewind target; client packet timestamps are never accepted. */
 	public long getPingedTimestampNanos() {
 		int oneWayMillis = estimateOneWayLatencyMillis(p.getPing());
