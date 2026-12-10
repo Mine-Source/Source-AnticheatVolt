@@ -1,4 +1,5 @@
 ## Unreleased
+- Fixed latency-compensated movement history selection: low ping now selects the newest sample and higher ping walks backward through bounded history.
 - Completed native cancellation propagation for victim damage and item consumption, alongside the existing attack, block, toggle, command and interaction bridges.
 - PacketPreReceiveEvent is now a non-cancellable observation event (legacy flag retained as deprecated); its listeners can no longer be skipped by a misleading cancellation flag.
 - Routed block-break, player attack, sneak/sprint toggle, command-preprocess and freeze-movement cancellation through native Paper events instead of ineffective post-forward packet notifications; removed duplicate packet-side gameplay event dispatch.
