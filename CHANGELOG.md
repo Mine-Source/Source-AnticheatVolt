@@ -1,4 +1,5 @@
 ## Unreleased
+- Fixed 1.17+ Pong decoding to consume the full 32-bit ID; ping-spoof probes now use protocol-compatible IDs, bounded pending samples, expiry and repeated RTT deviations without external ICMP reachability checks.
 - Velocity now supports cancellable consumer-based repeating scheduler tasks; tick-to-millisecond conversion uses overflow-safe 50 ms ticks.
 - Ray builders now snapshot origin/direction/material/target inputs, reject null or non-finite targets and null filters, and expose defensive read-only target snapshots.
 - Block-ray results now correctly flag the first non-transparent block instead of always reporting `hasBlockExceptSearched=false`.
