@@ -49,7 +49,9 @@ public final class ViolationLedger {
             checks.put(key, state);
         }
         if (timestampNanos < state.lastTimestamp) {
-            return snapshot(key, state, timestampNanos);
+            // A delayed packet callback must not make a snapshot appear newer
+            // than the evidence timestamp or roll the visible VL backwards.
+            return snapshot(key, state, state.lastTimestamp);
         }
         state.level = decay(state.level, state.lastTimestamp, timestampNanos);
         double contribution = severity * (confidence / 100.0D);

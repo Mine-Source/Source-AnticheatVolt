@@ -421,6 +421,10 @@ public class NegativityPlayer {
 		NegativityAccount account = getAccount();
 		long old = account.getWarn(c);
 		account.setWarnCount(c, old + amount);
+		int confidence = Math.max(0, Math.min(100, reliability));
+		long severity = Math.max(1L, Math.min(100L, amount));
+		String evidence = "amount=" + amount + "; ping=" + p.getPing() + "; reliability=" + reliability;
+		violationLedger.record(c.getKey().getLowerKey(), confidence, severity, evidence, System.nanoTime());
 		Adapter.getAdapter().getAccountManager().save(getUUID());
 		return old;
 	}

@@ -25,6 +25,7 @@ class ViolationLedgerTest {
         ViolationLedger.Snapshot unchanged = ledger.record("flight", 100, 10, "late", 9L);
         assertEquals(3.6D, unchanged.violationLevel, 0.0001D);
         assertEquals(1, unchanged.evidence.size());
+        assertEquals(10L, unchanged.lastTimestampNanos);
         assertThrows(IllegalArgumentException.class, () -> ledger.record("flight", 101, 1, "x", 11L));
         assertThrows(IllegalArgumentException.class, () -> ledger.record(" ", 50, 1, "x", 11L));
     }
