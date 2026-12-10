@@ -45,7 +45,7 @@ public class DatabaseActiveBanStorage implements ActiveBanStorage {
 				return getBan(rs);
 			}
 		} catch (Exception e) {
-			e.printStackTrace();
+			Adapter.getAdapter().getLogger().printError("Failed to load active ban for player " + playerId + ".", e);
 		}
 
 		return null;
@@ -65,8 +65,7 @@ public class DatabaseActiveBanStorage implements ActiveBanStorage {
 			stm.setTimestamp(7, ban.getExecutionTime() >= 0 ? new Timestamp(ban.getExecutionTime()) : null);
 			stm.executeUpdate();
 		} catch (Exception e) {
-			Adapter.getAdapter().getLogger().error("An error occurred while saving the active ban of player with ID " + ban.getPlayerId());
-			e.printStackTrace();
+			Adapter.getAdapter().getLogger().printError("Failed to save active ban for player " + ban.getPlayerId() + ".", e);
 		}
 	}
 
@@ -77,8 +76,7 @@ public class DatabaseActiveBanStorage implements ActiveBanStorage {
 			stm.setString(1, playerId.toString());
 			stm.executeUpdate();
 		} catch (SQLException e) {
-			ada.getLogger().error("An error occurred while removing the active ban for player ID " + playerId);
-			e.printStackTrace();
+			ada.getLogger().printError("Failed to remove active ban for player " + playerId + ".", e);
 		}
 	}
 	
@@ -94,7 +92,7 @@ public class DatabaseActiveBanStorage implements ActiveBanStorage {
 				}
 			}
 		} catch (Exception e) {
-			e.printStackTrace();
+			Adapter.getAdapter().getLogger().printError("Failed to load active bans for IP " + ip + ".", e);
 		}
 		return list;
 	}
@@ -111,7 +109,7 @@ public class DatabaseActiveBanStorage implements ActiveBanStorage {
 			}
 			return list;
 		} catch (Exception e) {
-			e.printStackTrace();
+			Adapter.getAdapter().getLogger().printError("Failed to load all active bans.", e);
 		}
 		return new ArrayList<Ban>();
 	}
