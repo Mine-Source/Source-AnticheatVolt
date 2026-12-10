@@ -107,6 +107,18 @@ class MovementSimulationTest {
     }
 
     @Test
+    void movementHistoryAcceptsNewerPoseSnapshotWithinSameTick() {
+        MovementHistory history = new MovementHistory(4);
+        history.add(new MovementHistory.Frame(3, 100L, "world",
+                1, 64, 1, 0, 0, 0, 0, 0, true, false, 1.62D));
+        history.add(new MovementHistory.Frame(3, 120L, "world",
+                1, 64, 1, 0, 0, 0, 0, 0, true, false, 1.27D));
+        assertEquals(2, history.size());
+        assertEquals(1.27D, history.atOrBefore(120L).eyeHeight, 0.0D);
+        assertEquals(1.62D, history.atOrBefore(110L).eyeHeight, 0.0D);
+    }
+
+    @Test
     void movementHistoryRetainsPoseSpecificEyeHeight() {
         MovementHistory.Frame frame = new MovementHistory.Frame(1, 10, "world",
                 0, 64, 0, 0, 0, 0, 0, 0, false, false, 1.27D);
