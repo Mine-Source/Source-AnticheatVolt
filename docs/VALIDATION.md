@@ -35,4 +35,5 @@ Automated regression includes a 100,000-change journal burst and concurrent read
 
 
 - Latency rewind is world-scoped: timestamped and legacy movement samples from another world are rejected; when no same-world sample exists, the resolver falls back to the current authoritative location.
-\n- Per-viewer entity baselines refresh recency on updates, preventing active entities from being evicted before inactive ones during tracking churn.\n
+
+- Per-viewer entity baselines refresh recency on updates, preventing active entities from being evicted before inactive ones during tracking churn.

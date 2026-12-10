@@ -228,7 +228,8 @@ public final class WorldReplicationHistory {
         return age >= 0L && age <= retentionNanos;
     }
 
-    public synchronized int size() { return changes.size(); }\n    public synchronized int trackedEntityCount() { return latestEntities.size(); }
+    public synchronized int size() { return changes.size(); }
+    public synchronized int trackedEntityCount() { return latestEntities.size(); }
     public int capacity() { return capacity; }
     public long retentionNanos() { return retentionNanos; }
 
