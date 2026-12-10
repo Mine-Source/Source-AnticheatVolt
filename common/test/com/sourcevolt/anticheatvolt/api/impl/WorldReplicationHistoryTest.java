@@ -84,4 +84,17 @@ class WorldReplicationHistoryTest {
         assertEquals(2_048, history.snapshot(100_000L).size());
     }
 
+    @Test
+    void computesDistanceToHistoricalEntityHitbox() {
+        WorldReplicationHistory history = new WorldReplicationHistory(32, 1_000L);
+        UUID id = UUID.randomUUID();
+        history.recordEntity(4, id, "world", "PLAYER",
+                0.5, 1, 0.5, 0, 0, 0, 0, 0, 1, 2, 1,
+                false, 10L);
+        WorldReplicationHistory.EntityChange hitbox = history.entityAtOrBefore("world", 4, 10L);
+        assertEquals(0.0D, hitbox.distanceTo(0.5D, 1.0D, 0.5D), 1.0E-9D);
+        assertEquals(1.0D, hitbox.distanceTo(2.0D, 1.0D, 0.5D), 1.0E-9D);
+        assertThrows(IllegalArgumentException.class, () -> hitbox.distanceTo(Double.NaN, 0, 0));
+    }
+
 }
