@@ -79,7 +79,9 @@ public class NegativityPacketInListener implements Listeners {
 
 				boolean blockedByFreeze = !hasNativeOutcome && np.isFreeze
 						&& !target.clone().sub(0, 1, 0).getBlock().getType().equals(Materials.AIR);
-				if (nativeMoveCancelled || blockedByFreeze) {
+				if (nativeMoveCancelled) {
+					// The monitor-stage native bridge already reset delta and preserved lastDelta.
+				} else if (blockedByFreeze) {
 					np.lastDelta = np.delta;
 					np.delta = new Location(p.getWorld(), 0, 0, 0, 0, 0);
 				} else {
