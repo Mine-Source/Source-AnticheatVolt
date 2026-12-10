@@ -73,7 +73,7 @@ public final class MovementHistory {
         public Frame(long tick, long timestampNanos, String world, double x, double y, double z,
                      double deltaX, double deltaY, double deltaZ, float yaw, float pitch,
                      boolean onGround, boolean cancelled) {
-            if (tick < 0 || timestampNanos < 0 || world == null || world.isEmpty()
+            if (tick < 0 || world == null || world.isEmpty()
                     || !finite(x, y, z, deltaX, deltaY, deltaZ, yaw, pitch)) {
                 throw new IllegalArgumentException("Invalid movement frame");
             }
