@@ -82,6 +82,7 @@ public class NegativityPlayer {
 	// Final native Paper movement outcome, consumed by the packet observer.
 	public Location nativeMoveFrom, nativeMoveTo;
 	public boolean nativeMoveCancelled;
+	public boolean nativeMovePreprocessed;
 	public long nativeMoveAtNanos;
 
 	// content
