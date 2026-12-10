@@ -26,7 +26,10 @@ public final class MovementHistory {
         if (frame == null) throw new IllegalArgumentException("Frame cannot be null");
         if (size > 0) {
             Frame latest = frames[(next - 1 + frames.length) % frames.length];
-            if (frame.tick < latest.tick || frame.timestampNanos <= latest.timestampNanos) return;
+            // System.nanoTime() is monotonic, but its effective resolution is
+            // platform-dependent. Preserve insertion order when two callbacks
+            // receive the same timestamp instead of silently dropping a move.
+            if (frame.tick < latest.tick || frame.timestampNanos < latest.timestampNanos) return;
             if (!latest.world.equals(frame.world)) clear();
         }
         frames[next] = frame;
