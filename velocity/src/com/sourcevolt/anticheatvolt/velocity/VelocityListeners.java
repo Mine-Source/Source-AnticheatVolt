@@ -21,6 +21,7 @@ import com.sourcevolt.anticheatvolt.universal.Adapter;
 import com.sourcevolt.anticheatvolt.universal.Messages;
 import com.sourcevolt.anticheatvolt.universal.pluginMessages.ClientModsListMessage;
 import com.sourcevolt.anticheatvolt.universal.pluginMessages.ProxyConnectMessage;
+import com.sourcevolt.anticheatvolt.universal.pluginMessages.NegativityMessage;
 import com.sourcevolt.anticheatvolt.universal.pluginMessages.NegativityMessagesManager;
 import com.sourcevolt.anticheatvolt.universal.pluginMessages.PluginMessageSecurity;
 import com.sourcevolt.anticheatvolt.velocity.impl.entity.VelocityPlayer;
@@ -90,8 +91,21 @@ public class VelocityListeners {
 					"Rejected unauthenticated or replayed backend plugin message.");
 			return;
 		}
-		EventManager.callEvent(new ProxyChannelNegativityMessageEvent(
-				NegativityPlayer.getNegativityPlayer(p.getUniqueId(), () -> new VelocityPlayer(p)).getPlayer(), verifiedPayload));
+        NegativityMessage message;
+        try {
+            message = NegativityMessagesManager.readMessage(verifiedPayload);
+        } catch (IOException | RuntimeException malformedMessage) {
+            Adapter.getAdapter().debug(com.sourcevolt.anticheatvolt.universal.logger.Debug.BEHAVIOR,
+                    "Rejected malformed authenticated backend plugin message.");
+            return;
+        }
+        if (message == null) {
+            Adapter.getAdapter().debug(com.sourcevolt.anticheatvolt.universal.logger.Debug.BEHAVIOR,
+                    "Rejected authenticated backend plugin message with an unknown message ID.");
+            return;
+        }
+        EventManager.callEvent(new ProxyChannelNegativityMessageEvent(
+                NegativityPlayer.getNegativityPlayer(p.getUniqueId(), () -> new VelocityPlayer(p)).getPlayer(), message));
 	}
 
 	@Subscribe
