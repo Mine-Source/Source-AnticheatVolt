@@ -64,9 +64,7 @@ public class Reach extends Cheat {
 			// Never mix a rewound attacker with a live target. If either side of
 			// the historical pair is unavailable, skip this sample rather than
 			// produce a reach result from two different points in time.
-			if (historical == null || historical.removed || movement == null
-					|| !historical.world.equals(movement.world)
-					|| !historical.world.equals(p.getWorld().getName())) {
+			if (!hasHistoricalPair(movement, historical, p.getWorld().getName())) {
 				Adapter.getAdapter().debug(Debug.CHECK, "Skipping reach sample without a complete historical attacker/target pair for entity " + useEntity.entityId);
 				return;
 			}
@@ -93,6 +91,12 @@ public class Reach extends Cheat {
 		}
 	}
 	
+	static boolean hasHistoricalPair(MovementHistory.Frame movement,
+			WorldReplicationHistory.EntityChange target, String world) {
+		return movement != null && target != null && !target.removed
+				&& world != null && world.equals(movement.world) && world.equals(target.world);
+	}
+
 	protected double getDistanceBasic(Player p, Entity et) {
 		return p.getLocation().distance(et.getLocation());
 	}
