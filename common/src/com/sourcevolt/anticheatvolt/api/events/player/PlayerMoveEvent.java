@@ -30,6 +30,12 @@ public class PlayerMoveEvent extends PlayerEvent {
 		return to.clone();
 	}
 	
+	/**
+	 * Retained for source compatibility; this cannot rewrite the server movement.
+	 *
+	 * @deprecated Use Paper's native PlayerMoveEvent to change a destination.
+	 */
+	@Deprecated
 	public void setTo(Location to) {
 		this.to = to;
 		this.hasToSet = true;
