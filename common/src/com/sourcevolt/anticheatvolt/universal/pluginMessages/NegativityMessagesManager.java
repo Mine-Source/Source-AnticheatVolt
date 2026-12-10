@@ -72,8 +72,15 @@ public class NegativityMessagesManager {
 	 */
 	@Nullable
 	public static NegativityMessage readMessage(byte[] data) throws IOException {
+		if (data == null || data.length == 0) {
+			throw new IOException("Plugin message payload is empty");
+		}
 		try (DataInputStream input = new DataInputStream(new ByteArrayInputStream(data))) {
-			return readMessage(input);
+			NegativityMessage message = readMessage(input);
+			if (message != null && input.available() != 0) {
+				throw new IOException("Plugin message contains trailing bytes");
+			}
+			return message;
 		}
 	}
 
