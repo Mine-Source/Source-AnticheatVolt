@@ -102,6 +102,25 @@ class BlockRayBuilderTest {
     }
 
     @Test
+    void materialArraysAreSnapshottedAtBuildTime() {
+        Material[] transparent = {STONE};
+        Material[] searched = {STONE};
+        BlockRay ray = new BlockRayBuilder(origin, Vector.UNIT_Z)
+                .filter(transparent)
+                .neededType(searched)
+                .build();
+
+        transparent[0] = AIR;
+        searched[0] = AIR;
+
+        assertEquals(true, ray.getFilter().contains(STONE));
+        assertEquals(false, ray.getFilter().contains(AIR));
+        assertEquals(STONE, ray.getNeededType().get(0));
+        assertThrows(UnsupportedOperationException.class,
+                () -> ray.getNeededType().clear());
+    }
+
+    @Test
     void rejectsNullOrEmptyPositionTargets() {
         assertThrows(IllegalArgumentException.class,
                 () -> new BlockRayBuilder(origin, Vector.UNIT_Z).neededPositions((List<Vector>) null));
