@@ -63,6 +63,7 @@ public class PlayersListeners implements Listener {
 		PaperEntityReplication.record(p, p.getLocation(), true);
 		np.movementHistory.clear();
 		np.blockPlacementHistory.clear();
+		np.movementCalibrationHistory.clear();
 		PlayerLeaveEvent event = new PlayerLeaveEvent(np.getPlayer(), np, e.getQuitMessage());
 		EventManager.callEvent(event);
 		e.setQuitMessage(event.getQuitMessage());
@@ -302,6 +303,7 @@ public class PlayersListeners implements Listener {
 		if (state != null) {
 			state.movementHistory.clear();
 			state.blockPlacementHistory.clear();
+			state.movementCalibrationHistory.clear();
 			if (state.getPlayer().getWorld() != null) state.getPlayer().getWorld().clearBlockHistory();
 		}
 		org.bukkit.World old = e.getPlayer().getWorld();
