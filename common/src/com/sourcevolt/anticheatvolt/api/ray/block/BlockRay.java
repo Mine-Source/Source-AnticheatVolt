@@ -58,7 +58,11 @@ public class BlockRay extends AbstractRay<BlockRayResult> {
 	 * @return Return an empty array if there is not any needed positions
 	 */
 	public List<Vector> getNeededPositions() {
-		return Collections.unmodifiableList(positions);
+		List<Vector> snapshot = new ArrayList<>(positions.size());
+		for (Vector position : positions) {
+			snapshot.add(position.clone());
+		}
+		return Collections.unmodifiableList(snapshot);
 	}
 	
 	@Override
