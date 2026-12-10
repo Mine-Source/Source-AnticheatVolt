@@ -36,6 +36,7 @@ public class CompensatedWorld extends World {
     protected volatile World serverWorld;
     private final Map<String, BlockTransition> transitions = new ConcurrentHashMap<>();
     private final AtomicInteger operationsSinceCleanup = new AtomicInteger();
+    private final WorldReplicationHistory replicationHistory = new WorldReplicationHistory();
 
     public CompensatedWorld(Player p) {
         this.p = p;
@@ -48,6 +49,11 @@ public class CompensatedWorld extends World {
 
     public Player getPlayer() {
         return p;
+    }
+
+    /** Returns this player's bounded, latency-queryable world change journal. */
+    public WorldReplicationHistory getReplicationHistory() {
+        return replicationHistory;
     }
 
     protected World getServerWorld() {
@@ -188,6 +194,7 @@ public class CompensatedWorld extends World {
     public void clearBlockHistory() {
         transitions.clear();
         content.clear();
+        replicationHistory.clear();
         operationsSinceCleanup.set(0);
     }
 
