@@ -135,6 +135,12 @@ public final class WorldReplicationHistory {
         world = null;
     }
 
+    /** Validates a server timestamp against this journal's bounded rewind window. */
+    public boolean isWithinRetention(long timestampNanos) {
+        long age = System.nanoTime() - timestampNanos;
+        return age >= 0L && age <= retentionNanos;
+    }
+
     public synchronized int size() { return changes.size(); }
     public int capacity() { return capacity; }
     public long retentionNanos() { return retentionNanos; }
