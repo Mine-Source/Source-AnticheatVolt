@@ -15,9 +15,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockExplodeEvent;
 import org.bukkit.event.block.BlockBurnEvent;
 import org.bukkit.event.block.BlockFadeEvent;
-import org.bukkit.event.block.BlockFormEvent;
 import org.bukkit.event.block.BlockGrowEvent;
-import org.bukkit.event.block.BlockSpreadEvent;
 import org.bukkit.event.block.BlockFromToEvent;
 import org.bukkit.event.block.BlockPistonExtendEvent;
 import org.bukkit.event.block.BlockPistonRetractEvent;
@@ -111,17 +109,7 @@ public class BlockListeners implements Listener {
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void recordBlockForm(BlockFormEvent e) {
-        recordBlockTransition(e.getBlock(), e.getNewState());
-    }
-
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void recordBlockGrow(BlockGrowEvent e) {
-        recordBlockTransition(e.getBlock(), e.getNewState());
-    }
-
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void recordBlockSpread(BlockSpreadEvent e) {
         recordBlockTransition(e.getBlock(), e.getNewState());
     }
 
