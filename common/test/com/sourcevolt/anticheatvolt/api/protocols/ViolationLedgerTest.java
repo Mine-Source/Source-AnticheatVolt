@@ -20,7 +20,7 @@ class ViolationLedgerTest {
 
     @Test
     void rejectsInvalidEvidenceAndIgnoresOutOfOrderSamples() {
-        ViolationLedger ledger = new ViolationLedger(1_000L);
+        ViolationLedger ledger = new ViolationLedger(1_000_000L);
         ledger.record("flight", 90, 4, "proof", 10L);
         ViolationLedger.Snapshot unchanged = ledger.record("flight", 100, 10, "late", 9L);
         assertEquals(3.6D, unchanged.violationLevel, 0.0001D);
@@ -41,7 +41,7 @@ class ViolationLedgerTest {
 
     @Test
     void truncatesProofAndClearsSessionState() {
-        ViolationLedger ledger = new ViolationLedger(10_000L);
+        ViolationLedger ledger = new ViolationLedger(1_000_000L);
         String proof = "x".repeat(1_000);
         ViolationLedger.Snapshot result = ledger.record("combat", 75, 3, proof, 1L);
         assertEquals(512, result.evidence.get(0).proof.length());
