@@ -38,11 +38,12 @@ public class DatabaseActiveBanStorage implements ActiveBanStorage {
 		try (PreparedStatement stm = Database.getConnection().prepareStatement("SELECT * FROM negativity_bans_active WHERE id = ?")) {
 			stm.setString(1, playerId.toString());
 
-			ResultSet rs = stm.executeQuery();
-			if (!rs.next()) {
-				return null;
+			try (ResultSet rs = stm.executeQuery()) {
+				if (!rs.next()) {
+					return null;
+				}
+				return getBan(rs);
 			}
-			return getBan(rs);
 		} catch (Exception e) {
 			e.printStackTrace();
 		}
@@ -87,9 +88,10 @@ public class DatabaseActiveBanStorage implements ActiveBanStorage {
 		try (PreparedStatement stm = Database.getConnection().prepareStatement("SELECT * FROM negativity_bans_active WHERE ip = ?")) {
 			stm.setString(1, ip);
 
-			ResultSet rs = stm.executeQuery();
-			while(rs.next()) {
-				list.add(getBan(rs));
+			try (ResultSet rs = stm.executeQuery()) {
+				while (rs.next()) {
+					list.add(getBan(rs));
+				}
 			}
 		} catch (Exception e) {
 			e.printStackTrace();
@@ -101,10 +103,11 @@ public class DatabaseActiveBanStorage implements ActiveBanStorage {
 	@Override
 	public List<Ban> getAll() {
 		try (PreparedStatement stm = Database.getConnection().prepareStatement("SELECT * FROM negativity_bans_active")) {
-			ResultSet rs = stm.executeQuery();
-			List<Ban> list = new ArrayList<Ban>();
-			while(rs.next()) {
-				list.add(getBan(rs));
+			List<Ban> list = new ArrayList<>();
+			try (ResultSet rs = stm.executeQuery()) {
+				while (rs.next()) {
+					list.add(getBan(rs));
+				}
 			}
 			return list;
 		} catch (Exception e) {
