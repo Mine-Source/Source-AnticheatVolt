@@ -64,6 +64,7 @@ public class DatabaseNegativityAccountStorage extends NegativityAccountStorage {
 							return new NegativityAccount(playerId, playerName, language, minerate, mostClicksPerSecond, warns, reports, IP, creationTime, showAlert);
 						}
 					}
+				}
 			} catch (SQLException e) {
 				throw new CompletionException("Failed to load account " + playerId, e);
 			}
@@ -93,6 +94,7 @@ public class DatabaseNegativityAccountStorage extends NegativityAccountStorage {
 					stm.setTimestamp(10, new Timestamp(account.getCreationTime()));
 					stm.setBoolean(11, account.isShowAlert());
 					stm.executeUpdate();
+				}
 			} catch (SQLException e) {
 				throw new CompletionException("Failed to save account " + account.getPlayerId(), e);
 			}
