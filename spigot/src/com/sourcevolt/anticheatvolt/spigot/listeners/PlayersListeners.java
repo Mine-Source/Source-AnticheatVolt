@@ -171,8 +171,10 @@ public class PlayersListeners implements Listener {
 		np.nativeMoveAtNanos = System.nanoTime();
 		if (!np.nativeMovePreprocessed) {
 			np.lastDelta = np.delta;
+			np.addTick();
 		}
 		np.nativeMovePreprocessed = false;
+		com.sourcevolt.anticheatvolt.api.location.Location accepted = e.isCancelled() ? from : to;
 		if (e.isCancelled()) {
 			np.delta = new com.sourcevolt.anticheatvolt.api.location.Location(wrapped.getWorld(), 0, 0, 0, 0, 0);
 		} else {
@@ -182,6 +184,11 @@ public class PlayersListeners implements Listener {
 			wrapped.setLocation(new com.sourcevolt.anticheatvolt.api.location.Location(wrapped.getWorld(),
 					to.getX(), to.getY(), to.getZ(), to.getYaw(), to.getPitch()));
 		}
+		np.movementHistory.add(new com.sourcevolt.anticheatvolt.api.movement.MovementHistory.Frame(
+				np.getTicks(), System.nanoTime(), accepted.getWorld().getName(),
+					accepted.getX(), accepted.getY(), accepted.getZ(),
+					np.delta.getX(), np.delta.getY(), np.delta.getZ(),
+					accepted.getYaw(), accepted.getPitch(), e.getPlayer().isOnGround(), e.isCancelled()));
 	}
 
 	@EventHandler
