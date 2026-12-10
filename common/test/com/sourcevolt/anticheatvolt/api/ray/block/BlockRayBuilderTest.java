@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 
 import com.sourcevolt.anticheatvolt.api.block.Block;
 import com.sourcevolt.anticheatvolt.api.entity.Entity;
+import com.sourcevolt.anticheatvolt.api.impl.server.block.CompensatedBlock;
 import com.sourcevolt.anticheatvolt.api.item.Materials;
 import com.sourcevolt.anticheatvolt.api.location.Difficulty;
 import com.sourcevolt.anticheatvolt.api.location.Location;
@@ -61,6 +62,14 @@ class BlockRayBuilderTest {
     }
 
     @Test
+    void reportsFirstNonTransparentBlockInRayResult() {
+        BlockRayResult result = new BlockRayBuilder(origin, Vector.UNIT_Z).build().compile();
+
+        assertEquals(true, result.hasBlockExceptSearched());
+        assertEquals(Materials.STONE, result.getType());
+    }
+
+    @Test
     void normalizingRayDirectionDoesNotMutateCallerVector() {
         Vector direction = new Vector(0.0D, 0.0D, 4.0D);
 
@@ -77,7 +86,7 @@ class BlockRayBuilderTest {
 
         @Override
         public Block getBlockAt0(int x, int y, int z) {
-            return null;
+            return new CompensatedBlock(new Location(this, x, y, z), Materials.STONE);
         }
 
         @Override
