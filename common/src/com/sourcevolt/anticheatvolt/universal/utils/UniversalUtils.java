@@ -476,17 +476,25 @@ public class UniversalUtils {
 	}
 	
 	public static Configuration loadConfig(File configFile, String configName) {
-		if(!configFile.exists()) {
-			configFile.getParentFile().mkdirs();
-			try (InputStream defaultConfigStream = UniversalUtils.class.getResourceAsStream("/assets/negativity/" + configName)) {
+		if (configFile == null || configName == null || configName.isBlank()) {
+			throw new IllegalArgumentException("Config file and bundled resource name are required");
+		}
+		if (!configFile.exists()) {
+			File parent = configFile.getParentFile();
+			if (parent != null && !parent.exists() && !parent.mkdirs() && !parent.isDirectory()) {
+				throw new IllegalStateException("Could not create config directory: " + parent);
+			}
+			String resource = BUNDLED_ASSETS_BASE + configName;
+			try (InputStream defaultConfigStream = UniversalUtils.class.getResourceAsStream(resource)) {
 				if (defaultConfigStream == null) {
-					Adapter.getAdapter().getLogger().error("Could not find default file '" + configName + "'");
-					return null;
+					Adapter adapter = Adapter.getAdapter();
+					String message = "Could not find bundled default config '" + resource + "'";
+					if (adapter != null) adapter.getLogger().error(message);
+					throw new IllegalStateException(message);
 				}
-
 				Files.copy(defaultConfigStream, configFile.toPath());
 			} catch (IOException e) {
-				e.printStackTrace();
+				throw new IllegalStateException("Could not create config file: " + configFile, e);
 			}
 		}
 		return YamlConfiguration.load(configFile);
