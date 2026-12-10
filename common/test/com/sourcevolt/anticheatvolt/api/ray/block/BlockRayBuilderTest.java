@@ -95,6 +95,8 @@ class BlockRayBuilderTest {
 
         target.setX(99.0D);
         assertEquals(4.0D, ray.getNeededPositions().get(0).getX(), 1.0E-9D);
+        ray.getNeededPositions().get(0).setX(88.0D);
+        assertEquals(4.0D, ray.getNeededPositions().get(0).getX(), 1.0E-9D);
         assertThrows(UnsupportedOperationException.class,
                 () -> ray.getNeededPositions().clear());
     }
