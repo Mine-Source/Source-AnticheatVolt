@@ -47,13 +47,21 @@ public final class PaperCollisionResolver implements MovementSimulator.Collision
         World world = player.getWorld();
         Predicate<BoundingBox> collides = box -> intersectsUnloadedChunk(world, box)
                 || player.wouldCollideUsing(box);
-        return resolveBoundingBox(moving, requestedDelta, environment.onGround, collides);
+        Predicate<BoundingBox> hasSupport = box -> !intersectsUnloadedChunk(world, box)
+                && player.wouldCollideUsing(box);
+        return resolveBoundingBox(moving, requestedDelta, environment.onGround, collides, hasSupport);
     }
 
     static MovementSimulator.CollisionResult resolveBoundingBox(BoundingBox start,
             MovementSimulator.Vec3 requestedDelta, boolean onGround,
             Predicate<BoundingBox> collides) {
-        if (start == null || requestedDelta == null || collides == null) {
+        return resolveBoundingBox(start, requestedDelta, onGround, collides, collides);
+    }
+
+    static MovementSimulator.CollisionResult resolveBoundingBox(BoundingBox start,
+            MovementSimulator.Vec3 requestedDelta, boolean onGround,
+            Predicate<BoundingBox> collides, Predicate<BoundingBox> hasSupport) {
+        if (start == null || requestedDelta == null || collides == null || hasSupport == null) {
             throw new IllegalArgumentException("Collision inputs cannot be null");
         }
         BoundingBox moving = start.clone();
@@ -94,7 +102,7 @@ public final class PaperCollisionResolver implements MovementSimulator.Collision
         }
 
         BoundingBox supportProbe = moving.clone().shift(0, -0.01D, 0);
-        boolean grounded = (collidedY && requestedDelta.y < 0.0D) || collides.test(supportProbe);
+        boolean grounded = hasSupport.test(supportProbe);
         return new MovementSimulator.CollisionResult(
                 new MovementSimulator.Vec3(dx, dy, dz),
                 collidedX, collidedY, collidedZ, grounded);
