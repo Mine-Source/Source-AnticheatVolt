@@ -115,8 +115,13 @@ public class VelocityListeners {
 	public void onPlayerQuit(DisconnectEvent e) {
 		Player p = e.getPlayer();
 		NegativityPlayer np = NegativityPlayer.getNegativityPlayer(p.getUniqueId(), () -> new VelocityPlayer(p));
+		// Stop packet/check processing before firing leave hooks. Unlike Paper,
+		// Velocity owns the complete player lifecycle here, so release the cached
+		// player immediately after listeners have observed the leave event.
+		np.setDisconnecting(true);
 		PlayerLeaveEvent event = new PlayerLeaveEvent(np.getPlayer(), np, "");
 		EventManager.callEvent(event);
+		NegativityPlayer.removeFromCache(p.getUniqueId());
 	}
 	
 	@Subscribe
