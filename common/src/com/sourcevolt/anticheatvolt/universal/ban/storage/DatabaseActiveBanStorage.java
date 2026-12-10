@@ -29,7 +29,6 @@ public class DatabaseActiveBanStorage implements ActiveBanStorage {
 			}
 		} catch (Exception e) {
 			Adapter.getAdapter().getLogger().printError("Failed to execute active bans database migration.", e);
-			Adapter.getAdapter().getLogger().printError("Active ban database migration failed.", e);
 		}
 	}
 
