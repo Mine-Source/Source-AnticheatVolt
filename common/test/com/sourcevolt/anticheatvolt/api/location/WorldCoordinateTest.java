@@ -21,6 +21,15 @@ class WorldCoordinateTest {
     }
 
     @Test
+    void convertsNegativeBlockCoordinatesToChunksUsingFloorDivision() {
+        assertEquals(-1, World.toChunkCoordinate(-1));
+        assertEquals(-1, World.toChunkCoordinate(-16));
+        assertEquals(-2, World.toChunkCoordinate(-17));
+        assertEquals(0, World.toChunkCoordinate(15));
+        assertEquals(1, World.toChunkCoordinate(16));
+    }
+
+    @Test
     void rejectsNonFiniteAndOutOfRangeCoordinates() {
         assertThrows(IllegalArgumentException.class, () -> World.toBlockCoordinate(Double.NaN));
         assertThrows(IllegalArgumentException.class, () -> World.toBlockCoordinate(Double.POSITIVE_INFINITY));
