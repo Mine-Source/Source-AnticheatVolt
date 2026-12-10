@@ -144,6 +144,8 @@ public class BlockListeners implements Listener {
                     wrapped.getWorld().getReplicationHistory();
             for (PendingBlockChange change : batch) {
                 Block block = change.block;
+                // Only journal a block if its chunk was actually sent to this client.
+                if (!viewer.isChunkSent(block.getChunk())) continue;
                 double dx = location.getX() - (block.getX() + 0.5D);
                 double dy = location.getY() - (block.getY() + 0.5D);
                 double dz = location.getZ() - (block.getZ() + 0.5D);
