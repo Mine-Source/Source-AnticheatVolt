@@ -7,6 +7,7 @@ import org.bukkit.event.entity.EntityDismountEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.entity.EntitySpawnEvent;
 import org.bukkit.event.entity.EntityTeleportEvent;
+import org.bukkit.event.entity.EntityPoseChangeEvent;
 import org.bukkit.event.entity.EntityShootBowEvent;
 import org.bukkit.event.entity.ProjectileHitEvent;
 
@@ -61,6 +62,11 @@ public class EntityListeners implements Listener {
     public void onEntityDeath(EntityDeathEvent e) {
         if (e.getEntity() instanceof Player) return;
         PaperEntityReplication.record(e.getEntity(), e.getEntity().getLocation(), true);
+    }
+
+    @EventHandler
+    public void onEntityPoseChange(EntityPoseChangeEvent e) {
+        PaperEntityReplication.record(e.getEntity(), e.getEntity().getLocation(), false);
     }
 
     @EventHandler
