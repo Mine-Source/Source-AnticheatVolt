@@ -1,9 +1,7 @@
 package com.sourcevolt.anticheatvolt.universal.storage.proof.file;
 
 import java.io.File;
-import java.io.FileNotFoundException;
 import java.io.IOException;
-import java.io.PrintWriter;
 import java.nio.file.Files;
 import java.sql.Timestamp;
 import java.time.Duration;
