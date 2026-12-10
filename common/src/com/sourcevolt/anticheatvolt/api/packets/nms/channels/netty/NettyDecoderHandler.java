@@ -91,8 +91,8 @@ public class NettyDecoderHandler extends ChannelInboundHandlerAdapter {
 			return;
 		}
 
-		// Forward the original buffer exactly once. The legacy cancellable event
-		// below is an anticheat notification stage; gameplay policy checks run
+		// Forward the original buffer exactly once. The packet notification
+		// below is an anticheat observation stage; gameplay policy checks run
 		// on the entity scheduler and must not block the Netty event loop.
 		super.channelRead(ctx, obj);
 		if (packet != null) {
