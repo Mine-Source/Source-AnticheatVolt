@@ -144,7 +144,7 @@ public final class WorldReplicationHistory {
             BlockChange block = (BlockChange) change;
             if (!block.world.equals(world) || block.x != x || block.y != y || block.z != z) continue;
             if (block.timestampNanos <= timestampNanos) {
-                if (previous == null || block.timestampNanos > previous.timestampNanos) previous = block;
+                if (previous == null || block.timestampNanos >= previous.timestampNanos) previous = block;
             } else if (next == null || block.timestampNanos < next.timestampNanos) {
                 next = block;
             }
@@ -162,7 +162,7 @@ public final class WorldReplicationHistory {
             BlockChange block = (BlockChange) change;
             if (!block.world.equals(world) || block.x != x || block.y != y || block.z != z) continue;
             if (block.timestampNanos <= timestampNanos) {
-                if (previous == null || block.timestampNanos > previous.timestampNanos) previous = block;
+                if (previous == null || block.timestampNanos >= previous.timestampNanos) previous = block;
             } else if (next == null || block.timestampNanos < next.timestampNanos) {
                 next = block;
             }
