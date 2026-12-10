@@ -5,7 +5,7 @@ import java.util.Arrays;
 import java.util.List;
 
 import com.sourcevolt.anticheatvolt.api.item.Material;
-import com.sourcevolt.anticheatvolt.api.item.Materials;
+import com.sourcevolt.anticheatvolt.api.impl.server.item.CompensatedMaterial;
 import com.sourcevolt.anticheatvolt.api.location.Location;
 import com.sourcevolt.anticheatvolt.api.location.Vector;
 import com.sourcevolt.anticheatvolt.api.location.World;
@@ -24,8 +24,8 @@ public class BlockRay extends AbstractRay<BlockRayResult> {
 		this.search = search;
 		this.neededType = neededType == null ? null : new ArrayList<>(Arrays.asList(neededType));
 		this.filter = new ArrayList<>(Arrays.asList(filter));
-		if (ignoreAir && !this.filter.contains(Materials.AIR)) {
-			this.filter.add(Materials.AIR);
+		if (ignoreAir && !this.filter.contains(new CompensatedMaterial("air"))) {
+			this.filter.add(new CompensatedMaterial("air"));
 		}
 		this.positions = positions;
 	}
@@ -69,7 +69,7 @@ public class BlockRay extends AbstractRay<BlockRayResult> {
 		lastDistance = v.clone().distance(basePosition.toVector()); // check between both distance
 		if(lastDistance >= maxDistance)
 			return getNeededPositions().isEmpty() ? RayResult.TOO_FAR : RayResult.NEEDED_NOT_FOUND; // Too far
-		testedVec.put(v, Materials.STICK); // will be replaced when getting from exact block
+		testedVec.put(v, new CompensatedMaterial("stick")); // will be replaced when getting from exact block
 		if(search.equals(BlockRaySearch.POSITION)) {
 			int baseX = v.getBlockX(), baseY = v.getBlockY(), baseZ = v.getBlockZ();
 			for(Vector vec : positions) {
@@ -89,7 +89,7 @@ public class BlockRay extends AbstractRay<BlockRayResult> {
 			}
 			return RayResult.CONTINUE;
 		} else if(search.equals(BlockRaySearch.TYPE_NOT_AIR)) {
-			if(!type.equals(Materials.AIR)) {
+			if(!type.equals(new CompensatedMaterial("air"))) {
 				position = new Location(w, v.getX(), v.getY(), v.getZ());
 				return RayResult.NEEDED_FOUND;
 			}
