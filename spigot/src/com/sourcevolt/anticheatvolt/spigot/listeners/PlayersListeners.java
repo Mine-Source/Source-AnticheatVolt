@@ -145,7 +145,7 @@ public class PlayersListeners implements Listener {
 		}
 	}
 
-	@EventHandler(priority = EventPriority.HIGH)
+	@EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
 	public void onAsyncChat(AsyncPlayerChatEvent e) {
 		if (e.getPlayer().hasMetadata("NPC")) {
 			return;
