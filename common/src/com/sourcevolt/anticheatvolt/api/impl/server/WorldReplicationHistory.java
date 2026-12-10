@@ -185,5 +185,17 @@ public final class WorldReplicationHistory {
             this.minX = minX; this.minY = minY; this.minZ = minZ;
             this.maxX = maxX; this.maxY = maxY; this.maxZ = maxZ; this.removed = removed;
         }
+
+        /** Euclidean distance from a point to this retained historical hitbox. */
+        public double distanceTo(double pointX, double pointY, double pointZ) {
+            if (!Double.isFinite(pointX) || !Double.isFinite(pointY) || !Double.isFinite(pointZ)) {
+                throw new IllegalArgumentException("Distance point must be finite");
+            }
+            double nearestX = Math.max(minX, Math.min(pointX, maxX));
+            double nearestY = Math.max(minY, Math.min(pointY, maxY));
+            double nearestZ = Math.max(minZ, Math.min(pointZ, maxZ));
+            double dx = pointX - nearestX, dy = pointY - nearestY, dz = pointZ - nearestZ;
+            return Math.sqrt(dx * dx + dy * dy + dz * dz);
+        }
     }
 }
