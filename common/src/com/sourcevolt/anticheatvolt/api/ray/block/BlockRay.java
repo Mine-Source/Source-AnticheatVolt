@@ -2,6 +2,7 @@ package com.sourcevolt.anticheatvolt.api.ray.block;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 
 import com.sourcevolt.anticheatvolt.api.item.Material;
@@ -22,12 +23,13 @@ public class BlockRay extends AbstractRay<BlockRayResult> {
 	protected BlockRay(World w, Location position, Vector vector, int maxDistance, Material[] neededType, BlockRaySearch search, Material[] filter, boolean ignoreAir, List<Vector> positions) {
 		super(w, position, vector, maxDistance);
 		this.search = search;
-		this.neededType = neededType == null ? null : new ArrayList<>(Arrays.asList(neededType));
-		this.filter = new ArrayList<>(Arrays.asList(filter));
+		this.neededType = neededType == null ? null
+				: Collections.unmodifiableList(new ArrayList<>(Arrays.asList(neededType.clone())));
+		this.filter = new ArrayList<>(Arrays.asList(filter == null ? new Material[0] : filter.clone()));
 		if (ignoreAir && !this.filter.contains(new CompensatedMaterial("air"))) {
 			this.filter.add(new CompensatedMaterial("air"));
 		}
-		this.positions = positions;
+		this.positions = positions == null ? new ArrayList<>() : new ArrayList<>(positions);
 	}
 	
 	/**
@@ -37,7 +39,7 @@ public class BlockRay extends AbstractRay<BlockRayResult> {
 	 * @return list of filtered material
 	 */
 	public List<Material> getFilter() {
-		return filter;
+		return Collections.unmodifiableList(filter);
 	}
 	
 	/**
@@ -56,7 +58,7 @@ public class BlockRay extends AbstractRay<BlockRayResult> {
 	 * @return Return an empty array if there is not any needed positions
 	 */
 	public List<Vector> getNeededPositions() {
-		return positions;
+		return Collections.unmodifiableList(positions);
 	}
 	
 	@Override
