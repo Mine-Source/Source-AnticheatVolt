@@ -81,6 +81,15 @@ class MovementSimulationTest {
         assertEquals("nether", history.latest().world);
     }
 
+    @Test
+    void movementHistoryRetainsPoseSpecificEyeHeight() {
+        MovementHistory.Frame frame = new MovementHistory.Frame(1, 10, "world",
+                0, 64, 0, 0, 0, 0, 0, 0, false, false, 1.27D);
+        assertEquals(1.27D, frame.eyeHeight, 0.0D);
+        assertThrows(IllegalArgumentException.class, () -> new MovementHistory.Frame(2, 20, "world",
+                0, 64, 0, 0, 0, 0, 0, 0, false, false, 4.0D));
+    }
+
     private static MovementHistory.Frame frame(long tick, long time, String world, double x) {
         return new MovementHistory.Frame(tick, time, world, x, 0, 0, 0, 0, 0, 0, 0, true, false);
     }
