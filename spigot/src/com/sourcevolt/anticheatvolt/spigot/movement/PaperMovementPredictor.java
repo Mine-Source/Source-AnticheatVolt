@@ -78,7 +78,7 @@ public final class PaperMovementPredictor {
                     new MovementSimulator.Vec3(velocity.getX(), velocity.getY(), velocity.getZ()),
                     onGround, Math.max(0L, state.getTicks()));
             MovementSimulator.Input movementInput = new MovementSimulator.Input(
-                    forward, strafe, from.getYaw(), input.isJump(), sprinting, sneaking, jumpBoost);
+                    forward, strafe, to.getYaw(), input.isJump(), sprinting, sneaking, jumpBoost);
             MovementSimulator.Environment environment = new MovementSimulator.Environment(
                     onGround, inWater, false, friction);
             MovementSimulator.StepResult prediction = MovementSimulator.step(current, movementInput,
