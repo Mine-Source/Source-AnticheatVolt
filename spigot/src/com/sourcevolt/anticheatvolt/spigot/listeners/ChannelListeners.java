@@ -18,7 +18,7 @@ import com.sourcevolt.anticheatvolt.universal.pluginMessages.PluginMessageSecuri
 
 public class ChannelListeners implements PluginMessageListener {
 
-	private static final int MAX_PLUGIN_MESSAGE_BYTES = 1_048_576;
+	private static final int MAX_PLUGIN_MESSAGE_BYTES = PluginMessageSecurity.MAX_ENVELOPE_LENGTH;
 	private static final int MAX_MOD_ENTRIES = 512;
 	private static final int MAX_MOD_FIELD_BYTES = 256;
 
