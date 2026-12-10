@@ -1,153 +1,147 @@
 package com.sourcevolt.anticheatvolt.common.protocols.checkprocessor;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
 import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
 import com.sourcevolt.anticheatvolt.api.entity.Player;
-import com.sourcevolt.anticheatvolt.api.events.packets.PacketReceiveEvent;
-import com.sourcevolt.anticheatvolt.api.inventory.PlayerInventory;
-import com.sourcevolt.anticheatvolt.api.item.ItemStack;
-import com.sourcevolt.anticheatvolt.api.location.Location;
-import com.sourcevolt.anticheatvolt.api.packets.PacketType;
-import com.sourcevolt.anticheatvolt.api.packets.packet.NPacket;
-import com.sourcevolt.anticheatvolt.api.packets.packet.playin.NPacketPlayInBlockPlace;
-import com.sourcevolt.anticheatvolt.api.packets.packet.playin.NPacketPlayInFlying;
-import com.sourcevolt.anticheatvolt.api.packets.packet.playin.NPacketPlayInHeldItemSlot;
+import com.sourcevolt.anticheatvolt.api.movement.BlockPlacementHistory;
 import com.sourcevolt.anticheatvolt.api.protocols.CheckProcessor;
-import com.sourcevolt.anticheatvolt.universal.Adapter;
 import com.sourcevolt.anticheatvolt.universal.Negativity;
 import com.sourcevolt.anticheatvolt.universal.detections.Cheat;
 import com.sourcevolt.anticheatvolt.universal.detections.Cheat.CheatHover;
 import com.sourcevolt.anticheatvolt.universal.detections.keys.CheatKeys;
-import com.sourcevolt.anticheatvolt.universal.logger.Debug;
 import com.sourcevolt.anticheatvolt.universal.report.ReportType;
-import com.sourcevolt.anticheatvolt.universal.utils.UniversalUtils;
 
-public class ScaffoldRiseCheckProcessor implements CheckProcessor {
+/**
+ * Conservative scaffold-rise sequence check based on placements actually
+ * accepted by Paper, rather than inferring placements from legacy packet fields.
+ *
+ * <p>It deliberately emits moderator evidence only. Automatic sanctions are
+ * controlled by the staged punishment gate and remain disabled by default.</p>
+ */
+public final class ScaffoldRiseCheckProcessor implements CheckProcessor {
+    private static final int REQUIRED_CONSECUTIVE_RISES = 4;
+    private static final long MAX_SEQUENCE_NANOS = 2_000_000_000L;
+    private static final long MAX_GAP_NANOS = 750_000_000L;
+    private static final long ALERT_COOLDOWN_NANOS = 2_000_000_000L;
+    private static final double MIN_VERTICAL_RISE = 0.35D;
+    private static final double MAX_VERTICAL_RISE = 1.30D;
+    private static final double MAX_HORIZONTAL_DRIFT = 0.30D;
 
-	private static final int MAX_PROOFS = 64;
-	private static final int MAX_INVALID_SAMPLES = 1_000;
+    private final Cheat cheat = Cheat.forKey(CheatKeys.SCAFFOLD);
+    private final NegativityPlayer playerState;
+    private long lastProcessedTimestamp = Long.MIN_VALUE;
+    private long firstRiseTimestamp;
+    private long lastAlertTimestamp;
+    private int consecutiveRises;
+    private BlockPlacementHistory.Frame previousPlacement;
 
-	private final Cheat c = Cheat.forKey(CheatKeys.SCAFFOLD);
-	private final NegativityPlayer np;
-	private long lastValid = 0, lastInvalid = 0;
-	private double speed = 0.0;
-	private int amountInvalid = 0;
-	private RiseCheckState state = RiseCheckState.UNKNOW;
-	public int amount = 0; // alert information
-	public List<String> proofs = new ArrayList<>();
-	private NPacketPlayInFlying lastFlying = null;
+    public ScaffoldRiseCheckProcessor(NegativityPlayer playerState) {
+        this.playerState = playerState;
+    }
 
-	public ScaffoldRiseCheckProcessor(NegativityPlayer np) {
-		this.np = np;
-	}
+    @Override
+    public void handlePacketReceived(com.sourcevolt.anticheatvolt.api.events.packets.PacketReceiveEvent event) {
+        Player player = event.getPlayer();
+        if (!playerState.hasDetectionActive(cheat) || !cheat.checkActive("rise-slot")) {
+            return;
+        }
+        evaluateRecentPlacements(player);
+    }
 
-	@Override
-	public void handlePacketReceived(PacketReceiveEvent e) {
-		if(!np.hasDetectionActive(c) || !c.checkActive("rise-slot"))
-			return;
-		
-		Player p = e.getPlayer();
-		NPacket pa = e.getPacket();
-		if(pa.getPacketType().equals(PacketType.Client.HELD_ITEM_SLOT)) {
-			NPacketPlayInHeldItemSlot held = (NPacketPlayInHeldItemSlot) pa;
-			int possibleSlot = -1;
-			PlayerInventory inv = p.getInventory();
-			for (int slot = 0; slot < inv.getSize(); slot++) {
-				ItemStack candidate = inv.get(slot);
-				if (candidate != null && candidate.getType().isSolid()) {
-					possibleSlot = slot;
-					break;
-				}
-			}
-			if(possibleSlot == held.slot) { // select first with block
-				setState(amountInvalid > 0 ? RiseCheckState.SLOT_CHANGE_INVALID : RiseCheckState.SLOT_CHANGE_VALID);
-			} else
-				setState(RiseCheckState.SLOT_CHANGE_BASIC);
-			Adapter.getAdapter().debug(Debug.CHECK, "Slots: " + held.slot + ", possible: " + possibleSlot + ", old: " + inv.getHeldItemSlot() + ", invalid: " + amountInvalid + ", times v/inv: " + (System.currentTimeMillis() - lastValid) + "/" + (System.currentTimeMillis() - lastInvalid));
+    private void evaluateRecentPlacements(Player player) {
+        List<BlockPlacementHistory.Frame> frames = playerState.blockPlacementHistory.snapshot();
+        for (BlockPlacementHistory.Frame frame : frames) {
+            if (frame.timestampNanos <= lastProcessedTimestamp) continue;
+            lastProcessedTimestamp = frame.timestampNanos;
 
-			if(!proofs.isEmpty()) {
-				String last = proofs.get(proofs.size() - 1);
-				proofs.clear();
-				proofs.add(last);
-			}
-			addProof(System.currentTimeMillis() + ": Change slot: " + held.slot + ", invalid: " + amountInvalid + ", times v/inv: " + (System.currentTimeMillis() - lastValid) + "/" + (System.currentTimeMillis() - lastInvalid));
-			
-			amount = 0;
-			amountInvalid = 0;
-		} else if(pa.getPacketType().isFlyingPacket()) {
-			NPacketPlayInFlying flying = (NPacketPlayInFlying) pa;
-			if(lastFlying == null)
-				lastFlying = flying; // prevent NPE
-			if(!flying.hasLook) {
-				if(flying.hasPos)
-					lastFlying = flying;
-				return;
-			}
-			speed = flying.hasPos && lastFlying.hasPos ? lastFlying.getLocation(p.getWorld()).distance(flying.getLocation(p.getWorld())) : speed;
-			String sloc = ", dis: " + String.format(Locale.ROOT, "%.3f", speed) + ": " + amount + " (" + amountInvalid + "%), { \"yaw\": " + String.format(Locale.ROOT, "%.3f", flying.yaw) + ", \"pitch\": " + String.format(Locale.ROOT, "%.3f", flying.pitch) + ", \"sprint\": " + (p.isSprinting() ? 1 : 0) +  "}, ";
-			if(flying.pitch > 65) { // looking strangely
-				lastInvalid = System.currentTimeMillis();
-				String proofLine = "Seems fucking strange: ";
-				if(state == RiseCheckState.VALID) {
-					proofLine = "Just became invalid: ";
-				} else if(state == RiseCheckState.SLOT_CHANGE_INVALID || state == RiseCheckState.SLOT_CHANGE_VALID || state == RiseCheckState.INVALID) {
-					if(amountInvalid % 10 == 0)
-						proofLine = "Strange guy: ";
-					else
-						proofLine = "";
-					amountInvalid = Math.min(MAX_INVALID_SAMPLES, amountInvalid + 1);
-				}
-				//Adapter.getAdapter().debug(proofLine + amountInvalid + sloc);
-				addProof(proofLine + " { \"yaw\": " + String.format(Locale.ROOT, "%.3f", flying.yaw) + ", \"pitch\": " + String.format(Locale.ROOT, "%.3f", flying.pitch) + ", \"sprint\": " + (p.isSprinting() ? 1 : 0) + "} ");
-				setState(RiseCheckState.INVALID);
-				if (p.isSprinting())
-					amount = Math.min(MAX_INVALID_SAMPLES, amount + amountInvalid);
-				if ((System.currentTimeMillis() - lastValid) > 1000)
-					amount = Math.min(MAX_INVALID_SAMPLES, amount + amountInvalid);
-			} else {
-				lastValid = System.currentTimeMillis();
-				if(state == RiseCheckState.SLOT_CHANGE_INVALID) {
-					Adapter.getAdapter().debug(Debug.CHECK, "CHEAT !!! " + amountInvalid + " / " + amount + sloc);
-					addProof(System.currentTimeMillis() + ": Cheat ! Is that clear now ? " + sloc);
-				} else if(state == RiseCheckState.INVALID) {
-					addProof(System.currentTimeMillis() + ": Now valid, before wasn't: " + amountInvalid + sloc);
-					Adapter.getAdapter().debug(Debug.CHECK, "Now valid, before wasn't: " + amountInvalid + sloc);
-					amountInvalid = 0;
-				}
-				setState(RiseCheckState.VALID);
-			}
-			lastFlying = flying;
-		} else if(pa.getPacketType().equals(PacketType.Client.BLOCK_PLACE)) {
-			NPacketPlayInBlockPlace place = (NPacketPlayInBlockPlace) pa;
-			if(place.hasLocation()) {
-				Location loc = p.getLocation();
-				if(place.getBlockX() == loc.getBlockX() && place.getBlockY() == loc.getBlockY() - 1 && place.getBlockZ() == loc.getBlockZ()) {
-					if(amountInvalid > 40 && speed >= p.getWalkSpeed()) // if lot of invalid changes and go fast
-						Negativity.alertMod(ReportType.WARNING, p, c, UniversalUtils.parseInPorcent(amountInvalid), "rise-slot", proofs.toString(), new CheatHover.Literal("Pitch: " + lastFlying.pitch), Math.max(1, amount));
-					else
-						Adapter.getAdapter().debug(Debug.CHECK, "Amount invalid: " + amountInvalid);
-				}
-			}
-		}
-	}
+            if (!frame.world.equals(player.getWorld().getName()) || !isDirectlyUnderFoot(frame)) {
+                resetSequence();
+                previousPlacement = frame;
+                continue;
+            }
 
-	private void addProof(String proof) {
-		if (proofs.size() >= MAX_PROOFS) {
-			proofs.remove(0);
-		}
-		proofs.add(proof);
-	}
+            if (previousPlacement == null || !previousPlacement.world.equals(frame.world)) {
+                startSequence(frame);
+                continue;
+            }
 
-	private void setState(RiseCheckState state) {
-		if(this.state != state)
-			Adapter.getAdapter().debug(Debug.CHECK, "new state: " + state.name() + " (old: " + this.state.name() + ")");
-		this.state = state;
-	}
-	
-	public static enum RiseCheckState {
-		VALID, INVALID, SLOT_CHANGE_VALID, SLOT_CHANGE_INVALID, SLOT_CHANGE_BASIC, UNKNOW;
-	}
+            long gap = frame.timestampNanos - previousPlacement.timestampNanos;
+            double verticalRise = frame.playerY - previousPlacement.playerY;
+            double dx = frame.playerX - previousPlacement.playerX;
+            double dz = frame.playerZ - previousPlacement.playerZ;
+            double horizontalDrift = Math.sqrt(dx * dx + dz * dz);
+
+            if (gap > 0L && gap <= MAX_GAP_NANOS
+                    && verticalRise >= MIN_VERTICAL_RISE && verticalRise <= MAX_VERTICAL_RISE
+                    && horizontalDrift <= MAX_HORIZONTAL_DRIFT) {
+                if (consecutiveRises == 0) firstRiseTimestamp = previousPlacement.timestampNanos;
+                consecutiveRises++;
+            } else {
+                consecutiveRises = 0;
+                firstRiseTimestamp = 0L;
+            }
+            previousPlacement = frame;
+
+            if (consecutiveRises >= REQUIRED_CONSECUTIVE_RISES
+                    && frame.timestampNanos - firstRiseTimestamp <= MAX_SEQUENCE_NANOS
+                    && frame.timestampNanos - lastAlertTimestamp >= ALERT_COOLDOWN_NANOS) {
+                reportSequence(player, frame, verticalRise, horizontalDrift);
+                lastAlertTimestamp = frame.timestampNanos;
+                resetSequence();
+                previousPlacement = frame;
+            }
+        }
+    }
+
+    private boolean isDirectlyUnderFoot(BlockPlacementHistory.Frame frame) {
+        if (frame.onGround) return false;
+        int playerBlockX = floor(frame.playerX);
+        int playerBlockY = floor(frame.playerY);
+        int playerBlockZ = floor(frame.playerZ);
+        return frame.blockX == playerBlockX
+                && frame.blockZ == playerBlockZ
+                && frame.blockY == playerBlockY - 1;
+    }
+
+    private void startSequence(BlockPlacementHistory.Frame frame) {
+        consecutiveRises = 0;
+        firstRiseTimestamp = 0L;
+        previousPlacement = frame;
+    }
+
+    private void resetSequence() {
+        consecutiveRises = 0;
+        firstRiseTimestamp = 0L;
+    }
+
+    private void reportSequence(Player player, BlockPlacementHistory.Frame frame,
+            double verticalRise, double horizontalDrift) {
+        int confidence = Math.min(95, 70 + Math.max(0, consecutiveRises - REQUIRED_CONSECUTIVE_RISES) * 5);
+        String proof = String.format(Locale.ROOT,
+                "Repeated Paper-confirmed underfoot placements: rises=%d, lastDy=%.3f, horizontalDrift=%.3f, block=%s@%d,%d,%d",
+                consecutiveRises, verticalRise, horizontalDrift, frame.material,
+                frame.blockX, frame.blockY, frame.blockZ);
+        Negativity.alertMod(ReportType.WARNING, player, cheat, confidence,
+                "rise-sequence", proof,
+                new CheatHover.Literal("Consecutive upward placements: " + consecutiveRises),
+                Math.max(1, consecutiveRises - REQUIRED_CONSECUTIVE_RISES + 1));
+    }
+
+    private static int floor(double coordinate) {
+        if (!Double.isFinite(coordinate) || coordinate < Integer.MIN_VALUE || coordinate > Integer.MAX_VALUE) {
+            return Integer.MIN_VALUE;
+        }
+        return (int) Math.floor(coordinate);
+    }
+
+    @Override
+    public void stop() {
+        lastProcessedTimestamp = Long.MIN_VALUE;
+        firstRiseTimestamp = 0L;
+        lastAlertTimestamp = 0L;
+        consecutiveRises = 0;
+        previousPlacement = null;
+    }
 }
