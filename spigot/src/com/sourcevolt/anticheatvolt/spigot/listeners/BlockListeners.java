@@ -49,7 +49,8 @@ public class BlockListeners implements Listener {
     /** Record committed changes with one server timestamp per event batch. */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void recordBlockBreak(org.bukkit.event.block.BlockBreakEvent e) {
-        recordNearbyBlockChange(e.getBlock(), e.getBlock().getType().name(), "AIR");
+        recordNearbyBlockChange(e.getBlock(), e.getBlock().getType().name(), "AIR",
+                e.getBlock().getBlockData().getAsString(), "minecraft:air");
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -66,14 +67,17 @@ public class BlockListeners implements Listener {
                     location.getYaw(), location.getPitch(), player.isOnGround()));
         }
         recordNearbyBlockChange(e.getBlockPlaced(),
-                e.getBlockReplacedState().getType().name(), e.getBlockPlaced().getType().name());
+                e.getBlockReplacedState().getType().name(), e.getBlockPlaced().getType().name(),
+                e.getBlockReplacedState().getBlockData().getAsString(),
+                e.getBlockPlaced().getBlockData().getAsString());
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void recordBlockExplosion(BlockExplodeEvent e) {
         Map<BlockKey, PendingBlockChange> changes = new LinkedHashMap<>();
         for (Block block : e.blockList()) {
-            mergeChange(changes, block, block.getType().name(), "AIR");
+            mergeChange(changes, block, block.getType().name(), "AIR",
+                    block.getBlockData().getAsString(), "minecraft:air");
         }
         recordNearbyBlockChanges(changes.values());
     }
@@ -95,8 +99,11 @@ public class BlockListeners implements Listener {
                 block -> block.getLocation().distanceSquared(e.getBlock().getLocation())).reversed());
         for (Block block : moved) {
             Block destination = block.getRelative(e.getDirection());
-            mergeChange(changes, block, block.getType().name(), "AIR");
-            mergeChange(changes, destination, destination.getType().name(), block.getType().name());
+            String movedData = block.getBlockData().getAsString();
+            mergeChange(changes, block, block.getType().name(), "AIR",
+                    movedData, "minecraft:air");
+            mergeChange(changes, destination, destination.getType().name(), block.getType().name(),
+                    destination.getBlockData().getAsString(), movedData);
         }
         recordNearbyBlockChanges(changes.values());
     }
@@ -109,8 +116,11 @@ public class BlockListeners implements Listener {
                 block -> block.getLocation().distanceSquared(e.getBlock().getLocation())));
         for (Block block : moved) {
             Block destination = block.getRelative(e.getDirection().getOppositeFace());
-            mergeChange(changes, block, block.getType().name(), "AIR");
-            mergeChange(changes, destination, destination.getType().name(), block.getType().name());
+            String movedData = block.getBlockData().getAsString();
+            mergeChange(changes, block, block.getType().name(), "AIR",
+                    movedData, "minecraft:air");
+            mergeChange(changes, destination, destination.getType().name(), block.getType().name(),
+                    destination.getBlockData().getAsString(), movedData);
         }
         recordNearbyBlockChanges(changes.values());
     }
@@ -120,12 +130,14 @@ public class BlockListeners implements Listener {
         Block source = e.getBlock();
         Block destination = e.getToBlock();
         if (source.getType().isAir()) return;
-        recordNearbyBlockChange(destination, destination.getType().name(), source.getType().name());
+        recordNearbyBlockChange(destination, destination.getType().name(), source.getType().name(),
+                destination.getBlockData().getAsString(), source.getBlockData().getAsString());
     }
 
-    private void recordNearbyBlockChange(Block block, String before, String after) {
+    private void recordNearbyBlockChange(Block block, String before, String after,
+            String beforeState, String afterState) {
         Map<BlockKey, PendingBlockChange> changes = new LinkedHashMap<>();
-        mergeChange(changes, block, before, after);
+        mergeChange(changes, block, before, after, beforeState, afterState);
         recordNearbyBlockChanges(changes.values());
     }
 
@@ -151,20 +163,24 @@ public class BlockListeners implements Listener {
                 double dz = location.getZ() - (block.getZ() + 0.5D);
                 if (dx * dx + dy * dy + dz * dz <= 1024.0D) {
                     history.recordBlock(world.getName(), block.getX(), block.getY(), block.getZ(),
-                            change.before, change.after, timestamp);
+                            change.before, change.after, change.beforeState, change.afterState, timestamp);
                 }
             }
         }
     }
 
     private static void mergeChange(Map<BlockKey, PendingBlockChange> changes,
-            Block block, String before, String after) {
-        if (before.equals(after)) return;
+            Block block, String before, String after, String beforeState, String afterState) {
+        if (before.equals(after) && beforeState.equals(afterState)) return;
         BlockKey key = new BlockKey(block.getWorld().getName(), block.getX(), block.getY(), block.getZ());
         PendingBlockChange existing = changes.get(key);
         if (existing == null && changes.size() >= MAX_BLOCK_CHANGES_PER_EVENT) return;
-        if (existing == null) changes.put(key, new PendingBlockChange(block, before, after));
-        else existing.after = after;
+        if (existing == null) changes.put(key, new PendingBlockChange(
+                block, before, after, beforeState, afterState));
+        else {
+            existing.after = after;
+            existing.afterState = afterState;
+        }
     }
 
     private record BlockKey(String world, int x, int y, int z) {}
@@ -173,11 +189,16 @@ public class BlockListeners implements Listener {
         private final Block block;
         private final String before;
         private String after;
+        private final String beforeState;
+        private String afterState;
 
-        private PendingBlockChange(Block block, String before, String after) {
+        private PendingBlockChange(Block block, String before, String after,
+                String beforeState, String afterState) {
             this.block = block;
             this.before = before;
             this.after = after;
+            this.beforeState = beforeState;
+            this.afterState = afterState;
         }
     }
 }
