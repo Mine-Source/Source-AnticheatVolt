@@ -124,6 +124,9 @@ public class PlayersListeners implements Listener {
 				to.getX() - from.getX(), to.getY() - from.getY(), to.getZ() - from.getZ(),
 				to.getYaw() - from.getYaw(), to.getPitch() - from.getPitch());
 		np.nativeMovePreprocessed = true;
+		np.addTick();
+		np.nativeMoveTickPreIncremented = true;
+		np.nativeMoveTickAtNanos = System.nanoTime();
 		com.sourcevolt.anticheatvolt.api.events.player.PlayerMoveEvent event =
 				new com.sourcevolt.anticheatvolt.api.events.player.PlayerMoveEvent(wrapped, from, to);
 		EventManager.callEvent(event);
