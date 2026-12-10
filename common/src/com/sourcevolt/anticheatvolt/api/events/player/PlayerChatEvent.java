@@ -24,6 +24,12 @@ public class PlayerChatEvent extends PlayerEvent {
 		return message;
 	}
 
+	/**
+	 * Retained for source compatibility; this cannot rewrite the forwarded message.
+	 *
+	 * @deprecated Use Paper's native chat event to change message content.
+	 */
+	@Deprecated
 	public void setMessage(String message) {
 		this.message = message;
 	}
