@@ -74,9 +74,13 @@ public class PlayersListeners implements Listener {
 			}
 		}
 		if (e.getEntity() instanceof Player) {
-			EventManager.callEvent(new PlayerDamagedByEntityEvent(
+			PlayerDamagedByEntityEvent damagedEvent = new PlayerDamagedByEntityEvent(
 					SpigotEntityManager.getPlayer((Player) e.getEntity()),
-					SpigotEntityManager.getEntity(e.getDamager())));
+					SpigotEntityManager.getEntity(e.getDamager()));
+			EventManager.callEvent(damagedEvent);
+			if (damagedEvent.isCancelled()) {
+				e.setCancelled(true);
+			}
 		}
 	}
 
@@ -160,7 +164,13 @@ public class PlayersListeners implements Listener {
 	
 	@EventHandler
 	public void onItemConsume(PlayerItemConsumeEvent e) {
-		EventManager.callEvent(new com.sourcevolt.anticheatvolt.api.events.player.PlayerItemConsumeEvent(SpigotEntityManager.getPlayer(e.getPlayer()), new SpigotItemStack(e.getItem())));
+		com.sourcevolt.anticheatvolt.api.events.player.PlayerItemConsumeEvent event =
+				new com.sourcevolt.anticheatvolt.api.events.player.PlayerItemConsumeEvent(
+						SpigotEntityManager.getPlayer(e.getPlayer()), new SpigotItemStack(e.getItem()));
+		EventManager.callEvent(event);
+		if (event.isCancelled()) {
+			e.setCancelled(true);
+		}
 	}
 	
 	@EventHandler
