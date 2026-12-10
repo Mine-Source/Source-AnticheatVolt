@@ -3,6 +3,10 @@ package com.sourcevolt.anticheatvolt.api.impl;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 import org.junit.jupiter.api.Test;
 
@@ -150,6 +154,45 @@ class WorldReplicationHistoryTest {
         history.recordBlock("world-b", 0, 0, 0, "AIR", "STONE", 200L);
         assertNull(history.entityAtOrBefore("world-a", 19, 200L));
         assertTrue(history.snapshot(200L).size() == 1);
+    }
+
+    @Test
+    void concurrentReadersAndWriterKeepJournalConsistentAndBounded() throws Exception {
+        WorldReplicationHistory history = new WorldReplicationHistory(128, 2_000_000_000L);
+        ExecutorService pool = Executors.newFixedThreadPool(5);
+        CountDownLatch start = new CountDownLatch(1);
+        Future<?> writer = pool.submit(() -> {
+            await(start);
+            for (int i = 1; i <= 20_000; i++) {
+                history.recordBlock("world", i % 64, 64, i % 64,
+                        "AIR", "STONE", i);
+            }
+        });
+        Future<?>[] readers = new Future<?>[4];
+        for (int thread = 0; thread < readers.length; thread++) {
+            readers[thread] = pool.submit(() -> {
+                await(start);
+                for (int i = 0; i < 2_000; i++) {
+                    history.snapshot(20_000L);
+                    history.blockStateAt("world", i % 64, 64, i % 64, 20_000L);
+                    history.size();
+                }
+            });
+        }
+        start.countDown();
+        writer.get();
+        for (Future<?> reader : readers) reader.get();
+        pool.shutdownNow();
+        assertTrue(history.size() <= history.capacity());
+    }
+
+    private static void await(CountDownLatch latch) {
+        try {
+            latch.await();
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            throw new AssertionError(interrupted);
+        }
     }
 
     @Test
