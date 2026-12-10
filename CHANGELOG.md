@@ -1,4 +1,5 @@
 ## Unreleased
+- Fixed compensated-world cache invalidation when temporary block rollback entries expire or are evicted; added a deterministic regression test for stale block snapshots.
 - Replaced raw stack traces in active-ban, ban-history, proof and verification storage operations with contextual plugin logger errors.
 - Closed JDBC result sets across active-ban, ban-history, proof and verification storage queries to prevent connection/resource exhaustion under repeated lookups.
 - Standardized actionable logger diagnostics for account, ban, proof and verification migration failures instead of raw stack-trace output.
