@@ -9,6 +9,7 @@ import com.sourcevolt.anticheatvolt.api.events.packets.PacketPreReceiveEvent;
 import com.sourcevolt.anticheatvolt.api.events.player.PlayerChatEvent;
 import com.sourcevolt.anticheatvolt.api.events.player.PlayerMoveEvent;
 import com.sourcevolt.anticheatvolt.api.location.Location;
+import com.sourcevolt.anticheatvolt.api.item.Materials;
 import com.sourcevolt.anticheatvolt.api.packets.PacketType;
 import com.sourcevolt.anticheatvolt.api.packets.packet.NPacket;
 import com.sourcevolt.anticheatvolt.api.packets.packet.playin.NPacketPlayInChat;
@@ -60,11 +61,16 @@ public class NegativityPacketInListener implements Listeners {
 				// The original packet was already forwarded. Keep the cached
 				// location and movement delta synchronized with that packet.
 				np.lastDelta = np.delta;
-				np.delta = new Location(p.getWorld(),
-						target.getX() - from.getX(), target.getY() - from.getY(), target.getZ() - from.getZ(),
-						flying.hasLook ? target.getYaw() - from.getYaw() : np.lastDelta.getYaw(),
-						flying.hasLook ? target.getPitch() - from.getPitch() : np.lastDelta.getPitch());
-				p.setLocation(target);
+				boolean blockedByFreeze = np.isFreeze
+						&& !target.clone().sub(0, 1, 0).getBlock().getType().equals(Materials.AIR);
+				np.delta = blockedByFreeze ? new Location(p.getWorld(), 0, 0, 0, 0, 0)
+						: new Location(p.getWorld(),
+								target.getX() - from.getX(), target.getY() - from.getY(), target.getZ() - from.getZ(),
+								flying.hasLook ? target.getYaw() - from.getYaw() : np.lastDelta.getYaw(),
+								flying.hasLook ? target.getPitch() - from.getPitch() : np.lastDelta.getPitch());
+				if (!blockedByFreeze) {
+					p.setLocation(target);
+				}
 			}
 			if (flying.hasPos) {
 				np.downInvincibilityTicks();
