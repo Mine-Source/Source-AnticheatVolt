@@ -8,7 +8,6 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.util.BoundingBox;
 
-import com.sourcevolt.anticheatvolt.api.impl.server.WorldReplicationHistory;
 import com.sourcevolt.anticheatvolt.spigot.impl.entity.SpigotEntityManager;
 
 /** Fans an entity snapshot out only to players who actually track that entity. */
