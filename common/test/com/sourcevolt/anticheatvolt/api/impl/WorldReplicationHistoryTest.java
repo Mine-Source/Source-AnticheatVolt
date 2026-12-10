@@ -132,7 +132,7 @@ class WorldReplicationHistoryTest {
         history.recordEntity(9, id, "world", "PLAYER",
                 5, 65, 4, 0, 0, 4.7, 65, 3.7, 5.3, 66.8, 4.3,
                 false, 600L);
-        assertNull(history.entityAtOrBefore("world", 9, 500L));
+        assertEquals(4.0D, history.entityAtOrBefore("world", 9, 500L).x, 1.0E-9D);
         assertEquals(5.0D, history.entityAtOrBefore("world", 9, 700L).x, 1.0E-9D);
     }
 
