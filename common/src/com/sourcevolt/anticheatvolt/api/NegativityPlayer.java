@@ -346,12 +346,19 @@ public class NegativityPlayer {
 		this.clientName = clientName;
 	}
 
-	public Location getPingedLocation() {
-		// Rewind only against server-timestamped Paper outcomes. Client packet
-		// timestamps are never trusted and the rewind horizon is strictly capped.
+	/** Server-owned rewind target; client packet timestamps are never accepted. */
+	public long getPingedTimestampNanos() {
 		int pingMillis = Math.min(2_000, Math.max(0, p.getPing()));
-		long targetNanos = System.nanoTime() - pingMillis * 1_000_000L;
-		MovementHistory.Frame frame = movementHistory.atOrBefore(targetNanos);
+		return System.nanoTime() - pingMillis * 1_000_000L;
+	}
+
+	public MovementHistory.Frame getPingedMovementFrame() {
+		return movementHistory.atOrBefore(getPingedTimestampNanos());
+	}
+
+	public Location getPingedLocation() {
+		int pingMillis = Math.min(2_000, Math.max(0, p.getPing()));
+		MovementHistory.Frame frame = movementHistory.atOrBefore(getPingedTimestampNanos());
 		if (frame != null && p.getWorld() != null && frame.world.equals(p.getWorld().getName())) {
 			return new Location(p.getWorld(), frame.x, frame.y, frame.z, frame.yaw, frame.pitch);
 		}
