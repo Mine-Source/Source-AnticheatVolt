@@ -71,6 +71,7 @@ public class PingSpoofCheckProcessor implements CheckProcessor {
 			NPacketPlayInPong pong = (NPacketPlayInPong) packet;
 			if(lastKeepAliveSent == null)// already received
 				return;
+			pruneExpired(System.currentTimeMillis());
 			Long sentAt = pendingPings.remove(pong.id);
 			if (sentAt != null) {
 				long realPing = Math.max(0L, System.currentTimeMillis() - sentAt);
@@ -83,7 +84,7 @@ public class PingSpoofCheckProcessor implements CheckProcessor {
 				// Require repeated, very large deviations instead of one noisy RTT.
 				long threshold = Math.max(250L, reportedPing * 2L);
 				if (reliability <= threshold) {
-					suspiciousSamples = Math.max(0, suspiciousSamples - 1);
+					suspiciousSamples = 0;
 					return;
 				}
 				if (++suspiciousSamples < 3) {
