@@ -1,6 +1,6 @@
 # Runtime validation matrix
 
-Automated CI is split into two layers. For local/server trace collection, `movement.prediction.shadow.enabled: true` enables Paper input/environment sampling and stores bounded residual metrics only; it does not affect enforcement and defaults to false.
+Automated CI is split into two layers. For local/server trace collection, `movement.prediction.shadow.enabled: true` enables Paper input/environment sampling and stores bounded residual metrics only; it does not affect enforcement and defaults to false. Admins can inspect sample count, mean residual and p95 residual using `/volt debug <player> movement` or `/volt debug movement` for themselves.
 
 
 
