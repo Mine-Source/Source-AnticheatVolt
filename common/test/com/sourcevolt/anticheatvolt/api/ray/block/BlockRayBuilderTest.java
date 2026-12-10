@@ -107,6 +107,7 @@ class BlockRayBuilderTest {
         Material[] searched = {STONE};
         BlockRay ray = new BlockRayBuilder(origin, Vector.UNIT_Z)
                 .filter(transparent)
+                .ignoreAir(false)
                 .neededType(searched)
                 .build();
 
