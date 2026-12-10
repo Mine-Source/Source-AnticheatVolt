@@ -1,4 +1,5 @@
 ## Unreleased
+- Movement tick counters now advance before native movement checks and avoid being incremented twice by the later packet observer.
 - PingSpoof RTT measurement and pending-probe expiry now use monotonic time instead of wall-clock time.
 - Compensated-world transition counts now prune expired overlays before reporting, with deterministic regression coverage.
 - Hardened Scaffold Rise diagnostics: fixed first-solid-slot scanning, capped evidence history and counters, and made numeric proof formatting locale-independent.
