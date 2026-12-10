@@ -56,19 +56,28 @@ public class NegativityPacketInListener implements Listeners {
 				if (from == null) {
 					from = target;
 				}
-				EventManager.callEvent(new PlayerMoveEvent(p, from, target));
 
-				// The original packet was already forwarded. Keep the cached
-				// location and movement delta synchronized with that packet.
-				np.lastDelta = np.delta;
+				boolean hasNativeOutcome = samePosition(from, np.nativeMoveFrom);
+				boolean nativeMoveCancelled = hasNativeOutcome && np.nativeMoveCancelled;
+				if (hasNativeOutcome && !nativeMoveCancelled && np.nativeMoveTo != null) {
+					target = np.nativeMoveTo;
+				}
+				// Consume the native outcome once; a later packet must not reuse it.
+				np.nativeMoveFrom = null;
+				np.nativeMoveTo = null;
+				np.nativeMoveCancelled = false;
+
 				boolean blockedByFreeze = np.isFreeze
 						&& !target.clone().sub(0, 1, 0).getBlock().getType().equals(Materials.AIR);
-				np.delta = blockedByFreeze ? new Location(p.getWorld(), 0, 0, 0, 0, 0)
-						: new Location(p.getWorld(),
-								target.getX() - from.getX(), target.getY() - from.getY(), target.getZ() - from.getZ(),
-								flying.hasLook ? target.getYaw() - from.getYaw() : np.lastDelta.getYaw(),
-								flying.hasLook ? target.getPitch() - from.getPitch() : np.lastDelta.getPitch());
-				if (!blockedByFreeze) {
+				np.lastDelta = np.delta;
+				if (nativeMoveCancelled || blockedByFreeze) {
+					np.delta = new Location(p.getWorld(), 0, 0, 0, 0, 0);
+				} else {
+					EventManager.callEvent(new PlayerMoveEvent(p, from, target));
+					np.delta = new Location(p.getWorld(),
+							target.getX() - from.getX(), target.getY() - from.getY(), target.getZ() - from.getZ(),
+							flying.hasLook ? target.getYaw() - from.getYaw() : np.lastDelta.getYaw(),
+							flying.hasLook ? target.getPitch() - from.getPitch() : np.lastDelta.getPitch());
 					p.setLocation(target);
 				}
 			}
@@ -83,6 +92,16 @@ public class NegativityPacketInListener implements Listeners {
 				EventManager.callEvent(new PlayerChatEvent(p, chat.message));
 			}
 		}
+	}
+
+	private static boolean samePosition(Location first, Location second) {
+		if (first == null || second == null || first.getWorld() == null || second.getWorld() == null
+				|| !first.getWorld().equals(second.getWorld())) {
+			return false;
+		}
+		return Math.abs(first.getX() - second.getX()) < 1.0E-6D
+				&& Math.abs(first.getY() - second.getY()) < 1.0E-6D
+				&& Math.abs(first.getZ() - second.getZ()) < 1.0E-6D;
 	}
 
 	@EventListener
