@@ -494,6 +494,8 @@ public class NegativityPlayer {
 		nativeMoveTo = null;
 		nativeMoveCancelled = false;
 		nativeMovePreprocessed = false;
+		nativeMoveTickPreIncremented = false;
+		nativeMoveTickAtNanos = 0L;
 		nativeMoveAtNanos = 0L;
 		lastLocations.clear();
 		// The per-player compensated world is no longer observable after the
