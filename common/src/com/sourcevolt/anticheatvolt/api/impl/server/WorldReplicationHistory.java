@@ -4,6 +4,8 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -17,6 +19,9 @@ public final class WorldReplicationHistory {
     private final int capacity;
     private final long retentionNanos;
     private final ArrayDeque<Change> changes;
+    // Retains the last known state of stationary tracked entities after their
+    // movement events age out of the short rewind journal.
+    private final LinkedHashMap<Integer, EntityChange> latestEntities = new LinkedHashMap<>();
     private long latestTimestamp = Long.MIN_VALUE;
     private String world;
 
@@ -62,6 +67,14 @@ public final class WorldReplicationHistory {
         if (change.timestampNanos < latestTimestamp) return false;
         latestTimestamp = change.timestampNanos;
         changes.addLast(change);
+        if (change instanceof EntityChange) {
+            EntityChange entity = (EntityChange) change;
+            latestEntities.put(entity.entityId, entity);
+            while (latestEntities.size() > capacity) {
+                Integer eldest = latestEntities.keySet().iterator().next();
+                latestEntities.remove(eldest);
+            }
+        }
         while (changes.size() > capacity) changes.removeFirst();
         prune(change.timestampNanos);
         return true;
@@ -121,7 +134,9 @@ public final class WorldReplicationHistory {
             EntityChange entity = (EntityChange) change;
             if (entity.world.equals(world) && entity.entityId == entityId) return entity;
         }
-        return null;
+        EntityChange baseline = latestEntities.get(entityId);
+        return baseline != null && baseline.timestampNanos <= timestampNanos
+                && baseline.world.equals(world) ? baseline : null;
     }
 
     public synchronized List<Change> snapshot(long nowNanos) {
@@ -131,6 +146,7 @@ public final class WorldReplicationHistory {
 
     public synchronized void clear() {
         changes.clear();
+        latestEntities.clear();
         latestTimestamp = Long.MIN_VALUE;
         world = null;
     }
