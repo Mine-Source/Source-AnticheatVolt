@@ -8,7 +8,6 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.util.BoundingBox;
 
-import com.sourcevolt.anticheatvolt.api.entity.Player as ApiPlayer;
 import com.sourcevolt.anticheatvolt.api.impl.server.WorldReplicationHistory;
 import com.sourcevolt.anticheatvolt.spigot.impl.entity.SpigotEntityManager;
 
@@ -34,7 +33,7 @@ public final class PaperEntityReplication {
         long timestamp = System.nanoTime();
         for (Player viewer : viewers) {
             if (viewer == null || viewer == entity || viewer.hasMetadata("NPC") || viewer.getWorld() != world) continue;
-            ApiPlayer wrapped = SpigotEntityManager.getPlayer(viewer);
+            com.sourcevolt.anticheatvolt.api.entity.Player wrapped = SpigotEntityManager.getPlayer(viewer);
             if (wrapped == null || wrapped.getWorld() == null) continue;
             wrapped.getWorld().getReplicationHistory().recordEntity(
                     entity.getEntityId(), entity.getUniqueId(), world.getName(), entity.getType().name(),
