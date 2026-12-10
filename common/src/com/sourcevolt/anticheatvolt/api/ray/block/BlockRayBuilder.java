@@ -69,12 +69,13 @@ public class BlockRayBuilder extends AbstractRayBuilder<BlockRayBuilder, BlockRa
 	 * @return this builder
 	 */
 	public BlockRayBuilder neededType(Material... type) {
-		this.neededType = type == null ? new Material[0] : type.clone();
-		for (Material material : this.neededType) {
+		Material[] snapshot = type == null ? new Material[0] : type.clone();
+		for (Material material : snapshot) {
 			if (material == null) {
 				throw new IllegalArgumentException("Searched block materials cannot contain null");
 			}
 		}
+		this.neededType = snapshot;
 		this.search = BlockRaySearch.TYPE_SPECIFIC;
 		return this;
 	}
@@ -86,12 +87,13 @@ public class BlockRayBuilder extends AbstractRayBuilder<BlockRayBuilder, BlockRa
 	 * @return this builder
 	 */
 	public BlockRayBuilder filter(Material... filter) {
-		this.filter = filter == null ? new Material[0] : filter.clone();
-		for (Material material : this.filter) {
+		Material[] snapshot = filter == null ? new Material[0] : filter.clone();
+		for (Material material : snapshot) {
 			if (material == null) {
 				throw new IllegalArgumentException("Transparent block filters cannot contain null");
 			}
 		}
+		this.filter = snapshot;
 		this.search = BlockRaySearch.FILTERED;
 		return this;
 	}
@@ -119,13 +121,15 @@ public class BlockRayBuilder extends AbstractRayBuilder<BlockRayBuilder, BlockRa
 		if (vec == null || vec.isEmpty()) {
 			throw new IllegalArgumentException("At least one ray target position is required");
 		}
+		List<Vector> snapshot = new ArrayList<>(vec.size());
 		for (Vector target : vec) {
 			if (target == null || !Double.isFinite(target.getX())
 					|| !Double.isFinite(target.getY()) || !Double.isFinite(target.getZ())) {
 				throw new IllegalArgumentException("Ray target positions must be finite and non-null");
 			}
-			this.positions.add(target.clone());
+			snapshot.add(target.clone());
 		}
+		this.positions.addAll(snapshot);
 		this.search = BlockRaySearch.POSITION;
 		return this;
 	}
