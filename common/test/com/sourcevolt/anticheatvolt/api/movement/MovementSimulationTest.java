@@ -48,6 +48,24 @@ class MovementSimulationTest {
     }
 
     @Test
+    void movementInputUsesTheSuppliedViewRotation() {
+        MovementSimulator.State start = new MovementSimulator.State(
+                new MovementSimulator.Vec3(0, 64, 0), new MovementSimulator.Vec3(0, 0, 0), false, 0);
+        MovementSimulator.Config config = MovementSimulator.Config.baseline();
+        MovementSimulator.StepResult facingSouth = MovementSimulator.step(start,
+                new MovementSimulator.Input(1, 0, 0, false, false, false, -1),
+                MovementSimulator.Environment.air(), config, MovementSimulator.NO_COLLISION);
+        MovementSimulator.StepResult facingWest = MovementSimulator.step(start,
+                new MovementSimulator.Input(1, 0, 90, false, false, false, -1),
+                MovementSimulator.Environment.air(), config, MovementSimulator.NO_COLLISION);
+
+        assertTrue(facingSouth.actualDelta.z > 0.0D);
+        assertEquals(0.0D, facingSouth.actualDelta.x, 1.0E-9D);
+        assertTrue(facingWest.actualDelta.x < 0.0D);
+        assertEquals(0.0D, facingWest.actualDelta.z, 1.0E-9D);
+    }
+
+    @Test
     void collisionRemovesVelocityOnBlockedAxes() {
         MovementSimulator.State start = new MovementSimulator.State(
                 new MovementSimulator.Vec3(0, 0, 0), new MovementSimulator.Vec3(0, 0, 0), true, 0);
