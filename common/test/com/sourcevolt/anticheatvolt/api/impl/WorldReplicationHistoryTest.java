@@ -85,6 +85,27 @@ class WorldReplicationHistoryTest {
     }
 
     @Test
+    void retainsLastKnownStationaryEntityBaselineAfterJournalExpiry() {
+        WorldReplicationHistory history = new WorldReplicationHistory(16, 100L);
+        UUID id = UUID.randomUUID();
+        history.recordEntity(9, id, "world", "PLAYER",
+                4, 65, 4, 0, 0, 3.7, 65, 3.7, 4.3, 66.8, 4.3,
+                false, 10L);
+
+        assertTrue(history.snapshot(500L).isEmpty());
+        WorldReplicationHistory.EntityChange baseline = history.entityAtOrBefore("world", 9, 500L);
+        assertNotNull(baseline);
+        assertEquals(10L, baseline.timestampNanos);
+        assertFalse(baseline.removed);
+
+        history.recordEntity(9, id, "world", "PLAYER",
+                5, 65, 4, 0, 0, 4.7, 65, 3.7, 5.3, 66.8, 4.3,
+                false, 600L);
+        assertNull(history.entityAtOrBefore("world", 9, 500L));
+        assertEquals(5.0D, history.entityAtOrBefore("world", 9, 700L).x, 1.0E-9D);
+    }
+
+    @Test
     void computesDistanceToHistoricalEntityHitbox() {
         WorldReplicationHistory history = new WorldReplicationHistory(32, 1_000L);
         UUID id = UUID.randomUUID();
