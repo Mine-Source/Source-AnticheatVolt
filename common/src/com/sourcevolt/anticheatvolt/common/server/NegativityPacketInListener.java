@@ -55,7 +55,10 @@ public class NegativityPacketInListener implements Listeners {
 					from = target;
 				}
 
-				boolean hasNativeOutcome = samePosition(from, np.nativeMoveFrom);
+				long nativeOutcomeAge = System.nanoTime() - np.nativeMoveAtNanos;
+				boolean hasNativeOutcome = np.nativeMoveAtNanos != 0L
+						&& nativeOutcomeAge >= 0L && nativeOutcomeAge <= 1_000_000_000L
+						&& samePosition(from, np.nativeMoveFrom);
 				boolean nativeMoveCancelled = hasNativeOutcome && np.nativeMoveCancelled;
 				if (hasNativeOutcome && !nativeMoveCancelled && np.nativeMoveTo != null) {
 					Location nativeTarget = np.nativeMoveTo;
@@ -66,6 +69,7 @@ public class NegativityPacketInListener implements Listeners {
 				np.nativeMoveFrom = null;
 				np.nativeMoveTo = null;
 				np.nativeMoveCancelled = false;
+				np.nativeMoveAtNanos = 0L;
 
 				boolean blockedByFreeze = np.isFreeze
 						&& !target.clone().sub(0, 1, 0).getBlock().getType().equals(Materials.AIR);
