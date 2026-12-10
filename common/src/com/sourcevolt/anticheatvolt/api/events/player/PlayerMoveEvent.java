@@ -2,6 +2,7 @@ package com.sourcevolt.anticheatvolt.api.events.player;
 
 import com.sourcevolt.anticheatvolt.api.entity.Player;
 import com.sourcevolt.anticheatvolt.api.events.PlayerEvent;
+import com.sourcevolt.anticheatvolt.api.events.CancellableEvent;
 import com.sourcevolt.anticheatvolt.api.location.Location;
 
 /**
@@ -12,7 +13,7 @@ import com.sourcevolt.anticheatvolt.api.location.Location;
  * compatibility but cannot reject or roll back vanilla movement. Platform
  * integrations must use their native cancellable movement event for that.</p>
  */
-public class PlayerMoveEvent extends PlayerEvent {
+public class PlayerMoveEvent extends PlayerEvent implements CancellableEvent {
 
 	private Location from, to;
 	private final boolean movePos, moveLook;
@@ -50,6 +51,7 @@ public class PlayerMoveEvent extends PlayerEvent {
 	 *
 	 * @deprecated Use Paper's native PlayerMoveEvent to cancel movement.
 	 */
+	@Override
 	@Deprecated
 	public boolean isCancelled() {
 		return cancel;
@@ -60,6 +62,7 @@ public class PlayerMoveEvent extends PlayerEvent {
 	 *
 	 * @deprecated Use Paper's native PlayerMoveEvent to cancel movement.
 	 */
+	@Override
 	@Deprecated
 	public void setCancelled(boolean cancel) {
 		this.cancel = cancel;
