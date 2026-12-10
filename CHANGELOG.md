@@ -1,4 +1,5 @@
 ## Unreleased
+- Ray builders now snapshot origin/direction/material/target inputs, reject null or non-finite targets and null filters, and expose defensive read-only target snapshots.
 - Block-ray results now correctly flag the first non-transparent block instead of always reporting `hasBlockExceptSearched=false`.
 - Fixed block-ray filtering: `ignoreAir(false)` now includes air as a hit, while custom transparent materials are honored and air remains ignored by default.
 - Ray construction now rejects zero/non-finite directions, invalid positions and non-positive ranges, and normalizes a defensive vector copy to prevent unbounded ray loops and caller-state mutation.
