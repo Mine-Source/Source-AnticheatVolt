@@ -62,6 +62,7 @@ public class CompensatedWorld extends World {
      * Empty means the journal has no authoritative observation for that block.
      */
     public Optional<Block> getBlockAtAtTime(int x, int y, int z, long timestampNanos) {
+        if (!replicationHistory.isWithinRetention(timestampNanos)) return Optional.empty();
         String materialId = replicationHistory.blockStateAt(getName(), x, y, z, timestampNanos);
         if (materialId == null) return Optional.empty();
         Material material = ItemRegistrar.getInstance().get(materialId);
@@ -71,13 +72,15 @@ public class CompensatedWorld extends World {
     /** Historical block transition for this player's view at a server timestamp. */
     public WorldReplicationHistory.BlockChange getBlockChangeAtOrBefore(int x, int y, int z,
             long timestampNanos) {
-        return replicationHistory.blockAtOrBefore(getName(), x, y, z, timestampNanos);
+        return !replicationHistory.isWithinRetention(timestampNanos) ? null
+                : replicationHistory.blockAtOrBefore(getName(), x, y, z, timestampNanos);
     }
 
     /** Historical entity state for this player's view at a server timestamp. */
     public WorldReplicationHistory.EntityChange getEntityChangeAtOrBefore(int entityId,
             long timestampNanos) {
-        return replicationHistory.entityAtOrBefore(getName(), entityId, timestampNanos);
+        return !replicationHistory.isWithinRetention(timestampNanos) ? null
+                : replicationHistory.entityAtOrBefore(getName(), entityId, timestampNanos);
     }
 
     protected World getServerWorld() {
