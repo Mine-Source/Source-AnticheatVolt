@@ -27,6 +27,9 @@ import org.bukkit.event.block.BlockPistonRetractEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.event.entity.EntityChangeBlockEvent;
 
+import io.papermc.paper.event.packet.PlayerChunkLoadEvent;
+import io.papermc.paper.event.packet.PlayerChunkUnloadEvent;
+
 import com.sourcevolt.anticheatvolt.api.entity.Player;
 import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
 import com.sourcevolt.anticheatvolt.api.movement.BlockPlacementHistory;
@@ -165,6 +168,30 @@ public class BlockListeners implements Listener {
                     absorbed.getBlockData().getAsString(), "minecraft:air");
         }
         recordNearbyBlockChanges(changes.values());
+    }
+
+
+    /**
+     * A chunk packet is a fresh client-side baseline. Since this journal does
+     * not retain full chunk snapshots, older block rewind data is no longer
+     * provable after a chunk is sent again or removed from the client's view.
+     * Invalidate conservatively rather than replaying stale per-block deltas.
+     */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onPlayerChunkLoad(PlayerChunkLoadEvent e) {
+        invalidateBlockRewind(e.getPlayer());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onPlayerChunkUnload(PlayerChunkUnloadEvent e) {
+        invalidateBlockRewind(e.getPlayer());
+    }
+
+    private static void invalidateBlockRewind(org.bukkit.entity.Player player) {
+        if (player == null || player.hasMetadata("NPC")) return;
+        com.sourcevolt.anticheatvolt.api.entity.Player wrapped = SpigotEntityManager.getPlayer(player);
+        if (wrapped == null || wrapped.getWorld() == null) return;
+        wrapped.getWorld().getReplicationHistory().invalidateBlockHistory();
     }
 
     private void recordBlockTransition(Block block, BlockState next) {
