@@ -106,6 +106,22 @@ class WorldReplicationHistoryTest {
     }
 
     @Test
+    void boundsStationaryEntityBaselinesAndClearsThemOnWorldChange() {
+        WorldReplicationHistory history = new WorldReplicationHistory(16, 1_000L);
+        for (int i = 0; i < 20; i++) {
+            history.recordEntity(i, UUID.randomUUID(), "world-a", "ZOMBIE",
+                    i, 64, 0, 0, 0, i - 0.3, 64, -0.3, i + 0.3, 65.8, 0.3,
+                    false, 100L + i);
+        }
+        assertNull(history.entityAtOrBefore("world-a", 0, 200L));
+        assertNotNull(history.entityAtOrBefore("world-a", 19, 200L));
+
+        history.recordBlock("world-b", 0, 0, 0, "AIR", "STONE", 200L);
+        assertNull(history.entityAtOrBefore("world-a", 19, 200L));
+        assertTrue(history.snapshot(200L).size() == 1);
+    }
+
+    @Test
     void computesDistanceToHistoricalEntityHitbox() {
         WorldReplicationHistory history = new WorldReplicationHistory(32, 1_000L);
         UUID id = UUID.randomUUID();
