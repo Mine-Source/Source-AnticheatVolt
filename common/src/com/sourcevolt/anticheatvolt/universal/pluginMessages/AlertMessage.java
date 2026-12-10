@@ -60,13 +60,11 @@ public class AlertMessage implements NegativityMessage, NegativityMessageMultiPr
 	}
 
 	private Cheat.@Nullable CheatHover readCheatHover(DataInputStream input) throws IOException {
-		String key;
-		try {
-			key = input.readUTF();
-			if (key.isEmpty()) {
-				return null;
-			}
-		} catch (IOException e) { // no cheathover sent
+		// An absent hover is encoded explicitly as an empty UTF string.
+		// Do not treat truncated or malformed input as an absent optional field:
+		// the outer message decoder must reject incomplete frames.
+		String key = input.readUTF();
+		if (key.isEmpty()) {
 			return null;
 		}
 
