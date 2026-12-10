@@ -41,10 +41,17 @@ public final class WorldReplicationHistory {
 
     public synchronized boolean recordBlock(String world, int x, int y, int z,
             String before, String after, long timestampNanos) {
-        if (world == null || world.isBlank() || before == null || after == null) {
+        return recordBlock(world, x, y, z, before, after, before, after, timestampNanos);
+    }
+
+    /** Records both material identity and complete server BlockData properties. */
+    public synchronized boolean recordBlock(String world, int x, int y, int z,
+            String before, String after, String beforeState, String afterState, long timestampNanos) {
+        if (world == null || world.isBlank() || before == null || after == null
+                || beforeState == null || afterState == null) {
             throw new IllegalArgumentException("Invalid block replication snapshot");
         }
-        return append(new BlockChange(world, x, y, z, before, after, timestampNanos));
+        return append(new BlockChange(world, x, y, z, before, after, beforeState, afterState, timestampNanos));
     }
 
     public synchronized boolean recordEntity(int entityId, UUID uuid, String world, String type,
@@ -125,6 +132,24 @@ public final class WorldReplicationHistory {
         return previous != null ? previous.after : next != null ? next.before : null;
     }
 
+    /** Returns the complete serialized BlockData visible at a historical server timestamp. */
+    public synchronized String blockDataAt(String world, int x, int y, int z, long timestampNanos) {
+        prune(timestampNanos);
+        BlockChange previous = null;
+        BlockChange next = null;
+        for (Change change : changes) {
+            if (!(change instanceof BlockChange)) continue;
+            BlockChange block = (BlockChange) change;
+            if (!block.world.equals(world) || block.x != x || block.y != y || block.z != z) continue;
+            if (block.timestampNanos <= timestampNanos) {
+                if (previous == null || block.timestampNanos > previous.timestampNanos) previous = block;
+            } else if (next == null || block.timestampNanos < next.timestampNanos) {
+                next = block;
+            }
+        }
+        return previous != null ? previous.afterState : next != null ? next.beforeState : null;
+    }
+
     public synchronized EntityChange entityAtOrBefore(String world, int entityId, long timestampNanos) {
         prune(timestampNanos);
         Change[] snapshot = changes.toArray(new Change[0]);
@@ -177,10 +202,12 @@ public final class WorldReplicationHistory {
 
     public static final class BlockChange extends Change {
         public final int x, y, z;
-        public final String before, after;
-        private BlockChange(String world, int x, int y, int z, String before, String after, long timestamp) {
+        public final String before, after, beforeState, afterState;
+        private BlockChange(String world, int x, int y, int z, String before, String after,
+                String beforeState, String afterState, long timestamp) {
             super(world, timestamp);
             this.x = x; this.y = y; this.z = z; this.before = before; this.after = after;
+            this.beforeState = beforeState; this.afterState = afterState;
         }
     }
 
