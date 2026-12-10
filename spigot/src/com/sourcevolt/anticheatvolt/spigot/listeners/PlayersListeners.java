@@ -328,6 +328,10 @@ public class PlayersListeners implements Listener {
 	public void onTeleport(org.bukkit.event.player.PlayerTeleportEvent e) {
 		if(e.getPlayer().hasMetadata("NPC"))
 			return;
+		NegativityPlayer state = NegativityPlayer.getCached(e.getPlayer().getUniqueId());
+		if (state != null) {
+			state.movementHistory.clear();
+		}
 		com.sourcevolt.anticheatvolt.api.entity.Player p = SpigotEntityManager.getPlayer(e.getPlayer());
 		EventManager.callEvent(new PlayerTeleportEvent(p, SpigotLocation.toCommon(e.getFrom(), p), SpigotLocation.toCommon(e.getTo(), p)));
 	}
