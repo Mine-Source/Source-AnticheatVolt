@@ -81,6 +81,11 @@ public class NegativityMessagesManager {
 				throw new IOException("Plugin message contains trailing bytes");
 			}
 			return message;
+		} catch (RuntimeException malformedPayload) {
+			// Enum/UUID parsing and message constructors can reject malformed
+			// values with unchecked exceptions. Keep the decoder contract stable
+			// so network callers can uniformly discard invalid payloads.
+			throw new IOException("Malformed plugin message payload", malformedPayload);
 		}
 	}
 
