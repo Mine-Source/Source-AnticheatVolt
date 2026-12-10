@@ -6,6 +6,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 import org.checkerframework.checker.nullness.qual.NonNull;
 
@@ -44,7 +45,7 @@ public final class NegativityAccount {
 		this.lang = lang;
 		this.minerate = minerate;
 		this.mostClicksPerSecond = mostClicksPerSecond;
-		this.warns = warns;
+		this.warns = new ConcurrentHashMap<>(warns);
 		this.reports = reports;
 		synchronized (this.reports) {
 			while (this.reports.size() > MAX_STORED_REPORTS) {
@@ -120,7 +121,7 @@ public final class NegativityAccount {
 	}
 
 	public Map<String, Long> getAllWarns() {
-		return Collections.unmodifiableMap(warns);
+		return Collections.unmodifiableMap(new HashMap<>(warns));
 	}
 
 	@NonNull
