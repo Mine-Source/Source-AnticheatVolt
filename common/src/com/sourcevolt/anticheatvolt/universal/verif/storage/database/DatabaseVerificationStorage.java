@@ -32,7 +32,7 @@ public class DatabaseVerificationStorage extends VerificationStorage {
 				DatabaseMigrator.executeRemainingMigrations(connection, "verifications");
 			}
 		} catch (SQLException e) {
-			e.printStackTrace();
+			Adapter.getAdapter().getLogger().printError("Verification database migration failed.", e);
 		}
 	}
 
