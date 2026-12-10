@@ -68,6 +68,7 @@ class WorldReplicationHistoryTest {
         WorldReplicationHistory history = new WorldReplicationHistory(32, 100L);
         history.recordBlock("world-a", 0, 0, 0, "STONE", "AIR", 100L);
         history.recordBlock("world-b", 0, 0, 0, "AIR", "DIRT", 150L);
+        assertFalse(history.recordBlock("world-a", 1, 0, 0, "AIR", "STONE", 140L));
         assertEquals(1, history.size());
         assertNull(history.blockAtOrBefore("world-a", 0, 0, 0, 150L));
         assertEquals("DIRT", history.blockAtOrBefore("world-b", 0, 0, 0, 150L).after);
