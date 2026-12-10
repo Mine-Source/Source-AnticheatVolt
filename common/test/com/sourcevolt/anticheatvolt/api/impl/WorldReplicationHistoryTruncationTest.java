@@ -79,6 +79,18 @@ class WorldReplicationHistoryTruncationTest {
         assertEquals("STONE", history.blockStateAt("world", 34, 64, 2, 200L));
     }
 
+
+    @Test
+    void freshChunkBoundaryRestoresOnlyThatChunksNewBeforeState() {
+        WorldReplicationHistory history = new WorldReplicationHistory(16, 10_000L);
+        history.recordBlock("world", 2, 64, 2, "AIR", "STONE", 100L);
+        for (int i = 0; i < 16; i++) history.recordBlock("world", 100 + i, 64, 2, "AIR", "STONE", 101L + i);
+        history.recordChunkBoundary("world", 0, 0, 117L);
+        history.recordBlock("world", 2, 64, 2, "DIRT", "GOLD_BLOCK", 118L);
+        assertEquals("DIRT", history.blockStateAt("world", 2, 64, 2, 117L));
+        assertEquals("GOLD_BLOCK", history.blockStateAt("world", 2, 64, 2, 119L));
+    }
+
     @Test
     void explicitCoverageGapPreventsInventingAnEarlierBlockState() {
         WorldReplicationHistory history = new WorldReplicationHistory(32, 10_000L);
