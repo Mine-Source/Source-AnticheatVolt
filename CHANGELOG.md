@@ -1,4 +1,5 @@
 ## Unreleased
+- Standardized actionable logger diagnostics for account, ban, proof and verification migration failures instead of raw stack-trace output.
 - Database migration history is now recorded after each successful script, so a later migration failure resumes from the last completed version instead of replaying already-applied schema changes.
 - Database migration startup now fails visibly when packaged migration resources are missing or unreadable instead of silently continuing with an incomplete schema.
 - Made database migrations synchronous on the startup path, closed migration query result sets, and stopped swallowing SQL failures so account-schema errors remain visible to startup.
