@@ -4,6 +4,7 @@ import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.TimeUnit;
 
 import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
 import com.sourcevolt.anticheatvolt.api.entity.Player;
@@ -26,7 +27,7 @@ import com.sourcevolt.anticheatvolt.universal.utils.UniversalUtils;
 public class PingSpoofCheckProcessor implements CheckProcessor {
 
 	private static final int MAX_PENDING_PINGS = 32;
-	private static final long PING_TIMEOUT_MS = 15_000L;
+	private static final long PING_TIMEOUT_NANOS = TimeUnit.SECONDS.toNanos(15);
 
 	private final Cheat c = Cheat.forKey(CheatKeys.PINGSPOOF);
 	private final NegativityPlayer np;
@@ -44,7 +45,7 @@ public class PingSpoofCheckProcessor implements CheckProcessor {
 			return;
 		NPacket packet = e.getPacket();
 		if (packet.getPacketType().equals(PacketType.Server.KEEP_ALIVE)) {
-			long now = System.currentTimeMillis();
+			long now = System.nanoTime();
 			pruneExpired(now);
 			if (pendingPings.size() >= MAX_PENDING_PINGS) {
 				return;
@@ -71,10 +72,10 @@ public class PingSpoofCheckProcessor implements CheckProcessor {
 			NPacketPlayInPong pong = (NPacketPlayInPong) packet;
 			if(lastKeepAliveSent == null)// already received
 				return;
-			pruneExpired(System.currentTimeMillis());
+			pruneExpired(System.nanoTime());
 			Long sentAt = pendingPings.remove(pong.id);
 			if (sentAt != null) {
-				long realPing = Math.max(0L, System.currentTimeMillis() - sentAt);
+				long realPing = Math.max(0L, TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - sentAt));
 				long reportedPing = p.getPing();
 				if (reportedPing <= 0) {
 					return;
@@ -125,7 +126,7 @@ public class PingSpoofCheckProcessor implements CheckProcessor {
 		Iterator<Map.Entry<Long, Long>> iterator = pendingPings.entrySet().iterator();
 		while (iterator.hasNext()) {
 			Map.Entry<Long, Long> entry = iterator.next();
-			if (now - entry.getValue() > PING_TIMEOUT_MS) {
+			if (now - entry.getValue() > PING_TIMEOUT_NANOS) {
 				iterator.remove();
 			}
 		}
