@@ -1,4 +1,5 @@
 ## Unreleased
+- Custom movement destination rewrites are validated for world consistency and finite coordinates before being applied.
 - Custom movement checks now execute inside Paper's native pre-move event; cancellation and destination rewrites are applied before the server moves the player.
 - Movement history and surrounding-block context now use the reconciled accepted player location rather than the raw attempted packet coordinates.
 - Native movement reconciliation now uses a short monotonic freshness window so delayed packet inspections cannot consume stale Paper movement outcomes.
