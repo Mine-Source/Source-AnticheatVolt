@@ -2,6 +2,7 @@ package com.sourcevolt.anticheatvolt.universal.database;
 
 import java.io.IOException;
 import java.net.URI;
+import java.net.URL;
 import java.net.URISyntaxException;
 import java.nio.file.FileSystem;
 import java.nio.file.FileSystems;
@@ -21,8 +22,6 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
-
-import org.checkerframework.checker.nullness.qual.Nullable;
 
 public class DatabaseMigrator {
 
@@ -65,9 +64,6 @@ public class DatabaseMigrator {
 
 	private static int doExecuteRemainingMigrations(Connection connection, int currentVersion, String subsystem) throws SQLException {
 		RemainingMigrations migrationsToDo = getMigrationsToExecute(currentVersion, subsystem);
-		if (migrationsToDo == null) {
-			return -1;
-		}
 		try (Statement migrationStm = connection.createStatement()) {
 			for (MigrationScript migrationScript : migrationsToDo.migrationScripts) {
 				for (String statement : migrationScript.statements) {
@@ -82,10 +78,13 @@ public class DatabaseMigrator {
 		return migrationsToDo.highestMigrationVersion;
 	}
 
-	@Nullable
-	private static RemainingMigrations getMigrationsToExecute(int currentVersion, String subsystem) {
+	private static RemainingMigrations getMigrationsToExecute(int currentVersion, String subsystem) throws SQLException {
+		URL migrationsResource = DatabaseMigrator.class.getResource("/databaseMigrations");
+		if (migrationsResource == null) {
+			throw new SQLException("Database migrations resource is missing for subsystem " + subsystem);
+		}
 		try {
-			URI migrationsDirUri = DatabaseMigrator.class.getResource("/databaseMigrations").toURI();
+			URI migrationsDirUri = migrationsResource.toURI();
 			if (migrationsDirUri.getScheme().equals("jar")) {
 				try (FileSystem jarFs = FileSystems.newFileSystem(migrationsDirUri, Collections.emptyMap())) {
 					return getMigrationsToExecute(jarFs.getPath("/databaseMigrations", subsystem), currentVersion);
@@ -93,9 +92,8 @@ public class DatabaseMigrator {
 			}
 			return getMigrationsToExecute(Paths.get(migrationsDirUri).resolve(subsystem), currentVersion);
 		} catch (URISyntaxException | IOException e) {
-			e.printStackTrace();
+			throw new SQLException("Unable to load database migrations for subsystem " + subsystem, e);
 		}
-		return null;
 	}
 
 	private static RemainingMigrations getMigrationsToExecute(Path migrationsDir, int currentVersion) throws IOException {
