@@ -56,6 +56,18 @@ public class CompensatedWorld extends World {
         return replicationHistory;
     }
 
+    /** Historical block transition for this player's view at a server timestamp. */
+    public WorldReplicationHistory.BlockChange getBlockChangeAtOrBefore(int x, int y, int z,
+            long timestampNanos) {
+        return replicationHistory.blockAtOrBefore(getName(), x, y, z, timestampNanos);
+    }
+
+    /** Historical entity state for this player's view at a server timestamp. */
+    public WorldReplicationHistory.EntityChange getEntityChangeAtOrBefore(int entityId,
+            long timestampNanos) {
+        return replicationHistory.entityAtOrBefore(getName(), entityId, timestampNanos);
+    }
+
     protected World getServerWorld() {
         World current = serverWorld;
         if (current == null) {
