@@ -29,8 +29,9 @@ public final class MovementSimulator {
             vz = clamp(vz, -config.climbHorizontalLimit, config.climbHorizontalLimit);
             vy = clamp(vy, -config.climbVerticalLimit, config.climbVerticalLimit);
         } else {
+            // Vanilla horizontal drag is block slipperiness multiplied by 0.91.
             double friction = environment.onGround
-                    ? config.groundFriction * (environment.surfaceFriction / 0.6D)
+                    ? config.groundFriction * environment.surfaceFriction
                     : config.airDrag;
             friction = clamp(friction, 0.0D, 1.0D);
             vx *= friction;
@@ -53,7 +54,13 @@ public final class MovementSimulator {
                     * (input.sprinting ? config.sprintMultiplier : 1.0D)
                     * (input.sneaking ? config.sneakMultiplier : 1.0D)
                     * (environment.inWater ? config.waterSpeedMultiplier : 1.0D);
-            double acceleration = environment.onGround ? config.groundAcceleration : config.airAcceleration;
+            // Ground acceleration is normalized by the current surface friction.
+            // 0.16277136 / (slipperiness * 0.91)^3 yields the vanilla ground
+            // acceleration factor for the player's movement-speed attribute.
+            double surfaceDrag = Math.max(0.1D, environment.surfaceFriction * 0.91D);
+            double groundFactor = 0.16277136D / (surfaceDrag * surfaceDrag * surfaceDrag);
+            double acceleration = environment.onGround
+                    ? config.groundAcceleration * groundFactor : config.airAcceleration;
             vx += moveX * modifier * acceleration;
             vz += moveZ * modifier * acceleration;
 
@@ -194,7 +201,7 @@ public final class MovementSimulator {
         }
 
         public static Config baseline() {
-            return new Config(0.08D, 0.98D, 0.91D, 0.6D, 0.1D, 0.1D, 0.02D,
+            return new Config(0.08D, 0.98D, 0.91D, 0.91D, 0.1D, 1.0D, 0.02D,
                     1.3D, 0.3D, 0.42D, 0.1D, 0.2D, 0.8D, 0.04D, 0.15D, 0.2D);
         }
 
