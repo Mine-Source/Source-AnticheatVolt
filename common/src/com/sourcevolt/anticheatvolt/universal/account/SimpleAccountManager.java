@@ -5,7 +5,6 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 
@@ -28,34 +27,38 @@ public class SimpleAccountManager extends NegativityAccountManager {
 
 	@Override
 	public CompletableFuture<NegativityAccount> get(UUID accountId) {
-		CompletableFuture<NegativityAccount> pendingRequest = pendingRequests.get(accountId);
-		if (pendingRequest != null) {
-			return pendingRequest;
-		}
-
-		NegativityAccount existingAccount = accounts.get(accountId);
-		if (existingAccount != null) {
-			return CompletableFuture.completedFuture(existingAccount);
-		}
-		CompletableFuture<NegativityAccount> loadFuture = NegativityAccountStorage.getStorage().getOrCreateAccount(accountId);
-		pendingRequests.put(accountId, loadFuture);
-		loadFuture.whenComplete((account, throwable) -> {
-			pendingRequests.remove(accountId);
-			if (throwable != null && !(throwable instanceof CancellationException)) {
-				if(throwable instanceof CancellationException || throwable instanceof StackOverflowError) {
-					Adapter.getAdapter().getLogger().warn("Created new account for " + accountId);
-					NegativityAccount next = new NegativityAccount(accountId);
-					accounts.put(accountId, next);
-					NegativityAccountStorage.getStorage().saveAccount(next);
-				} else {
-					Adapter.getAdapter().getLogger().printError("Account loading completed exceptionally:", throwable);
-					throwable.printStackTrace();
-				}
-				return;
+		synchronized (pendingRequests) {
+			NegativityAccount existingAccount = accounts.get(accountId);
+			if (existingAccount != null) {
+				return CompletableFuture.completedFuture(existingAccount);
 			}
-			accounts.put(accountId, account);
-		});
-		return loadFuture;
+			CompletableFuture<NegativityAccount> pendingRequest = pendingRequests.get(accountId);
+			if (pendingRequest != null) {
+				return pendingRequest;
+			}
+
+			CompletableFuture<NegativityAccount> loadFuture = NegativityAccountStorage.getStorage().getOrCreateAccount(accountId);
+			pendingRequests.put(accountId, loadFuture);
+			loadFuture.whenComplete((account, throwable) -> {
+				synchronized (pendingRequests) {
+					// A dispose/update may have invalidated this load while I/O was
+					// running. Never let an obsolete completion replace newer state.
+					if (pendingRequests.get(accountId) != loadFuture) {
+						return;
+					}
+					pendingRequests.remove(accountId);
+					if (throwable == null && account != null) {
+						accounts.put(accountId, account);
+						return;
+					}
+				}
+
+				if (throwable != null) {
+					Adapter.getAdapter().getLogger().printError("Account loading completed exceptionally:", throwable);
+				}
+			});
+			return loadFuture;
+		}
 	}
 
 	@Override
@@ -71,13 +74,20 @@ public class SimpleAccountManager extends NegativityAccountManager {
 
 	@Override
 	public void update(NegativityAccount account) {
-		accounts.put(account.getPlayerId(), account);
+		synchronized (pendingRequests) {
+			// An authoritative update supersedes any older asynchronous load.
+			pendingRequests.remove(account.getPlayerId());
+			accounts.put(account.getPlayerId(), account);
+		}
 	}
 
 	@Nullable
 	@Override
 	public NegativityAccount dispose(UUID accountId) {
-		return accounts.remove(accountId);
+		synchronized (pendingRequests) {
+			pendingRequests.remove(accountId);
+			return accounts.remove(accountId);
+		}
 	}
 
 	public static class Proxy extends SimpleAccountManager {
