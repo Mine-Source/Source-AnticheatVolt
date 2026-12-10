@@ -48,6 +48,8 @@ public class NegativityPacketInListener implements Listeners {
 				np.nativeMoveTo = null;
 				np.nativeMoveCancelled = false;
 				np.nativeMoveAtNanos = 0L;
+				np.nativeMoveTickPreIncremented = false;
+				np.nativeMoveTickAtNanos = 0L;
 				np.lastDelta = np.delta;
 				np.delta = new Location(p.getWorld(), 0, 0, 0, 0, 0);
 				return;
