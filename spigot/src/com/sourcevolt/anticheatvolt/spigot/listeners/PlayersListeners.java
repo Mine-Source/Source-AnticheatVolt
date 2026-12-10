@@ -48,7 +48,7 @@ public class PlayersListeners implements Listener {
 		PlayerLeaveEvent event = new PlayerLeaveEvent(np.getPlayer(), np, e.getQuitMessage());
 		EventManager.callEvent(event);
 		e.setQuitMessage(event.getQuitMessage());
-		Adapter.getAdapter().getScheduler().runDelayed(() -> NegativityPlayer.removeFromCache(p.getUniqueId()), 2);
+		Adapter.getAdapter().getScheduler().runDelayed(() -> NegativityPlayer.removeFromCache(p.getUniqueId(), np), 2);
 	}
 	
 	@EventHandler
@@ -116,6 +116,12 @@ public class PlayersListeners implements Listener {
 		Player p = e.getPlayer();
 		if(p.hasMetadata("NPC"))
 			return;
+		NegativityPlayer cached = NegativityPlayer.getCached(p.getUniqueId());
+		if (cached != null && cached.isDisconnecting()) {
+			// A reconnect can happen before the previous quit's delayed cleanup.
+			// Retire only that old instance before creating state for this session.
+			NegativityPlayer.removeFromCache(p.getUniqueId(), cached);
+		}
 		NegativityPlayer np = NegativityPlayer.getNegativityPlayer(p.getUniqueId(), () -> new SpigotPlayer(p));
 		PlayerConnectEvent event = new PlayerConnectEvent(np.getPlayer(), np, e.getJoinMessage());
 		EventManager.callEvent(event);
