@@ -213,6 +213,16 @@ public final class WorldReplicationHistory {
         return Collections.unmodifiableList(new ArrayList<>(changes));
     }
 
+    /**
+     * Marks block history as incomplete when an upstream replication source
+     * reports a truncated batch or an uncovered world update. Queries before
+     * the first retained transition must then fail closed instead of treating
+     * a partial journal as a complete client view.
+     */
+    public synchronized void invalidateBlockHistory() {
+        blockHistoryTruncated = true;
+    }
+
     public synchronized void clear() {
         changes.clear();
         latestEntities.clear();

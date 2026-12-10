@@ -31,6 +31,20 @@ class WorldReplicationHistoryTruncationTest {
     }
 
     @Test
+    void explicitCoverageGapPreventsInventingAnEarlierBlockState() {
+        WorldReplicationHistory history = new WorldReplicationHistory(32, 10_000L);
+        history.recordBlock("world", 4, 64, 4, "DIRT", "STONE",
+                "minecraft:dirt", "minecraft:stone", 200L);
+
+        history.invalidateBlockHistory();
+
+        assertNull(history.blockStateAt("world", 4, 64, 4, 199L));
+        assertNull(history.blockDataAt("world", 4, 64, 4, 199L));
+        assertEquals("STONE", history.blockStateAt("world", 4, 64, 4, 200L));
+        assertEquals("minecraft:stone", history.blockDataAt("world", 4, 64, 4, 200L));
+    }
+
+    @Test
     void resetRestoresFirstTransitionBeforeStateAfterWorldHistoryClear() {
         WorldReplicationHistory history = new WorldReplicationHistory(16, 10_000L);
         for (int i = 0; i < 17; i++) {

@@ -227,6 +227,11 @@ public class BlockListeners implements Listener {
         for (PendingBlockChange change : changes) batch.add(change);
         if (batch.isEmpty()) return;
         org.bukkit.World world = batch.get(0).block.getWorld();
+        // Reaching the per-event cap means additional block changes may have
+        // been omitted. Invalidate the pre-event baseline for each affected
+        // viewer so historical checks never interpret a partial batch as
+        // complete world replication.
+        boolean possiblyTruncated = batch.size() >= MAX_BLOCK_CHANGES_PER_EVENT;
         long timestamp = System.nanoTime();
         for (org.bukkit.entity.Player viewer : Bukkit.getOnlinePlayers()) {
             if (viewer.hasMetadata("NPC") || viewer.getWorld() != world) continue;
@@ -235,8 +240,13 @@ public class BlockListeners implements Listener {
             if (wrapped == null || wrapped.getWorld() == null) continue;
             com.sourcevolt.anticheatvolt.api.impl.server.WorldReplicationHistory history =
                     wrapped.getWorld().getReplicationHistory();
+            if (possiblyTruncated) history.invalidateBlockHistory();
             for (PendingBlockChange change : batch) {
                 Block block = change.block;
+                if (block.getWorld() != world) {
+                    history.invalidateBlockHistory();
+                    continue;
+                }
                 // Only journal a block if its chunk was actually sent to this client.
                 if (!viewer.isChunkSent(block.getChunk())) continue;
                 double dx = location.getX() - (block.getX() + 0.5D);
