@@ -12,6 +12,7 @@ import java.util.Map;
 import java.util.StringJoiner;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 
 import org.checkerframework.checker.nullness.qual.Nullable;
 
@@ -42,23 +43,29 @@ public class DatabaseNegativityAccountStorage extends NegativityAccountStorage {
 	@Override
 	public CompletableFuture<@Nullable NegativityAccount> loadAccount(UUID playerId) {
 		return CompletableFuture.supplyAsync(() -> {
-			try (PreparedStatement stm = Database.getConnection().prepareStatement("SELECT * FROM negativity_accounts WHERE id = ?")) {
-				stm.setString(1, playerId.toString());
-				ResultSet result = stm.executeQuery();
-				if (result.next()) {
-					String playerName = result.getString("playername");
-					String language = result.getString("language");
-					Minerate minerate = deserializeMinerate(result.getInt("minerate_full_mined"), result.getString("minerate"));
-					int mostClicksPerSecond = result.getInt("most_clicks_per_second");
-					Map<String, Long> warns = deserializeViolations(result.getString("violations_by_cheat"));
-					List<Report> reports = deserializeReports(result.getString("reports"));
-					String IP = result.getString("ip");
-					long creationTime = result.getTimestamp("creation_time").getTime();
-					boolean showAlert = result.getBoolean("show_alert");
-					return new NegativityAccount(playerId, playerName, language, minerate, mostClicksPerSecond, warns, reports, IP, creationTime, showAlert);
+			try (Connection connection = Database.getConnection()) {
+				if (connection == null) {
+					throw new SQLException("Account database connection is unavailable");
+				}
+				try (PreparedStatement stm = connection.prepareStatement("SELECT * FROM negativity_accounts WHERE id = ?")) {
+					stm.setString(1, playerId.toString());
+					try (ResultSet result = stm.executeQuery()) {
+						if (result.next()) {
+							String playerName = result.getString("playername");
+							String language = result.getString("language");
+							Minerate minerate = deserializeMinerate(result.getInt("minerate_full_mined"), result.getString("minerate"));
+							int mostClicksPerSecond = result.getInt("most_clicks_per_second");
+							Map<String, Long> warns = deserializeViolations(result.getString("violations_by_cheat"));
+							List<Report> reports = deserializeReports(result.getString("reports"));
+							String IP = result.getString("ip");
+							long creationTime = result.getTimestamp("creation_time").getTime();
+							boolean showAlert = result.getBoolean("show_alert");
+							return new NegativityAccount(playerId, playerName, language, minerate, mostClicksPerSecond, warns, reports, IP, creationTime, showAlert);
+						}
+					}
 				}
 			} catch (SQLException e) {
-				e.printStackTrace();
+				throw new CompletionException("Failed to load account " + playerId, e);
 			}
 			return null;
 		});
@@ -67,21 +74,27 @@ public class DatabaseNegativityAccountStorage extends NegativityAccountStorage {
 	@Override
 	public CompletableFuture<Void> saveAccount(NegativityAccount account) {
 		return CompletableFuture.runAsync(() -> {
-			try (PreparedStatement stm = Database.getConnection().prepareStatement(
-					"REPLACE INTO negativity_accounts (id, playername, language, minerate_full_mined, minerate, most_clicks_per_second, violations_by_cheat, reports, ip, creation_time) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")) {
-				stm.setString(1, account.getPlayerId().toString());
-				stm.setString(2, account.getPlayerName());
-				stm.setString(3, account.getLang());
-				stm.setInt(4, account.getMinerate().getFullMined());
-				stm.setString(5, serializeMinerate(account.getMinerate()));
-				stm.setInt(6, account.getMostClicksPerSecond());
-				stm.setString(7, serializeViolations(account));
-				stm.setString(8, serializeReports(account));
-				stm.setString(9, account.getIp());
-				stm.setTimestamp(10, new Timestamp(account.getCreationTime()));
-				stm.executeUpdate();
+			try (Connection connection = Database.getConnection()) {
+				if (connection == null) {
+					throw new SQLException("Account database connection is unavailable");
+				}
+				try (PreparedStatement stm = connection.prepareStatement(
+						"REPLACE INTO negativity_accounts (id, playername, language, minerate_full_mined, minerate, most_clicks_per_second, violations_by_cheat, reports, ip, creation_time, show_alert) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")) {
+					stm.setString(1, account.getPlayerId().toString());
+					stm.setString(2, account.getPlayerName());
+					stm.setString(3, account.getLang());
+					stm.setInt(4, account.getMinerate().getFullMined());
+					stm.setString(5, serializeMinerate(account.getMinerate()));
+					stm.setInt(6, account.getMostClicksPerSecond());
+					stm.setString(7, serializeViolations(account));
+					stm.setString(8, serializeReports(account));
+					stm.setString(9, account.getIp());
+					stm.setTimestamp(10, new Timestamp(account.getCreationTime()));
+					stm.setBoolean(11, account.isShowAlert());
+					stm.executeUpdate();
+				}
 			} catch (SQLException e) {
-				e.printStackTrace();
+				throw new CompletionException("Failed to save account " + account.getPlayerId(), e);
 			}
 		});
 	}
