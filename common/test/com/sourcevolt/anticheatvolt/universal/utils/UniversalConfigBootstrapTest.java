@@ -21,6 +21,7 @@ class UniversalConfigBootstrapTest {
         assertNotNull(config);
         assertTrue(file.toFile().isFile());
         assertFalse(config.getBoolean("punishments.staged.enabled", true));
+        assertFalse(config.getBoolean("movement.prediction.shadow.enabled", true));
         assertTrue(config.getBoolean("log_alerts"));
     }
 
