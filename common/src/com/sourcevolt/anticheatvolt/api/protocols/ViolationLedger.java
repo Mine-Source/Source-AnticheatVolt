@@ -32,11 +32,11 @@ public final class ViolationLedger {
 
     public synchronized Snapshot record(String checkName, int confidence, long severity,
             String proof, long timestampNanos) {
-        if (checkName == null || checkName.isBlank() || confidence < 0 || confidence > 100
-                || severity < 1 || severity > 100 || proof == null) {
+        validateCheckName(checkName);
+        if (confidence < 0 || confidence > 100 || severity < 1 || severity > 100 || proof == null) {
             throw new IllegalArgumentException("Invalid violation evidence");
         }
-        String key = checkName.length() > 96 ? checkName.substring(0, 96) : checkName;
+        String key = checkName;
         CheckState state = checks.get(key);
         if (state == null) {
             if (checks.size() >= MAX_CHECKS) {
@@ -63,6 +63,7 @@ public final class ViolationLedger {
     }
 
     public synchronized Snapshot get(String checkName, long nowNanos) {
+        validateCheckName(checkName);
         CheckState state = checks.get(checkName);
         return state == null ? new Snapshot(checkName, 0.0D, 0, 0L, Collections.emptyList())
                 : snapshot(checkName, state, nowNanos);
@@ -80,6 +81,12 @@ public final class ViolationLedger {
 
     public synchronized int checkCount() {
         return checks.size();
+    }
+
+    private static void validateCheckName(String checkName) {
+        if (checkName == null || checkName.isBlank() || checkName.length() > 96) {
+            throw new IllegalArgumentException("Check name must contain 1 to 96 characters");
+        }
     }
 
     private Snapshot snapshot(String key, CheckState state, long nowNanos) {
