@@ -93,9 +93,10 @@ public class DatabaseNegativityProofStorage extends NegativityProofStorage {
 					.prepareStatement("SELECT * FROM negativity_proofs WHERE uuid = ? AND cheat_key = ?")) {
 				stm.setString(1, playerId.toString());
 				stm.setString(2, key.getLowerKey());
-				ResultSet result = stm.executeQuery();
-				while (result.next()) {
-					proofs.add(getWithSet(result));
+				try (ResultSet result = stm.executeQuery()) {
+					while (result.next()) {
+						proofs.add(getWithSet(result));
+					}
 				}
 			} catch (SQLException e) {
 				Adapter.getAdapter().getLogger().printError("Failed to load proofs for player " + playerId + " and check " + key + ".", e);
