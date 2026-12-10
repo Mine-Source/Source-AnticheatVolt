@@ -61,6 +61,15 @@ class CompensatedWorldTest {
     }
 
     @Test
+    void trackedTransitionCountExcludesExpiredEntriesWithoutBlockReads() {
+        MutableWorld backing = new MutableWorld();
+        CompensatedWorld view = new CompensatedWorld(null, backing);
+        view.addTimingBlock(60_000, new CompensatedMaterial("dirt"), 1, 64, 1);
+
+        assertEquals(0, view.getTrackedBlockTransitionCount(Long.MAX_VALUE));
+    }
+
+    @Test
     void expiringOverlayInvalidatesPreviouslyCachedCompensatedBlock() {
         MutableWorld backing = new MutableWorld();
         CompensatedWorld view = new CompensatedWorld(null, backing);
