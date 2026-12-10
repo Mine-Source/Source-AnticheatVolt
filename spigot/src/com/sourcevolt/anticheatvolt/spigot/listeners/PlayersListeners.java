@@ -45,6 +45,7 @@ import com.sourcevolt.anticheatvolt.spigot.impl.item.SpigotItemStack;
 import com.sourcevolt.anticheatvolt.spigot.impl.location.SpigotLocation;
 import com.sourcevolt.anticheatvolt.spigot.impl.location.SpigotWorld;
 import com.sourcevolt.anticheatvolt.universal.Adapter;
+import com.sourcevolt.anticheatvolt.spigot.movement.PaperEntityReplication;
 
 public class PlayersListeners implements Listener {
 	
@@ -57,6 +58,7 @@ public class PlayersListeners implements Listener {
 		// Stop packet/check processing immediately; cache removal remains
 		// delayed briefly so the platform can finish its quit callbacks safely.
 		np.setDisconnecting(true);
+		PaperEntityReplication.record(p, p.getLocation(), true);
 		np.movementHistory.clear();
 		np.blockPlacementHistory.clear();
 		PlayerLeaveEvent event = new PlayerLeaveEvent(np.getPlayer(), np, e.getQuitMessage());
@@ -186,6 +188,7 @@ public class PlayersListeners implements Listener {
 			wrapped.setLocation(new com.sourcevolt.anticheatvolt.api.location.Location(wrapped.getWorld(),
 					to.getX(), to.getY(), to.getZ(), to.getYaw(), to.getPitch()));
 		}
+		PaperEntityReplication.record(e.getPlayer(), accepted == from ? e.getFrom() : e.getTo(), false);
 		np.movementHistory.add(new com.sourcevolt.anticheatvolt.api.movement.MovementHistory.Frame(
 				np.getTicks(), System.nanoTime(), accepted.getWorld().getName(),
 					accepted.getX(), accepted.getY(), accepted.getZ(),
@@ -288,6 +291,8 @@ public class PlayersListeners implements Listener {
 	
 	@EventHandler
 	public void onChangeWorld(PlayerChangedWorldEvent e) {
+		if (e.getFrom() != null) PaperEntityReplication.record(e.getPlayer(), e.getFrom(), true);
+		if (e.getTo() != null) PaperEntityReplication.record(e.getPlayer(), e.getTo(), false);
 		NegativityPlayer state = NegativityPlayer.getCached(e.getPlayer().getUniqueId());
 		if (state != null) {
 			state.movementHistory.clear();
