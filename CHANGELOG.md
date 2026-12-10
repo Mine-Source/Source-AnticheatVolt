@@ -1,3 +1,6 @@
+## Unreleased
+- Hardened account IP lookups: select only UUIDs, close JDBC result sets correctly, avoid blocking on an immediately joined async task, and report unavailable database connections.
+
 # Changelog
 
 ## Unreleased
