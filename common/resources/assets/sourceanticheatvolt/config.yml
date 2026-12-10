@@ -84,6 +84,12 @@ config_all:
     set_back:
       active: false
 
+# Automatic enforcement remains staged off until each check is calibrated
+# against legitimate-play traces. This gates auto-kick, auto-ban and setback.
+punishments:
+  staged:
+    enabled: false
+
 # Bypass when you add effects
 #
 items:
