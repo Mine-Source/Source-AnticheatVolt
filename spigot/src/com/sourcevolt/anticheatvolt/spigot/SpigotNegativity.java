@@ -23,6 +23,7 @@ import com.sourcevolt.anticheatvolt.spigot.listeners.EntityListeners;
 import com.sourcevolt.anticheatvolt.spigot.listeners.InventoryListeners;
 import com.sourcevolt.anticheatvolt.spigot.listeners.PacketListeners;
 import com.sourcevolt.anticheatvolt.spigot.listeners.PlayersListeners;
+import com.sourcevolt.anticheatvolt.spigot.movement.PaperMovementHistorySampler;
 import com.sourcevolt.anticheatvolt.spigot.nms.SpigotVersionAdapter;
 import com.sourcevolt.anticheatvolt.spigot.utils.Utils;
 import com.sourcevolt.anticheatvolt.universal.Adapter;
@@ -83,6 +84,8 @@ public class SpigotNegativity extends JavaPlugin {
 
 		PluginManager pm = Bukkit.getPluginManager();
 		pm.registerEvents(new PlayersListeners(), this);
+		// Keep rewind history fresh for stationary players; Bukkit runs this on Paper's main thread.
+		Bukkit.getScheduler().runTaskTimer(this, PaperMovementHistorySampler::sampleOnlinePlayers, 1L, 5L);
 		pm.registerEvents(new InventoryListeners(), this);
 		pm.registerEvents(new BlockListeners(), this);
 		pm.registerEvents(new EntityListeners(), this);
