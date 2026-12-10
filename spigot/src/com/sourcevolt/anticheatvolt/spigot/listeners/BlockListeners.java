@@ -13,6 +13,17 @@ import com.sourcevolt.anticheatvolt.spigot.impl.entity.SpigotEntityManager;
 public class BlockListeners implements Listener {
 
 	@EventHandler
+	public void onBlockBreak(org.bukkit.event.block.BlockBreakEvent e) {
+		Player p = SpigotEntityManager.getPlayer(e.getPlayer());
+		com.sourcevolt.anticheatvolt.api.events.block.BlockBreakEvent event =
+				new com.sourcevolt.anticheatvolt.api.events.block.BlockBreakEvent(p, new SpigotBlock(e.getBlock()));
+		EventManager.callEvent(event);
+		if (event.isCancelled()) {
+			e.setCancelled(true);
+		}
+	}
+
+	@EventHandler
 	public void onBlockPlace(org.bukkit.event.block.BlockPlaceEvent e) {
 		Player p = SpigotEntityManager.getPlayer(e.getPlayer());
 		Block b = e.getBlock();
