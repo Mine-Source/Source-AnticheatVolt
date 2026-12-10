@@ -648,6 +648,17 @@ public class NegativityPlayer {
 		PLAYERS.remove(playerId);
 	}
 
+	/**
+	 * Remove a cached player only when it is still the same lifecycle instance.
+	 * This prevents a delayed quit cleanup from deleting a fast reconnect.
+	 */
+	public static void removeFromCache(UUID playerId, NegativityPlayer expected) {
+		if (expected != null && NEGATIVITY_PLAYERS.remove(playerId, expected)) {
+			expected.destroy();
+			PLAYERS.remove(playerId, expected.getPlayer());
+		}
+	}
+
 	public static Player getPlayer(UUID playerId) {
 		return PLAYERS.get(playerId);
 	}
