@@ -29,6 +29,9 @@ public class ClientModsListMessage implements NegativityMessage {
 	@Override
 	public void readFrom(DataInputStream input) throws IOException {
 		int modsCount = input.readInt();
+		if (modsCount < 0 || modsCount > 4096) {
+			throw new IOException("Invalid client mod count: " + modsCount);
+		}
 		Map<String, String> mods = new HashMap<>(modsCount);
 		for (int i = 0; i < modsCount; i++) {
 			mods.put(input.readUTF(), input.readUTF());
