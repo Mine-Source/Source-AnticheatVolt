@@ -64,6 +64,7 @@ public class PlayersListeners implements Listener {
 		np.movementHistory.clear();
 		np.blockPlacementHistory.clear();
 		np.movementCalibrationHistory.clear();
+		np.violationLedger.clear();
 		PlayerLeaveEvent event = new PlayerLeaveEvent(np.getPlayer(), np, e.getQuitMessage());
 		EventManager.callEvent(event);
 		e.setQuitMessage(event.getQuitMessage());
