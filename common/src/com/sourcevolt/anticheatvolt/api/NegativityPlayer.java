@@ -349,10 +349,16 @@ public class NegativityPlayer {
 		this.clientName = clientName;
 	}
 
+	/** Estimates one-way transit from Bukkit's round-trip ping, rounded conservatively. */
+	static int estimateOneWayLatencyMillis(int roundTripPingMillis) {
+		int bounded = Math.min(2_000, Math.max(0, roundTripPingMillis));
+		return (bounded + 1) / 2;
+	}
+
 	/** Server-owned rewind target; client packet timestamps are never accepted. */
 	public long getPingedTimestampNanos() {
-		int pingMillis = Math.min(2_000, Math.max(0, p.getPing()));
-		return System.nanoTime() - pingMillis * 1_000_000L;
+		int oneWayMillis = estimateOneWayLatencyMillis(p.getPing());
+		return System.nanoTime() - oneWayMillis * 1_000_000L;
 	}
 
 	public MovementHistory.Frame getPingedMovementFrame() {
@@ -360,7 +366,7 @@ public class NegativityPlayer {
 	}
 
 	public Location getPingedLocation() {
-		int pingMillis = Math.min(2_000, Math.max(0, p.getPing()));
+		int oneWayMillis = estimateOneWayLatencyMillis(p.getPing());
 		MovementHistory.Frame frame = movementHistory.atOrBefore(getPingedTimestampNanos());
 		if (frame != null && p.getWorld() != null && frame.world.equals(p.getWorld().getName())) {
 			return new Location(p.getWorld(), frame.x, frame.y, frame.z, frame.yaw, frame.pitch);
@@ -368,7 +374,7 @@ public class NegativityPlayer {
 		if (lastLocations.isEmpty()) {
 			return p.getLocation();
 		}
-		int index = getPingedHistoryIndex(lastLocations.size(), pingMillis);
+		int index = getPingedHistoryIndex(lastLocations.size(), oneWayMillis);
 		return lastLocations.get(index);
 	}
 
