@@ -79,6 +79,9 @@ public class NegativityPlayer {
 	public ConcurrentHashMap<IDetectionKey<?>, CheckData> checkDatas = new ConcurrentHashMap<>();
 
 	public Location delta = new Location(null, 0, 0, 0), lastDelta = new Location(null, 0, 0, 0);
+	// Final native Paper movement outcome, consumed by the packet observer.
+	public Location nativeMoveFrom, nativeMoveTo;
+	public boolean nativeMoveCancelled;
 
 	// content
 	public Content<List<Double>> listDoubles = new Content<>();
