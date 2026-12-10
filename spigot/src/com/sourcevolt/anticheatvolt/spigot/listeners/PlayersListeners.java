@@ -200,7 +200,7 @@ public class PlayersListeners implements Listener {
 				e.getPlayer().getEyeLocation().getY() - e.getPlayer().getLocation().getY()));
 		if (!e.isCancelled() && !(e instanceof org.bukkit.event.player.PlayerTeleportEvent)
 				&& Adapter.getAdapter().getConfig().getBoolean("movement.prediction.shadow.enabled", false)) {
-			PaperMovementPredictor.sample(e.getPlayer(), e.getFrom(), accepted, np);
+			if (e.getTo() != null) PaperMovementPredictor.sample(e.getPlayer(), e.getFrom(), e.getTo(), np);
 		}
 	}
 
