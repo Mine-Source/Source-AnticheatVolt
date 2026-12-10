@@ -58,13 +58,13 @@ class ReachHistoryTest {
     }
 
     @Test
-    void rejectsTargetSnapshotsOutsideTheRewindWindow() {
+    void acceptsAStationaryTrackedTargetBaselineOlderThanTheMovementWindow() {
         MovementHistory.Frame recentAttacker = new MovementHistory.Frame(1, 2_000_000_101L, "world",
                 0, 64, 0, 0, 0, 0, 0, 0, true, false);
-        WorldReplicationHistory.EntityChange staleTarget = entity(5, 100L, false);
+        WorldReplicationHistory.EntityChange stationaryTarget = entity(5, 100L, false);
 
-        assertFalse(ReachHistoryGuard.hasHistoricalPair(recentAttacker,
-                staleTarget, "world", 2_000_000_101L));
+        assertTrue(ReachHistoryGuard.hasHistoricalPair(recentAttacker,
+                stationaryTarget, "world", 2_000_000_101L));
     }
 
     @Test
