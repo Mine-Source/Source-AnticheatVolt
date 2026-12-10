@@ -5,7 +5,9 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -29,6 +31,9 @@ public final class WorldReplicationHistory {
     // before-state of the first retained event for an arbitrary older query.
     // Fail closed for that ambiguous interval rather than inventing a state.
     private boolean blockHistoryTruncated;
+    // Capacity eviction only makes the evicted coordinate ambiguous. Keep a
+    // bounded set so unrelated blocks can still be rewound safely.
+    private final Set<BlockCoordinate> truncatedBlockCoordinates = new LinkedHashSet<>();
 
     public WorldReplicationHistory() {
         this(DEFAULT_CAPACITY, DEFAULT_RETENTION_NANOS);
@@ -131,8 +136,20 @@ public final class WorldReplicationHistory {
 
     private void markEvicted(Change change) {
         if (change instanceof BlockChange) {
-            blockHistoryTruncated = true;
+            BlockChange block = (BlockChange) change;
+            truncatedBlockCoordinates.add(new BlockCoordinate(block.world, block.x, block.y, block.z));
+            if (truncatedBlockCoordinates.size() > capacity) {
+                // The ambiguity index is itself bounded. If it overflows,
+                // conservatively invalidate all older block baselines.
+                truncatedBlockCoordinates.clear();
+                blockHistoryTruncated = true;
+            }
         }
+    }
+
+    private boolean hasTruncatedBlockHistory(String world, int x, int y, int z) {
+        return blockHistoryTruncated || truncatedBlockCoordinates.contains(
+                new BlockCoordinate(world, x, y, z));
     }
 
     public synchronized BlockChange blockAtOrBefore(String world, int x, int y, int z, long timestampNanos) {
@@ -168,7 +185,7 @@ public final class WorldReplicationHistory {
             }
         }
         if (previous != null) return previous.after;
-        return !blockHistoryTruncated && next != null ? next.before : null;
+        return !hasTruncatedBlockHistory(world, x, y, z) && next != null ? next.before : null;
     }
 
     /** Returns the complete serialized BlockData visible at a historical server timestamp. */
@@ -187,7 +204,7 @@ public final class WorldReplicationHistory {
             }
         }
         if (previous != null) return previous.afterState;
-        return !blockHistoryTruncated && next != null ? next.beforeState : null;
+        return !hasTruncatedBlockHistory(world, x, y, z) && next != null ? next.beforeState : null;
     }
 
     public synchronized EntityChange entityAtOrBefore(String world, int entityId, long timestampNanos) {
@@ -230,6 +247,7 @@ public final class WorldReplicationHistory {
         latestTimestamp = Long.MIN_VALUE;
         world = null;
         blockHistoryTruncated = false;
+        truncatedBlockCoordinates.clear();
     }
 
     /** Validates a server timestamp against this journal's bounded rewind window. */
@@ -246,6 +264,35 @@ public final class WorldReplicationHistory {
     private static boolean finite(double... values) {
         for (double value : values) if (!Double.isFinite(value)) return false;
         return true;
+    }
+
+    private static final class BlockCoordinate {
+        private final String world;
+        private final int x, y, z;
+
+        private BlockCoordinate(String world, int x, int y, int z) {
+            this.world = world;
+            this.x = x;
+            this.y = y;
+            this.z = z;
+        }
+
+        @Override
+        public boolean equals(Object other) {
+            if (this == other) return true;
+            if (!(other instanceof BlockCoordinate)) return false;
+            BlockCoordinate that = (BlockCoordinate) other;
+            return x == that.x && y == that.y && z == that.z && world.equals(that.world);
+        }
+
+        @Override
+        public int hashCode() {
+            int result = world.hashCode();
+            result = 31 * result + x;
+            result = 31 * result + y;
+            result = 31 * result + z;
+            return result;
+        }
     }
 
     public abstract static class Change {

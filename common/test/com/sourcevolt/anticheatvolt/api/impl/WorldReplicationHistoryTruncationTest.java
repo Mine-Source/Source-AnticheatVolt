@@ -30,6 +30,21 @@ class WorldReplicationHistoryTruncationTest {
         assertEquals("minecraft:stone", history.blockDataAt("world", 4, 64, 4, 116L));
     }
 
+
+    @Test
+    void evictionOfAnotherCoordinateDoesNotInvalidateKnownBeforeState() {
+        WorldReplicationHistory history = new WorldReplicationHistory(16, 10_000L);
+        history.recordBlock("world", 4, 64, 4, "DIRT", "STONE",
+                "minecraft:dirt", "minecraft:stone", 100L);
+        for (int i = 0; i < 16; i++) {
+            history.recordBlock("world", 100 + i, 64, 4, "AIR", "STONE",
+                    "minecraft:air", "minecraft:stone", 101L + i);
+        }
+
+        assertEquals("DIRT", history.blockStateAt("world", 4, 64, 4, 99L));
+        assertEquals("minecraft:dirt", history.blockDataAt("world", 4, 64, 4, 99L));
+    }
+
     @Test
     void explicitCoverageGapPreventsInventingAnEarlierBlockState() {
         WorldReplicationHistory history = new WorldReplicationHistory(32, 10_000L);
