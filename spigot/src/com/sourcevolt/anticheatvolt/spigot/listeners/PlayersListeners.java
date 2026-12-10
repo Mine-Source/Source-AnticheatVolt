@@ -119,6 +119,7 @@ public class PlayersListeners implements Listener {
 		np.delta = new com.sourcevolt.anticheatvolt.api.location.Location(wrapped.getWorld(),
 				to.getX() - from.getX(), to.getY() - from.getY(), to.getZ() - from.getZ(),
 				to.getYaw() - from.getYaw(), to.getPitch() - from.getPitch());
+		np.nativeMovePreprocessed = true;
 		com.sourcevolt.anticheatvolt.api.events.player.PlayerMoveEvent event =
 				new com.sourcevolt.anticheatvolt.api.events.player.PlayerMoveEvent(wrapped, from, to);
 		EventManager.callEvent(event);
@@ -157,7 +158,10 @@ public class PlayersListeners implements Listener {
 		np.nativeMoveTo = to;
 		np.nativeMoveCancelled = e.isCancelled();
 		np.nativeMoveAtNanos = System.nanoTime();
-		np.lastDelta = np.delta;
+		if (!np.nativeMovePreprocessed) {
+			np.lastDelta = np.delta;
+		}
+		np.nativeMovePreprocessed = false;
 		if (e.isCancelled()) {
 			np.delta = new com.sourcevolt.anticheatvolt.api.location.Location(wrapped.getWorld(), 0, 0, 0, 0, 0);
 		} else {
