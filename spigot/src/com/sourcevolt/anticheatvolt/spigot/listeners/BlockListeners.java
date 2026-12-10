@@ -7,6 +7,8 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 
 import com.sourcevolt.anticheatvolt.api.entity.Player;
+import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.movement.BlockPlacementHistory;
 import com.sourcevolt.anticheatvolt.api.events.EventManager;
 import com.sourcevolt.anticheatvolt.api.events.block.BlockPlaceEvent;
 import com.sourcevolt.anticheatvolt.spigot.impl.block.SpigotBlock;
@@ -45,6 +47,17 @@ public class BlockListeners implements Listener {
 
 	@EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
 	public void recordBlockPlace(org.bukkit.event.block.BlockPlaceEvent e) {
+		org.bukkit.entity.Player player = e.getPlayer();
+		NegativityPlayer state = NegativityPlayer.getCached(player.getUniqueId());
+		if (state != null) {
+			org.bukkit.Location location = player.getLocation();
+			Block placed = e.getBlockPlaced();
+			state.blockPlacementHistory.add(new BlockPlacementHistory.Frame(System.nanoTime(),
+					location.getWorld().getName(), placed.getType().name(),
+					placed.getX(), placed.getY(), placed.getZ(),
+					location.getX(), location.getY(), location.getZ(),
+					location.getYaw(), location.getPitch(), player.isOnGround()));
+		}
 		recordNearbyBlockChange(e.getBlockPlaced(), e.getBlockReplacedState().getType().name(), e.getBlockPlaced().getType().name());
 	}
 
