@@ -58,6 +58,7 @@ public class PlayersListeners implements Listener {
 		// delayed briefly so the platform can finish its quit callbacks safely.
 		np.setDisconnecting(true);
 		np.movementHistory.clear();
+		np.blockPlacementHistory.clear();
 		PlayerLeaveEvent event = new PlayerLeaveEvent(np.getPlayer(), np, e.getQuitMessage());
 		EventManager.callEvent(event);
 		e.setQuitMessage(event.getQuitMessage());
@@ -290,6 +291,7 @@ public class PlayersListeners implements Listener {
 		NegativityPlayer state = NegativityPlayer.getCached(e.getPlayer().getUniqueId());
 		if (state != null) {
 			state.movementHistory.clear();
+			state.blockPlacementHistory.clear();
 			if (state.getPlayer().getWorld() != null) state.getPlayer().getWorld().clearBlockHistory();
 		}
 		org.bukkit.World old = e.getPlayer().getWorld();
