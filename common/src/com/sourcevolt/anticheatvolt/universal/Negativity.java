@@ -171,7 +171,7 @@ public class Negativity {
 			return false;
 		manageAlertCommand(np, type, p, c, reliability);
 		AlertSender.getAlertShower().alert(np, alert);
-		if (c.isSetBack())
+		if (stagedPunishments && c.isSetBack())
 			c.performSetBack(p);
 		return true;
 	}
