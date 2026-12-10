@@ -129,15 +129,16 @@ public class Negativity {
 			if (!bypassEvent.isCancelled())
 				return false;
 		}
+		// Preserve every eligible detection candidate, even when its confidence
+		// is below the alert threshold. The timestamp is server-owned.
+		String evidenceCheck = c.getKey().getLowerKey() + ":"
+				+ (checkName == null || checkName.isBlank() ? "unspecified" : checkName);
+		np.violationLedger.record(evidenceCheck, Math.max(0, Math.min(100, reliability)),
+				Math.max(1L, Math.min(100L, amount)), proof == null ? "" : proof, System.nanoTime());
 		PlayerCheatAlertEvent alert = new PlayerCheatAlertEvent(type, p, c, reliability, c.getReliabilityAlert() < reliability, ping, checkName, proof, hover, amount);
 		EventManager.callEvent(alert);
 		if (alert.isCancelled() || !alert.isAlert())
 			return false;
-		// Preserve structured evidence independently from legacy account warnings.
-		// The timestamp is generated here on the server; packet/client clocks are ignored.
-		String evidenceCheck = checkName == null || checkName.isBlank() ? c.getKey().getLowerKey() : checkName;
-		np.violationLedger.record(evidenceCheck, Math.max(0, Math.min(100, reliability)),
-				Math.max(1L, Math.min(100L, amount)), proof == null ? "" : proof, System.nanoTime());
 		long oldWarn = np.addWarn(c, reliability, amount);
 		if (oldWarn == -1) // no warn added
 			return false;
