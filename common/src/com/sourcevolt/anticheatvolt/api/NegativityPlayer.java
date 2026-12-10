@@ -488,6 +488,12 @@ public class NegativityPlayer {
 			fightCooldownTask = null;
 		}
 		isInFight = false;
+		nativeMoveFrom = null;
+		nativeMoveTo = null;
+		nativeMoveCancelled = false;
+		nativeMovePreprocessed = false;
+		nativeMoveAtNanos = 0L;
+		lastLocations.clear();
 		// The per-player compensated world is no longer observable after the
 		// player leaves. Release its cached blocks and temporary rollback overlay.
 		if (p != null && p.getWorld() != null) {
