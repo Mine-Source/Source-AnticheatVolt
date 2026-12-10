@@ -1,8 +1,8 @@
 package com.sourcevolt.anticheatvolt.api.item;
 
-import com.sourcevolt.anticheatvolt.api.NegativityObject;
+import com.sourcevolt.anticheatvolt.api.VoltObject;
 
-public abstract class ItemStack implements NegativityObject {
+public abstract class ItemStack implements VoltObject {
 
 	/**
 	 * Get amount of the item

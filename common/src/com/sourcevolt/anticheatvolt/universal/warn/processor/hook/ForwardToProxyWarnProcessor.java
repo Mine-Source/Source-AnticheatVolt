@@ -13,7 +13,7 @@ import com.sourcevolt.anticheatvolt.universal.Adapter;
 import com.sourcevolt.anticheatvolt.universal.Platform;
 import com.sourcevolt.anticheatvolt.universal.PlatformDependentExtension;
 import com.sourcevolt.anticheatvolt.universal.SanctionnerType;
-import com.sourcevolt.anticheatvolt.universal.pluginMessages.NegativityMessagesManager;
+import com.sourcevolt.anticheatvolt.universal.pluginMessages.VoltMessagesManager;
 import com.sourcevolt.anticheatvolt.universal.pluginMessages.ProxyExecuteWarnMessage;
 import com.sourcevolt.anticheatvolt.universal.pluginMessages.ProxyRevokeWarnMessage;
 import com.sourcevolt.anticheatvolt.universal.warn.Warn;
@@ -29,19 +29,19 @@ public class ForwardToProxyWarnProcessor implements WarnProcessor {
 	@Override
 	public WarnResult executeWarn(Warn ban) {
 		// get(0) because there is at least the cheating player
-		Adapter.getAdapter().getOnlinePlayers().get(0).sendPluginMessage(NegativityMessagesManager.CHANNEL_ID, new ProxyExecuteWarnMessage(ban));
+		Adapter.getAdapter().getOnlinePlayers().get(0).sendPluginMessage(VoltMessagesManager.CHANNEL_ID, new ProxyExecuteWarnMessage(ban));
 		return new WarnResult(WarnResultType.DONE, ban);
 	}
 	
 	@Override
 	public WarnResult revokeWarn(UUID playerId, String revoker) {
-		Adapter.getAdapter().getOnlinePlayers().get(0).sendPluginMessage(NegativityMessagesManager.CHANNEL_ID, new ProxyRevokeWarnMessage(playerId, revoker));
+		Adapter.getAdapter().getOnlinePlayers().get(0).sendPluginMessage(VoltMessagesManager.CHANNEL_ID, new ProxyRevokeWarnMessage(playerId, revoker));
 		return new WarnResult(WarnResultType.DONE, new Warn(playerId, "", "", SanctionnerType.UNKNOW, null, -1));
 	}
 
 	@Override
 	public WarnResult revokeWarn(Warn warn, String revoker) {
-		Adapter.getAdapter().getOnlinePlayers().get(0).sendPluginMessage(NegativityMessagesManager.CHANNEL_ID, new ProxyRevokeWarnMessage(warn.getPlayerId(), revoker));
+		Adapter.getAdapter().getOnlinePlayers().get(0).sendPluginMessage(VoltMessagesManager.CHANNEL_ID, new ProxyRevokeWarnMessage(warn.getPlayerId(), revoker));
 		return new WarnResult(WarnResultType.DONE, warn);
 	}
 

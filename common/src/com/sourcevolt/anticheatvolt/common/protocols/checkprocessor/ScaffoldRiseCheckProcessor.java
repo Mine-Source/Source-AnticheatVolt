@@ -3,12 +3,12 @@ package com.sourcevolt.anticheatvolt.common.protocols.checkprocessor;
 import java.util.List;
 import java.util.Locale;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.entity.Player;
 import com.sourcevolt.anticheatvolt.api.movement.BlockPlacementHistory;
 import com.sourcevolt.anticheatvolt.api.movement.ScaffoldRiseAnalyzer;
 import com.sourcevolt.anticheatvolt.api.protocols.CheckProcessor;
-import com.sourcevolt.anticheatvolt.universal.Negativity;
+import com.sourcevolt.anticheatvolt.universal.SourceAnticheatVolt;
 import com.sourcevolt.anticheatvolt.universal.detections.Cheat;
 import com.sourcevolt.anticheatvolt.universal.detections.Cheat.CheatHover;
 import com.sourcevolt.anticheatvolt.universal.detections.keys.CheatKeys;
@@ -23,12 +23,12 @@ public final class ScaffoldRiseCheckProcessor implements CheckProcessor {
     private static final long ALERT_COOLDOWN_NANOS = 2_000_000_000L;
 
     private final Cheat cheat = Cheat.forKey(CheatKeys.SCAFFOLD);
-    private final NegativityPlayer playerState;
+    private final VoltPlayer playerState;
     private final ScaffoldRiseAnalyzer analyzer = new ScaffoldRiseAnalyzer();
     private long lastProcessedTimestamp = Long.MIN_VALUE;
     private long lastAlertTimestamp = Long.MIN_VALUE;
 
-    public ScaffoldRiseCheckProcessor(NegativityPlayer playerState) {
+    public ScaffoldRiseCheckProcessor(VoltPlayer playerState) {
         this.playerState = playerState;
     }
 
@@ -59,7 +59,7 @@ public final class ScaffoldRiseCheckProcessor implements CheckProcessor {
                 "Repeated Paper-confirmed underfoot placements: rises=%d, lastDy=%.3f, horizontalDrift=%.3f, block=%s@%d,%d,%d",
                 finding.consecutiveRises, finding.lastVerticalRise, finding.horizontalDrift,
                 frame.material, frame.blockX, frame.blockY, frame.blockZ);
-        Negativity.alertMod(ReportType.WARNING, player, cheat, finding.confidence(),
+        SourceAnticheatVolt.alertMod(ReportType.WARNING, player, cheat, finding.confidence(),
                 "rise-sequence", proof,
                 new CheatHover.Literal("Consecutive upward placements: " + finding.consecutiveRises),
                 finding.severity());

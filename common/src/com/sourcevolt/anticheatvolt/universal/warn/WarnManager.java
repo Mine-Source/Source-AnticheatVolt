@@ -13,7 +13,7 @@ import org.checkerframework.checker.nullness.qual.Nullable;
 import com.sourcevolt.anticheatvolt.api.yaml.Configuration;
 import com.sourcevolt.anticheatvolt.universal.Adapter;
 import com.sourcevolt.anticheatvolt.universal.Messages;
-import com.sourcevolt.anticheatvolt.universal.Negativity;
+import com.sourcevolt.anticheatvolt.universal.SourceAnticheatVolt;
 import com.sourcevolt.anticheatvolt.universal.Sanction;
 import com.sourcevolt.anticheatvolt.universal.database.Database;
 import com.sourcevolt.anticheatvolt.universal.detections.Cheat;
@@ -23,8 +23,8 @@ import com.sourcevolt.anticheatvolt.universal.warn.WarnResult.WarnResultType;
 import com.sourcevolt.anticheatvolt.universal.warn.processor.WarnProcessor;
 import com.sourcevolt.anticheatvolt.universal.warn.processor.WarnProcessorProvider;
 import com.sourcevolt.anticheatvolt.universal.warn.processor.hook.CommandWarnProcessor;
-import com.sourcevolt.anticheatvolt.universal.warn.processor.hook.NegativityDatabaseWarnProcessor;
-import com.sourcevolt.anticheatvolt.universal.warn.processor.hook.NegativityFileWarnProcessor;
+import com.sourcevolt.anticheatvolt.universal.warn.processor.hook.VoltDatabaseWarnProcessor;
+import com.sourcevolt.anticheatvolt.universal.warn.processor.hook.VoltFileWarnProcessor;
 import com.sourcevolt.anticheatvolt.universal.webhooks.WebhookManager;
 import com.sourcevolt.anticheatvolt.universal.webhooks.messages.WebhookMessage;
 import com.sourcevolt.anticheatvolt.universal.webhooks.messages.WebhookMessage.WebhookMessageType;
@@ -207,10 +207,10 @@ public class WarnManager {
 
 		processorId = warnConfig.getString("processor");
 		
-		registerProcessor("file", new NegativityFileWarnProcessor());
+		registerProcessor("file", new VoltFileWarnProcessor());
 
 		if (Database.hasCustom) {
-			registerProcessor("database", new NegativityDatabaseWarnProcessor());
+			registerProcessor("database", new VoltDatabaseWarnProcessor());
 		}
 
 		List<String> warnCommands = warnConfig.getStringList("command.warn");
@@ -220,7 +220,7 @@ public class WarnManager {
 		Configuration sanctionConfig = warnConfig.getSection("sanctions");
 		sanctionConfig.getKeys().forEach((key) -> SANCTIONS.add(new Sanction(key, sanctionConfig.getSection(key))));
 		
-		Negativity.loadExtensions(WarnProcessorProvider.class, provider -> {
+		SourceAnticheatVolt.loadExtensions(WarnProcessorProvider.class, provider -> {
 			WarnProcessor processor = provider.create(adapter);
 			if (processor != null) {
 				registerProcessor(provider.getId(), processor);

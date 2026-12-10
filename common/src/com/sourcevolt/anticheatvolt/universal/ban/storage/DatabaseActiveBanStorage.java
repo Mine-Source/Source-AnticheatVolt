@@ -38,7 +38,7 @@ public class DatabaseActiveBanStorage implements ActiveBanStorage {
 	@Override
 	public Ban load(UUID playerId) {
 		 synchronized (Database.class) {
-		try (PreparedStatement stm = Database.getConnection().prepareStatement("SELECT * FROM negativity_bans_active WHERE id = ?")) {
+		try (PreparedStatement stm = Database.getConnection().prepareStatement("SELECT * FROM sourceanticheatvolt_bans_active WHERE id = ?")) {
 			stm.setString(1, playerId.toString());
 
 			try (ResultSet rs = stm.executeQuery()) {
@@ -59,7 +59,7 @@ public class DatabaseActiveBanStorage implements ActiveBanStorage {
 	public void save(Ban ban) {
 		 synchronized (Database.class) {
 		try (PreparedStatement stm = Database.getConnection().prepareStatement(
-				"REPLACE INTO negativity_bans_active (id, reason, banned_by, expiration_time, cheat_name, ip, execution_time) VALUES (?,?,?,?,?,?,?)")) {
+				"REPLACE INTO sourceanticheatvolt_bans_active (id, reason, banned_by, expiration_time, cheat_name, ip, execution_time) VALUES (?,?,?,?,?,?,?)")) {
 			stm.setString(1, ban.getPlayerId().toString());
 			stm.setString(2, ban.getReason());
 			stm.setString(3, ban.getBannedBy());
@@ -78,7 +78,7 @@ public class DatabaseActiveBanStorage implements ActiveBanStorage {
 	public void remove(UUID playerId) {
 		 synchronized (Database.class) {
 		Adapter ada = Adapter.getAdapter();
-		try (PreparedStatement stm = Database.getConnection().prepareStatement("DELETE FROM negativity_bans_active WHERE id = ?")) {
+		try (PreparedStatement stm = Database.getConnection().prepareStatement("DELETE FROM sourceanticheatvolt_bans_active WHERE id = ?")) {
 			stm.setString(1, playerId.toString());
 			stm.executeUpdate();
 		} catch (SQLException e) {
@@ -91,7 +91,7 @@ public class DatabaseActiveBanStorage implements ActiveBanStorage {
 	public List<Ban> loadBanOnIP(String ip) {
 		 synchronized (Database.class) {
 		List<Ban> list = new ArrayList<>();
-		try (PreparedStatement stm = Database.getConnection().prepareStatement("SELECT * FROM negativity_bans_active WHERE ip = ?")) {
+		try (PreparedStatement stm = Database.getConnection().prepareStatement("SELECT * FROM sourceanticheatvolt_bans_active WHERE ip = ?")) {
 			stm.setString(1, ip);
 
 			try (ResultSet rs = stm.executeQuery()) {
@@ -110,7 +110,7 @@ public class DatabaseActiveBanStorage implements ActiveBanStorage {
 	@Override
 	public List<Ban> getAll() {
 		 synchronized (Database.class) {
-		try (PreparedStatement stm = Database.getConnection().prepareStatement("SELECT * FROM negativity_bans_active")) {
+		try (PreparedStatement stm = Database.getConnection().prepareStatement("SELECT * FROM sourceanticheatvolt_bans_active")) {
 			List<Ban> list = new ArrayList<>();
 			try (ResultSet rs = stm.executeQuery()) {
 				while (rs.next()) {

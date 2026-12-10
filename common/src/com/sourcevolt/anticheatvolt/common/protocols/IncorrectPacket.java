@@ -17,7 +17,7 @@ import com.sourcevolt.anticheatvolt.api.packets.packet.playin.NPacketPlayInBlock
 import com.sourcevolt.anticheatvolt.api.protocols.Check;
 import com.sourcevolt.anticheatvolt.api.protocols.CheckConditions;
 import com.sourcevolt.anticheatvolt.common.protocols.data.EmptyData;
-import com.sourcevolt.anticheatvolt.universal.Negativity;
+import com.sourcevolt.anticheatvolt.universal.SourceAnticheatVolt;
 import com.sourcevolt.anticheatvolt.universal.detections.Cheat;
 import com.sourcevolt.anticheatvolt.universal.detections.keys.CheatKeys;
 import com.sourcevolt.anticheatvolt.universal.report.ReportType;
@@ -55,7 +55,7 @@ public class IncorrectPacket extends Cheat {
 				int amount = (int) (distance < 1000 ? distance - maxDistance : distance / 10) / 10;
 				if (amount <= 10) // can be a plugin
 					return;
-				if (Negativity.alertMod(distance > 10000 && distanceSpawn > 10000 ? ReportType.VIOLATION : ReportType.WARNING, p, this, relia, "distance",
+				if (SourceAnticheatVolt.alertMod(distance > 10000 && distanceSpawn > 10000 ? ReportType.VIOLATION : ReportType.WARNING, p, this, relia, "distance",
 						"Packet " + e.getPacket().getPacketName() + ", player loc: " + loc.toString() + ", packet loc: " + lp.getLocation(p.getWorld()).toString() + ", distance: " + distance
 								+ ", spawn distance: " + distanceSpawn + ", hand: " + p.getItemInHand(),
 						null, amount) && isSetBack())

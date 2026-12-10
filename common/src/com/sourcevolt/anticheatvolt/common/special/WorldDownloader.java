@@ -1,6 +1,6 @@
 package com.sourcevolt.anticheatvolt.common.special;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.events.Listeners;
 import com.sourcevolt.anticheatvolt.api.item.Materials;
 import com.sourcevolt.anticheatvolt.universal.Adapter;
@@ -21,21 +21,21 @@ public class WorldDownloader extends Special implements Listeners {
 		Adapter.getAdapter().registerNewIncomingChannel(Version.getVersion().isNewerOrEquals(Version.V1_13) ? "wdl:init" : "WDL|INIT", (p, data) -> {
 			if(!isActive())
 				return;
-			NegativityPlayer np = NegativityPlayer.getNegativityPlayer(p);
+			VoltPlayer np = VoltPlayer.getVoltPlayer(p);
 			if(np.booleans.get(getKey(), "already-logged", false)) {
 				if(getConfig().getBoolean("ban.active", false)) {
 					if(!BanManager.banActive) {
 						Adapter.getAdapter().getLogger().warn("Cannot ban player " + p.getName() + " for " + getName() + " because ban is NOT config.");
 						Adapter.getAdapter().getLogger().warn("Please, enable ban in config and restart your server");
 						if(getConfig().getBoolean("kick", true)) {
-							p.kick(Messages.getMessage(p, "kick.kicked", "%name%", "Negativity", "%reason%", getName()));
+							p.kick(Messages.getMessage(p, "kick.kicked", "%name%", "SourceAnticheatVolt", "%reason%", getName()));
 						}
 					} else {
-						BanManager.executeBan(Ban.active(p.getUniqueId(), getName(), "Negativity", SanctionnerType.PLUGIN,
+						BanManager.executeBan(Ban.active(p.getUniqueId(), getName(), "SourceAnticheatVolt", SanctionnerType.PLUGIN,
 								System.currentTimeMillis() + getConfig().getLong("ban.time", 2629800000l), "world_downloader", p.getIP()));
 					}
 				} else if(getConfig().getBoolean("kick", true)) {
-					p.kick(Messages.getMessage(p, "kick.kicked", "%name%", "Negativity", "%reason%", getName()));
+					p.kick(Messages.getMessage(p, "kick.kicked", "%name%", "SourceAnticheatVolt", "%reason%", getName()));
 				}
 			}
 			np.booleans.set(getKey(), "already-logged", true);

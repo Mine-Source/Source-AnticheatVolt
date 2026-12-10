@@ -14,8 +14,8 @@ class ProxyConnectMessageTest {
     void roundTripsThroughTheSharedMessageCodec() throws IOException {
         ProxyConnectMessage original = new ProxyConnectMessage("survival-01");
 
-        NegativityMessage decoded = NegativityMessagesManager.readMessage(
-                NegativityMessagesManager.writeMessage(original));
+        VoltMessage decoded = VoltMessagesManager.readMessage(
+                VoltMessagesManager.writeMessage(original));
 
         assertInstanceOf(ProxyConnectMessage.class, decoded);
         assertEquals("survival-01", ((ProxyConnectMessage) decoded).getServerName());
@@ -23,16 +23,16 @@ class ProxyConnectMessageTest {
 
     @Test
     void rejectsTrailingBytesAfterAValidMessage() throws IOException {
-        byte[] encoded = NegativityMessagesManager.writeMessage(new ProxyConnectMessage("survival-01"));
+        byte[] encoded = VoltMessagesManager.writeMessage(new ProxyConnectMessage("survival-01"));
         byte[] withTrailingByte = java.util.Arrays.copyOf(encoded, encoded.length + 1);
         withTrailingByte[withTrailingByte.length - 1] = 0x5A;
 
-        assertThrows(IOException.class, () -> NegativityMessagesManager.readMessage(withTrailingByte));
+        assertThrows(IOException.class, () -> VoltMessagesManager.readMessage(withTrailingByte));
     }
 
     @Test
     void rejectsEmptyPayloads() {
-        assertThrows(IOException.class, () -> NegativityMessagesManager.readMessage(new byte[0]));
+        assertThrows(IOException.class, () -> VoltMessagesManager.readMessage(new byte[0]));
     }
 
     @Test
@@ -50,7 +50,7 @@ class ProxyConnectMessageTest {
             output.writeLong(1L);
         }
 
-        assertThrows(IOException.class, () -> NegativityMessagesManager.readMessage(bytes.toByteArray()));
+        assertThrows(IOException.class, () -> VoltMessagesManager.readMessage(bytes.toByteArray()));
     }
 
     @Test
@@ -61,7 +61,7 @@ class ProxyConnectMessageTest {
             output.writeInt(-1);
         }
 
-        assertThrows(IOException.class, () -> NegativityMessagesManager.readMessage(bytes.toByteArray()));
+        assertThrows(IOException.class, () -> VoltMessagesManager.readMessage(bytes.toByteArray()));
     }
 
     @Test
@@ -73,7 +73,7 @@ class ProxyConnectMessageTest {
             output.writeInt(4097);
         }
 
-        assertThrows(IOException.class, () -> NegativityMessagesManager.readMessage(bytes.toByteArray()));
+        assertThrows(IOException.class, () -> VoltMessagesManager.readMessage(bytes.toByteArray()));
     }
 
     @Test
@@ -88,33 +88,33 @@ class ProxyConnectMessageTest {
             output.writeUTF("NOT_A_SANCTION_TYPE");
         }
 
-        assertThrows(IOException.class, () -> NegativityMessagesManager.readMessage(bytes.toByteArray()));
+        assertThrows(IOException.class, () -> VoltMessagesManager.readMessage(bytes.toByteArray()));
     }
 
     @Test
     void rejectsUnknownNestedRedisMessageIds() throws IOException {
         java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
         try (java.io.DataOutputStream output = new java.io.DataOutputStream(bytes)) {
-            output.writeByte(RedisNegativityMessage.MESSAGE_ID);
+            output.writeByte(RedisVoltMessage.MESSAGE_ID);
             output.writeUTF("00000000-0000-0000-0000-000000000001");
             output.writeUTF("proxy-a");
             output.writeByte(127);
         }
 
-        assertThrows(IOException.class, () -> NegativityMessagesManager.readMessage(bytes.toByteArray()));
+        assertThrows(IOException.class, () -> VoltMessagesManager.readMessage(bytes.toByteArray()));
     }
 
     @Test
     void rejectsRecursiveRedisMessageNesting() throws IOException {
         java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
         try (java.io.DataOutputStream output = new java.io.DataOutputStream(bytes)) {
-            output.writeByte(RedisNegativityMessage.MESSAGE_ID);
+            output.writeByte(RedisVoltMessage.MESSAGE_ID);
             output.writeUTF("00000000-0000-0000-0000-000000000001");
             output.writeUTF("proxy-a");
-            output.writeByte(RedisNegativityMessage.MESSAGE_ID);
+            output.writeByte(RedisVoltMessage.MESSAGE_ID);
         }
 
-        assertThrows(IOException.class, () -> NegativityMessagesManager.readMessage(bytes.toByteArray()));
+        assertThrows(IOException.class, () -> VoltMessagesManager.readMessage(bytes.toByteArray()));
     }
 
     @Test

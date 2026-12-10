@@ -1,8 +1,8 @@
 package com.sourcevolt.anticheatvolt.api.commands;
 
-import com.sourcevolt.anticheatvolt.api.NegativityObject;
+import com.sourcevolt.anticheatvolt.api.VoltObject;
 
-public interface CommandSender extends NegativityObject {
+public interface CommandSender extends VoltObject {
 	
 	void sendMessage(String msg);
 

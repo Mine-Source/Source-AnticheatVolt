@@ -10,20 +10,20 @@ import java.util.Map;
 import java.util.UUID;
 
 import com.sourcevolt.anticheatvolt.universal.Minerate;
-import com.sourcevolt.anticheatvolt.universal.account.NegativityAccount;
+import com.sourcevolt.anticheatvolt.universal.account.VoltAccount;
 import com.sourcevolt.anticheatvolt.universal.report.Report;
 
-public class AccountUpdateMessage implements NegativityMessage {
+public class AccountUpdateMessage implements VoltMessage {
 
 	public static final byte MESSAGE_ID = 6;
 
-	private NegativityAccount account;
+	private VoltAccount account;
 
 	public AccountUpdateMessage() {
 		super();
 	}
 
-	public AccountUpdateMessage(NegativityAccount account) {
+	public AccountUpdateMessage(VoltAccount account) {
 		this.account = account;
 	}
 
@@ -58,7 +58,7 @@ public class AccountUpdateMessage implements NegativityMessage {
 		}
 		List<Report> reports = new ArrayList<>();
 		int reportEntriesCount = input.readInt();
-		if (reportEntriesCount < 0 || reportEntriesCount > NegativityAccount.MAX_STORED_REPORTS) {
+		if (reportEntriesCount < 0 || reportEntriesCount > VoltAccount.MAX_STORED_REPORTS) {
 			throw new IOException("Invalid account report count: " + reportEntriesCount);
 		}
 		for(int i = 0; i < reportEntriesCount; i++)
@@ -66,7 +66,7 @@ public class AccountUpdateMessage implements NegativityMessage {
 		String IP = input.readUTF();
 		long creationTime = input.readLong();
 		boolean showAlert = input.readBoolean();
-		account = new NegativityAccount(playerId, playerName, language, minerate, mostClicksPerSecond, warns, reports, IP, creationTime, showAlert);
+		account = new VoltAccount(playerId, playerName, language, minerate, mostClicksPerSecond, warns, reports, IP, creationTime, showAlert);
 	}
 
 	@Override
@@ -96,7 +96,7 @@ public class AccountUpdateMessage implements NegativityMessage {
 			output.writeLong(warnEntry.getValue());
 		}
 		synchronized (account.getReports()) {
-			if (account.getReports().size() > NegativityAccount.MAX_STORED_REPORTS) {
+			if (account.getReports().size() > VoltAccount.MAX_STORED_REPORTS) {
 				throw new IOException("Account report history exceeds the protocol limit");
 			}
 			output.writeInt(account.getReports().size());
@@ -115,7 +115,7 @@ public class AccountUpdateMessage implements NegativityMessage {
 		return MESSAGE_ID;
 	}
 
-	public NegativityAccount getAccount() {
+	public VoltAccount getAccount() {
 		return account;
 	}
 }

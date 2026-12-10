@@ -5,13 +5,13 @@ import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 
-import com.sourcevolt.anticheatvolt.api.NegativityObject;
+import com.sourcevolt.anticheatvolt.api.VoltObject;
 import com.sourcevolt.anticheatvolt.api.block.Block;
 import com.sourcevolt.anticheatvolt.api.block.BlockHashMap;
 import com.sourcevolt.anticheatvolt.api.entity.Entity;
 import com.sourcevolt.anticheatvolt.api.impl.server.block.EmptyBlock;
 
-public abstract class World implements NegativityObject {
+public abstract class World implements VoltObject {
 
 	private static final ConcurrentHashMap<String, World> worlds = new ConcurrentHashMap<>();
 	public static ConcurrentHashMap<String, World> getWorlds() {

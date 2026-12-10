@@ -22,7 +22,7 @@ import org.bukkit.event.player.PlayerItemConsumeEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.events.EventManager;
 import com.sourcevolt.anticheatvolt.api.events.player.LoginEvent;
 import com.sourcevolt.anticheatvolt.api.events.player.LoginEvent.Result;
@@ -39,7 +39,7 @@ import com.sourcevolt.anticheatvolt.api.events.player.PlayerLeaveEvent;
 import com.sourcevolt.anticheatvolt.api.events.player.PlayerRegainHealthEvent;
 import com.sourcevolt.anticheatvolt.api.events.player.PlayerTeleportEvent;
 import com.sourcevolt.anticheatvolt.api.location.World;
-import com.sourcevolt.anticheatvolt.spigot.SpigotNegativity;
+import com.sourcevolt.anticheatvolt.spigot.SpigotVolt;
 import com.sourcevolt.anticheatvolt.spigot.impl.entity.SpigotEntityManager;
 import com.sourcevolt.anticheatvolt.spigot.impl.entity.SpigotPlayer;
 import com.sourcevolt.anticheatvolt.spigot.impl.item.SpigotItemStack;
@@ -56,7 +56,7 @@ public class PlayersListeners implements Listener {
 		Player p = e.getPlayer();
 		if(p.hasMetadata("NPC"))
 			return;
-		NegativityPlayer np = NegativityPlayer.getNegativityPlayer(p.getUniqueId(), () -> new SpigotPlayer(p));
+		VoltPlayer np = VoltPlayer.getVoltPlayer(p.getUniqueId(), () -> new SpigotPlayer(p));
 		// Stop packet/check processing immediately; cache removal remains
 		// delayed briefly so the platform can finish its quit callbacks safely.
 		np.setDisconnecting(true);
@@ -68,7 +68,7 @@ public class PlayersListeners implements Listener {
 		PlayerLeaveEvent event = new PlayerLeaveEvent(np.getPlayer(), np, e.getQuitMessage());
 		EventManager.callEvent(event);
 		e.setQuitMessage(event.getQuitMessage());
-		Adapter.getAdapter().getScheduler().runDelayed(() -> NegativityPlayer.removeFromCache(p.getUniqueId(), np), 2);
+		Adapter.getAdapter().getScheduler().runDelayed(() -> VoltPlayer.removeFromCache(p.getUniqueId(), np), 2);
 	}
 	
 	@EventHandler
@@ -106,7 +106,7 @@ public class PlayersListeners implements Listener {
 				&& e.getFrom().getZ() == e.getTo().getZ())) {
 			return;
 		}
-		NegativityPlayer np = NegativityPlayer.getCached(e.getPlayer().getUniqueId());
+		VoltPlayer np = VoltPlayer.getCached(e.getPlayer().getUniqueId());
 		if (np == null) {
 			return;
 		}
@@ -159,7 +159,7 @@ public class PlayersListeners implements Listener {
 				|| e.getPlayer().hasMetadata("NPC")) {
 			return;
 		}
-		NegativityPlayer np = NegativityPlayer.getCached(e.getPlayer().getUniqueId());
+		VoltPlayer np = VoltPlayer.getCached(e.getPlayer().getUniqueId());
 		if (np == null || (!np.nativeMovePreprocessed
 				&& e.getFrom().getX() == e.getTo().getX()
 				&& e.getFrom().getY() == e.getTo().getY()
@@ -234,7 +234,7 @@ public class PlayersListeners implements Listener {
 		com.sourcevolt.anticheatvolt.api.events.player.PlayerChatEvent event;
 		if (e.isAsynchronous()) {
 			try {
-				event = Bukkit.getScheduler().callSyncMethod(SpigotNegativity.getInstance(), () -> {
+				event = Bukkit.getScheduler().callSyncMethod(SpigotVolt.getInstance(), () -> {
 					com.sourcevolt.anticheatvolt.api.events.player.PlayerChatEvent syncEvent =
 							new com.sourcevolt.anticheatvolt.api.events.player.PlayerChatEvent(
 									SpigotEntityManager.getPlayer(e.getPlayer()), originalMessage);
@@ -245,7 +245,7 @@ public class PlayersListeners implements Listener {
 				Thread.currentThread().interrupt();
 				return;
 			} catch (ExecutionException failure) {
-				SpigotNegativity.getInstance().getLogger().log(Level.SEVERE,
+				SpigotVolt.getInstance().getLogger().log(Level.SEVERE,
 						"Could not process chat on the server thread", failure.getCause());
 				return;
 			}
@@ -300,7 +300,7 @@ public class PlayersListeners implements Listener {
 	
 	@EventHandler
 	public void onChangeWorld(PlayerChangedWorldEvent e) {
-		NegativityPlayer state = NegativityPlayer.getCached(e.getPlayer().getUniqueId());
+		VoltPlayer state = VoltPlayer.getCached(e.getPlayer().getUniqueId());
 		if (state != null) {
 			state.movementHistory.clear();
 			state.blockPlacementHistory.clear();
@@ -346,7 +346,7 @@ public class PlayersListeners implements Listener {
 			return;
 		if (e.getFrom() != null) PaperEntityReplication.record(e.getPlayer(), e.getFrom(), true);
 		if (e.getTo() != null) PaperEntityReplication.record(e.getPlayer(), e.getTo(), false);
-		NegativityPlayer state = NegativityPlayer.getCached(e.getPlayer().getUniqueId());
+		VoltPlayer state = VoltPlayer.getCached(e.getPlayer().getUniqueId());
 		if (state != null) {
 			state.movementHistory.clear();
 			state.blockPlacementHistory.clear();
@@ -357,7 +357,7 @@ public class PlayersListeners implements Listener {
 		EventManager.callEvent(new PlayerTeleportEvent(p, SpigotLocation.toCommon(e.getFrom(), p), SpigotLocation.toCommon(e.getTo(), p)));
 	}
 	
-	private static void recordMovementBaseline(Player player, NegativityPlayer state, org.bukkit.Location location) {
+	private static void recordMovementBaseline(Player player, VoltPlayer state, org.bukkit.Location location) {
 		if (player == null || state == null || location == null || location.getWorld() == null) return;
 		state.movementHistory.add(new com.sourcevolt.anticheatvolt.api.movement.MovementHistory.Frame(
 				state.getTicks(), System.nanoTime(), location.getWorld().getName(),
@@ -377,13 +377,13 @@ public class PlayersListeners implements Listener {
 		Player p = e.getPlayer();
 		if(p.hasMetadata("NPC"))
 			return;
-		NegativityPlayer cached = NegativityPlayer.getCached(p.getUniqueId());
+		VoltPlayer cached = VoltPlayer.getCached(p.getUniqueId());
 		if (cached != null && cached.isDisconnecting()) {
 			// A reconnect can happen before the previous quit's delayed cleanup.
 			// Retire only that old instance before creating state for this session.
-			NegativityPlayer.removeFromCache(p.getUniqueId(), cached);
+			VoltPlayer.removeFromCache(p.getUniqueId(), cached);
 		}
-		NegativityPlayer np = NegativityPlayer.getNegativityPlayer(p.getUniqueId(), () -> new SpigotPlayer(p));
+		VoltPlayer np = VoltPlayer.getVoltPlayer(p.getUniqueId(), () -> new SpigotPlayer(p));
 		recordMovementBaseline(p, np, p.getLocation());
 		PlayerConnectEvent event = new PlayerConnectEvent(np.getPlayer(), np, e.getJoinMessage());
 		EventManager.callEvent(event);

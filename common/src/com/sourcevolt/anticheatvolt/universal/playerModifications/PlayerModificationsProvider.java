@@ -8,7 +8,7 @@ import com.sourcevolt.anticheatvolt.universal.Adapter;
  * To register a provider add the fully qualified name of the class implementing this class to the file
  * {@code META-INF/services/com.sourcevolt.anticheatvolt.universal.protection.PlayerModificationsProvider}
  * <p>
- * Plugins providing PlayerProtections <b>MUST</b> declare a dependency (hard or soft) on Negativity.
+ * Plugins providing PlayerProtections <b>MUST</b> declare a dependency (hard or soft) on SourceAnticheatVolt.
  */
 public interface PlayerModificationsProvider {
 	

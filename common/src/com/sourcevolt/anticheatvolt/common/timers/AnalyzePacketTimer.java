@@ -3,7 +3,7 @@ package com.sourcevolt.anticheatvolt.common.timers;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.entity.Player;
 import com.sourcevolt.anticheatvolt.api.item.ItemBuilder;
 import com.sourcevolt.anticheatvolt.api.item.ItemStack;
@@ -13,8 +13,8 @@ import com.sourcevolt.anticheatvolt.api.potion.PotionEffect;
 import com.sourcevolt.anticheatvolt.common.protocols.AutoClick;
 import com.sourcevolt.anticheatvolt.universal.Adapter;
 import com.sourcevolt.anticheatvolt.universal.FlyingReason;
-import com.sourcevolt.anticheatvolt.universal.Negativity;
-import com.sourcevolt.anticheatvolt.universal.account.NegativityAccount;
+import com.sourcevolt.anticheatvolt.universal.SourceAnticheatVolt;
+import com.sourcevolt.anticheatvolt.universal.account.VoltAccount;
 import com.sourcevolt.anticheatvolt.universal.detections.Cheat;
 import com.sourcevolt.anticheatvolt.universal.detections.keys.CheatKeys;
 import com.sourcevolt.anticheatvolt.universal.report.ReportType;
@@ -24,10 +24,10 @@ public class AnalyzePacketTimer implements Runnable {
 
 	@Override
 	public void run() {
-		for (NegativityPlayer np : NegativityPlayer.getAllNegativityPlayers()) {
+		for (VoltPlayer np : VoltPlayer.getAllVoltPlayers()) {
 			Player player = np.getPlayer();
 			if (player == null) {
-				NegativityPlayer.removeFromCache(np.getUUID());
+				VoltPlayer.removeFromCache(np.getUUID());
 				continue;
 			}
 			// Schedule player-state analysis through the Paper entity scheduler.
@@ -56,23 +56,23 @@ public class AnalyzePacketTimer implements Runnable {
 		return Math.max(currentMaximum, observedClicks);
 	}
 
-	static void updateMostClicksIfAccountReady(NegativityPlayer np, int click) {
-		java.util.concurrent.CompletableFuture<NegativityAccount> accountFuture =
+	static void updateMostClicksIfAccountReady(VoltPlayer np, int click) {
+		java.util.concurrent.CompletableFuture<VoltAccount> accountFuture =
 				Adapter.getAdapter().getAccountManager().get(np.getUUID());
 		// Account loading may involve disk/database I/O. Never join that future
 		// from the repeating server-thread timer.
 		if (!accountFuture.isDone() || accountFuture.isCompletedExceptionally() || accountFuture.isCancelled()) {
 			return;
 		}
-		NegativityAccount account = accountFuture.getNow(null);
+		VoltAccount account = accountFuture.getNow(null);
 		if (account != null) {
 			account.setMostClicksPerSecond(updatedMostClicks(account.getMostClicksPerSecond(), click));
 		}
 	}
 
-	private void analyzePlayer(NegativityPlayer np, Player p) {
+	private void analyzePlayer(VoltPlayer np, Player p) {
 		if (!p.isOnline()) {
-			NegativityPlayer.removeFromCache(np.getUUID());
+			VoltPlayer.removeFromCache(np.getUUID());
 			return;
 		}
 		int ping = p.getPing();
@@ -88,7 +88,7 @@ public class AnalyzePacketTimer implements Runnable {
 			if (c != null && np.hasDetectionActive(c) && c.checkActive("packet")) {
 				double[] allTps = Adapter.getAdapter().getTPS();
 				int porcent = UniversalUtils.parseInPorcent(getTpsAdjustedFlying(flyingWithPing, ping, allTps));
-				boolean back = Negativity.alertMod(flyingWithPing > 100 ? ReportType.VIOLATION : ReportType.WARNING, p, c, porcent,
+				boolean back = SourceAnticheatVolt.alertMod(flyingWithPing > 100 ? ReportType.VIOLATION : ReportType.WARNING, p, c, porcent,
 						"packet", "Flying in one second: " + flying + ", ping: " + ping,
 						c.hoverMsg("packet", "%flying%", flyingWithPing), flyingWithPing / 30);
 				if (c.isSetBack() && back) {

@@ -6,7 +6,7 @@ import java.util.Arrays;
 import java.util.List;
 
 import com.sourcevolt.anticheatvolt.api.GameMode;
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.colors.ChatColor;
 import com.sourcevolt.anticheatvolt.api.entity.BoundingBox;
 import com.sourcevolt.anticheatvolt.api.entity.Entity;
@@ -25,7 +25,7 @@ import com.sourcevolt.anticheatvolt.api.protocols.Check;
 import com.sourcevolt.anticheatvolt.api.protocols.CheckConditions;
 import com.sourcevolt.anticheatvolt.common.protocols.data.ReachData;
 import com.sourcevolt.anticheatvolt.universal.Adapter;
-import com.sourcevolt.anticheatvolt.universal.Negativity;
+import com.sourcevolt.anticheatvolt.universal.SourceAnticheatVolt;
 import com.sourcevolt.anticheatvolt.universal.detections.Cheat;
 import com.sourcevolt.anticheatvolt.universal.detections.keys.CheatKeys;
 import com.sourcevolt.anticheatvolt.universal.logger.Debug;
@@ -45,7 +45,7 @@ public class Reach extends Cheat {
     }
 
     @Check(name = "reach-event", description = "The reach", conditions = { CheckConditions.NO_THORNS, CheckConditions.NO_INSIDE_VEHICLE })
-    public void onPacketReceive(PacketReceiveEvent e, NegativityPlayer np, ReachData data) {
+    public void onPacketReceive(PacketReceiveEvent e, VoltPlayer np, ReachData data) {
         NPacket packet = e.getPacket();
         Player p = e.getPlayer();
 
@@ -83,7 +83,7 @@ public class Reach extends Cheat {
             Adapter.getAdapter().debug(Debug.CHECK, "Distance between " + p.getName() + " and " + targetName + ": " + dis);
             double max = getConfig().getDouble("checks.reach-event.value", 3.2) + (p.getGameMode().equals(GameMode.CREATIVE) ? 1 : 0);
             if (dis > max) {
-                if (Negativity.alertMod(ReportType.WARNING, p, this, parseInPorcent((dis - max) * 90), "reach-event",
+                if (SourceAnticheatVolt.alertMod(ReportType.WARNING, p, this, parseInPorcent((dis - max) * 90), "reach-event",
                         "Rewound eye-to-hitbox distance: " + dis + ". Player: " + loc + ", target: " + cibleLocation
                             + ", rewindNanos: " + rewindTimestamp,
                         hoverMsg("distance", "%name%", targetName, "%distance%", String.format("%.2f", dis))) && isSetBack())
@@ -108,7 +108,7 @@ public class Reach extends Cheat {
     }
 
     @Override
-    public String makeVerificationSummary(VerifData data, NegativityPlayer np) {
+    public String makeVerificationSummary(VerifData data, VoltPlayer np) {
         DataCounter<Double> counters = data.getData(HIT_DISTANCE);
         return ChatColor.color(
                 "Hit distance (Sum/Min/Max) : " + getColoredDistance(counters.getAverage()) + "/" + getColoredDistance(counters.getMin()) + "/" + getColoredDistance(counters.getMax()));

@@ -8,7 +8,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.block.Block;
 import com.sourcevolt.anticheatvolt.api.block.BlockFace;
 import com.sourcevolt.anticheatvolt.api.entity.Player;
@@ -22,7 +22,7 @@ import com.sourcevolt.anticheatvolt.api.location.Location;
 import com.sourcevolt.anticheatvolt.api.protocols.Check;
 import com.sourcevolt.anticheatvolt.api.protocols.CheckConditions;
 import com.sourcevolt.anticheatvolt.common.protocols.data.JesusData;
-import com.sourcevolt.anticheatvolt.universal.Negativity;
+import com.sourcevolt.anticheatvolt.universal.SourceAnticheatVolt;
 import com.sourcevolt.anticheatvolt.universal.detections.Cheat;
 import com.sourcevolt.anticheatvolt.universal.report.ReportType;
 import com.sourcevolt.anticheatvolt.universal.utils.UniversalUtils;
@@ -35,7 +35,7 @@ public class Jesus extends Cheat implements Listeners {
 
 	@Check(name = "ground-water", description = "Ground and on water", conditions = { CheckConditions.SURVIVAL,
 			CheckConditions.NO_SNEAK, CheckConditions.NO_MID_ENTITY_AROUND, CheckConditions.NO_BLOCK_MID_AROUND, CheckConditions.NO_SWIM })
-	public void onGroundWater(PlayerMoveEvent e, NegativityPlayer np, JesusData data) {
+	public void onGroundWater(PlayerMoveEvent e, VoltPlayer np, JesusData data) {
 		if (!e.isMovePosition())
 			return;
 		Player p = e.getPlayer();
@@ -66,7 +66,7 @@ public class Jesus extends Cheat implements Listeners {
 		boolean isOnGround = p.isOnGround();
 		if (data.wasGround && isOnGround && p.getLocation().getBlock().getType().equals(Materials.AIR)
 				&& sub.getType().getId().contains("WATER") && i > 3) {
-			boolean mayCancel = Negativity.alertMod(ReportType.WARNING, p, this, UniversalUtils.parseInPorcent(i * 25),
+			boolean mayCancel = SourceAnticheatVolt.alertMod(ReportType.WARNING, p, this, UniversalUtils.parseInPorcent(i * 25),
 					"ground-water",
 					"I: " + i + ", sneak: " + p.isSneaking() + ", swim: " + p.isSwimming() + ", types: "
 							+ p.getLocation().getBlock().getType().getId() + ", " + sub.getType().getId() + " > "
@@ -85,7 +85,7 @@ public class Jesus extends Cheat implements Listeners {
 		boolean isInWater = e.getTo().getBlock().getType().getId().contains("WATER");
 		if (dif == val && isInWater) {
 			if (!p.isSwimming() && !p.getBoundingBox().move(0, -1, 0).getBlocks(p.getWorld()).hasOther("AIR", "WATER")) {
-				Negativity.alertMod(ReportType.WARNING, p, this, parseInPorcent((dif + 5) * 10),
+				SourceAnticheatVolt.alertMod(ReportType.WARNING, p, this, parseInPorcent((dif + 5) * 10),
 						"dif-y-2-move", "Difference between 2 y: " + dif + " (other: " + val + ")");
 			}
 		}
@@ -103,7 +103,7 @@ public class Jesus extends Cheat implements Listeners {
 		boolean isOnWater = underType.getId().contains("WATER");
 		if(dif == -0.5 && ((!isInWater && p.getFallDistance() > 0) || isOnWater)
 				&& !type.getId().contains("FENCE")) {
-			Negativity.alertMod(ReportType.WARNING, p, this, parseInPorcent(98), "dif",
+			SourceAnticheatVolt.alertMod(ReportType.WARNING, p, this, parseInPorcent(98), "dif",
 					"dif: -0.5, isIn: " + isInWater + ", isOn: " + isOnWater + ", type: " + type.getId()
 							+ ", type Under: " + underType.getId() + ", fallDistance: " + p.getFallDistance());
 		}
@@ -132,7 +132,7 @@ public class Jesus extends Cheat implements Listeners {
 					reliability = dif * 100 * 2.5;
 				else if (dif < 0.002 && dif > -0.002 && dif != 0.0)
 					reliability = Math.abs(dif * 5000);
-				Negativity.alertMod(ReportType.WARNING, p, this, parseInPorcent(reliability),
+				SourceAnticheatVolt.alertMod(ReportType.WARNING, p, this, parseInPorcent(reliability),
 						"water-around",
 						"Diff: " + dif + ", fd: " + p.getFallDistance());
 			}
@@ -158,7 +158,7 @@ public class Jesus extends Cheat implements Listeners {
 				&& !p.isFlying() && !loc.getBlockChecker(1).has("LILY", "WATER")) {
 			data.bufferDistanceIn = (data.bufferDistanceIn + 0.2) * 1.5;
 			if(data.bufferDistanceIn > 1)
-				Negativity.alertMod(ReportType.WARNING, p, this, 98, "distance-in",
+				SourceAnticheatVolt.alertMod(ReportType.WARNING, p, this, 98, "distance-in",
 						"In water, distance: " + distanceAbs + ", ws: " + ws + ", depth strider: " + depthStriderLevel,
 						hoverMsg("main", "%distance%", String.format("%.2f", distanceAbs)));
 		} else

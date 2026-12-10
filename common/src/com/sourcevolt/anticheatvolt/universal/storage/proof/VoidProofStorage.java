@@ -8,7 +8,7 @@ import java.util.concurrent.CompletableFuture;
 import com.sourcevolt.anticheatvolt.universal.Proof;
 import com.sourcevolt.anticheatvolt.universal.detections.keys.CheatKeys;
 
-public final class VoidProofStorage extends NegativityProofStorage {
+public final class VoidProofStorage extends VoltProofStorage {
 
 	public static final VoidProofStorage INSTANCE = new VoidProofStorage();
 

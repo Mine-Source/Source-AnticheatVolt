@@ -9,9 +9,9 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.function.BiConsumer;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.events.EventManager;
-import com.sourcevolt.anticheatvolt.api.events.channel.ProxyChannelNegativityMessageEvent;
+import com.sourcevolt.anticheatvolt.api.events.channel.ProxyChannelVoltMessageEvent;
 import com.sourcevolt.anticheatvolt.api.events.player.LoginEvent;
 import com.sourcevolt.anticheatvolt.api.events.player.LoginEvent.Result;
 import com.sourcevolt.anticheatvolt.api.events.player.PlayerCommandPreProcessEvent;
@@ -21,8 +21,8 @@ import com.sourcevolt.anticheatvolt.universal.Adapter;
 import com.sourcevolt.anticheatvolt.universal.Messages;
 import com.sourcevolt.anticheatvolt.universal.pluginMessages.ClientModsListMessage;
 import com.sourcevolt.anticheatvolt.universal.pluginMessages.ProxyConnectMessage;
-import com.sourcevolt.anticheatvolt.universal.pluginMessages.NegativityMessage;
-import com.sourcevolt.anticheatvolt.universal.pluginMessages.NegativityMessagesManager;
+import com.sourcevolt.anticheatvolt.universal.pluginMessages.VoltMessage;
+import com.sourcevolt.anticheatvolt.universal.pluginMessages.VoltMessagesManager;
 import com.sourcevolt.anticheatvolt.universal.pluginMessages.PluginMessageSecurity;
 import com.sourcevolt.anticheatvolt.velocity.impl.entity.VelocityPlayer;
 import com.velocitypowered.api.event.ResultedEvent;
@@ -56,11 +56,11 @@ public class VelocityListeners {
 	 */
 	@Subscribe
 	public void onMessageReceived(PluginMessageEvent event) {
-		if (!event.getIdentifier().equals(VelocityNegativity.NEGATIVITY_CHANNEL_ID)) {
+		if (!event.getIdentifier().equals(VelocityVolt.SOURCE_ANTICHEAT_VOLT_CHANNEL_ID)) {
 			BiConsumer<com.sourcevolt.anticheatvolt.api.entity.Player, byte[]> cons = channelListeners.get(event.getIdentifier().getId());
 			Player p = (Player) (event.getSource() instanceof Player ? event.getSource() : (event.getTarget() instanceof Player ? event.getTarget() : null));
 			if (cons != null && p != null) {
-				cons.accept(NegativityPlayer.getNegativityPlayer(p.getUniqueId(), () -> new VelocityPlayer(p)).getPlayer(), event.getData());
+				cons.accept(VoltPlayer.getVoltPlayer(p.getUniqueId(), () -> new VelocityPlayer(p)).getPlayer(), event.getData());
 			}
 			return;
 		}
@@ -91,9 +91,9 @@ public class VelocityListeners {
 					"Rejected unauthenticated or replayed backend plugin message.");
 			return;
 		}
-        NegativityMessage message;
+        VoltMessage message;
         try {
-            message = NegativityMessagesManager.readMessage(verifiedPayload);
+            message = VoltMessagesManager.readMessage(verifiedPayload);
         } catch (IOException | RuntimeException malformedMessage) {
             Adapter.getAdapter().debug(com.sourcevolt.anticheatvolt.universal.logger.Debug.BEHAVIOR,
                     "Rejected malformed authenticated backend plugin message.");
@@ -104,8 +104,8 @@ public class VelocityListeners {
                     "Rejected authenticated backend plugin message with an unknown message ID.");
             return;
         }
-        EventManager.callEvent(new ProxyChannelNegativityMessageEvent(
-                NegativityPlayer.getNegativityPlayer(p.getUniqueId(), () -> new VelocityPlayer(p)).getPlayer(), message));
+        EventManager.callEvent(new ProxyChannelVoltMessageEvent(
+                VoltPlayer.getVoltPlayer(p.getUniqueId(), () -> new VelocityPlayer(p)).getPlayer(), message));
 	}
 
 	@Subscribe
@@ -120,7 +120,7 @@ public class VelocityListeners {
 	@Subscribe
 	public void onPostLogin(PostLoginEvent e) {
 		Player p = e.getPlayer();
-		NegativityPlayer np = NegativityPlayer.getNegativityPlayer(p.getUniqueId(), () -> new VelocityPlayer(p));
+		VoltPlayer np = VoltPlayer.getVoltPlayer(p.getUniqueId(), () -> new VelocityPlayer(p));
 		PlayerConnectEvent event = new PlayerConnectEvent(np.getPlayer(), np, "");
 		EventManager.callEvent(event);
 	}
@@ -128,14 +128,14 @@ public class VelocityListeners {
 	@Subscribe
 	public void onPlayerQuit(DisconnectEvent e) {
 		Player p = e.getPlayer();
-		NegativityPlayer np = NegativityPlayer.getNegativityPlayer(p.getUniqueId(), () -> new VelocityPlayer(p));
+		VoltPlayer np = VoltPlayer.getVoltPlayer(p.getUniqueId(), () -> new VelocityPlayer(p));
 		// Stop packet/check processing before firing leave hooks. Unlike Paper,
 		// Velocity owns the complete player lifecycle here, so release the cached
 		// player immediately after listeners have observed the leave event.
 		np.setDisconnecting(true);
 		PlayerLeaveEvent event = new PlayerLeaveEvent(np.getPlayer(), np, "");
 		EventManager.callEvent(event);
-		NegativityPlayer.removeFromCache(p.getUniqueId());
+		VoltPlayer.removeFromCache(p.getUniqueId());
 	}
 	
 	@Subscribe
@@ -147,7 +147,7 @@ public class VelocityListeners {
 		String cmd = message.split(" ")[0];
 		String[] arg = message.replace(cmd + " ", "").split(" ");
 		String prefix = arg.length == 0 ? "" : arg[arg.length - 1].toLowerCase(Locale.ROOT);
-		NegativityPlayer np = NegativityPlayer.getNegativityPlayer(p.getUniqueId(), () -> new VelocityPlayer(p));
+		VoltPlayer np = VoltPlayer.getVoltPlayer(p.getUniqueId(), () -> new VelocityPlayer(p));
 		PlayerCommandPreProcessEvent event = new PlayerCommandPreProcessEvent(np.getPlayer(), cmd, arg, prefix, true);
 		EventManager.callEvent(event);
 		if(event.isCancelled())
@@ -169,10 +169,10 @@ public class VelocityListeners {
 		}
 		
 		try {
-			byte[] rawMessage = NegativityMessagesManager.writeMessage(new ClientModsListMessage(mods));
+			byte[] rawMessage = VoltMessagesManager.writeMessage(new ClientModsListMessage(mods));
 			String secret = Adapter.getAdapter().getConfig().getString("plugin-messaging.secret", "");
 			byte[] authenticated = PluginMessageSecurity.sign(rawMessage, secret);
-			event.getServer().sendPluginMessage(VelocityNegativity.NEGATIVITY_CHANNEL_ID, authenticated);
+			event.getServer().sendPluginMessage(VelocityVolt.SOURCE_ANTICHEAT_VOLT_CHANNEL_ID, authenticated);
 		} catch (IOException | IllegalArgumentException e) {
 			Adapter.getAdapter().getLogger().error("Could not send authenticated ClientModsListMessage. Check plugin-messaging.secret on Velocity and Paper: " + e.getMessage());
 		}

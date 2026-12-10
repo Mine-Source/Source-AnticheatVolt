@@ -2,7 +2,7 @@ package com.sourcevolt.anticheatvolt.common.protocols;
 
 import static com.sourcevolt.anticheatvolt.universal.utils.UniversalUtils.parseInPorcent;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.entity.Player;
 import com.sourcevolt.anticheatvolt.api.events.EventListener;
 import com.sourcevolt.anticheatvolt.api.events.EventPriority;
@@ -19,7 +19,7 @@ import com.sourcevolt.anticheatvolt.api.packets.packet.playin.NPacketPlayInUseEn
 import com.sourcevolt.anticheatvolt.api.packets.packet.playin.NPacketPlayInUseEntity.EnumEntityUseAction;
 import com.sourcevolt.anticheatvolt.api.protocols.Check;
 import com.sourcevolt.anticheatvolt.common.protocols.data.SuperKnockbackData;
-import com.sourcevolt.anticheatvolt.universal.Negativity;
+import com.sourcevolt.anticheatvolt.universal.SourceAnticheatVolt;
 import com.sourcevolt.anticheatvolt.universal.detections.Cheat;
 import com.sourcevolt.anticheatvolt.universal.detections.keys.CheatKeys;
 import com.sourcevolt.anticheatvolt.universal.report.ReportType;
@@ -31,7 +31,7 @@ public class SuperKnockback extends Cheat implements Listeners {
 	}
 
 	@Check(name = "diff", description = "Check the time and when player sprint", conditions = {})
-	public void onPacketReceive(PacketReceiveEvent e, NegativityPlayer np, SuperKnockbackData data) {
+	public void onPacketReceive(PacketReceiveEvent e, VoltPlayer np, SuperKnockbackData data) {
 		if (!e.hasPlayer())
 			return;
 		Player p = e.getPlayer();
@@ -85,7 +85,7 @@ public class SuperKnockback extends Cheat implements Listeners {
 					if (totalTimeDiff > 10)
 						return;
 					int amount = (int) ((10 - diff) * (10 - data.diffAction) * (10 - totalTimeDiff));
-					if(Negativity.alertMod(ReportType.VIOLATION, p, this, parseInPorcent(100 - (diff * totalTimeDiff)),
+					if(SourceAnticheatVolt.alertMod(ReportType.VIOLATION, p, this, parseInPorcent(100 - (diff * totalTimeDiff)),
 							"diff", "diff: " + diff + ", totalTime: " + totalTimeDiff + ", action: " + data.diffAction,
 							null, amount) && isSetBack())
 						e.setCancelled(true);
@@ -98,7 +98,7 @@ public class SuperKnockback extends Cheat implements Listeners {
 	@EventListener(priority = EventPriority.POST)
 	public void onToggle(PlayerToggleActionEvent e) {
 		if (e.getAction().equals(ToggleAction.SPRINT) && e.isCancelled())
-			NegativityPlayer.getNegativityPlayer(e.getPlayer()).<SuperKnockbackData>getCheckData(this).actionSneak = 0;
+			VoltPlayer.getVoltPlayer(e.getPlayer()).<SuperKnockbackData>getCheckData(this).actionSneak = 0;
 	}
 
 	public static enum PacketWaiting {

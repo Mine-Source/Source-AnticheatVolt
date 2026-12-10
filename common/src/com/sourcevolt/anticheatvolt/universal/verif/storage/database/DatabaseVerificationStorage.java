@@ -13,7 +13,7 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.json.JSONObject;
 import com.sourcevolt.anticheatvolt.universal.Adapter;
 import com.sourcevolt.anticheatvolt.universal.Version;
@@ -43,9 +43,9 @@ public class DatabaseVerificationStorage extends VerificationStorage {
 	public CompletableFuture<List<Verificator>> loadAllVerifications(UUID playerId) {
 		return CompletableFuture.supplyAsync(() -> {
 		 synchronized (Database.class) {
-			NegativityPlayer np = NegativityPlayer.getCached(playerId);
+			VoltPlayer np = VoltPlayer.getCached(playerId);
 			List<Verificator> list = new ArrayList<>();
-			try (PreparedStatement stm = Database.getConnection().prepareStatement("SELECT * FROM negativity_verifications WHERE uuid = ?")) {
+			try (PreparedStatement stm = Database.getConnection().prepareStatement("SELECT * FROM sourceanticheatvolt_verifications WHERE uuid = ?")) {
 				stm.setString(1, playerId.toString());
 				try (ResultSet resultQuery = stm.executeQuery()) {
 					while (resultQuery.next()) {
@@ -70,7 +70,7 @@ public class DatabaseVerificationStorage extends VerificationStorage {
 		return CompletableFuture.runAsync(() -> {
 		 synchronized (Database.class) {
 			try (PreparedStatement stm = Database.getConnection().prepareStatement(
-					"INSERT INTO negativity_verifications (uuid, startedBy, result, cheats, player_version, version) VALUES (?, ?, ?, ?, ?, ?)")) {
+					"INSERT INTO sourceanticheatvolt_verifications (uuid, startedBy, result, cheats, player_version, version) VALUES (?, ?, ?, ?, ?, ?)")) {
 				stm.setString(1, verif.getPlayerId().toString());
 				stm.setString(2, verif.getAsker());
 				stm.setString(3, verif.getMessages().stream().collect(Collectors.joining("\n")));

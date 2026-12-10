@@ -20,7 +20,7 @@ import com.sourcevolt.anticheatvolt.universal.warn.WarnManager;
 public class WarnManagerInventory extends AbstractInventory<WarnManagerHolder> {
 
 	public WarnManagerInventory() {
-		super(NegativityInventory.WARN_MANAGER, WarnManagerHolder.class);
+		super(SourceAnticheatVoltInventory.WARN_MANAGER, WarnManagerHolder.class);
 	}
 
 	@Override
@@ -78,9 +78,9 @@ public class WarnManagerInventory extends AbstractInventory<WarnManagerHolder> {
 			WarnManager.getWarnConfig().save();
 			openInventory(p); // update inv
 		} else if (m.equals(Materials.NAME_TAG)) {
-			InventoryManager.open(NegativityInventory.WARN_PROCESSOR_MANAGER, p);
+			InventoryManager.open(SourceAnticheatVoltInventory.WARN_PROCESSOR_MANAGER, p);
 		} else if (m.equals(Materials.ARROW)) {
-			InventoryManager.open(NegativityInventory.ADMIN, p);
+			InventoryManager.open(SourceAnticheatVoltInventory.ADMIN, p);
 		} else if (e.getSlot() == 12) {
 			Configuration conf = WarnManager.getWarnConfig();
 			conf.set("commands.warn", !conf.getBoolean("commands.warn", false));

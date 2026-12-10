@@ -156,7 +156,7 @@ public class FileActiveBanStorage implements ActiveBanStorage {
 
 		long expirationTime = 0;
 		String reason = "";
-		String by = "Negativity";
+		String by = "SourceAnticheatVolt";
 		boolean def = false;
 		SanctionnerType banType = SanctionnerType.UNKNOW;
 		String ac = null;

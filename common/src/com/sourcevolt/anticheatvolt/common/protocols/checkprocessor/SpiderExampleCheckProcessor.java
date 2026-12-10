@@ -3,7 +3,7 @@ package com.sourcevolt.anticheatvolt.common.protocols.checkprocessor;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.entity.Player;
 import com.sourcevolt.anticheatvolt.api.events.packets.PacketReceiveEvent;
 import com.sourcevolt.anticheatvolt.api.location.Location;
@@ -21,7 +21,7 @@ public class SpiderExampleCheckProcessor implements CheckProcessor {
 
 	public List<Double> lastY = new ArrayList<>();
 	
-	public SpiderExampleCheckProcessor(NegativityPlayer np) {
+	public SpiderExampleCheckProcessor(VoltPlayer np) {
 		
 	}
 	
@@ -64,7 +64,7 @@ public class SpiderExampleCheckProcessor implements CheckProcessor {
 			}
 		}
 		if (amount > 1) {
-			// here we can alert by using Negativity#alertMod
+			// here we can alert by using SourceAnticheatVolt#alertMod
 		}
 		lastY.add(y);
 	}

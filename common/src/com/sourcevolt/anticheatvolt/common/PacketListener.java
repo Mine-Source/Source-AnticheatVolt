@@ -3,7 +3,7 @@ package com.sourcevolt.anticheatvolt.common;
 import java.util.ArrayList;
 import java.util.concurrent.ThreadLocalRandom;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.block.Block;
 import com.sourcevolt.anticheatvolt.api.entity.Player;
 import com.sourcevolt.anticheatvolt.api.events.EventListener;
@@ -35,7 +35,7 @@ public class PacketListener implements Listeners {
 			return;
 		Player p = e.getPlayer();
 		NPacket packet = e.getPacket();
-		NegativityPlayer np = NegativityPlayer.getNegativityPlayer(p);
+		VoltPlayer np = VoltPlayer.getVoltPlayer(p);
 		PacketType type = packet.getPacketType();
 		if(type.isFlyingPacket()) {
 			NPacketPlayInFlying flying = (NPacketPlayInFlying) packet;
@@ -73,7 +73,7 @@ public class PacketListener implements Listeners {
 					return;
 				}
 				
-				// np.delta is captured by NegativityPacketInListener before it updates
+				// np.delta is captured by VoltPacketInListener before it updates
 				// the cached player location; reading p.getLocation() here would yield
 				// the destination and collapse every packet delta to zero.
 				Location actualLocation = p.getLocation();
@@ -116,7 +116,7 @@ public class PacketListener implements Listeners {
 	@EventListener(priority = EventPriority.PRE)
 	public void onJumpBoostUse(PlayerMoveEvent e) {
 		Player p = e.getPlayer();
-		NegativityPlayer np = NegativityPlayer.getNegativityPlayer(p);
+		VoltPlayer np = VoltPlayer.getVoltPlayer(p);
 		double amplifier = (p.hasPotionEffect(PotionEffectType.JUMP)
 				? p.getPotionEffect(PotionEffectType.JUMP).get().getAmplifier()
 				: 0);
@@ -131,7 +131,7 @@ public class PacketListener implements Listeners {
 			return;
 		Player p = e.getPlayer();
 		PacketType type = e.getPacket().getPacketType();
-		NegativityPlayer np = NegativityPlayer.getNegativityPlayer(p);
+		VoltPlayer np = VoltPlayer.getVoltPlayer(p);
 		new ArrayList<>(np.getCheckProcessors()).forEach((cp) -> cp.handlePacketSent(e));
 		if (e.getPacket().getPacketType().equals(PacketType.Server.ENTITY_EFFECT)) {
 			NPacketPlayOutEntityEffect packet = (NPacketPlayOutEntityEffect) e.getPacket();

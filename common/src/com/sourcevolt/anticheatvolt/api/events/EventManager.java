@@ -15,8 +15,8 @@ import com.sourcevolt.anticheatvolt.common.ConnectionManager;
 import com.sourcevolt.anticheatvolt.common.FightListeners;
 import com.sourcevolt.anticheatvolt.common.PacketListener;
 import com.sourcevolt.anticheatvolt.common.server.GameEventsManager;
-import com.sourcevolt.anticheatvolt.common.server.NegativityPacketInListener;
-import com.sourcevolt.anticheatvolt.common.server.NegativityPacketOutListener;
+import com.sourcevolt.anticheatvolt.common.server.VoltPacketInListener;
+import com.sourcevolt.anticheatvolt.common.server.VoltPacketOutListener;
 import com.sourcevolt.anticheatvolt.common.server.ProxyEventsManager;
 import com.sourcevolt.anticheatvolt.universal.Adapter;
 import com.sourcevolt.anticheatvolt.universal.monitor.MonitorType;
@@ -39,14 +39,14 @@ public class EventManager {
 			registerEvent(new FightListeners());
 			registerEvent(new GameEventsManager());
 
-			registerEvent(new NegativityPacketInListener());
-			registerEvent(new NegativityPacketOutListener());
+			registerEvent(new VoltPacketInListener());
+			registerEvent(new VoltPacketOutListener());
 		}
 	}
 	
 	/**
 	 * Add all event in the given class
-	 * Warn: all registered event are removed when doing /negativity reload.
+	 * Warn: all registered event are removed when doing /sourceanticheatvolt reload.
 	 *
 	 * @param src the given object which contains event method
 	 */

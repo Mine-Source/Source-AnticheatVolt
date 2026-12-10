@@ -12,10 +12,10 @@ import com.sourcevolt.anticheatvolt.universal.Scheduler;
 
 public class VelocityScheduler implements Scheduler {
 
-	private final VelocityNegativity plugin;
+	private final VelocityVolt plugin;
 	private final com.velocitypowered.api.scheduler.Scheduler scheduler;
 
-	public VelocityScheduler(VelocityNegativity plugin) {
+	public VelocityScheduler(VelocityVolt plugin) {
 		this.plugin = plugin;
 		this.scheduler = plugin.getServer().getScheduler();
 	}

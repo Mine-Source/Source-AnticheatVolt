@@ -2,7 +2,7 @@ package com.sourcevolt.anticheatvolt.api.packets.nms.channels.netty;
 
 import java.util.concurrent.atomic.AtomicBoolean;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.entity.Player;
 import com.sourcevolt.anticheatvolt.api.events.EventManager;
 import com.sourcevolt.anticheatvolt.api.events.packets.PacketSendEvent;
@@ -24,14 +24,14 @@ public class NettyEncoderHandler extends ChannelOutboundHandlerAdapter {
 	private final Player p;
 	private final PacketDirection direction;
 	private final Version version;
-	private final NegativityPlayer np;
+	private final VoltPlayer np;
 	private final java.util.concurrent.atomic.AtomicInteger pendingInspections = new java.util.concurrent.atomic.AtomicInteger();
 	
 	public NettyEncoderHandler(Player p, PacketDirection direction, Version version) {
 		this.p = p;
 		this.direction = direction;
 		this.version = version;
-		this.np = NegativityPlayer.getNegativityPlayer(p);
+		this.np = VoltPlayer.getVoltPlayer(p);
 	}
 	
 	@Override
@@ -41,7 +41,7 @@ public class NettyEncoderHandler extends ChannelOutboundHandlerAdapter {
 		NettyHandlerCommon.manageError(ctx, cause, "sending");
 	}
 	
-	public NegativityPlayer getNegativityPlayer() {
+	public VoltPlayer getVoltPlayer() {
 		return np;
 	}
 

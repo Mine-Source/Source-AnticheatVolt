@@ -11,7 +11,7 @@ import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.util.Vector;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.movement.MovementCalibrationHistory;
 import com.sourcevolt.anticheatvolt.api.movement.MovementSimulator;
 
@@ -23,7 +23,7 @@ public final class PaperMovementPredictor {
     private PaperMovementPredictor() {}
 
     @SuppressWarnings("UnstableApiUsage")
-    public static boolean sample(Player player, Location from, Location to, NegativityPlayer state) {
+    public static boolean sample(Player player, Location from, Location to, VoltPlayer state) {
         if (player == null || from == null || to == null || state == null
                 || from.getWorld() == null || to.getWorld() != from.getWorld()
                 || player.isDead() || player.isFlying() || player.isGliding()

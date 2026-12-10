@@ -7,15 +7,15 @@ import java.util.HashMap;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.messaging.PluginMessageListener;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.events.EventManager;
-import com.sourcevolt.anticheatvolt.api.events.channel.GameChannelNegativityMessageEvent;
-import com.sourcevolt.anticheatvolt.spigot.SpigotNegativity;
+import com.sourcevolt.anticheatvolt.api.events.channel.GameChannelVoltMessageEvent;
+import com.sourcevolt.anticheatvolt.spigot.SpigotVolt;
 import com.sourcevolt.anticheatvolt.spigot.impl.entity.SpigotEntityManager;
 import com.sourcevolt.anticheatvolt.universal.Adapter;
 import com.sourcevolt.anticheatvolt.universal.logger.Debug;
-import com.sourcevolt.anticheatvolt.universal.pluginMessages.NegativityMessage;
-import com.sourcevolt.anticheatvolt.universal.pluginMessages.NegativityMessagesManager;
+import com.sourcevolt.anticheatvolt.universal.pluginMessages.VoltMessage;
+import com.sourcevolt.anticheatvolt.universal.pluginMessages.VoltMessagesManager;
 import com.sourcevolt.anticheatvolt.universal.pluginMessages.PluginMessageSecurity;
 
 public class ChannelListeners implements PluginMessageListener {
@@ -29,9 +29,9 @@ public class ChannelListeners implements PluginMessageListener {
 		if (channel == null || p == null || data == null || data.length > MAX_PLUGIN_MESSAGE_BYTES) {
 			return;
 		}
-		if (channel.equalsIgnoreCase(SpigotNegativity.CHANNEL_NAME_FML)) {
+		if (channel.equalsIgnoreCase(SpigotVolt.CHANNEL_NAME_FML)) {
 			if (data.length > 0 && data[0] == 2) {
-				NegativityPlayer cached = NegativityPlayer.getCached(p.getUniqueId());
+				VoltPlayer cached = VoltPlayer.getCached(p.getUniqueId());
 				if (cached == null) {
 					Adapter.getAdapter().debug(Debug.BEHAVIOR, "Ignored Forge mod-list message before player state initialization.");
 					return;
@@ -45,16 +45,16 @@ public class ChannelListeners implements PluginMessageListener {
 			return;
 		}
 
-		if (channel.equalsIgnoreCase(NegativityMessagesManager.CHANNEL_ID)) {
+		if (channel.equalsIgnoreCase(VoltMessagesManager.CHANNEL_ID)) {
 			String secret = Adapter.getAdapter().getConfig().getString("plugin-messaging.secret", "");
 			byte[] verifiedPayload = PluginMessageSecurity.verify(data, secret);
 			if (verifiedPayload == null) {
 				Adapter.getAdapter().debug(Debug.BEHAVIOR, "Rejected unauthenticated or replayed proxy plugin message.");
 				return;
 			}
-            NegativityMessage message;
+            VoltMessage message;
             try {
-                message = NegativityMessagesManager.readMessage(verifiedPayload);
+                message = VoltMessagesManager.readMessage(verifiedPayload);
             } catch (IOException | RuntimeException malformedMessage) {
                 Adapter.getAdapter().debug(Debug.BEHAVIOR, "Rejected malformed authenticated proxy plugin message.");
                 return;
@@ -63,7 +63,7 @@ public class ChannelListeners implements PluginMessageListener {
                 Adapter.getAdapter().debug(Debug.BEHAVIOR, "Rejected authenticated proxy plugin message with an unknown message ID.");
                 return;
             }
-            EventManager.callEvent(new GameChannelNegativityMessageEvent(SpigotEntityManager.getPlayer(p), message));
+            EventManager.callEvent(new GameChannelVoltMessageEvent(SpigotEntityManager.getPlayer(p), message));
 		}
 	}
 

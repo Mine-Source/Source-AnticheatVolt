@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.packets.packet.playin.NPacketPlayInFlying;
 import com.sourcevolt.anticheatvolt.api.protocols.CheckData;
 
@@ -13,7 +13,7 @@ public class CriticalData extends CheckData {
 	public List<TimedFlyingPacket> positions = new ArrayList<>(Arrays.asList(new TimedFlyingPacket(),
 			new TimedFlyingPacket(), new TimedFlyingPacket(), new TimedFlyingPacket()));
 
-	public CriticalData(NegativityPlayer np) {
+	public CriticalData(VoltPlayer np) {
 		super(np);
 	}
 

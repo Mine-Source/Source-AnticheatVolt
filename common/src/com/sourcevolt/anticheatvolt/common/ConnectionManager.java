@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.colors.ChatColor;
 import com.sourcevolt.anticheatvolt.api.entity.Player;
 import com.sourcevolt.anticheatvolt.api.events.EventListener;
@@ -16,7 +16,7 @@ import com.sourcevolt.anticheatvolt.api.events.player.LoginEvent.Result;
 import com.sourcevolt.anticheatvolt.api.events.player.PlayerConnectEvent;
 import com.sourcevolt.anticheatvolt.api.events.player.PlayerLeaveEvent;
 import com.sourcevolt.anticheatvolt.api.events.player.PlayerTeleportEvent;
-import com.sourcevolt.anticheatvolt.api.inventory.AbstractInventory.NegativityInventory;
+import com.sourcevolt.anticheatvolt.api.inventory.AbstractInventory.SourceAnticheatVoltInventory;
 import com.sourcevolt.anticheatvolt.api.inventory.InventoryManager;
 import com.sourcevolt.anticheatvolt.api.inventory.InventoryType;
 import com.sourcevolt.anticheatvolt.common.commands.ReportCommand;
@@ -24,14 +24,14 @@ import com.sourcevolt.anticheatvolt.common.inventories.hook.players.GlobalPlayer
 import com.sourcevolt.anticheatvolt.universal.Adapter;
 import com.sourcevolt.anticheatvolt.universal.Messages;
 import com.sourcevolt.anticheatvolt.universal.SanctionnerType;
-import com.sourcevolt.anticheatvolt.universal.account.NegativityAccount;
+import com.sourcevolt.anticheatvolt.universal.account.VoltAccount;
 import com.sourcevolt.anticheatvolt.universal.ban.AltAccountBan;
 import com.sourcevolt.anticheatvolt.universal.ban.Ban;
 import com.sourcevolt.anticheatvolt.universal.ban.BanManager;
 import com.sourcevolt.anticheatvolt.universal.ban.BanStatus;
 import com.sourcevolt.anticheatvolt.universal.logger.Debug;
 import com.sourcevolt.anticheatvolt.universal.permissions.Perm;
-import com.sourcevolt.anticheatvolt.universal.storage.account.NegativityAccountStorage;
+import com.sourcevolt.anticheatvolt.universal.storage.account.VoltAccountStorage;
 import com.sourcevolt.anticheatvolt.universal.utils.ChatUtils;
 import com.sourcevolt.anticheatvolt.universal.utils.SemVer;
 import com.sourcevolt.anticheatvolt.universal.utils.UniversalUtils;
@@ -42,7 +42,7 @@ public class ConnectionManager implements Listeners {
 	@EventListener
 	public void onConnect(PlayerConnectEvent e) {
 		Player p = e.getPlayer();
-		NegativityPlayer np = e.getNegativityPlayer();
+		VoltPlayer np = e.getVoltPlayer();
 		Adapter ada = Adapter.getAdapter();
 		if (!ada.getPlatformID().isProxy())
 			np.delta = np.lastDelta = p.getLocation().clone();
@@ -50,15 +50,15 @@ public class ConnectionManager implements Listeners {
 		ada.debug(Debug.GENERAL,
 				"Player " + p.getName() + " just connect using protocol " + p.getProtocolVersion() + " (version: " + p.getPlayerVersion().getName() + "). EntityId: " + p.getEntityId());
 		if (UniversalUtils.isMe(p.getUniqueId()))
-			p.sendMessage(ChatColor.GREEN + "Ce serveur utilise Negativity ! Waw :')");
+			p.sendMessage(ChatColor.GREEN + "Ce serveur utilise SourceAnticheatVolt ! Waw :')");
 
 		String ip = p.getIP();
 		List<Ban> banOnIP = BanManager.getActiveBanOnSameIP(ip);
 		if (banOnIP != null && !banOnIP.isEmpty()) {
-			List<NegativityAccount> accounts = new ArrayList<>();
-			banOnIP.forEach((ban) -> accounts.add(NegativityAccount.get(ban.getPlayerId())));
+			List<VoltAccount> accounts = new ArrayList<>();
+			banOnIP.forEach((ban) -> accounts.add(VoltAccount.get(ban.getPlayerId())));
 
-			long warns = accounts.stream().mapToLong(NegativityAccount::countAllWarns).sum();
+			long warns = accounts.stream().mapToLong(VoltAccount::countAllWarns).sum();
 
 			AltAccountBan alt = BanManager.getAltBanFor(banOnIP.size() + 1);
 			if (alt != null && alt.hasCondition(warns, warns)) {
@@ -72,12 +72,12 @@ public class ConnectionManager implements Listeners {
 							.forEach((mod) -> mod.sendMessage(alt.getAlertMessage().replaceAll("%name%", p.getName())));
 					break;
 				case BAN:
-					BanManager.executeBan(new Ban(p.getUniqueId(), reason, "Negativity", SanctionnerType.PLUGIN, alt.isBanDef() ? -1 : alt.getBanTime(), "Alt", ip, BanStatus.ACTIVE));
+					BanManager.executeBan(new Ban(p.getUniqueId(), reason, "SourceAnticheatVolt", SanctionnerType.PLUGIN, alt.isBanDef() ? -1 : alt.getBanTime(), "Alt", ip, BanStatus.ACTIVE));
 					break;
 				case BAN_ALL:
 					long time = alt.isBanDef() ? -1 : alt.getBanTime();
-					for (UUID allPlayers : NegativityAccountStorage.getStorage().getPlayersOnIP(ip)) {
-						BanManager.executeBan(new Ban(allPlayers, reason, "Negativity", SanctionnerType.PLUGIN, time, "Alt", ip, BanStatus.ACTIVE));
+					for (UUID allPlayers : VoltAccountStorage.getStorage().getPlayersOnIP(ip)) {
+						BanManager.executeBan(new Ban(allPlayers, reason, "SourceAnticheatVolt", SanctionnerType.PLUGIN, time, "Alt", ip, BanStatus.ACTIVE));
 					}
 					break;
 				}
@@ -103,12 +103,12 @@ public class ConnectionManager implements Listeners {
 
 	@EventListener
 	public void onLogin(LoginEvent e) {
-		NegativityPlayer.removeFromCache(e.getUUID()); // remove all possible old things
-		if (!BanManager.shouldNegativityHandleBans() || !e.getLoginResult().equals(Result.ALLOWED) || !BanManager.banActive) // already kicked or ban not enabled
+		VoltPlayer.removeFromCache(e.getUUID()); // remove all possible old things
+		if (!BanManager.shouldSourceAnticheatVoltHandleBans() || !e.getLoginResult().equals(Result.ALLOWED) || !BanManager.banActive) // already kicked or ban not enabled
 			return;
 		UUID playerId = e.getUUID();
 
-		NegativityAccount account = NegativityAccount.get(playerId);
+		VoltAccount account = VoltAccount.get(playerId);
 
 		Adapter ada = Adapter.getAdapter();
 		Ban activeBan = BanManager.getActiveBan(playerId);
@@ -132,7 +132,7 @@ public class ConnectionManager implements Listeners {
 	public void onTeleport(PlayerTeleportEvent e) {
 		Player p = e.getPlayer();
 		if(e.getFrom().distance(e.getTo()) > 200) // should reload chunks
-			NegativityPlayer.getNegativityPlayer(p).addInvincibilityTicks(3, "Teleportation");
+			VoltPlayer.getVoltPlayer(p).addInvincibilityTicks(3, "Teleportation");
 	}
 
 	@EventListener
@@ -149,7 +149,7 @@ public class ConnectionManager implements Listeners {
 			Player cible = GlobalPlayerInventory.PLAYER_SEE_PLAYER_INV.get(p.getUniqueId());
 			if(cible == null)
 				return;
-			InventoryManager.open(NegativityInventory.GLOBAL_PLAYER, p, cible);
+			InventoryManager.open(SourceAnticheatVoltInventory.GLOBAL_PLAYER, p, cible);
 		}
 	}
 }

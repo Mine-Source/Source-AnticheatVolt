@@ -9,7 +9,7 @@ import java.util.stream.Collectors;
 
 import org.checkerframework.checker.nullness.qual.Nullable;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.colors.ChatColor;
 import com.sourcevolt.anticheatvolt.universal.Adapter;
 import com.sourcevolt.anticheatvolt.universal.PluginDependentExtension;
@@ -36,7 +36,7 @@ public class AdvancedBanProcessor implements BanProcessor, WarnProcessor {
 
 	@Override
 	public BanResult executeBan(Ban ban) {
-		NegativityPlayer player = NegativityPlayer.getCached(ban.getPlayerId());
+		VoltPlayer player = VoltPlayer.getCached(ban.getPlayerId());
 		if (player == null) {
 			return new BanResult(BanResultType.UNKNOW_PLAYER, null);
 		}

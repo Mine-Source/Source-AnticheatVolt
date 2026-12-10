@@ -5,18 +5,18 @@ import java.util.List;
 import java.util.Locale;
 import java.util.StringJoiner;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.commands.CommandListeners;
 import com.sourcevolt.anticheatvolt.api.commands.CommandSender;
 import com.sourcevolt.anticheatvolt.api.commands.TabListeners;
 import com.sourcevolt.anticheatvolt.api.entity.Player;
-import com.sourcevolt.anticheatvolt.api.inventory.AbstractInventory.NegativityInventory;
+import com.sourcevolt.anticheatvolt.api.inventory.AbstractInventory.SourceAnticheatVoltInventory;
 import com.sourcevolt.anticheatvolt.api.inventory.InventoryManager;
 import com.sourcevolt.anticheatvolt.universal.Adapter;
 import com.sourcevolt.anticheatvolt.universal.Messages;
-import com.sourcevolt.anticheatvolt.universal.Negativity;
+import com.sourcevolt.anticheatvolt.universal.SourceAnticheatVolt;
 import com.sourcevolt.anticheatvolt.universal.ProxyCompanionManager;
-import com.sourcevolt.anticheatvolt.universal.account.NegativityAccount;
+import com.sourcevolt.anticheatvolt.universal.account.VoltAccount;
 import com.sourcevolt.anticheatvolt.universal.detections.Cheat;
 import com.sourcevolt.anticheatvolt.universal.detections.keys.CheatKeys;
 import com.sourcevolt.anticheatvolt.universal.permissions.Perm;
@@ -62,7 +62,7 @@ public class ReportCommand implements CommandListeners, TabListeners {
 		}
 
 		Player p = (Player) sender;
-		NegativityPlayer np = NegativityPlayer.getNegativityPlayer(p);
+		VoltPlayer np = VoltPlayer.getVoltPlayer(p);
 		if (np.longs.get(CheatKeys.ALL, "report-cmd", 0l) > System.currentTimeMillis() && !Perm.hasPerm(np, Perm.REPORT_WAIT)) {
 			Messages.sendMessage(p, "report_wait");
 			return false;
@@ -80,7 +80,7 @@ public class ReportCommand implements CommandListeners, TabListeners {
 		}
 
 		if (arg.length == 1) {
-			InventoryManager.open(NegativityInventory.REPORT, p, target);
+			InventoryManager.open(SourceAnticheatVoltInventory.REPORT, p, target);
 			return false;
 		}
 
@@ -99,26 +99,26 @@ public class ReportCommand implements CommandListeners, TabListeners {
 		String msg = Messages.getMessage("report.report_message", "%name%", target.getName(),
 				"%report%", reporter.getName(), "%reason%", reason);
 		if (ProxyCompanionManager.isIntegrationEnabled()) {
-			Negativity.sendReportMessage(reporter, reason, target.getName());
+			SourceAnticheatVolt.sendReportMessage(reporter, reason, target.getName());
 		} else {
 			boolean alertSent = false;
 			for (Player pl : Adapter.getAdapter().getOnlinePlayers())
-				if (Perm.hasPerm(NegativityPlayer.getNegativityPlayer(pl), Perm.SHOW_REPORT)) {
+				if (Perm.hasPerm(VoltPlayer.getVoltPlayer(pl), Perm.SHOW_REPORT)) {
 					alertSent = true;
 					Adapter.getAdapter().sendMessageRunnableHover(pl, Messages.getMessage(pl, "report.report_message",
 									"%name%", target.getName(), "%report%", reporter.getName(), "%reason%", reason),
 							Messages.getMessage(pl, "report.report_message_hover",
 									"%name%", target.getName()),
-							"/negativity " + target.getName());
+							"/sourceanticheatvolt " + target.getName());
 				}
 			if (!alertSent) {
 				enqueuePendingReport(msg);
 			}
 		}
-		NegativityAccount.get(target.getUniqueId()).addReport(new Report(reason, reporter.getUniqueId()));
+		VoltAccount.get(target.getUniqueId()).addReport(new Report(reason, reporter.getUniqueId()));
 		Adapter.getAdapter().getAccountManager().save(target.getUniqueId());
 
-		NegativityPlayer.getNegativityPlayer(reporter).longs.set(CheatKeys.ALL, "report-cmd", System.currentTimeMillis()
+		VoltPlayer.getVoltPlayer(reporter).longs.set(CheatKeys.ALL, "report-cmd", System.currentTimeMillis()
 				+ Adapter.getAdapter().getConfig().getInt("time_between_report"));
 		
 		WebhookManager.send(new WebhookMessage(WebhookMessageType.REPORT, target, reporter.getName(), System.currentTimeMillis(), "%reason%", reason));

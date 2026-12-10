@@ -36,13 +36,13 @@ public class DatabaseMigrator {
 	public static MigrationResult executeRemainingMigrations(Connection connection, String subsystem) throws SQLException {
 		synchronized (Database.class) {
 		try (PreparedStatement createMigrationsStm = connection.prepareStatement(
-				"CREATE TABLE IF NOT EXISTS negativity_migrations_history (subsystem VARCHAR(32), version INT, update_time TIMESTAMP DEFAULT NOW())")) {
+				"CREATE TABLE IF NOT EXISTS sourceanticheatvolt_migrations_history (subsystem VARCHAR(32), version INT, update_time TIMESTAMP DEFAULT NOW())")) {
 			createMigrationsStm.executeUpdate();
 		}
 
 		int previousVersion = -1;
 		try (PreparedStatement getCurrentVersion = connection.prepareStatement(
-				"SELECT version FROM negativity_migrations_history WHERE subsystem = ? ORDER BY version DESC LIMIT 1")) {
+				"SELECT version FROM sourceanticheatvolt_migrations_history WHERE subsystem = ? ORDER BY version DESC LIMIT 1")) {
 			getCurrentVersion.setString(1, subsystem);
 			try (ResultSet result = getCurrentVersion.executeQuery()) {
 				if (result.next()) {
@@ -66,7 +66,7 @@ public class DatabaseMigrator {
 			// Record each successful migration immediately. If a later migration
 			// fails, the next startup resumes after the last completed version.
 			try (PreparedStatement insertRecordStm = connection.prepareStatement(
-					"INSERT INTO negativity_migrations_history (version, subsystem) VALUES (?, ?)")) {
+					"INSERT INTO sourceanticheatvolt_migrations_history (version, subsystem) VALUES (?, ?)")) {
 				insertRecordStm.setInt(1, migrationScript.version);
 				insertRecordStm.setString(2, subsystem);
 				insertRecordStm.executeUpdate();

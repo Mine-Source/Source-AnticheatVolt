@@ -300,7 +300,7 @@ public class UniversalUtils {
 			URL url = new URL(urlName);
 			HttpURLConnection connection = (HttpURLConnection) url.openConnection();
 			connection.setUseCaches(true);
-			connection.setRequestProperty("User-Agent", "Negativity" + ada.getName() + "/" + ada.getVersion() + "(Linux x64) GoogleChrome");
+			connection.setRequestProperty("User-Agent", "SourceAnticheatVolt" + ada.getName() + "/" + ada.getVersion() + "(Linux x64) GoogleChrome");
 			connection.setDoOutput(true);
 			connection.setConnectTimeout(5000);
 			if(!post.equalsIgnoreCase("")) {

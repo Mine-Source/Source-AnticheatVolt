@@ -1,5 +1,5 @@
 name: SourceAnticheatVolt
-main: com.sourcevolt.anticheatvolt.spigot.AnticheatVoltPlugin
+main: com.sourcevolt.anticheatvolt.spigot.SourceAnticheatVoltPaper
 version: ${version}
 authors: [Mine-Source, Elikill58, RedNesto]
 description: Source AnticheatVolt anti-cheat for Paper 1.21+.

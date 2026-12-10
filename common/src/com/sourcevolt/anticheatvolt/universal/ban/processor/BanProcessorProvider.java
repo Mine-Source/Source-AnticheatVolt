@@ -13,9 +13,9 @@ import com.sourcevolt.anticheatvolt.universal.ban.BanManager;
  * <p>
  * The advantage of using a Provider instead of calling {@link BanManager#registerProcessor(String, BanProcessor)}
  * yourself is that it is guaranteed that your BanProcessor will be registered at the right time,
- * and will be registered again if Negativity reloads without your plugin noticing.
+ * and will be registered again if SourceAnticheatVolt reloads without your plugin noticing.
  * <p>
- * Plugins providing BanProcessors <b>MUST</b> declare a dependency (hard or soft) on Negativity.
+ * Plugins providing BanProcessors <b>MUST</b> declare a dependency (hard or soft) on SourceAnticheatVolt.
  */
 public interface BanProcessorProvider {
 	

@@ -3,7 +3,7 @@ package com.sourcevolt.anticheatvolt.common.protocols;
 import java.util.function.Consumer;
 
 import com.sourcevolt.anticheatvolt.api.GameMode;
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.block.Block;
 import com.sourcevolt.anticheatvolt.api.block.BlockFace;
 import com.sourcevolt.anticheatvolt.api.colors.ChatColor;
@@ -18,7 +18,7 @@ import com.sourcevolt.anticheatvolt.api.protocols.Check;
 import com.sourcevolt.anticheatvolt.api.protocols.CheckConditions;
 import com.sourcevolt.anticheatvolt.common.protocols.data.EmptyData;
 import com.sourcevolt.anticheatvolt.universal.Adapter;
-import com.sourcevolt.anticheatvolt.universal.Negativity;
+import com.sourcevolt.anticheatvolt.universal.SourceAnticheatVolt;
 import com.sourcevolt.anticheatvolt.universal.ScheduledTask;
 import com.sourcevolt.anticheatvolt.universal.Scheduler;
 import com.sourcevolt.anticheatvolt.universal.detections.Cheat;
@@ -68,7 +68,7 @@ public class AntiKnockback extends Cheat {
 
 			// found player
 			if (p.isSameId(entId)) {
-				NegativityPlayer np = NegativityPlayer.getNegativityPlayer(p);
+				VoltPlayer np = VoltPlayer.getVoltPlayer(p);
 				if (!p.getGameMode().equals(GameMode.SURVIVAL) && !p.getGameMode().equals(GameMode.ADVENTURE))
 					return;
 				if (!p.isOnGround() || np.isOnLadders || p.isInsideVehicle() || p.isFlying() || p.isDead())
@@ -132,7 +132,7 @@ public class AntiKnockback extends Cheat {
 								vectorChanged = true;
 							ada.debug("KB Distance: " + String.format("%.3f", d));
 						} else if (loc.distance(basLoc) > (iterations * p.getWalkSpeed()) && p.getVelocity().length() > 0.09) {
-							Negativity.alertMod(ReportType.WARNING, p, AntiKnockback.this, UniversalUtils.parseInPorcent((vectorChanged ? 70 : 90) + iterations), "vector",
+							SourceAnticheatVolt.alertMod(ReportType.WARNING, p, AntiKnockback.this, UniversalUtils.parseInPorcent((vectorChanged ? 70 : 90) + iterations), "vector",
 									"No changes " + iterations + " times. Vector: " + baseVector.toString() + ", velocity: " + p.getVelocity() + ", dis: " + loc.distance(basLoc) + ", ws: " + p.getWalkSpeed(),
 									new CheatHover.Literal(
 											"No direction changes during " + (((double) iterations) / 20) + " second"));
@@ -145,7 +145,7 @@ public class AntiKnockback extends Cheat {
 						double percentage = predictedY > 0.0D && Double.isFinite(predictedY) && Double.isFinite(reachedY)
 							? Math.abs((reachedY - predictedY) / predictedY) * 100.0D : Double.NaN;
 						if (Double.isFinite(percentage) && predictedY > reachedY && percentage > 50.0D) {
-							Negativity.alertMod(ReportType.WARNING, p, AntiKnockback.this,
+							SourceAnticheatVolt.alertMod(ReportType.WARNING, p, AntiKnockback.this,
 								UniversalUtils.parseInPorcent(percentage), "packet",
 								"ReachedY: " + reachedY + ", predictedY: " + predictedY + ", percentage: "
 									+ percentage,
@@ -164,7 +164,7 @@ public class AntiKnockback extends Cheat {
 	}
 
 	@Override
-	public String makeVerificationSummary(VerifData data, NegativityPlayer np) {
+	public String makeVerificationSummary(VerifData data, VoltPlayer np) {
 		DataCounter<Double> counter = data.getData(DISTANCE_DAMAGE);
 		double av = counter.getAverage(), low = counter.getMin();
 		String colorAverage = (av < 1 ? (av < 0.5 ? "&c" : "&6") : "&a");

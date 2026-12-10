@@ -6,7 +6,7 @@ import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.entity.Player;
 import com.sourcevolt.anticheatvolt.api.events.packets.PacketReceiveEvent;
 import com.sourcevolt.anticheatvolt.api.events.packets.PacketSendEvent;
@@ -16,7 +16,7 @@ import com.sourcevolt.anticheatvolt.api.packets.packet.playin.NPacketPlayInPong;
 import com.sourcevolt.anticheatvolt.api.packets.packet.playout.NPacketPlayOutKeepAlive;
 import com.sourcevolt.anticheatvolt.api.packets.packet.playout.NPacketPlayOutPing;
 import com.sourcevolt.anticheatvolt.api.protocols.CheckProcessor;
-import com.sourcevolt.anticheatvolt.universal.Negativity;
+import com.sourcevolt.anticheatvolt.universal.SourceAnticheatVolt;
 import com.sourcevolt.anticheatvolt.universal.detections.Cheat;
 import com.sourcevolt.anticheatvolt.universal.detections.Cheat.CheatHover;
 import com.sourcevolt.anticheatvolt.universal.detections.keys.CheatKeys;
@@ -30,12 +30,12 @@ public class PingSpoofCheckProcessor implements CheckProcessor {
 	private static final long PING_TIMEOUT_NANOS = TimeUnit.SECONDS.toNanos(15);
 
 	private final Cheat c = Cheat.forKey(CheatKeys.PINGSPOOF);
-	private final NegativityPlayer np;
+	private final VoltPlayer np;
 	private final Map<Long, Long> pendingPings = new LinkedHashMap<>();
 	private NPacketPlayOutKeepAlive lastKeepAliveSent = null;
 	private int suspiciousSamples;
 	
-	public PingSpoofCheckProcessor(NegativityPlayer np) {
+	public PingSpoofCheckProcessor(VoltPlayer np) {
 		this.np = np;
 	}
 	
@@ -93,7 +93,7 @@ public class PingSpoofCheckProcessor implements CheckProcessor {
 				}
 				suspiciousSamples = 0;
 				long amount = Math.max(1L, Math.min(5L, reliability / 250L));
-				Negativity.alertMod(ReportType.WARNING, p, c,
+				SourceAnticheatVolt.alertMod(ReportType.WARNING, p, c,
 						UniversalUtils.parseInPorcent(Math.min(100L, reliability * 100L / Math.max(1L, realPing))),
 						"packet", "Reported ping: " + reportedPing + ", measured RTT: " + realPing,
 						new CheatHover.Literal("Repeated RTT deviation: " + reliability + " ms"), amount);

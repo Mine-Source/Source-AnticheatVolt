@@ -1,7 +1,7 @@
 package com.sourcevolt.anticheatvolt.common.protocols;
 
 import com.sourcevolt.anticheatvolt.api.GameMode;
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.entity.Player;
 import com.sourcevolt.anticheatvolt.api.events.EventListener;
 import com.sourcevolt.anticheatvolt.api.events.Listeners;
@@ -14,7 +14,7 @@ import com.sourcevolt.anticheatvolt.api.packets.packet.playin.NPacketPlayInEntit
 import com.sourcevolt.anticheatvolt.api.packets.packet.playin.NPacketPlayInHeldItemSlot;
 import com.sourcevolt.anticheatvolt.api.protocols.Check;
 import com.sourcevolt.anticheatvolt.common.protocols.data.UnexpectedPacketData;
-import com.sourcevolt.anticheatvolt.universal.Negativity;
+import com.sourcevolt.anticheatvolt.universal.SourceAnticheatVolt;
 import com.sourcevolt.anticheatvolt.universal.detections.Cheat;
 import com.sourcevolt.anticheatvolt.universal.detections.keys.CheatKeys;
 import com.sourcevolt.anticheatvolt.universal.report.ReportType;
@@ -27,7 +27,7 @@ public class UnexpectedPacket extends Cheat implements Listeners {
 	}
 
 	@Check(name = "vehicle-steer", description = "When moving in vehicle, but not in vehicle")
-	public void onPacketReceive(PacketReceiveEvent e, NegativityPlayer np, UnexpectedPacketData data) {
+	public void onPacketReceive(PacketReceiveEvent e, VoltPlayer np, UnexpectedPacketData data) {
 		Player p = e.getPlayer();
 		if (e.getPacket().getPacketType().equals(Client.STEER_VEHICLE)) {
 			if (!p.isInsideVehicle() && p.getVehicle() != null && !data.waitGround) {
@@ -35,7 +35,7 @@ public class UnexpectedPacket extends Cheat implements Listeners {
 				if (timeLeftVehicle < 20)
 					return; // just left, strange packet but prevent issue
 				long amount = timeLeftVehicle / 40;
-				Negativity.alertMod(ReportType.WARNING, p, this, UniversalUtils.parseInPorcent(amount < 100 ? 50 + amount : 100), "vehicle-steer",
+				SourceAnticheatVolt.alertMod(ReportType.WARNING, p, this, UniversalUtils.parseInPorcent(amount < 100 ? 50 + amount : 100), "vehicle-steer",
 						"Actual vehicle: " + p.getVehicle() + ", timeLeft: " + timeLeftVehicle, new CheatHover.Literal("Say he's moving with vehicle when not in vehicle"),
 						amount <= 0 ? 1 : (amount > 10000 ? 10000 : amount));
 			}
@@ -53,7 +53,7 @@ public class UnexpectedPacket extends Cheat implements Listeners {
 	@EventListener
 	public void onEntityDismount(EntityDismountEvent e) {
 		if(e.getEntity() instanceof Player) {
-			NegativityPlayer np = NegativityPlayer.getNegativityPlayer((Player) e.getEntity());
+			VoltPlayer np = VoltPlayer.getVoltPlayer((Player) e.getEntity());
 			UnexpectedPacketData data = np.getCheckData(this);
 			data.vehicleLeft = np.getTicks();
 			data.waitGround = false;
@@ -64,7 +64,7 @@ public class UnexpectedPacket extends Cheat implements Listeners {
 	public void onSpectate(PacketReceiveEvent e) {
 		Player p = e.getPlayer();
 		if (e.getPacket().getPacketType().equals(Client.SPECTATE) && p.getGameMode().equals(GameMode.CREATIVE)) {
-			Negativity.alertMod(ReportType.WARNING, p, this, 100, "spectator", "Spectate when using gamemode: " + p.getGameMode().name(),
+			SourceAnticheatVolt.alertMod(ReportType.WARNING, p, this, 100, "spectator", "Spectate when using gamemode: " + p.getGameMode().name(),
 					new CheatHover.Literal("Spectate someone when using " + p.getGameMode().getName()));
 		}
 	}
@@ -76,7 +76,7 @@ public class UnexpectedPacket extends Cheat implements Listeners {
 			NPacketPlayInHeldItemSlot packet = (NPacketPlayInHeldItemSlot) e.getPacket();
 			if (data.lastSlot == packet.slot) {
 				if(data.timeSlot > 5)
-					Negativity.alertMod(ReportType.WARNING, p, this, 100, "held-change", "Change held slot to the same: " + packet.slot, new CheatHover.Literal("Change held slot to the same"),
+					SourceAnticheatVolt.alertMod(ReportType.WARNING, p, this, 100, "held-change", "Change held slot to the same: " + packet.slot, new CheatHover.Literal("Change held slot to the same"),
 							packet.slot + data.timeSlot);
 				data.timeSlot += 20;
 			} else

@@ -1,9 +1,5 @@
 package com.sourcevolt.anticheatvolt.common.special;
 
-import java.io.InputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
-import java.nio.charset.StandardCharsets;
 import java.util.Map.Entry;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.ConcurrentHashMap;
@@ -17,8 +13,6 @@ import com.sourcevolt.anticheatvolt.api.events.player.LoginEvent;
 import com.sourcevolt.anticheatvolt.api.events.player.LoginEvent.Result;
 import com.sourcevolt.anticheatvolt.api.item.Materials;
 import com.sourcevolt.anticheatvolt.api.json.JSONObject;
-import com.sourcevolt.anticheatvolt.api.json.parser.JSONParser;
-import com.sourcevolt.anticheatvolt.api.json.parser.ParseException;
 import com.sourcevolt.anticheatvolt.universal.Adapter;
 import com.sourcevolt.anticheatvolt.universal.SanctionnerType;
 import com.sourcevolt.anticheatvolt.universal.ban.Ban;
@@ -104,54 +98,9 @@ public class VpnChecker extends Special implements Listeners {
 	}
 
 	private void lookupAndCache(String ip) {
-		HttpURLConnection connection = null;
-		boolean cached = false;
-		try {
-			URL url = new URL("https://api.negativity.fr/ip/" + ip);
-			connection = (HttpURLConnection) url.openConnection();
-			connection.setRequestMethod("GET");
-			connection.setUseCaches(false);
-			connection.setInstanceFollowRedirects(false);
-			connection.setConnectTimeout(2_000);
-			connection.setReadTimeout(2_000);
-			connection.setRequestProperty("Accept", "application/json");
-			connection.setRequestProperty("User-Agent", "Source-AnticheatVolt/" + Adapter.getAdapter().getVersion());
-			if (connection.getResponseCode() != HttpURLConnection.HTTP_OK) {
-				return;
-			}
-			try (InputStream input = connection.getInputStream()) {
-				byte[] response = input.readNBytes(MAX_RESPONSE_BYTES + 1);
-				if (response.length == 0 || response.length > MAX_RESPONSE_BYTES) {
-					return;
-				}
-				JSONObject json = (JSONObject) new JSONParser().parse(new String(response, StandardCharsets.UTF_8));
-				if (json.getOrDefault("status", "200").toString().equalsIgnoreCase("500")) {
-					return;
-				}
-				VpnResult result = new VpnResult(json);
-				if (result.isValidFor(ip)) {
-					subnets.put(result.getMatcher(), result);
-					cached = true;
-					failedLookups.remove(ip);
-				}
-			}
-		} catch (ParseException | java.io.IOException | RuntimeException failure) {
-			Adapter.getAdapter().debug(com.sourcevolt.anticheatvolt.universal.logger.Debug.BEHAVIOR,
-					"VPN provider lookup failed (" + failure.getClass().getSimpleName() + ").");
-		} finally {
-			if (!cached) {
-				if (failedLookups.size() >= MAX_FAILED_LOOKUP_ENTRIES) {
-					long now = System.currentTimeMillis();
-					failedLookups.entrySet().removeIf(entry -> entry.getValue() <= now);
-				}
-				if (failedLookups.size() < MAX_FAILED_LOOKUP_ENTRIES) {
-					failedLookups.put(ip, System.currentTimeMillis() + FAILED_LOOKUP_COOLDOWN_MILLIS);
-				}
-			}
-			if (connection != null) {
-				connection.disconnect();
-			}
-		}
+		// No inherited third-party IP reputation service is bundled; lookups fail open until a provider is explicitly configured.
+		Adapter.getAdapter().debug(com.sourcevolt.anticheatvolt.universal.logger.Debug.BEHAVIOR,
+				"VPN lookup skipped: no provider is configured.");
 	}
 
 	private void manageVpn(LoginEvent e, String ip, VpnResult result) {

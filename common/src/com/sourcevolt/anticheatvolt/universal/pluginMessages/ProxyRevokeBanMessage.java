@@ -5,7 +5,7 @@ import java.io.DataOutputStream;
 import java.io.IOException;
 import java.util.UUID;
 
-public class ProxyRevokeBanMessage implements NegativityMessage {
+public class ProxyRevokeBanMessage implements VoltMessage {
 
 	public static final byte MESSAGE_ID = 5;
 

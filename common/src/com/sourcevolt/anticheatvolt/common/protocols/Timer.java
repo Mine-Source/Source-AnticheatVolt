@@ -7,12 +7,12 @@ import java.util.List;
 
 import com.sourcevolt.anticheatvolt.api.GameMode;
 import com.sourcevolt.anticheatvolt.api.entity.Player;
-import com.sourcevolt.anticheatvolt.api.events.negativity.PlayerPacketsClearEvent;
+import com.sourcevolt.anticheatvolt.api.events.sourceanticheatvolt.PlayerPacketsClearEvent;
 import com.sourcevolt.anticheatvolt.api.item.Materials;
 import com.sourcevolt.anticheatvolt.api.packets.PacketType;
 import com.sourcevolt.anticheatvolt.api.protocols.Check;
 import com.sourcevolt.anticheatvolt.common.protocols.data.TimerData;
-import com.sourcevolt.anticheatvolt.universal.Negativity;
+import com.sourcevolt.anticheatvolt.universal.SourceAnticheatVolt;
 import com.sourcevolt.anticheatvolt.universal.detections.Cheat;
 import com.sourcevolt.anticheatvolt.universal.detections.keys.CheatKeys;
 import com.sourcevolt.anticheatvolt.universal.report.ReportType;
@@ -53,7 +53,7 @@ public class Timer extends Cheat {
 			return;
 		boolean medianRespect = maxVariation > medianValue;
 		int amount = (int) (sum - maxVariation);
-		Negativity.alertMod(ReportType.WARNING, p, this, UniversalUtils.parseInPorcent(100 - (p.getPing() / 100) - (medianRespect ? 15 : -10)), "packet",
+		SourceAnticheatVolt.alertMod(ReportType.WARNING, p, this, UniversalUtils.parseInPorcent(100 - (p.getPing() / 100) - (medianRespect ? 15 : -10)), "packet",
 				"Flying: " + flying + ", position: " + position + ", look: " + look + ", positionLook: " + positonLook + ", sum: " + sum + ", median: " + medianValue,
 				null, amount > 0 ? amount : 1);
 	}

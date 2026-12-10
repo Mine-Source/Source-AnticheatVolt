@@ -13,20 +13,20 @@ import com.sourcevolt.anticheatvolt.common.inventories.holders.players.SeeProofH
 import com.sourcevolt.anticheatvolt.universal.Adapter;
 import com.sourcevolt.anticheatvolt.universal.Messages;
 import com.sourcevolt.anticheatvolt.universal.Proof;
-import com.sourcevolt.anticheatvolt.universal.storage.proof.NegativityProofStorage;
+import com.sourcevolt.anticheatvolt.universal.storage.proof.VoltProofStorage;
 import com.sourcevolt.anticheatvolt.universal.utils.ChatUtils;
 import com.sourcevolt.anticheatvolt.universal.utils.UniversalUtils;
 
 public class SeeProofInventory extends AbstractInventory<SeeProofHolder> {
 
 	public SeeProofInventory() {
-		super(NegativityInventory.SEE_PROOF, SeeProofHolder.class);
+		super(SourceAnticheatVoltInventory.SEE_PROOF, SeeProofHolder.class);
 	}
 
 	@Override
 	public void openInventory(Player p, Object... args) {
 		OfflinePlayer cible = (OfflinePlayer) args[0];
-		NegativityProofStorage.getStorage().getProof(cible.getUniqueId()).thenAcceptAsync(proofs -> {
+		VoltProofStorage.getStorage().getProof(cible.getUniqueId()).thenAcceptAsync(proofs -> {
 			try {
 				int page = (args.length == 1 ? 0 : (int) args[1]);
 				if (page < 0)
@@ -69,9 +69,9 @@ public class SeeProofInventory extends AbstractInventory<SeeProofHolder> {
 			int slot = e.getSlot();
 			if (slot == 7) {
 				if (nh.getCible() instanceof Player)
-					InventoryManager.open(NegativityInventory.GLOBAL_PLAYER, p, nh.getCible());
+					InventoryManager.open(SourceAnticheatVoltInventory.GLOBAL_PLAYER, p, nh.getCible());
 				else
-					InventoryManager.open(NegativityInventory.GLOBAL_PLAYER_OFFLINE, p, nh.getCible());
+					InventoryManager.open(SourceAnticheatVoltInventory.GLOBAL_PLAYER_OFFLINE, p, nh.getCible());
 			} else if (e.getSlot() == 3)
 				openInventory(p, nh.getCible(), nh.getPage() - 1);
 			else

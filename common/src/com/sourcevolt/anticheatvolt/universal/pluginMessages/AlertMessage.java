@@ -11,7 +11,7 @@ import org.checkerframework.checker.nullness.qual.Nullable;
 
 import com.sourcevolt.anticheatvolt.universal.detections.Cheat;
 
-public class AlertMessage implements NegativityMessage, NegativityMessageMultiProxy {
+public class AlertMessage implements VoltMessage, VoltMessageMultiProxy {
 
 	public static final byte MESSAGE_ID = 0;
 

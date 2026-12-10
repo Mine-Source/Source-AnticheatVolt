@@ -2,7 +2,7 @@ package com.sourcevolt.anticheatvolt.common.protocols.data;
 
 import java.util.Optional;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.location.Location;
 import com.sourcevolt.anticheatvolt.api.potion.PotionEffect;
 import com.sourcevolt.anticheatvolt.api.potion.PotionEffectType;
@@ -14,7 +14,7 @@ public class SpeedData extends CheckData {
 	public double sameDiffY = 0, oldFriction = 0, walkSpeedBuffer = 0, deltaXZ = 0, distanceJumpingBuffer = 0;
 	public Location locVehicle;
 	
-	public SpeedData(NegativityPlayer np) {
+	public SpeedData(VoltPlayer np) {
 		super(np);
 	}
 	

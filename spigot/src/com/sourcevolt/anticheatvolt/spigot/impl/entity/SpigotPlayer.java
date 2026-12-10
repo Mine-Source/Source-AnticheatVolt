@@ -25,7 +25,7 @@ import com.sourcevolt.anticheatvolt.api.location.Location;
 import com.sourcevolt.anticheatvolt.api.location.Vector;
 import com.sourcevolt.anticheatvolt.api.potion.PotionEffect;
 import com.sourcevolt.anticheatvolt.api.potion.PotionEffectType;
-import com.sourcevolt.anticheatvolt.spigot.SpigotNegativity;
+import com.sourcevolt.anticheatvolt.spigot.SpigotVolt;
 import com.sourcevolt.anticheatvolt.spigot.impl.SpigotPotionEffectType;
 import com.sourcevolt.anticheatvolt.spigot.impl.inventory.SpigotInventory;
 import com.sourcevolt.anticheatvolt.spigot.impl.inventory.SpigotPlayerInventory;
@@ -35,7 +35,7 @@ import com.sourcevolt.anticheatvolt.spigot.nms.SpigotVersionAdapter;
 import com.sourcevolt.anticheatvolt.spigot.utils.Utils;
 import com.sourcevolt.anticheatvolt.universal.Adapter;
 import com.sourcevolt.anticheatvolt.universal.Version;
-import com.sourcevolt.anticheatvolt.universal.pluginMessages.NegativityMessagesManager;
+import com.sourcevolt.anticheatvolt.universal.pluginMessages.VoltMessagesManager;
 import com.sourcevolt.anticheatvolt.universal.pluginMessages.PluginMessageSecurity;
 import com.sourcevolt.anticheatvolt.universal.pluginMessages.ProxyConnectMessage;
 import com.sourcevolt.anticheatvolt.universal.permissions.Perm;
@@ -176,8 +176,8 @@ public class SpigotPlayer extends AbstractPlayer implements Player {
 
 	@Override
 	public void sendPluginMessage(String channelId, byte[] writeMessage) {
-		SpigotNegativity pl = SpigotNegativity.getInstance();
-		if (NegativityMessagesManager.CHANNEL_ID.equals(channelId)) {
+		SpigotVolt pl = SpigotVolt.getInstance();
+		if (VoltMessagesManager.CHANNEL_ID.equals(channelId)) {
 			String secret = Adapter.getAdapter().getConfig().getString("plugin-messaging.secret", "");
 			try {
 				writeMessage = PluginMessageSecurity.sign(writeMessage, secret);
@@ -378,14 +378,14 @@ public class SpigotPlayer extends AbstractPlayer implements Player {
 				if (Perm.hasPerm(other, Perm.ADMIN))
 					continue;
 				if (Version.getVersion().isNewerOrEquals(Version.V1_13))
-					((org.bukkit.entity.Player) other.getDefault()).hidePlayer(SpigotNegativity.getInstance(), entity);
+					((org.bukkit.entity.Player) other.getDefault()).hidePlayer(SpigotVolt.getInstance(), entity);
 				else
 					((org.bukkit.entity.Player) other.getDefault()).hidePlayer(entity);
 			}
 		} else {
 			for (Player other : Adapter.getAdapter().getOnlinePlayers()) {
 				if (Version.getVersion().isNewerOrEquals(Version.V1_13))
-					((org.bukkit.entity.Player) other.getDefault()).showPlayer(SpigotNegativity.getInstance(), entity);
+					((org.bukkit.entity.Player) other.getDefault()).showPlayer(SpigotVolt.getInstance(), entity);
 				else
 					((org.bukkit.entity.Player) other.getDefault()).showPlayer(entity);
 			}
@@ -406,7 +406,7 @@ public class SpigotPlayer extends AbstractPlayer implements Player {
 	public void sendToServer(String serverName) {
 		if (serverName == null || serverName.isBlank())
 			return;
-		sendPluginMessage(NegativityMessagesManager.CHANNEL_ID, new ProxyConnectMessage(serverName));
+		sendPluginMessage(VoltMessagesManager.CHANNEL_ID, new ProxyConnectMessage(serverName));
 	}
 
 	@Override

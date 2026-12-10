@@ -1,4 +1,4 @@
-CREATE TABLE IF NOT EXISTS negativity_verifications
+CREATE TABLE IF NOT EXISTS sourceanticheatvolt_verifications
 (
     id INT(11) NOT NULL AUTO_INCREMENT PRIMARY KEY,
     uuid CHAR(36) NOT NULL,

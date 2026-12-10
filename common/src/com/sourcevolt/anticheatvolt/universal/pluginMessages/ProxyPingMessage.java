@@ -6,7 +6,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
-public class ProxyPingMessage implements NegativityMessage {
+public class ProxyPingMessage implements VoltMessage {
 
 	public static final byte MESSAGE_ID = 1;
 

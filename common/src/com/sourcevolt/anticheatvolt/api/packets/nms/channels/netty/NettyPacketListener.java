@@ -5,7 +5,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.NoSuchElementException;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.entity.Player;
 import com.sourcevolt.anticheatvolt.api.packets.PacketDirection;
 import com.sourcevolt.anticheatvolt.universal.Adapter;
@@ -17,7 +17,7 @@ import io.netty.channel.Channel;
 public abstract class NettyPacketListener {
 
 	protected static String ENCODER_KEY = "encoder", DECODER_KEY = "decoder";
-	protected static final String ENCODER_KEY_HANDLER = "encoder_negativity", DECODER_KEY_HANDLER = "decoder_negativity";
+	protected static final String ENCODER_KEY_HANDLER = "encoder_sourceanticheatvolt", DECODER_KEY_HANDLER = "decoder_sourceanticheatvolt";
 
 	private static NettyPacketListener instance;
 
@@ -53,7 +53,7 @@ public abstract class NettyPacketListener {
 		Version version = ada.getServerVersion();
 		if (version.equals(Version.HIGHER) || version.equals(Version.LOWER)) {
 			ada.getLogger().warn("Player " + p.getName() + " seems to login with unknow version, protocol: " + PlayerVersionManager.getPlayerProtocolVersion(p));
-			NegativityPlayer.getNegativityPlayer(p).buggedVersion = true;
+			VoltPlayer.getVoltPlayer(p).buggedVersion = true;
 			return;
 		}
 		Channel channel = getChannel(p);

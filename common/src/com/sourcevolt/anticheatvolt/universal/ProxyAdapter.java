@@ -8,7 +8,7 @@ import com.sourcevolt.anticheatvolt.api.entity.OfflinePlayer;
 import com.sourcevolt.anticheatvolt.api.entity.Player;
 import com.sourcevolt.anticheatvolt.api.impl.proxy.item.ProxyItemRegistrar;
 import com.sourcevolt.anticheatvolt.api.inventory.Inventory;
-import com.sourcevolt.anticheatvolt.api.inventory.NegativityHolder;
+import com.sourcevolt.anticheatvolt.api.inventory.VoltHolder;
 import com.sourcevolt.anticheatvolt.api.item.ItemBuilder;
 import com.sourcevolt.anticheatvolt.api.item.ItemRegistrar;
 import com.sourcevolt.anticheatvolt.api.item.ItemStack;
@@ -54,7 +54,7 @@ public abstract class ProxyAdapter extends Adapter {
 	}
 	
 	@Override
-	public Inventory createInventory(String inventoryName, int size, NegativityHolder holder) {
+	public Inventory createInventory(String inventoryName, int size, VoltHolder holder) {
 		throw new UnsupportedOperationException("Inventory is unsupported on proxies");
 	}
 	

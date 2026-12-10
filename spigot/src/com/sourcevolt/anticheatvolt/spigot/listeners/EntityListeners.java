@@ -12,7 +12,7 @@ import org.bukkit.event.entity.EntityShootBowEvent;
 import org.bukkit.event.entity.ProjectileHitEvent;
 
 import com.sourcevolt.anticheatvolt.api.events.EventManager;
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.spigot.impl.entity.SpigotEntityManager;
 import com.sourcevolt.anticheatvolt.spigot.movement.PaperEntityReplication;
 
@@ -68,7 +68,7 @@ public class EntityListeners implements Listener {
     @EventHandler(priority = org.bukkit.event.EventPriority.MONITOR, ignoreCancelled = true)
     public void onEntityPoseChange(EntityPoseChangeEvent e) {
         if (e.getEntity() instanceof Player player) {
-            NegativityPlayer state = NegativityPlayer.getCached(player.getUniqueId());
+            VoltPlayer state = VoltPlayer.getCached(player.getUniqueId());
             if (state != null) {
                 org.bukkit.Location location = player.getLocation();
                 state.movementHistory.add(new com.sourcevolt.anticheatvolt.api.movement.MovementHistory.Frame(

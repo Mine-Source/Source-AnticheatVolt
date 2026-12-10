@@ -1,9 +1,9 @@
 package com.sourcevolt.anticheatvolt.common.inventories.holders.admin.detections;
 
-import com.sourcevolt.anticheatvolt.api.inventory.NegativityHolder;
+import com.sourcevolt.anticheatvolt.api.inventory.VoltHolder;
 import com.sourcevolt.anticheatvolt.universal.detections.Cheat;
 
-public class OneCheatHolder extends NegativityHolder {
+public class OneCheatHolder extends VoltHolder {
 
 	private final Cheat c;
 

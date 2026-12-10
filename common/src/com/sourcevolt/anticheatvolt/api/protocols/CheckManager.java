@@ -10,7 +10,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.entity.Player;
 import com.sourcevolt.anticheatvolt.api.events.EventListener;
 import com.sourcevolt.anticheatvolt.api.events.Listeners;
@@ -43,7 +43,7 @@ public class CheckManager implements Listeners {
                 if (!hasValidParameters(parameterTypes)) {
                     Adapter.getAdapter().getLogger().warn("Invalid parameters in check " + check.name()
                             + ". Expected one PlayerEvent as the first parameter, followed only by "
-                            + "NegativityPlayer and/or CheckData: " + method);
+                            + "VoltPlayer and/or CheckData: " + method);
                     continue;
                 }
 
@@ -52,8 +52,8 @@ public class CheckManager implements Listeners {
                     Class<?> parameterType = parameterTypes[i];
                     if (i == 0) {
                         arguments.add(MethodArgument.EVENT);
-                    } else if (parameterType == NegativityPlayer.class) {
-                        arguments.add(MethodArgument.NEGATIVITY_PLAYER);
+                    } else if (parameterType == VoltPlayer.class) {
+                        arguments.add(MethodArgument.SOURCE_ANTICHEAT_VOLT_PLAYER);
                     } else {
                         arguments.add(MethodArgument.CHECK_DATA);
                     }
@@ -87,7 +87,7 @@ public class CheckManager implements Listeners {
         for (int i = 1; i < parameterTypes.length; i++) {
             Class<?> parameterType = parameterTypes[i];
             if (PlayerEvent.class.isAssignableFrom(parameterType)
-                    || (parameterType != NegativityPlayer.class
+                    || (parameterType != VoltPlayer.class
                     && parameterType != CheckData.class)) {
                 return false;
             }
@@ -126,8 +126,8 @@ public class CheckManager implements Listeners {
         }
 
         Player player = event.getPlayer();
-        NegativityPlayer negativityPlayer = NegativityPlayer.getNegativityPlayer(player);
-        if (!negativityPlayer.canBeCheck()) {
+        VoltPlayer sourceanticheatvoltPlayer = VoltPlayer.getVoltPlayer(player);
+        if (!sourceanticheatvoltPlayer.canBeCheck()) {
             return;
         }
 
@@ -135,7 +135,7 @@ public class CheckManager implements Listeners {
         CpuMonitor cpu = MonitorType.CPU.getMonitor();
         for (CheckMethod check : eventChecks) {
             if (!check.getCheat().isActive()
-                    || !negativityPlayer.hasDetectionActive(check.getCheat())
+                    || !sourceanticheatvoltPlayer.hasDetectionActive(check.getCheat())
                     || !check.getCheat().checkActive(check.getCheck().name())) {
                 continue;
             }
@@ -157,7 +157,7 @@ public class CheckManager implements Listeners {
                 }
             }
 
-            check.invoke(event, negativityPlayer);
+            check.invoke(event, sourceanticheatvoltPlayer);
             if (cpu.isEnabled()) {
                 cpu.getMeasureForDetection(check.getCheat().getKey())
                         .add(check.getCheck().name(), (System.nanoTime() - beginTime) / 1_000);
@@ -190,7 +190,7 @@ public class CheckManager implements Listeners {
             return method;
         }
 
-        public void invoke(PlayerEvent event, NegativityPlayer player) {
+        public void invoke(PlayerEvent event, VoltPlayer player) {
             Object[] args = new Object[arguments.length];
             for (int i = 0; i < arguments.length; i++) {
                 switch (arguments[i]) {
@@ -200,7 +200,7 @@ public class CheckManager implements Listeners {
                     case CHECK_DATA:
                         args[i] = player.getCheckData(cheat);
                         break;
-                    case NEGATIVITY_PLAYER:
+                    case SOURCE_ANTICHEAT_VOLT_PLAYER:
                         args[i] = player;
                         break;
                     default:
@@ -222,6 +222,6 @@ public class CheckManager implements Listeners {
     }
 
     public enum MethodArgument {
-        EVENT, NEGATIVITY_PLAYER, CHECK_DATA
+        EVENT, SOURCE_ANTICHEAT_VOLT_PLAYER, CHECK_DATA
     }
 }

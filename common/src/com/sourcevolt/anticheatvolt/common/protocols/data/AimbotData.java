@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.protocols.CheckData;
 
 public class AimbotData extends CheckData {
@@ -14,7 +14,7 @@ public class AimbotData extends CheckData {
 	public int ratioStreak = 0;
 	public double lastDeltaPitchStreak = 0;
 	
-	public AimbotData(NegativityPlayer np) {
+	public AimbotData(VoltPlayer np) {
 		super(np);
 	}
 }

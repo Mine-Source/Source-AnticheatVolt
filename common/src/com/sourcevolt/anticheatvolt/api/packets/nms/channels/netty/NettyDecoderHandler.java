@@ -1,6 +1,6 @@
 package com.sourcevolt.anticheatvolt.api.packets.nms.channels.netty;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.entity.Player;
 import com.sourcevolt.anticheatvolt.api.events.EventManager;
 import com.sourcevolt.anticheatvolt.api.events.packets.PacketPreReceiveEvent;
@@ -28,14 +28,14 @@ public class NettyDecoderHandler extends ChannelInboundHandlerAdapter {
 	private final Player p;
 	private final PacketDirection direction;
 	private final Version version;
-	private final NegativityPlayer np;
+	private final VoltPlayer np;
 	private final AtomicInteger pendingInspections = new AtomicInteger();
 
 	public NettyDecoderHandler(Player p, PacketDirection direction, Version version) {
 		this.p = p;
 		this.direction = direction;
 		this.version = version;
-		this.np = NegativityPlayer.getNegativityPlayer(p);
+		this.np = VoltPlayer.getVoltPlayer(p);
 	}
 
 	@Override
@@ -46,13 +46,13 @@ public class NettyDecoderHandler extends ChannelInboundHandlerAdapter {
 		NettyHandlerCommon.manageError(ctx, cause, "receiving");
 	}
 
-	public NegativityPlayer getNegativityPlayer() {
+	public VoltPlayer getVoltPlayer() {
 		return np;
 	}
 
 	@Override
 	public void channelRead(ChannelHandlerContext ctx, Object obj) throws Exception {
-		if (getNegativityPlayer().isDisconnecting()) {
+		if (getVoltPlayer().isDisconnecting()) {
 			ReferenceCountUtil.release(obj);
 			return;
 		}

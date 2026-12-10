@@ -2,10 +2,10 @@ package com.sourcevolt.anticheatvolt.common.inventories.holders.admin;
 
 import java.util.HashMap;
 
-import com.sourcevolt.anticheatvolt.api.inventory.NegativityHolder;
+import com.sourcevolt.anticheatvolt.api.inventory.VoltHolder;
 import com.sourcevolt.anticheatvolt.universal.alerts.AlertSender;
 
-public class AdminAlertHolder extends NegativityHolder {
+public class AdminAlertHolder extends VoltHolder {
 
 	private final HashMap<Integer, AlertSender> alertSender = new HashMap<>();
 

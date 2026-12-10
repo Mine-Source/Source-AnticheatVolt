@@ -8,7 +8,7 @@ import java.util.Map;
 
 import org.checkerframework.checker.nullness.qual.Nullable;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.commands.CommandSender;
 import com.sourcevolt.anticheatvolt.api.entity.Player;
 import com.sourcevolt.anticheatvolt.universal.Adapter;
@@ -46,12 +46,12 @@ public class Perm {
 	public static boolean hasPerm(CommandSender sender, String perm) {
 		if(sender instanceof Player) {
 			PermissionChecker checker = getActiveChecker();
-			return checker != null && checker.hasPermission(NegativityPlayer.getNegativityPlayer((Player) sender), permissions.getOrDefault(perm, perm));
+			return checker != null && checker.hasPermission(VoltPlayer.getVoltPlayer((Player) sender), permissions.getOrDefault(perm, perm));
 		}
 		return true;
 	}
 
-	public static boolean hasPerm(NegativityPlayer np, String perm) {
+	public static boolean hasPerm(VoltPlayer np, String perm) {
 		PermissionChecker checker = getActiveChecker();
 		if (checker == null) {
 			return false;

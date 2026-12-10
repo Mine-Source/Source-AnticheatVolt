@@ -8,5 +8,5 @@
     "Elikill58",
     "RedNesto"
   ],
-  "main": "com.sourcevolt.anticheatvolt.velocity.AnticheatVoltVelocity"
+  "main": "com.sourcevolt.anticheatvolt.velocity.SourceAnticheatVoltVelocity"
 }

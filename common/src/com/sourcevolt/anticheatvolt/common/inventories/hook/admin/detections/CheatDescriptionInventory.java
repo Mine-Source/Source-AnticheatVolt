@@ -23,7 +23,7 @@ import com.sourcevolt.anticheatvolt.universal.utils.UniversalUtils;
 public class CheatDescriptionInventory extends AbstractInventory<CheatDescriptionHolder> {
 
 	public CheatDescriptionInventory() {
-		super(NegativityInventory.CHEAT_DESCRIPTION, CheatDescriptionHolder.class);
+		super(SourceAnticheatVoltInventory.CHEAT_DESCRIPTION, CheatDescriptionHolder.class);
 	}
 
 	@Override
@@ -71,7 +71,7 @@ public class CheatDescriptionInventory extends AbstractInventory<CheatDescriptio
 	@Override
 	public void manageInventory(InventoryClickEvent e, Material m, Player p, CheatDescriptionHolder nh) {
 		if (m.equals(Materials.ARROW)) {
-			InventoryManager.open(NegativityInventory.ADMIN_CHEAT_MANAGER, p);
+			InventoryManager.open(SourceAnticheatVoltInventory.ADMIN_CHEAT_MANAGER, p);
 		} else {
 			List<Cheat> cheats = null;
 			CheatCategory cat = nh.getCategory(e.getSlot());

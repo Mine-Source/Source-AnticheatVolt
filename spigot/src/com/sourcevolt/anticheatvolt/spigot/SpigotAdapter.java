@@ -16,11 +16,11 @@ import org.bukkit.plugin.PluginDescriptionFile;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.checkerframework.checker.nullness.qual.Nullable;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.entity.OfflinePlayer;
 import com.sourcevolt.anticheatvolt.api.entity.Player;
 import com.sourcevolt.anticheatvolt.api.inventory.Inventory;
-import com.sourcevolt.anticheatvolt.api.inventory.NegativityHolder;
+import com.sourcevolt.anticheatvolt.api.inventory.VoltHolder;
 import com.sourcevolt.anticheatvolt.api.item.ItemBuilder;
 import com.sourcevolt.anticheatvolt.api.item.ItemRegistrar;
 import com.sourcevolt.anticheatvolt.api.item.ItemStack;
@@ -43,18 +43,18 @@ import com.sourcevolt.anticheatvolt.spigot.utils.Utils;
 import com.sourcevolt.anticheatvolt.universal.Adapter;
 import com.sourcevolt.anticheatvolt.universal.Platform;
 import com.sourcevolt.anticheatvolt.universal.Scheduler;
-import com.sourcevolt.anticheatvolt.universal.account.NegativityAccountManager;
+import com.sourcevolt.anticheatvolt.universal.account.VoltAccountManager;
 import com.sourcevolt.anticheatvolt.universal.account.SimpleAccountManager;
 import com.sourcevolt.anticheatvolt.universal.logger.JavaLoggerAdapter;
 import com.sourcevolt.anticheatvolt.universal.logger.LoggerAdapter;
-import com.sourcevolt.anticheatvolt.universal.translation.NegativityTranslationProviderFactory;
+import com.sourcevolt.anticheatvolt.universal.translation.VoltTranslationProviderFactory;
 import com.sourcevolt.anticheatvolt.universal.translation.TranslationProviderFactory;
 import com.sourcevolt.anticheatvolt.universal.utils.UniversalUtils;
 
 public class SpigotAdapter extends Adapter {
 
 	private final JavaPlugin pl;
-	private final NegativityAccountManager accountManager = new SimpleAccountManager.Server(SpigotNegativity::sendPluginMessage);
+	private final VoltAccountManager accountManager = new SimpleAccountManager.Server(SpigotVolt::sendPluginMessage);
 	private final TranslationProviderFactory translationProviderFactory;
 	private final LoggerAdapter logger;
 	private final SpigotItemRegistrar itemRegistrar;
@@ -75,7 +75,7 @@ public class SpigotAdapter extends Adapter {
 	            }
 	        } catch (IllegalArgumentException ignored){}
 		}        
-		this.translationProviderFactory = new NegativityTranslationProviderFactory(
+		this.translationProviderFactory = new VoltTranslationProviderFactory(
 				pl.getDataFolder().toPath().resolve("lang"), "SourceAnticheatVolt", "CheatHover");
 		this.logger = new JavaLoggerAdapter(pl.getLogger());
 		this.itemRegistrar = new SpigotItemRegistrar();
@@ -127,7 +127,7 @@ public class SpigotAdapter extends Adapter {
 	}
 
 	@Override
-	public NegativityAccountManager getAccountManager() {
+	public VoltAccountManager getAccountManager() {
 		return accountManager;
 	}
 
@@ -145,7 +145,7 @@ public class SpigotAdapter extends Adapter {
 	public List<Player> getOnlinePlayers() {
 		List<Player> list = new ArrayList<>();
 		for (org.bukkit.entity.Player temp : Utils.getOnlinePlayers())
-			list.add(NegativityPlayer.getPlayer(temp.getUniqueId(), () -> new SpigotPlayer(temp)));
+			list.add(VoltPlayer.getPlayer(temp.getUniqueId(), () -> new SpigotPlayer(temp)));
 		return list;
 	}
 
@@ -171,7 +171,7 @@ public class SpigotAdapter extends Adapter {
 	}
 	
 	@Override
-	public Inventory createInventory(String inventoryName, int size, NegativityHolder holder) {
+	public Inventory createInventory(String inventoryName, int size, VoltHolder holder) {
 		return new SpigotInventory(inventoryName, size, holder);
 	}
 

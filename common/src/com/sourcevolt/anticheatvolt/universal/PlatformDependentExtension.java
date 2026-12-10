@@ -8,7 +8,7 @@ import java.util.List;
  * provided {@link #getPlatform() platform}.
  *
  * @see Adapter#getPlatformID()
- * @see Negativity#loadExtensions
+ * @see SourceAnticheatVolt#loadExtensions
  */
 public interface PlatformDependentExtension {
 	

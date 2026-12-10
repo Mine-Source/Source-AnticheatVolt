@@ -39,7 +39,7 @@ public abstract class AbstractRayBuilder<T extends AbstractRayBuilder<T, R>, R e
 	 * @param p the player where the ray start
 	 */
 	public AbstractRayBuilder(Player p) {
-		//NegativityPlayer np = NegativityPlayer.getNegativityPlayer(p);
+		//VoltPlayer np = VoltPlayer.getVoltPlayer(p);
 		Location eyeLocation = p == null ? null : p.getEyeLocation();
 		if (eyeLocation == null || eyeLocation.getWorld() == null) {
 			throw new IllegalArgumentException("Ray player must have a valid eye location");

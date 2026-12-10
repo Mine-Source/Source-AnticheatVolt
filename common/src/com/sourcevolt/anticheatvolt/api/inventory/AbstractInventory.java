@@ -8,28 +8,28 @@ import com.sourcevolt.anticheatvolt.api.events.inventory.InventoryClickEvent;
 import com.sourcevolt.anticheatvolt.api.events.inventory.InventoryCloseEvent;
 import com.sourcevolt.anticheatvolt.api.item.Material;
 
-public abstract class AbstractInventory<T extends NegativityHolder> {
+public abstract class AbstractInventory<T extends VoltHolder> {
 
 	private static final List<AbstractInventory<?>> INVENTORIES = new ArrayList<>();
 	public static List<AbstractInventory<?>> getInventories() {
 		return INVENTORIES;
 	}
 	
-	private final NegativityInventory type;
+	private final SourceAnticheatVoltInventory type;
 	private final Class<T> holderExample;
 	
-	public AbstractInventory(NegativityInventory type, Class<T> holderExample) {
+	public AbstractInventory(SourceAnticheatVoltInventory type, Class<T> holderExample) {
 		this.type = type;
 		this.holderExample = holderExample;
 		INVENTORIES.add(this);
 	}
 	
 	/**
-	 * The Negativity inventory type
+	 * The SourceAnticheatVolt inventory type
 	 * 
 	 * @return the type of this inventory
 	 */
-	public NegativityInventory getType() {
+	public SourceAnticheatVoltInventory getType() {
 		return type;
 	}
 
@@ -39,7 +39,7 @@ public abstract class AbstractInventory<T extends NegativityHolder> {
 	 * @param nh the holder to check
 	 * @return true if the holder instance of this inventory's holder
 	 */
-	public boolean isInstance(NegativityHolder nh) {
+	public boolean isInstance(VoltHolder nh) {
 		return nh.getClass().isAssignableFrom(holderExample);
 	}
 	
@@ -83,7 +83,7 @@ public abstract class AbstractInventory<T extends NegativityHolder> {
 	 */
 	public void actualizeInventory(Player p, Object... args) {}
 	
-	public enum NegativityInventory {
+	public enum SourceAnticheatVoltInventory {
 		ACTIVED_CHEAT,
 		ADMIN,
 		ADMIN_ALERT,

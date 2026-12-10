@@ -5,7 +5,7 @@ import org.checkerframework.checker.nullness.qual.Nullable;
 
 import com.sourcevolt.anticheatvolt.api.inventory.Inventory;
 import com.sourcevolt.anticheatvolt.api.inventory.InventoryType;
-import com.sourcevolt.anticheatvolt.api.inventory.NegativityHolder;
+import com.sourcevolt.anticheatvolt.api.inventory.VoltHolder;
 import com.sourcevolt.anticheatvolt.api.inventory.PlatformHolder;
 import com.sourcevolt.anticheatvolt.api.item.ItemStack;
 import com.sourcevolt.anticheatvolt.api.item.Material;
@@ -15,23 +15,23 @@ public class SpigotInventory extends Inventory {
 
 	private final String inventoryName;
 	private final int size;
-	private final SpigotNegativityHolder holder;
+	private final SpigotVoltHolder holder;
 	private final org.bukkit.inventory.Inventory inv;
 	
 	public SpigotInventory(org.bukkit.inventory.Inventory inv) {
 		this.inventoryName = "";
 		this.size = inv.getSize();
-		if(inv.getHolder() instanceof SpigotNegativityHolder) {
-			this.holder = (SpigotNegativityHolder) inv.getHolder();
+		if(inv.getHolder() instanceof SpigotVoltHolder) {
+			this.holder = (SpigotVoltHolder) inv.getHolder();
 		} else
-			this.holder = (inv.getHolder() == null ? null : new SpigotNegativityHolder(new SpigotInventoryHolder(inv.getHolder())));
+			this.holder = (inv.getHolder() == null ? null : new SpigotVoltHolder(new SpigotInventoryHolder(inv.getHolder())));
 		this.inv = inv;
 	}
 	
-	public SpigotInventory(String inventoryName, int size, NegativityHolder holder) {
+	public SpigotInventory(String inventoryName, int size, VoltHolder holder) {
 		this.inventoryName = inventoryName;
 		this.size = size;
-		this.holder = new SpigotNegativityHolder(holder);
+		this.holder = new SpigotVoltHolder(holder);
 		this.inv = Bukkit.createInventory(this.holder, size, inventoryName);
 	}
 	

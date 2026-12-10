@@ -46,7 +46,7 @@
 - Replaced the visible plugin identity and Paper and Velocity metadata with Source AnticheatVolt.
 - Moved bundled language and default configuration resources to `assets/sourceanticheatvolt` and renamed the translation bundles.
 - Changed the plugin messaging channel to `sourcevolt:anticheatvolt`.
-- Standardized the Paper command namespace on `/volt` and `/volt-*`; removed the old Negativity command aliases.
+- Standardized the Paper command namespace on `/volt` and `/volt-*`; removed the old SourceAnticheatVolt command aliases.
 - Standardized default permission nodes on the `volt.*` namespace.
 - Changed Velocity's data directory to `plugins/SourceAnticheatVolt`.
 - Registered the custom Paper-to-proxy messaging channel so the companion proxy can receive backend messages.

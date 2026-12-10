@@ -6,7 +6,7 @@ import java.util.Objects;
 
 import org.checkerframework.checker.nullness.qual.Nullable;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.universal.detections.keys.CheatKeys;
 import com.sourcevolt.anticheatvolt.universal.report.ReportType;
 
@@ -34,7 +34,7 @@ public class Proof {
 	 * @param reliability the reliability
 	 * @param checkInformations explaination all explaination from check
 	 */
-	public Proof(NegativityPlayer np, ReportType reportType, CheatKeys cheat, @Nullable String checkName, int ping, long amount, int reliability, String checkInformations) {
+	public Proof(VoltPlayer np, ReportType reportType, CheatKeys cheat, @Nullable String checkName, int ping, long amount, int reliability, String checkInformations) {
 		this(-1, np.getUUID(), reportType, cheat, checkName, ping, amount, reliability, new Timestamp(System.currentTimeMillis()), checkInformations, np.getPlayer().getPlayerVersion(), np.getAccount().getWarn(checkName), Adapter.getAdapter().getTPS());
 	}
 

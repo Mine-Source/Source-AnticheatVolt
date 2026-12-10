@@ -2,7 +2,7 @@ package com.sourcevolt.anticheatvolt.common.protocols;
 
 import java.util.Arrays;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.block.Block;
 import com.sourcevolt.anticheatvolt.api.block.BlockFace;
 import com.sourcevolt.anticheatvolt.api.entity.Player;
@@ -20,7 +20,7 @@ import com.sourcevolt.anticheatvolt.api.protocols.Check;
 import com.sourcevolt.anticheatvolt.api.protocols.CheckConditions;
 import com.sourcevolt.anticheatvolt.api.utils.LocationUtils;
 import com.sourcevolt.anticheatvolt.common.protocols.data.NoFallData;
-import com.sourcevolt.anticheatvolt.universal.Negativity;
+import com.sourcevolt.anticheatvolt.universal.SourceAnticheatVolt;
 import com.sourcevolt.anticheatvolt.universal.Version;
 import com.sourcevolt.anticheatvolt.universal.detections.Cheat;
 import com.sourcevolt.anticheatvolt.universal.detections.keys.CheatKeys;
@@ -38,7 +38,7 @@ public class NoFall extends Cheat {
 			CheckConditions.SURVIVAL, CheckConditions.NO_ALLOW_FLY, CheckConditions.NO_ELYTRA,
 			CheckConditions.NO_INSIDE_VEHICLE, CheckConditions.NO_LIQUID_AROUND,
 			CheckConditions.NO_FALL_LESS_BLOCK })
-	public void onMoveMotionY(PlayerMoveEvent e, NegativityPlayer np, NoFallData data) {
+	public void onMoveMotionY(PlayerMoveEvent e, VoltPlayer np, NoFallData data) {
 		if (e.isCancelled())
 			return;
 		Player p = e.getPlayer();
@@ -62,7 +62,7 @@ public class NoFall extends Cheat {
 				data.useAntiNofall = true;
 			if (!data.useAntiNofall) {
 				int porcent = UniversalUtils.parseInPorcent(900 * motionY);
-				Negativity.alertMod(ReportType.WARNING, p, this, porcent, "motion-y",
+				SourceAnticheatVolt.alertMod(ReportType.WARNING, p, this, porcent, "motion-y",
 						"New NoFall - Ground. motionY: " + motionY + ", ws: " + p.getWalkSpeed() + ", ground: "
 								+ p.isOnGround() + ", fd: " + p.getFallDistance(),
 						new Cheat.CheatHover.Literal("MotionY (on ground): " + motionY));
@@ -75,7 +75,7 @@ public class NoFall extends Cheat {
 			CheckConditions.NO_GROUND, CheckConditions.NO_FALL_DISTANCE, CheckConditions.SURVIVAL,
 			CheckConditions.NO_ALLOW_FLY, CheckConditions.NO_ELYTRA, CheckConditions.NO_INSIDE_VEHICLE,
 			CheckConditions.NO_LIQUID_AROUND })
-	public void onMoveDistanceNoGround(PlayerMoveEvent e, NegativityPlayer np) {
+	public void onMoveDistanceNoGround(PlayerMoveEvent e, VoltPlayer np) {
 		if (e.isCancelled())
 			return;
 		Player p = e.getPlayer();
@@ -90,7 +90,7 @@ public class NoFall extends Cheat {
 			return;
 		int relia = UniversalUtils.parseInPorcent(distance * 40);
 		if (distance > 2D) {
-			boolean mayCancel = Negativity.alertMod(ReportType.WARNING, p, this, relia, "distance-no-ground",
+			boolean mayCancel = SourceAnticheatVolt.alertMod(ReportType.WARNING, p, this, relia, "distance-no-ground",
 					"No ground, fd: " + p.getFallDistance() + ", from/to: " + distance + ", vel: " + p.getVelocity()
 							+ ", thvel: " + p.getTheoricVelocity() + ", nbNoDamage: " + np.noFallDamage);
 			if (mayCancel)
@@ -105,7 +105,7 @@ public class NoFall extends Cheat {
 	@Check(name = "distance-ground", description = "Distance when player in now on ground", conditions = {
 			CheckConditions.GROUND, CheckConditions.NO_FALL_DISTANCE, CheckConditions.SURVIVAL,
 			CheckConditions.NO_ALLOW_FLY, CheckConditions.NO_ELYTRA, CheckConditions.NO_INSIDE_VEHICLE })
-	public void onMoveDistanceGround(PlayerMoveEvent e, NegativityPlayer np) {
+	public void onMoveDistanceGround(PlayerMoveEvent e, VoltPlayer np) {
 		if (e.isCancelled())
 			return;
 		Player p = e.getPlayer();
@@ -122,7 +122,7 @@ public class NoFall extends Cheat {
 		double distanceVector = to.toVector().clone().add(direction).distance(from.toVector());
 		double disWithDirY = from.clone().add(direction).toVector().setY(0).distanceSquared(to.toVector().setY(0));
 		if (distance > 0.79D && !(p.getWalkSpeed() > 0.45F && PlayerModificationsManager.isSpeedUnlocked(p))) {
-			boolean mayCancel = Negativity.alertMod(ReportType.WARNING, p, this, UniversalUtils.parseInPorcent(distance * 100), "distance-ground",
+			boolean mayCancel = SourceAnticheatVolt.alertMod(ReportType.WARNING, p, this, UniversalUtils.parseInPorcent(distance * 100), "distance-ground",
 					"Player in ground. Fd: " + p.getFallDistance() + ", From/To: " + distance + ", VelY: "
 							+ p.getVelocity().getY() + ", vec: " + distanceVector + ", disDirY: " + disWithDirY);
 			if (mayCancel && isSetBack())
@@ -137,7 +137,7 @@ public class NoFall extends Cheat {
 	@Check(name = "have-to-ground", description = "Player try to spoof ground", conditions = { CheckConditions.SURVIVAL,
 			CheckConditions.NO_ALLOW_FLY, CheckConditions.NO_ELYTRA, CheckConditions.NO_INSIDE_VEHICLE,
 			CheckConditions.NO_GROUND })
-	public void onMoveHaveToGround(PlayerMoveEvent e, NegativityPlayer np) {
+	public void onMoveHaveToGround(PlayerMoveEvent e, VoltPlayer np) {
 		if (e.isCancelled())
 			return;
 		Player p = e.getPlayer();
@@ -154,7 +154,7 @@ public class NoFall extends Cheat {
 		Material justUnder = p.getLocation().getBlock().getRelative(BlockFace.DOWN).getType();
 		if (justUnder.isSolid() && p.getFallDistance() > 3.0 && !np.isInFight && motionY <= 0) {
 			int ping = p.getPing(), relia = UniversalUtils.parseInPorcent(100 - (ping / 5) + p.getFallDistance());
-			boolean mayCancel = Negativity.alertMod(ReportType.WARNING, p, this, relia, "have-to-ground",
+			boolean mayCancel = SourceAnticheatVolt.alertMod(ReportType.WARNING, p, this, relia, "have-to-ground",
 					"No ground with FD (Fd: " + p.getFallDistance() + "). Block down: " + justUnder.getId()
 							+ ", from/to: " + distance);
 			if (mayCancel && isSetBack())
@@ -163,7 +163,7 @@ public class NoFall extends Cheat {
 	}
 
 	@Check(name = "packet", description = "Player send spoofing packet when risk to have fall damage", conditions = CheckConditions.SURVIVAL)
-	public void onPacket(PacketReceiveEvent e, NegativityPlayer np, NoFallData data) {
+	public void onPacket(PacketReceiveEvent e, VoltPlayer np, NoFallData data) {
 		Player p = e.getPlayer();
 		NPacket packet = e.getPacket();
 		PacketType type = packet.getPacketType();
@@ -181,7 +181,7 @@ public class NoFall extends Cheat {
 					boolean downTransparent = justBelow.getRelative(BlockFace.DOWN).getType().isTransparent();
 					if ((belowTransparent || downTransparent)
 							&& !justBelow.getLocation().getBlockChecker(1).hasOther(Materials.AIR)) {
-						boolean mayCancel = Negativity.alertMod(ReportType.WARNING, p, this, 95, "packet",
+						boolean mayCancel = SourceAnticheatVolt.alertMod(ReportType.WARNING, p, this, 95, "packet",
 								"Fall: " + data.lastFloat + ", " + p.getFallDistance() + ", block: " + justBelow, null,
 								(belowTransparent && downTransparent ? 5 : 1));
 						if (mayCancel && isSetBack())
@@ -196,7 +196,7 @@ public class NoFall extends Cheat {
 	// TODO re-add this check
 	/*@Check(name = "fake-ground", description = "Detect when player faking ground", conditions = {
 			CheckConditions.SURVIVAL, CheckConditions.NO_ON_BEDROCK, CheckConditions.NO_CLIMB_BLOCK })
-	public void onFakeGround(PlayerMoveEvent e, NegativityPlayer np) {
+	public void onFakeGround(PlayerMoveEvent e, VoltPlayer np) {
 		if (!e.isMovePosition())
 			return;
 		Player p = e.getPlayer();
@@ -226,7 +226,7 @@ public class NoFall extends Cheat {
 			if (!materials.isEmpty())
 				return;
 			int reliability = UniversalUtils.parseInPorcent(Math.abs(difY) * 200);
-			if (Negativity.alertMod(ReportType.WARNING, p, this, reliability, "fake-ground",
+			if (SourceAnticheatVolt.alertMod(ReportType.WARNING, p, this, reliability, "fake-ground",
 					"Dif: " + difY + ", " + p.getFallDistance() + ", " + type.getId() + ", tested: " + testedVectors
 							+ ", vel: " + p.getVelocity(),
 					new CheatHover.Literal("Y: " + String.format("%.3f", difY)), (long) (Math.abs(difY) * 5))

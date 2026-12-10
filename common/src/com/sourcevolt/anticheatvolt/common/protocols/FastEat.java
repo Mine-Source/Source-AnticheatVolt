@@ -1,6 +1,6 @@
 package com.sourcevolt.anticheatvolt.common.protocols;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.events.EventListener;
 import com.sourcevolt.anticheatvolt.api.events.Listeners;
 import com.sourcevolt.anticheatvolt.api.events.player.PlayerItemConsumeEvent;
@@ -24,7 +24,7 @@ public class FastEat extends Cheat implements Listeners {
 
 	@EventListener
 	public void onItemConsume(PlayerItemConsumeEvent e) {
-		NegativityPlayer np = NegativityPlayer.getNegativityPlayer(e.getPlayer());
+		VoltPlayer np = VoltPlayer.getVoltPlayer(e.getPlayer());
 		Material consumedMaterial = getConsumedMaterial(e.getItem());
 		if (consumedMaterial == null) {
 			np.eatMaterial = null;

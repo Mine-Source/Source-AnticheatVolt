@@ -21,8 +21,8 @@ import com.sourcevolt.anticheatvolt.api.potion.PotionEffect;
 import com.sourcevolt.anticheatvolt.api.potion.PotionEffectType;
 import com.sourcevolt.anticheatvolt.universal.Adapter;
 import com.sourcevolt.anticheatvolt.universal.Version;
-import com.sourcevolt.anticheatvolt.universal.pluginMessages.NegativityMessage;
-import com.sourcevolt.anticheatvolt.universal.pluginMessages.NegativityMessagesManager;
+import com.sourcevolt.anticheatvolt.universal.pluginMessages.VoltMessage;
+import com.sourcevolt.anticheatvolt.universal.pluginMessages.VoltMessagesManager;
 
 public interface Player extends OfflinePlayer {
 
@@ -314,9 +314,9 @@ public interface Player extends OfflinePlayer {
 	 * @param channelId the channel ID
 	 * @param message the message to sent
 	 */
-	default void sendPluginMessage(String channelId, NegativityMessage message) {
+	default void sendPluginMessage(String channelId, VoltMessage message) {
 		try {
-			sendPluginMessage(channelId, NegativityMessagesManager.writeMessage(message));
+			sendPluginMessage(channelId, VoltMessagesManager.writeMessage(message));
 		} catch (IOException e) {
 			e.printStackTrace();
 		}

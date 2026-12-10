@@ -4,11 +4,11 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
-import com.sourcevolt.anticheatvolt.api.events.negativity.PlayerCheatAlertEvent;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
+import com.sourcevolt.anticheatvolt.api.events.sourceanticheatvolt.PlayerCheatAlertEvent;
 import com.sourcevolt.anticheatvolt.api.yaml.Configuration;
 import com.sourcevolt.anticheatvolt.universal.Adapter;
-import com.sourcevolt.anticheatvolt.universal.Negativity;
+import com.sourcevolt.anticheatvolt.universal.SourceAnticheatVolt;
 import com.sourcevolt.anticheatvolt.universal.ScheduledTask;
 import com.sourcevolt.anticheatvolt.universal.alerts.AlertSender;
 import com.sourcevolt.anticheatvolt.universal.detections.keys.CheatKeys;
@@ -59,7 +59,7 @@ public class TimeAlertSender extends AlertSender {
 		stop();
 		time = config.getInt("value", getDefaultValue());
 		task = Adapter.getAdapter().getScheduler().runRepeating(() -> {
-			new HashMap<>(NegativityPlayer.getAllPlayers()).forEach((uuid, np) -> {
+			new HashMap<>(VoltPlayer.getAllPlayers()).forEach((uuid, np) -> {
 				com.sourcevolt.anticheatvolt.api.entity.Player player = np.getPlayer();
 				if (player == null) {
 					return;
@@ -69,7 +69,7 @@ public class TimeAlertSender extends AlertSender {
 						return;
 					}
 					for (PlayerCheatAlertEvent alert : new ArrayList<>(np.getAlertForAllCheat())) {
-						Negativity.sendAlertMessage(np, alert);
+						SourceAnticheatVolt.sendAlertMessage(np, alert);
 					}
 				});
 			});
@@ -86,7 +86,7 @@ public class TimeAlertSender extends AlertSender {
 	}
 	
 	@Override
-	public void alert(NegativityPlayer np, PlayerCheatAlertEvent alert) {
+	public void alert(VoltPlayer np, PlayerCheatAlertEvent alert) {
 		CheatKeys cheatKey = alert.getCheat().getKey();
 		List<PlayerCheatAlertEvent> tempList = np.alertNotShowed.computeIfAbsent(cheatKey, (a) -> new ArrayList<>());
 		tempList.add(alert);

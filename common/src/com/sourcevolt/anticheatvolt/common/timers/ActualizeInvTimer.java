@@ -1,10 +1,10 @@
 package com.sourcevolt.anticheatvolt.common.timers;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.entity.Player;
-import com.sourcevolt.anticheatvolt.api.inventory.AbstractInventory.NegativityInventory;
+import com.sourcevolt.anticheatvolt.api.inventory.AbstractInventory.SourceAnticheatVoltInventory;
 import com.sourcevolt.anticheatvolt.api.inventory.InventoryManager;
-import com.sourcevolt.anticheatvolt.api.inventory.NegativityHolder;
+import com.sourcevolt.anticheatvolt.api.inventory.VoltHolder;
 import com.sourcevolt.anticheatvolt.api.inventory.PlatformHolder;
 import com.sourcevolt.anticheatvolt.common.inventories.holders.players.ActivedCheatHolder;
 import com.sourcevolt.anticheatvolt.common.inventories.holders.players.AlertHolder;
@@ -23,12 +23,12 @@ public class ActualizeInvTimer implements Runnable {
         }
 
         if (INV_FREEZE_ACTIVE) {
-            for (NegativityPlayer np : NegativityPlayer.getAllNegativityPlayers()) {
+            for (VoltPlayer np : VoltPlayer.getAllVoltPlayers()) {
                 Player player = np.getPlayer();
                 if (player != null) {
                     adapter.getScheduler().runEntity(player, () -> {
                         if (np.isFreeze && player.isOnline()) {
-                            InventoryManager.open(NegativityInventory.FREEZE, player);
+                            InventoryManager.open(SourceAnticheatVoltInventory.FREEZE, player);
                         }
                     });
                 }
@@ -42,20 +42,20 @@ public class ActualizeInvTimer implements Runnable {
         }
 
         PlatformHolder holder = player.getOpenInventory().getHolder();
-        if (!(holder instanceof NegativityHolder)) {
+        if (!(holder instanceof VoltHolder)) {
             return;
         }
 
-        NegativityHolder negativityHolder = (NegativityHolder) holder;
-        if (negativityHolder instanceof CheckMenuHolder) {
-            InventoryManager.getInventory(NegativityInventory.GLOBAL_PLAYER)
-                    .ifPresent(inv -> inv.actualizeInventory(player, ((CheckMenuHolder) negativityHolder).getCible()));
-        } else if (negativityHolder instanceof AlertHolder) {
-            InventoryManager.getInventory(NegativityInventory.ALERT)
-                    .ifPresent(inv -> inv.actualizeInventory(player, ((AlertHolder) negativityHolder).getCible()));
-        } else if (negativityHolder instanceof ActivedCheatHolder) {
-            InventoryManager.getInventory(NegativityInventory.ACTIVED_CHEAT)
-                    .ifPresent(inv -> inv.actualizeInventory(player, ((ActivedCheatHolder) negativityHolder).getCible()));
+        VoltHolder sourceanticheatvoltHolder = (VoltHolder) holder;
+        if (sourceanticheatvoltHolder instanceof CheckMenuHolder) {
+            InventoryManager.getInventory(SourceAnticheatVoltInventory.GLOBAL_PLAYER)
+                    .ifPresent(inv -> inv.actualizeInventory(player, ((CheckMenuHolder) sourceanticheatvoltHolder).getCible()));
+        } else if (sourceanticheatvoltHolder instanceof AlertHolder) {
+            InventoryManager.getInventory(SourceAnticheatVoltInventory.ALERT)
+                    .ifPresent(inv -> inv.actualizeInventory(player, ((AlertHolder) sourceanticheatvoltHolder).getCible()));
+        } else if (sourceanticheatvoltHolder instanceof ActivedCheatHolder) {
+            InventoryManager.getInventory(SourceAnticheatVoltInventory.ACTIVED_CHEAT)
+                    .ifPresent(inv -> inv.actualizeInventory(player, ((ActivedCheatHolder) sourceanticheatvoltHolder).getCible()));
         }
     }
 }

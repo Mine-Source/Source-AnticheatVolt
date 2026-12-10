@@ -17,7 +17,7 @@ import com.sourcevolt.anticheatvolt.universal.detections.Cheat;
 public class OneCheatInventory extends AbstractInventory<OneCheatHolder> {
 
 	public OneCheatInventory() {
-		super(NegativityInventory.ONE_CHEAT, OneCheatHolder.class);
+		super(SourceAnticheatVoltInventory.ONE_CHEAT, OneCheatHolder.class);
 	}
 
 	@Override
@@ -42,14 +42,14 @@ public class OneCheatInventory extends AbstractInventory<OneCheatHolder> {
 	@Override
 	public void manageInventory(InventoryClickEvent e, Material m, Player p, OneCheatHolder nh) {
 		if (m.equals(Materials.ARROW)) {
-			InventoryManager.open(NegativityInventory.ADMIN_CHEAT_MANAGER, p, true);
+			InventoryManager.open(SourceAnticheatVoltInventory.ADMIN_CHEAT_MANAGER, p, true);
 			return;
 		}
 		Cheat c = nh.getCheat();
 		if (m.equals(c.getMaterial()))
 			return;
 		if(m.equals(Materials.ENDER_CHEST)) {
-			InventoryManager.open(NegativityInventory.CHEAT_CHECKS, p, c);
+			InventoryManager.open(SourceAnticheatVoltInventory.CHEAT_CHECKS, p, c);
 		} else {
 			if(m.equals(Materials.TNT))
 				c.setBack(!c.isSetBack());
@@ -60,7 +60,7 @@ public class OneCheatInventory extends AbstractInventory<OneCheatHolder> {
 			else if(m.equals(Materials.APPLE))
 				c.setVerif(!c.hasVerif());
 			else if(m.equals(Materials.ENDER_CHEST))
-				InventoryManager.open(NegativityInventory.CHEAT_CHECKS, p, c);
+				InventoryManager.open(SourceAnticheatVoltInventory.CHEAT_CHECKS, p, c);
 			
 			c.saveConfig();
 			openInventory(p, c);

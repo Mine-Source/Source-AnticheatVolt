@@ -3,7 +3,7 @@ package com.sourcevolt.anticheatvolt.common.protocols;
 import static com.sourcevolt.anticheatvolt.universal.detections.keys.CheatKeys.FLY;
 import static com.sourcevolt.anticheatvolt.universal.utils.UniversalUtils.parseInPorcent;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.block.Block;
 import com.sourcevolt.anticheatvolt.api.block.BlockChecker;
 import com.sourcevolt.anticheatvolt.api.block.BlockFace;
@@ -23,7 +23,7 @@ import com.sourcevolt.anticheatvolt.api.protocols.Check;
 import com.sourcevolt.anticheatvolt.api.protocols.CheckConditions;
 import com.sourcevolt.anticheatvolt.api.utils.LocationUtils;
 import com.sourcevolt.anticheatvolt.common.protocols.data.FlyData;
-import com.sourcevolt.anticheatvolt.universal.Negativity;
+import com.sourcevolt.anticheatvolt.universal.SourceAnticheatVolt;
 import com.sourcevolt.anticheatvolt.universal.Version;
 import com.sourcevolt.anticheatvolt.universal.detections.Cheat;
 import com.sourcevolt.anticheatvolt.universal.detections.keys.CheatKeys;
@@ -38,7 +38,7 @@ public class Fly extends Cheat implements Listeners {
 	}
 
 	@Check(name = "no-ground-down", description = "When not in ground, check Y move", conditions = { CheckConditions.NO_GROUND, CheckConditions.NO_ALLOW_FLY })
-	public void boatManager(PlayerMoveEvent e, NegativityPlayer np, FlyData data) {
+	public void boatManager(PlayerMoveEvent e, VoltPlayer np, FlyData data) {
 		Player p = e.getPlayer();
 		Location from = e.getFrom().clone(), to = e.getTo().clone();
 		Location loc = p.getLocation().clone(), locUnder = p.getLocation().clone().sub(0, 1, 0), locUnderUnder = p.getLocation().clone().sub(0, 2, 0);
@@ -65,7 +65,7 @@ public class Fly extends Cheat implements Listeners {
 				int nb = LocationUtils.getNbAirBlockDown(p), porcent = parseInPorcent(nb * 15 + d);
 				if (p.getLocation().add(0, -3, 0).getBlockChecker(1, 0, 1).hasOther(Materials.AIR))
 					porcent = parseInPorcent(porcent - 15);
-				boolean mayCancel = Negativity.alertMod(ReportType.WARNING, p, this, porcent, "no-ground-down",
+				boolean mayCancel = SourceAnticheatVolt.alertMod(ReportType.WARNING, p, this, porcent, "no-ground-down",
 						"Not ground (" + nb + " down), disY: " + d + ", vel: " + p.getVelocity() + ", fd: " + p.getFallDistance() + ", nbTime: " + data.nbAirBelow,
 						hoverMsg(p.isInBoat() ? "boat_air_below" : "air_below", "%nb%", nb));
 				if (mayCancel && isSetBack())
@@ -78,7 +78,7 @@ public class Fly extends Cheat implements Listeners {
 
 	@Check(name = "omega-craft", description = "Check when player keep their Y move", conditions = { CheckConditions.SURVIVAL, CheckConditions.NO_FIGHT, CheckConditions.NO_USE_TRIDENT,
 			CheckConditions.NO_FLY, CheckConditions.NO_SWIM, CheckConditions.NO_INSIDE_VEHICLE, CheckConditions.NO_CLIMB_BLOCK })
-	public void omegaCraft(PlayerMoveEvent e, NegativityPlayer np, FlyData data) {
+	public void omegaCraft(PlayerMoveEvent e, VoltPlayer np, FlyData data) {
 		Player p = e.getPlayer();
 		if (Version.getVersion().isNewerOrEquals(Version.V1_9) && p.hasPotionEffect(PotionEffectType.LEVITATION))
 			return;
@@ -123,7 +123,7 @@ public class Fly extends Cheat implements Listeners {
 			}
 			amount /= 2;
 			if (amount > 1 && i > 0.01) {
-				if (Negativity.alertMod(ReportType.WARNING, p, this, UniversalUtils.parseInPorcent((np.isBedrockPlayer() ? 70 : 85) + amount), "omega-craft",
+				if (SourceAnticheatVolt.alertMod(ReportType.WARNING, p, this, UniversalUtils.parseInPorcent((np.isBedrockPlayer() ? 70 : 85) + amount), "omega-craft",
 						data.flyMove + " > " + onGround + " : " + data.wasOnGround + ", i: " + i + ", d: " + d + ", under: " + blockUnder.getType().getId(),
 						new CheatHover.Literal("OmegaCraft: " + amount + " times with no Y changes"), amount > 1 ? amount - 1 : 1) && isSetBack())
 					LocationUtils.teleportPlayerOnGround(p);
@@ -140,7 +140,7 @@ public class Fly extends Cheat implements Listeners {
 
 	@Check(name = "ground-checker", description = "Check for ground on no-ground packet", conditions = { CheckConditions.NO_INSIDE_VEHICLE, CheckConditions.NO_FLY,
 			CheckConditions.NO_USE_SLIME, CheckConditions.NO_CLIMB_BLOCK, CheckConditions.SURVIVAL, CheckConditions.NO_MID_ENTITY_AROUND, CheckConditions.NO_LIQUID_AROUND })
-	public void onGroundChecker(PacketReceiveEvent e, NegativityPlayer np, FlyData data) {
+	public void onGroundChecker(PacketReceiveEvent e, VoltPlayer np, FlyData data) {
 		Player p = e.getPlayer();
 		if(p.getPlayerVersion().isNewerOrEquals(Version.V1_20))
 			return; // disable until the replacement of '0.015625' is not found
@@ -152,7 +152,7 @@ public class Fly extends Cheat implements Listeners {
 
 			if (positionGround != flying.isGround) {
 				if (data.groundWarn++ > 4) {
-					if (Negativity.alertMod(ReportType.WARNING, p, Cheat.forKey(CheatKeys.FLY), 90, "ground-checker",
+					if (SourceAnticheatVolt.alertMod(ReportType.WARNING, p, Cheat.forKey(CheatKeys.FLY), 90, "ground-checker",
 							"Motion: " + positionGround + " / " + flying.isGround + ", gw: " + data.groundWarn + ", y: " + flying.getY(), null, (long) (data.groundWarn - 3)) && isSetBack())
 						LocationUtils.teleportPlayerOnGround(p);
 				}
@@ -164,7 +164,7 @@ public class Fly extends Cheat implements Listeners {
 
 	@Check(name = "suspicious-y", description = "Suspicious Y move", conditions = { CheckConditions.SURVIVAL, CheckConditions.NO_ELYTRA, CheckConditions.NO_FIGHT, CheckConditions.NO_MID_ENTITY_AROUND,
 			CheckConditions.NO_INSIDE_VEHICLE })
-	public void onSuspiciousY(PlayerMoveEvent e, NegativityPlayer np) {
+	public void onSuspiciousY(PlayerMoveEvent e, VoltPlayer np) {
 		Player p = e.getPlayer();
 		Location from = e.getFrom(), to = e.getTo();
 		double y = from.getY() - to.getY();
@@ -173,7 +173,7 @@ public class Fly extends Cheat implements Listeners {
 		if (strY.contains("E") && !strY.equalsIgnoreCase("2.9430145066276694E-4") && !loc.getBlockCheckerXZ(1).has("SCAFFOLD", "LAVA", "WATER")
 				&& !(np.isBedrockPlayer() && locUnder.getBlockCheckerXZ(1).has("SLAB", "FENCE", "STAIRS", "BED"))) {
 			int eY = (int) Math.abs(Double.parseDouble(String.valueOf(y).split("E")[0]));
-			boolean mayCancel = Negativity.alertMod(np.getWarn(this) > 5 ? ReportType.VIOLATION : ReportType.WARNING, p, this, UniversalUtils.parseInPorcent(120 - (eY * eY * eY)),
+			boolean mayCancel = SourceAnticheatVolt.alertMod(np.getWarn(this) > 5 ? ReportType.VIOLATION : ReportType.WARNING, p, this, UniversalUtils.parseInPorcent(120 - (eY * eY * eY)),
 					"suspicious-y", "Suspicious Y: " + y);
 			if (mayCancel && isSetBack())
 				LocationUtils.teleportPlayerOnGround(p);
@@ -182,14 +182,14 @@ public class Fly extends Cheat implements Listeners {
 
 	@Check(name = "no-ground-y", description = "When not in ground, check y", conditions = { CheckConditions.NO_ELYTRA, CheckConditions.NO_MID_ENTITY_AROUND, CheckConditions.NO_INSIDE_VEHICLE,
 			CheckConditions.SURVIVAL, CheckConditions.NO_FLY })
-	public void onGroundY(PlayerMoveEvent e, NegativityPlayer np, FlyData data) {
+	public void onGroundY(PlayerMoveEvent e, VoltPlayer np, FlyData data) {
 		Player p = e.getPlayer();
 		Location from = e.getFrom(), to = e.getTo();
 		double i = to.toVector().distance(from.toVector());
 		double distanceWithoutY = to.distanceXZ(from);
 		if (distanceWithoutY == i && !p.isOnGround() && i != 0 && distanceWithoutY > 0.3 && p.getVelocity().length() < 0.5) {
 			if (data.notMovingY > 1) {
-				boolean mayCancel = Negativity.alertMod(ReportType.WARNING, p, this, 98, "no-ground-y",
+				boolean mayCancel = SourceAnticheatVolt.alertMod(ReportType.WARNING, p, this, 98, "no-ground-y",
 						"Player not in ground but not moving Y. DistanceWithoutY: " + distanceWithoutY + ", vel: " + p.getVelocity());
 				if (mayCancel && isSetBack())
 					LocationUtils.teleportPlayerOnGround(p);
@@ -201,7 +201,7 @@ public class Fly extends Cheat implements Listeners {
 
 	@Check(name = "not-moving-y", description = "When not moving Y", conditions = { CheckConditions.NO_ELYTRA, CheckConditions.NO_MID_ENTITY_AROUND, CheckConditions.NO_INSIDE_VEHICLE,
 			CheckConditions.NO_FLY, CheckConditions.SURVIVAL })
-	public void onNotMovingY(PacketReceiveEvent e, NegativityPlayer np, FlyData data) {
+	public void onNotMovingY(PacketReceiveEvent e, VoltPlayer np, FlyData data) {
 		Player p = e.getPlayer();
 
 		NPacket packet = e.getPacket();
@@ -227,7 +227,7 @@ public class Fly extends Cheat implements Listeners {
 				double distance = from.distance(to);
 				if (y == 0 && !type.isSolid() && !blocksAround.hasOther(Materials.AIR)) {
 					if (++data.notMovingY > 2) {
-						boolean mayCancel = Negativity.alertMod(ReportType.WARNING, p, this, parseInPorcent(data.notMovingY * 30), "not-moving-y",
+						boolean mayCancel = SourceAnticheatVolt.alertMod(ReportType.WARNING, p, this, parseInPorcent(data.notMovingY * 30), "not-moving-y",
 								"Not moving Y: " + data.notMovingY + ", distance: " + distance + ", ws: " + p.getWalkSpeed() + ", fd: " + p.getFallDistance(), null, data.notMovingY < 3 ? 1 : data.notMovingY - 2);
 						if (mayCancel && isSetBack())
 							LocationUtils.teleportPlayerOnGround(p);
@@ -238,7 +238,7 @@ public class Fly extends Cheat implements Listeners {
 		} else {
 			if ((data.lastY == flying.y) && p.getTheoricVelocity().length() < 0.1) {
 				if (++data.notMovingY > 2) {
-					Negativity.alertMod(ReportType.WARNING, p, this, parseInPorcent(90 + data.notMovingY), "not-moving-y",
+					SourceAnticheatVolt.alertMod(ReportType.WARNING, p, this, parseInPorcent(90 + data.notMovingY), "not-moving-y",
 							"Last Y: " + data.lastY + ", threshold: " + data.notMovingY, null, data.notMovingY);
 				}
 			} else
@@ -250,7 +250,7 @@ public class Fly extends Cheat implements Listeners {
 
 	@Check(name = "no-ground-i", description = "When not moving Y", conditions = { CheckConditions.NO_ELYTRA, CheckConditions.NO_MID_ENTITY_AROUND, CheckConditions.NO_INSIDE_VEHICLE,
 			CheckConditions.NO_SPRINT, CheckConditions.NO_ALLOW_FLY })
-	public void notGroundI(PlayerMoveEvent e, NegativityPlayer np, FlyData data) {
+	public void notGroundI(PlayerMoveEvent e, VoltPlayer np, FlyData data) {
 		Player p = e.getPlayer();
 
 		Location from = e.getFrom(), to = e.getTo();
@@ -262,7 +262,7 @@ public class Fly extends Cheat implements Listeners {
 		boolean inBoat = p.isInBoat();
 		if (d > 0 && (i < p.getVelocity().getY() || p.getVelocity().length() < 0.5) && p.getVelocity().length() < 3 && locUnder.getBlock().getType().equals(Materials.AIR)
 				&& locUnderUnder.getBlock().getType().equals(Materials.AIR) && (p.getFallDistance() == 0.0F || inBoat) && typeUpper.equals(Materials.AIR) && i > 0.8 && !p.isOnGround()) {
-			boolean mayCancel = Negativity.alertMod(ReportType.WARNING, p, this, parseInPorcent((int) i * 50), "no-ground-i",
+			boolean mayCancel = SourceAnticheatVolt.alertMod(ReportType.WARNING, p, this, parseInPorcent((int) i * 50), "no-ground-i",
 					"Not ground, i: " + String.format("%.10f", i) + ", boat: " + inBoat + ", d: " + String.format("%.10f", d) + ", vel: " + p.getVelocity(),
 					inBoat ? hoverMsg("boat") : null);
 			if (mayCancel && isSetBack())

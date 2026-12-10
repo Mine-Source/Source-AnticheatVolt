@@ -12,8 +12,8 @@ import com.sourcevolt.anticheatvolt.api.yaml.Configuration;
 import com.sourcevolt.anticheatvolt.common.commands.KickCommand;
 import com.sourcevolt.anticheatvolt.common.commands.LangCommand;
 import com.sourcevolt.anticheatvolt.common.commands.ModCommand;
-import com.sourcevolt.anticheatvolt.common.commands.NegativityCommand;
-import com.sourcevolt.anticheatvolt.common.commands.NegativityTpCommand;
+import com.sourcevolt.anticheatvolt.common.commands.VoltCommand;
+import com.sourcevolt.anticheatvolt.common.commands.VoltTpCommand;
 import com.sourcevolt.anticheatvolt.common.commands.ReportCommand;
 import com.sourcevolt.anticheatvolt.common.commands.WarnCommand;
 import com.sourcevolt.anticheatvolt.common.commands.ban.BanCommand;
@@ -30,11 +30,11 @@ public class CommandManager implements Listeners {
 	private final HashMap<String, TabListeners> tabs = new HashMap<>();
 	
 	public CommandManager() {
-		NegativityCommand negativity = new NegativityCommand();
-		commands.put("volt", negativity);
-		tabs.put("volt", negativity);
+		VoltCommand sourceanticheatvolt = new VoltCommand();
+		commands.put("volt", sourceanticheatvolt);
+		tabs.put("volt", sourceanticheatvolt);
 
-		EventManager.registerEvent(new NegativityTpCommand());
+		EventManager.registerEvent(new VoltTpCommand());
 		
 		Configuration conf = Adapter.getAdapter().getConfig();
 		if(conf.getBoolean("commands.kick", true)) {
@@ -89,7 +89,7 @@ public class CommandManager implements Listeners {
 	public void onCommand(CommandExecutionEvent e) {
 		CommandListeners cmd = commands.get(e.getCommand().toLowerCase(Locale.ROOT));
 		if(cmd != null) {
-			e.setManagedByNegativity(true);
+			e.setManagedBySourceAnticheatVolt(true);
 			e.setGoodResult(cmd.onCommand(e.getSender(), e.getArgument(), e.getPrefix()));
 		}
 	}

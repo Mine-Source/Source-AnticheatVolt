@@ -4,7 +4,7 @@ import java.util.stream.Collectors;
 
 import org.checkerframework.checker.nullness.qual.Nullable;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.colors.ChatColor;
 import com.sourcevolt.anticheatvolt.api.entity.Entity;
 import com.sourcevolt.anticheatvolt.api.entity.Player;
@@ -19,7 +19,7 @@ import com.sourcevolt.anticheatvolt.api.protocols.CheckConditions;
 import com.sourcevolt.anticheatvolt.api.utils.LocationUtils;
 import com.sourcevolt.anticheatvolt.api.utils.LocationUtils.Direction;
 import com.sourcevolt.anticheatvolt.common.protocols.data.AimbotData;
-import com.sourcevolt.anticheatvolt.universal.Negativity;
+import com.sourcevolt.anticheatvolt.universal.SourceAnticheatVolt;
 import com.sourcevolt.anticheatvolt.universal.bedrock.BedrockPlayerManager;
 import com.sourcevolt.anticheatvolt.universal.detections.Cheat;
 import com.sourcevolt.anticheatvolt.universal.detections.keys.CheatKeys;
@@ -44,7 +44,7 @@ public class AimBot extends Cheat {
 	// many killauras use a constant pitch in order to bypass the GDC check
 	// this check will fight against that and fail these killauras
 	@Check(name = "ratio", conditions = { CheckConditions.SURVIVAL, CheckConditions.NO_INSIDE_VEHICLE }, description = "Checks for invalid rotation ratios", ignoreCancel = true)
-	public void ratio(PacketReceiveEvent e, NegativityPlayer np, AimbotData data) {
+	public void ratio(PacketReceiveEvent e, VoltPlayer np, AimbotData data) {
 		if (!e.hasPlayer())
 			return;
 		PacketType type = e.getPacket().getPacketType();
@@ -58,7 +58,7 @@ public class AimBot extends Cheat {
 				// increment streak
 
 				if (data.ratioStreak++ > 7) {
-					if (Negativity.alertMod(ReportType.WARNING, np.getPlayer(), this, 100, "ratio",
+					if (SourceAnticheatVolt.alertMod(ReportType.WARNING, np.getPlayer(), this, 100, "ratio",
 							"absYaw: " + String.format("%.3f", absoluteDeltaYaw) + ", streak: " + data.ratioStreak + ", difference: " + String.format("%.3f", difference)) && isSetBack())
 						e.setCancelled(true);
 
@@ -72,7 +72,7 @@ public class AimBot extends Cheat {
 	}
 
 	@Check(name = "gcd", conditions = CheckConditions.SURVIVAL, description = "Calculate GCD between attacks", ignoreCancel = true)
-	public void gcd(PacketReceiveEvent e, NegativityPlayer np, AimbotData data) {
+	public void gcd(PacketReceiveEvent e, VoltPlayer np, AimbotData data) {
 		if (!e.hasPlayer())
 			return;
 		Player p = e.getPlayer();
@@ -110,7 +110,7 @@ public class AimBot extends Cheat {
 			if (!exempt && Math.abs(gcd) > np.sensitivity / getConfig().getInt("checks.gcd.sensitivity-divider", 15) && invalidChange > getConfig().getInt("checks.gcd.invalid-change", 3)
 					&& averageInvalid > 2 && !(pitchLess < 0 && pitchMore < 50) && Math.abs(pitchLess - pitchMore) > 20) {
 				String allPitchStr = data.allPitchs.stream().map((d) -> String.format("%.3f", d)).collect(Collectors.toList()).toString();
-				if (Negativity.alertMod(ReportType.WARNING, p, this, 100, "gcd",
+				if (SourceAnticheatVolt.alertMod(ReportType.WARNING, p, this, 100, "gcd",
 						"GCD: " + gcd + ", allPitchs: " + allPitchStr + ", sens: " + String.format("%.3f", np.sensitivity) + ", changes: " + invalidChange + ", allChanges: "
 								+ data.allInvalidChanges + ", avInvalid: " + averageInvalid + ", More/Less: " + String.format("%.3f", pitchMore) + "/" + String.format("%.3f", pitchLess))
 						&& isSetBack())
@@ -131,13 +131,13 @@ public class AimBot extends Cheat {
 
 	// Warn: this check can be removed in next versions and replaced with new one
 	//@Check(name = "direction", description = "Check for the direction between player look and cible position", conditions = CheckConditions.NO_THORNS)
-	public void onEntityDamageByEntity(PlayerDamageEntityEvent e, NegativityPlayer np) {
+	public void onEntityDamageByEntity(PlayerDamageEntityEvent e, VoltPlayer np) {
 		if (e.isCancelled())
 			return;
 		Player p = e.getPlayer();
 		Entity cible = e.getDamaged();
 		Location loc = np.getPingedLocation(), cloc = cible instanceof Player
-				? NegativityPlayer.getNegativityPlayer((Player) cible).getPingedLocation()
+				? VoltPlayer.getVoltPlayer((Player) cible).getPingedLocation()
 				: cible.getLocation();
 		if (!p.getWorld().equals(cloc.getWorld()) || (cloc.getYaw() == 0.0 && cloc.getPitch() == 0.0)) // entity just beeing tp
 			return;
@@ -177,7 +177,7 @@ public class AimBot extends Cheat {
 			break;
 		}
 		if (amount > 0)
-			Negativity.alertMod(ReportType.WARNING, p, this,
+			SourceAnticheatVolt.alertMod(ReportType.WARNING, p, this,
 					UniversalUtils.parseInPorcent(reliability + (notSure ? -10 : 0) - 10), "direction",
 					"Pos: " + p.getLocation() + " / " + cloc + ", dir: " + direction.name() + ", xzDis: "
 							+ xzDistance,
@@ -185,7 +185,7 @@ public class AimBot extends Cheat {
 	}
 
 	@Override
-	public @Nullable String makeVerificationSummary(VerifData data, NegativityPlayer np) {
+	public @Nullable String makeVerificationSummary(VerifData data, VoltPlayer np) {
 		DataCounter<Double> gcdCounter = data.getData(GCD);
 		DataCounter<Double> pitchCounter = data.getData(PITCHS);
 		DataCounter<Integer> invalidChangeCounter = data.getData(INVALID_CHANGE);

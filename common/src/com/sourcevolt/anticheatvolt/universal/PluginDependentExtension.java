@@ -5,7 +5,7 @@ package com.sourcevolt.anticheatvolt.universal;
  * the provided {@link #getPluginId() plugin id} is enabled on the server.
  *
  * @see Adapter#hasPlugin
- * @see Negativity#loadExtensions
+ * @see SourceAnticheatVolt#loadExtensions
  */
 public interface PluginDependentExtension {
 

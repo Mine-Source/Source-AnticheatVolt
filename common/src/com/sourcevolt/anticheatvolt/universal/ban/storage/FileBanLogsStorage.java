@@ -91,7 +91,7 @@ public class FileBanLogsStorage implements BanLogsStorage {
 		}
 
 		String reason = "";
-		String by = "Negativity";
+		String by = "SourceAnticheatVolt";
 		BanStatus isRevoked = BanStatus.EXPIRED;
 		SanctionnerType banType = SanctionnerType.UNKNOW;
 		String ac = null;

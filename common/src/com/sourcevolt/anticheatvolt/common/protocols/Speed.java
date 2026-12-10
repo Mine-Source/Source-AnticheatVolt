@@ -1,6 +1,6 @@
 package com.sourcevolt.anticheatvolt.common.protocols;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.block.Block;
 import com.sourcevolt.anticheatvolt.api.entity.Entity;
 import com.sourcevolt.anticheatvolt.api.entity.Player;
@@ -19,7 +19,7 @@ import com.sourcevolt.anticheatvolt.api.potion.PotionEffectType;
 import com.sourcevolt.anticheatvolt.api.protocols.Check;
 import com.sourcevolt.anticheatvolt.api.protocols.CheckConditions;
 import com.sourcevolt.anticheatvolt.common.protocols.data.SpeedData;
-import com.sourcevolt.anticheatvolt.universal.Negativity;
+import com.sourcevolt.anticheatvolt.universal.SourceAnticheatVolt;
 import com.sourcevolt.anticheatvolt.universal.detections.Cheat;
 import com.sourcevolt.anticheatvolt.universal.detections.keys.CheatKeys;
 import com.sourcevolt.anticheatvolt.universal.report.ReportType;
@@ -33,7 +33,7 @@ public class Speed extends Cheat implements Listeners {
 
 	@Check(name = "distance-jumping", description = "Distance when jumping", conditions = { CheckConditions.NO_USE_TRIDENT, CheckConditions.SURVIVAL, CheckConditions.NO_ICE_AROUND,
 			CheckConditions.NO_ALLOW_FLY })
-	public void onDistanceJumping(PlayerMoveEvent e, NegativityPlayer np, SpeedData data) {
+	public void onDistanceJumping(PlayerMoveEvent e, VoltPlayer np, SpeedData data) {
 		Player p = e.getPlayer();
 		Location from = e.getFrom(), to = e.getTo();
 		double amplifierSpeed = p.getPotionEffect(PotionEffectType.SPEED).orElseGet(() -> new PotionEffect(PotionEffectType.SPEED, 0, 0)).getAmplifier();
@@ -42,7 +42,7 @@ public class Speed extends Cheat implements Listeners {
 		if (!onGround && (y - (amplifierSpeed / 10) - (velLen > 0.45 ? velLen : 0)) >= 0.85D && p.getTheoricVelocity().length() < 0.85D && p.getVelocity().length() < 0.4 && Math.abs(p.getVelocity().getY()) < 0.4) {
 			data.distanceJumpingBuffer += 0.44;
 			if (data.distanceJumpingBuffer >= 0.9) {
-				Negativity.alertMod(ReportType.WARNING, p, this, UniversalUtils.parseInPorcent(y * 190), "distance-jumping",
+				SourceAnticheatVolt.alertMod(ReportType.WARNING, p, this, UniversalUtils.parseInPorcent(y * 190), "distance-jumping",
 						"Buffer: " + data.distanceJumpingBuffer + ", WS: " + p.getWalkSpeed() + ", fd: " + p.getFallDistance() + ", from/to: " + String.format("%.10f", y) + ", ySpeed: "
 								+ String.format("%.10f", y - (amplifierSpeed / 10) - (velLen > 0.5 ? velLen : 0)) + ", vel: " + p.getVelocity() + ", thvel: " + p.getTheoricVelocity(),
 						hoverMsg("distance_jumping", "%distance%", String.format("%.4f", y)));
@@ -53,13 +53,13 @@ public class Speed extends Cheat implements Listeners {
 
 	@Check(name = "same-diff", description = "Check for same Y movement", conditions = { CheckConditions.NO_ELYTRA, CheckConditions.NO_USE_TRIDENT, CheckConditions.SURVIVAL,
 			CheckConditions.NO_USE_ELEVATOR })
-	public void onMove(PlayerMoveEvent e, NegativityPlayer np, SpeedData data) {
+	public void onMove(PlayerMoveEvent e, VoltPlayer np, SpeedData data) {
 		Player p = e.getPlayer();
 		Location from = e.getFrom(), to = e.getTo();
 		double dif = to.getY() - from.getY();
 		if (dif != 0.0 && data.sameDiffY != 0.0) {
 			if (Math.abs(dif) == Math.abs(data.sameDiffY)) {
-				if (Negativity.alertMod(ReportType.WARNING, p, this, 95, "same-diff", "Differences : " + dif + " / " + data.sameDiffY) && isSetBack())
+				if (SourceAnticheatVolt.alertMod(ReportType.WARNING, p, this, 95, "same-diff", "Differences : " + dif + " / " + data.sameDiffY) && isSetBack())
 					e.setCancelled(true);
 			}
 			data.sameDiffY = dif;
@@ -72,7 +72,7 @@ public class Speed extends Cheat implements Listeners {
 	 * CheckConditions.NO_ICE_AROUND, CheckConditions.NO_ELYTRA,
 	 * CheckConditions.NO_FLY, CheckConditions.NO_USE_TRIDENT })
 	 */
-	public void onWalkSpeed(PacketReceiveEvent e, NegativityPlayer np, SpeedData data) {
+	public void onWalkSpeed(PacketReceiveEvent e, VoltPlayer np, SpeedData data) {
 		if (!e.getPacket().getPacketType().isFlyingPacket())
 			return;
 		NPacketPlayInFlying flying = (NPacketPlayInFlying) e.getPacket();
@@ -118,7 +118,7 @@ public class Speed extends Cheat implements Listeners {
 
 		if (difference > 1.0E-6) { // actually seems to false when on air
 			if (++data.walkSpeedBuffer > getConfig().getInt("checks.walk-speed.buffer", 3)) {
-				Negativity.alertMod(ReportType.WARNING, p, this, UniversalUtils.parseInPorcent(data.walkSpeedBuffer * 20), "walk-speed",
+				SourceAnticheatVolt.alertMod(ReportType.WARNING, p, this, UniversalUtils.parseInPorcent(data.walkSpeedBuffer * 20), "walk-speed",
 						String.format("%.4f", deltaXZ) + ", last deltaXZ: " + String.format("%.4f", data.deltaXZ) + ", predict: " + String.format("%.4f", predicted) + ", factor: "
 								+ String.format("%.4f", moveFactor) + ", final diff: " + String.format("%.6f", Math.abs(difference)) + " > buffer: " + data.walkSpeedBuffer + ", ws: "
 								+ String.format("%.2f", p.getWalkSpeed()));
@@ -154,7 +154,7 @@ public class Speed extends Cheat implements Listeners {
 			double yy = toHigh.distance(from);
 			if ((distance - Math.abs(p.getVelocity().getY() * 0.95)) > 0.45 && (distance > (yy * 2)) && p.getFallDistance() < 1) {
 				if (++data.highSpeedAmount > 4)
-					Negativity.alertMod(ReportType.WARNING, p, this, UniversalUtils.parseInPorcent(86 + data.highSpeedAmount), "high-speed", "HighSpeed - Under: " + under.getType().getId()
+					SourceAnticheatVolt.alertMod(ReportType.WARNING, p, this, UniversalUtils.parseInPorcent(86 + data.highSpeedAmount), "high-speed", "HighSpeed - Under: " + under.getType().getId()
 							+ ", Speed: " + distance + ", nb: " + data.highSpeedAmount + ", FD: " + p.getFallDistance() + ", y: " + yy + ", vel " + p.getVelocity());
 			} else
 				data.highSpeedAmount = 0;
@@ -163,7 +163,7 @@ public class Speed extends Cheat implements Listeners {
 
 	@Check(name = "distance-vehicle", description = "Check for same Y movement", conditions = { CheckConditions.NO_ELYTRA, CheckConditions.NO_USE_TRIDENT, CheckConditions.INSIDE_VEHICLE,
 			CheckConditions.NO_ICE_AROUND })
-	public void onMoveWithVehicle(PacketPreReceiveEvent e, NegativityPlayer np, SpeedData data) {
+	public void onMoveWithVehicle(PacketPreReceiveEvent e, VoltPlayer np, SpeedData data) {
 		Player p = e.getPlayer();
 		if(!e.getPacket().getPacketType().equals(PacketType.Client.STEER_VEHICLE))
 			return;
@@ -184,7 +184,7 @@ public class Speed extends Cheat implements Listeners {
 			return; // don't support this entity
 		}
 		if(diff > max) {
-			boolean cancel = Negativity.alertMod(ReportType.WARNING, p, this, UniversalUtils.parseInPorcent(60 + (diff - max) * 50), "distance-vehicle", "Diff: " + diff + ", max: " + max + ", vehicle: " + vehicle, null, (veryHigh < diff ? 10 : 1));
+			boolean cancel = SourceAnticheatVolt.alertMod(ReportType.WARNING, p, this, UniversalUtils.parseInPorcent(60 + (diff - max) * 50), "distance-vehicle", "Diff: " + diff + ", max: " + max + ", vehicle: " + vehicle, null, (veryHigh < diff ? 10 : 1));
 			if(cancel && isSetBack())
 				e.setCancelled(true);
 		}
@@ -195,7 +195,7 @@ public class Speed extends Cheat implements Listeners {
 	@EventListener
 	public void onEntityDismount(EntityDismountEvent e) {
 		if(e.getEntity() instanceof Player) {
-			NegativityPlayer.getNegativityPlayer((Player) e.getEntity()).<SpeedData>getCheckData(this).locVehicle = null;
+			VoltPlayer.getVoltPlayer((Player) e.getEntity()).<SpeedData>getCheckData(this).locVehicle = null;
 		}
 	}
 }

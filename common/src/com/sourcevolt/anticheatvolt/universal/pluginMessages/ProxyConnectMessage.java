@@ -5,7 +5,7 @@ import java.io.DataOutputStream;
 import java.io.IOException;
 
 /** Requests a player transfer through the Velocity proxy. */
-public final class ProxyConnectMessage implements NegativityMessage {
+public final class ProxyConnectMessage implements VoltMessage {
 
     public static final byte MESSAGE_ID = 13;
     private String serverName;

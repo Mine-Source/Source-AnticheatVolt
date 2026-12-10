@@ -29,7 +29,7 @@ class DatabaseProofBatchTransactionTest {
         AtomicReference<Boolean> autoCommit = new AtomicReference<>(true);
         Connection connection = connection(commits, rollbacks, autoCommit, false);
 
-        DatabaseNegativityProofStorage.persistProofBatch(connection, proofs());
+        DatabaseVoltProofStorage.persistProofBatch(connection, proofs());
 
         assertEquals(1, commits.get());
         assertEquals(0, rollbacks.get());
@@ -44,7 +44,7 @@ class DatabaseProofBatchTransactionTest {
         Connection connection = connection(commits, rollbacks, autoCommit, true);
 
         assertThrows(SQLException.class,
-                () -> DatabaseNegativityProofStorage.persistProofBatch(connection, proofs()));
+                () -> DatabaseVoltProofStorage.persistProofBatch(connection, proofs()));
 
         assertEquals(0, commits.get());
         assertEquals(1, rollbacks.get());

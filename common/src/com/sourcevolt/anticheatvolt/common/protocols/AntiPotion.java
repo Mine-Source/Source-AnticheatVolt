@@ -1,6 +1,6 @@
 package com.sourcevolt.anticheatvolt.common.protocols;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.entity.EntityType;
 import com.sourcevolt.anticheatvolt.api.entity.Player;
 import com.sourcevolt.anticheatvolt.api.events.EventListener;
@@ -26,7 +26,7 @@ public class AntiPotion extends Cheat implements Listeners {
 	@EventListener
 	public void onRegen(PlayerRegainHealthEvent e) {
 		Player p = e.getPlayer();
-		NegativityPlayer np = NegativityPlayer.getNegativityPlayer(p);
+		VoltPlayer np = VoltPlayer.getVoltPlayer(p);
 		boolean hasPotion = false;
 		for (PotionEffect pe : p.getActivePotionEffect())
 			if (pe.getType().equals(PotionEffectType.POISON) || pe.getType().equals(PotionEffectType.BLINDNESS)
@@ -52,7 +52,7 @@ public class AntiPotion extends Cheat implements Listeners {
 		for(Player p : Adapter.getAdapter().getOnlinePlayers()){
 			if(loc.getWorld().equals(p.getLocation().getWorld()))
 				if(loc.distance(p.getLocation()) < 9)
-					NegativityPlayer.getNegativityPlayer(p).flyingReason = FlyingReason.POTION;
+					VoltPlayer.getVoltPlayer(p).flyingReason = FlyingReason.POTION;
 		}
 	}
 }

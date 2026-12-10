@@ -7,7 +7,7 @@ import java.util.stream.Collectors;
 import com.sourcevolt.anticheatvolt.api.colors.ChatColor;
 import com.sourcevolt.anticheatvolt.api.commands.CommandSender;
 import com.sourcevolt.anticheatvolt.api.entity.Player;
-import com.sourcevolt.anticheatvolt.universal.account.NegativityAccount;
+import com.sourcevolt.anticheatvolt.universal.account.VoltAccount;
 
 public class Messages {
 
@@ -36,7 +36,7 @@ public class Messages {
 	 * @return the translated message
 	 */
 	public static String getMessage(UUID uuid, String dir, Object... placeholders) {
-		String message = TranslatedMessages.getStringFromLang(NegativityAccount.get(uuid).getLang(), dir, placeholders);
+		String message = TranslatedMessages.getStringFromLang(VoltAccount.get(uuid).getLang(), dir, placeholders);
 		return ChatColor.color(message);
 	}
 
@@ -62,7 +62,7 @@ public class Messages {
 	 * @param placeholders all message placeholders
 	 * @return the translated message
 	 */
-	public static String getMessage(NegativityAccount account, String dir, Object... placeholders) {
+	public static String getMessage(VoltAccount account, String dir, Object... placeholders) {
 		String message = TranslatedMessages.getStringFromLang(account.getLang(), dir, placeholders);
 		return ChatColor.color(message);
 	}

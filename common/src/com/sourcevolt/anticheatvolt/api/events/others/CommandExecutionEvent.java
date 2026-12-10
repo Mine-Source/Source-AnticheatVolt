@@ -8,7 +8,7 @@ public class CommandExecutionEvent implements Event {
 	private final CommandSender sender;
 	private final String[] arg;
 	private final String command, prefix;
-	private boolean hasGoodResult = true, managedByNegativity = false;
+	private boolean hasGoodResult = true, managedBySourceAnticheatVolt = false;
 
 	public CommandExecutionEvent(String command, CommandSender sender, String[] arg, String prefix) {
 		this.command = command;
@@ -41,11 +41,11 @@ public class CommandExecutionEvent implements Event {
 		this.hasGoodResult = hasGoodResult;
 	}
 	
-	public boolean isManagedByNegativity() {
-		return managedByNegativity;
+	public boolean isManagedBySourceAnticheatVolt() {
+		return managedBySourceAnticheatVolt;
 	}
 	
-	public void setManagedByNegativity(boolean managedByNegativity) {
-		this.managedByNegativity = managedByNegativity;
+	public void setManagedBySourceAnticheatVolt(boolean managedBySourceAnticheatVolt) {
+		this.managedBySourceAnticheatVolt = managedBySourceAnticheatVolt;
 	}
 }

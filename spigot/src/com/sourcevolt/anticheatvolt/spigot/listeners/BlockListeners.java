@@ -31,7 +31,7 @@ import io.papermc.paper.event.packet.PlayerChunkLoadEvent;
 import io.papermc.paper.event.packet.PlayerChunkUnloadEvent;
 
 import com.sourcevolt.anticheatvolt.api.entity.Player;
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.movement.BlockPlacementHistory;
 import com.sourcevolt.anticheatvolt.api.events.EventManager;
 import com.sourcevolt.anticheatvolt.api.events.block.BlockPlaceEvent;
@@ -69,7 +69,7 @@ public class BlockListeners implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void recordBlockPlace(org.bukkit.event.block.BlockPlaceEvent e) {
         org.bukkit.entity.Player player = e.getPlayer();
-        NegativityPlayer state = NegativityPlayer.getCached(player.getUniqueId());
+        VoltPlayer state = VoltPlayer.getCached(player.getUniqueId());
         if (state != null) {
             org.bukkit.Location location = player.getLocation();
             Block placed = e.getBlockPlaced();

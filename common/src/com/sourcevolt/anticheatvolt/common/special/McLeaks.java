@@ -6,7 +6,7 @@ import com.sourcevolt.anticheatvolt.api.events.player.LoginEvent;
 import com.sourcevolt.anticheatvolt.api.events.player.LoginEvent.Result;
 import com.sourcevolt.anticheatvolt.api.item.Materials;
 import com.sourcevolt.anticheatvolt.universal.Messages;
-import com.sourcevolt.anticheatvolt.universal.account.NegativityAccount;
+import com.sourcevolt.anticheatvolt.universal.account.VoltAccount;
 import com.sourcevolt.anticheatvolt.universal.detections.Special;
 import com.sourcevolt.anticheatvolt.universal.detections.keys.SpecialKeys;
 
@@ -20,10 +20,10 @@ public class McLeaks extends Special implements Listeners {
 	public void onLogin(LoginEvent e) {
 		if(!e.getLoginResult().equals(Result.ALLOWED) || !isActive()) // already kicked
 			return;
-		NegativityAccount acc = NegativityAccount.get(e.getUUID());
+		VoltAccount acc = VoltAccount.get(e.getUUID());
 		if(acc.isMcLeaks()) {
 			if(getConfig().getBoolean("kick", false)) {
-				e.setKickMessage(Messages.getMessage(NegativityAccount.get(e.getUUID()), "kick.kicked", "%name%", "Source AnticheatVolt", "%reason%", getName()));
+				e.setKickMessage(Messages.getMessage(VoltAccount.get(e.getUUID()), "kick.kicked", "%name%", "Source AnticheatVolt", "%reason%", getName()));
 				e.setLoginResult(Result.KICK_BANNED);
 			}
 		}

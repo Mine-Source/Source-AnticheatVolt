@@ -1,4 +1,4 @@
-CREATE TABLE IF NOT EXISTS negativity_warns
+CREATE TABLE IF NOT EXISTS sourceanticheatvolt_warns
 (
     id INT NOT NULL PRIMARY KEY AUTO_INCREMENT,
     uuid VARCHAR(36) NOT NULL,

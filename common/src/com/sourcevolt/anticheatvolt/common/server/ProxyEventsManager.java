@@ -3,23 +3,23 @@ package com.sourcevolt.anticheatvolt.common.server;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.entity.Player;
 import com.sourcevolt.anticheatvolt.api.events.EventListener;
 import com.sourcevolt.anticheatvolt.api.events.Listeners;
-import com.sourcevolt.anticheatvolt.api.events.channel.ProxyChannelNegativityMessageEvent;
+import com.sourcevolt.anticheatvolt.api.events.channel.ProxyChannelVoltMessageEvent;
 import com.sourcevolt.anticheatvolt.universal.Adapter;
 import com.sourcevolt.anticheatvolt.universal.Messages;
 import com.sourcevolt.anticheatvolt.universal.Version;
-import com.sourcevolt.anticheatvolt.universal.account.NegativityAccount;
+import com.sourcevolt.anticheatvolt.universal.account.VoltAccount;
 import com.sourcevolt.anticheatvolt.universal.ban.BanManager;
 import com.sourcevolt.anticheatvolt.universal.detections.Cheat;
 import com.sourcevolt.anticheatvolt.universal.logger.Debug;
 import com.sourcevolt.anticheatvolt.universal.permissions.Perm;
 import com.sourcevolt.anticheatvolt.universal.pluginMessages.AccountUpdateMessage;
 import com.sourcevolt.anticheatvolt.universal.pluginMessages.AlertMessage;
-import com.sourcevolt.anticheatvolt.universal.pluginMessages.NegativityMessage;
-import com.sourcevolt.anticheatvolt.universal.pluginMessages.NegativityMessagesManager;
+import com.sourcevolt.anticheatvolt.universal.pluginMessages.VoltMessage;
+import com.sourcevolt.anticheatvolt.universal.pluginMessages.VoltMessagesManager;
 import com.sourcevolt.anticheatvolt.universal.pluginMessages.PlayerVersionMessage;
 import com.sourcevolt.anticheatvolt.universal.pluginMessages.ProxyExecuteBanMessage;
 import com.sourcevolt.anticheatvolt.universal.pluginMessages.ProxyExecuteWarnMessage;
@@ -50,9 +50,9 @@ public class ProxyEventsManager implements Listeners {
 	}
 
 	@EventListener
-	public void onChannelMessage(ProxyChannelNegativityMessageEvent e) {
+	public void onChannelMessage(ProxyChannelVoltMessageEvent e) {
 		Player p = e.getPlayer();
-		NegativityMessage message = e.getMessage();
+		VoltMessage message = e.getMessage();
 		Adapter ada = Adapter.getAdapter();
 		if (message == null) {
 			ada.getLogger().warn("Ignored proxy plugin event without a decoded message.");
@@ -72,7 +72,7 @@ public class ProxyEventsManager implements Listeners {
 					alert.getAlertsCount() };
 			String alertMessageKey = alert.isMultiple() ? "alert_multiple" : "alert";
 			for (Player mod : ada.getOnlinePlayers()) {
-				NegativityPlayer nPlayer = NegativityPlayer.getNegativityPlayer(mod);
+				VoltPlayer nPlayer = VoltPlayer.getVoltPlayer(mod);
 				if (Perm.hasPerm(mod, Perm.SHOW_ALERT) && nPlayer.getAccount().isShowAlert()) {
 					String msg = Messages.getMessage(mod, alertMessageKey, place);
 					String hover = Messages.getMessage(mod, "alert_hover", place);
@@ -83,7 +83,7 @@ public class ProxyEventsManager implements Listeners {
 					}
 					hover += "\n\n";
 					hover += Messages.getMessage(mod, "alert_tp_info", "%playername%", playername);
-					ada.sendMessageRunnableHover(mod, msg, hover, "/negativitytp " + p.getName());
+					ada.sendMessageRunnableHover(mod, msg, hover, "/sourceanticheatvolttp " + p.getName());
 				}
 			}
 		} else if (message instanceof ReportMessage) {
@@ -95,7 +95,7 @@ public class ProxyEventsManager implements Listeners {
 				if (Perm.hasPerm(mod, Perm.SHOW_REPORT)) {
 					hasPermitted = true;
 					ada.sendMessageRunnableHover(mod, Messages.getMessage(mod, "report", place),
-							Messages.getMessage(mod, "report_hover", "%playername%", report.getReported()), "/negativitytp " + p.getName());
+							Messages.getMessage(mod, "report_hover", "%playername%", report.getReported()), "/sourceanticheatvolttp " + p.getName());
 				}
 			}
 			if (!hasPermitted)
@@ -113,15 +113,15 @@ public class ProxyEventsManager implements Listeners {
 			AccountUpdateMessage accountUpdateMessage = (AccountUpdateMessage) message;
 			ada.getAccountManager().update(accountUpdateMessage.getAccount());
 		} else if (message instanceof PlayerVersionMessage) {
-			p.sendPluginMessage(NegativityMessagesManager.CHANNEL_ID,
+			p.sendPluginMessage(VoltMessagesManager.CHANNEL_ID,
 					new PlayerVersionMessage(p.getUniqueId(), Version.getVersionByProtocolID(p.getProtocolVersion())));
 		} else if (message instanceof ShowAlertStatusMessage) {
 			ShowAlertStatusMessage msg = (ShowAlertStatusMessage) message;
-			NegativityAccount.get(msg.getUUID()).setShowAlert(msg.isShowAlert());
+			VoltAccount.get(msg.getUUID()).setShowAlert(msg.isShowAlert());
 		} else if (message instanceof ProxyPingMessage) {
 			Adapter.getAdapter().debug(Debug.GENERAL, "Received proxy ping from " + p.getName() + ": " + p.getServerName());
-			p.sendPluginMessage(NegativityMessagesManager.CHANNEL_ID,
-					new ProxyPingMessage(NegativityMessagesManager.PROTOCOL_VERSION, ada.getAllPlugins()));
+			p.sendPluginMessage(VoltMessagesManager.CHANNEL_ID,
+					new ProxyPingMessage(VoltMessagesManager.PROTOCOL_VERSION, ada.getAllPlugins()));
 		} else if (message instanceof ProxyConnectMessage) {
 			p.sendToServer(((ProxyConnectMessage) message).getServerName());
 		} else

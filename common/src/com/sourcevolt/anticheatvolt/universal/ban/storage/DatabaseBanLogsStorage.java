@@ -35,7 +35,7 @@ public class DatabaseBanLogsStorage implements BanLogsStorage {
 	public List<Ban> load(UUID playerId) {
 		 synchronized (Database.class) {
 		List<Ban> loadedBans = new ArrayList<>();
-		try (PreparedStatement stm = Database.getConnection().prepareStatement("SELECT * FROM negativity_bans_log WHERE id = ?")) {
+		try (PreparedStatement stm = Database.getConnection().prepareStatement("SELECT * FROM sourceanticheatvolt_bans_log WHERE id = ?")) {
 			stm.setString(1, playerId.toString());
 
 			try (ResultSet rs = stm.executeQuery()) {
@@ -65,7 +65,7 @@ public class DatabaseBanLogsStorage implements BanLogsStorage {
 	public void save(Ban ban) {
 		 synchronized (Database.class) {
 		try (PreparedStatement stm = Database.getConnection().prepareStatement(
-				"INSERT INTO negativity_bans_log (id, reason, banned_by, expiration_time, cheat_name, ip, revoked, execution_time, revocation_time) VALUES (?,?,?,?,?,?,?,?,?)")) {
+				"INSERT INTO sourceanticheatvolt_bans_log (id, reason, banned_by, expiration_time, cheat_name, ip, revoked, execution_time, revocation_time) VALUES (?,?,?,?,?,?,?,?,?)")) {
 			stm.setString(1, ban.getPlayerId().toString());
 			stm.setString(2, ban.getReason());
 			stm.setString(3, ban.getBannedBy());

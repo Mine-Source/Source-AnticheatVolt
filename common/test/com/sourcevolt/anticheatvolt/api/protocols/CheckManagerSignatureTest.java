@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.events.PlayerEvent;
 
 class CheckManagerSignatureTest {
@@ -14,10 +14,10 @@ class CheckManagerSignatureTest {
     void acceptsSupportedCheckArguments() {
         assertTrue(CheckManager.hasValidParameters(new Class<?>[] { PlayerEvent.class }));
         assertTrue(CheckManager.hasValidParameters(new Class<?>[] {
-                PlayerEvent.class, NegativityPlayer.class, CheckData.class
+                PlayerEvent.class, VoltPlayer.class, CheckData.class
         }));
         assertTrue(CheckManager.hasValidParameters(new Class<?>[] {
-                PlayerEvent.class, CheckData.class, NegativityPlayer.class
+                PlayerEvent.class, CheckData.class, VoltPlayer.class
         }));
     }
 

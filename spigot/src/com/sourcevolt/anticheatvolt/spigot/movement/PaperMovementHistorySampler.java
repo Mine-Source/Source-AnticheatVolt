@@ -4,7 +4,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.movement.MovementHistory;
 
 /**
@@ -26,7 +26,7 @@ public final class PaperMovementHistorySampler {
                 continue;
             }
 
-            NegativityPlayer state = NegativityPlayer.getCached(player.getUniqueId());
+            VoltPlayer state = VoltPlayer.getCached(player.getUniqueId());
             if (state == null || state.isDisconnecting()) {
                 continue;
             }
