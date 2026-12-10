@@ -69,6 +69,12 @@ public class CompensatedWorld extends World {
         return Optional.of(new CompensatedBlock(new Location(this, x, y, z), material));
     }
 
+    /** Complete historical BlockData properties for a block observed in this player's view. */
+    public Optional<String> getBlockDataAtTime(int x, int y, int z, long timestampNanos) {
+        if (!replicationHistory.isWithinRetention(timestampNanos)) return Optional.empty();
+        return Optional.ofNullable(replicationHistory.blockDataAt(getName(), x, y, z, timestampNanos));
+    }
+
     /** Historical block transition for this player's view at a server timestamp. */
     public WorldReplicationHistory.BlockChange getBlockChangeAtOrBefore(int x, int y, int z,
             long timestampNanos) {
