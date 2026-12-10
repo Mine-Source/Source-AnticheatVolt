@@ -41,6 +41,9 @@ public class EntityListeners implements Listener {
 	@EventHandler
 	public void onEntityTeleport(EntityTeleportEvent e) {
 		if (e.getEntity() instanceof Player || e.getTo() == null) return;
+		// Retire the entity from viewers in the source world before publishing
+		// its destination state to viewers in the target world.
+		if (e.getFrom() != null) recordEntityState(e.getEntity(), e.getFrom(), true);
 		recordEntityState(e.getEntity(), e.getTo(), false);
 	}
 
