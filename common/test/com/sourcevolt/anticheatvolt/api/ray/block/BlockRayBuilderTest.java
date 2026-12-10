@@ -12,13 +12,17 @@ import org.junit.jupiter.api.Test;
 import com.sourcevolt.anticheatvolt.api.block.Block;
 import com.sourcevolt.anticheatvolt.api.entity.Entity;
 import com.sourcevolt.anticheatvolt.api.impl.server.block.CompensatedBlock;
-import com.sourcevolt.anticheatvolt.api.item.Materials;
+import com.sourcevolt.anticheatvolt.api.item.Material;
+import com.sourcevolt.anticheatvolt.api.impl.server.item.CompensatedMaterial;
 import com.sourcevolt.anticheatvolt.api.location.Difficulty;
 import com.sourcevolt.anticheatvolt.api.location.Location;
 import com.sourcevolt.anticheatvolt.api.location.Vector;
 import com.sourcevolt.anticheatvolt.api.location.World;
 
 class BlockRayBuilderTest {
+
+    private static final Material AIR = new CompensatedMaterial("air");
+    private static final Material STONE = new CompensatedMaterial("stone");
 
     private final World world = new EmptyWorld();
     private final Location origin = new Location(world, 0.5D, 64.0D, 0.5D);
@@ -47,7 +51,7 @@ class BlockRayBuilderTest {
 
     @Test
     void ignoreAirFlagControlsWhetherAirIsInTheTransparentFilter() {
-        assertEquals(true, new BlockRayBuilder(origin, Vector.UNIT_Z).build().getFilter().contains(Materials.AIR));
+        assertEquals(true, new BlockRayBuilder(origin, Vector.UNIT_Z).build().getFilter().contains(AIR));
         assertEquals(false, new BlockRayBuilder(origin, Vector.UNIT_Z)
                 .ignoreAir(false).build().getFilter().contains(Materials.AIR));
     }
@@ -55,7 +59,7 @@ class BlockRayBuilderTest {
     @Test
     void customTransparentFilterPreservesDefaultAirHandling() {
         BlockRay ray = new BlockRayBuilder(origin, Vector.UNIT_Z)
-                .filter(Materials.STONE).build();
+                .filter(STONE).build();
 
         assertEquals(true, ray.getFilter().contains(Materials.AIR));
         assertEquals(true, ray.getFilter().contains(Materials.STONE));
