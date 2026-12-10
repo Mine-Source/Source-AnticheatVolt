@@ -1,4 +1,5 @@
 ## Unreleased
+- Ray construction now rejects zero/non-finite directions, invalid positions and non-positive ranges, and normalizes a defensive vector copy to prevent unbounded ray loops and caller-state mutation.
 - Database reconnect failures now surface as SQL errors instead of returning a stale or closed connection; connection lifecycle diagnostics use the plugin logger.
 - Closed the remaining filtered-proof JDBC result set and replaced verification-save stack traces with contextual persistence errors.
 - Guarded outbound block compensation against zero-ping values during initial connection, preventing invalid expiry windows from aborting packet inspection.
