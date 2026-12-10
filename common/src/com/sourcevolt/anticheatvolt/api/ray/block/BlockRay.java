@@ -95,6 +95,10 @@ public class BlockRay extends AbstractRay<BlockRayResult> {
 			}
 			return RayResult.CONTINUE;
 		}
-		return getFilter().contains(type) ? RayResult.CONTINUE : RayResult.FIND_OTHER;
+		if (getFilter().contains(type)) {
+			return RayResult.CONTINUE;
+		}
+		hasOther = true;
+		return RayResult.FIND_OTHER;
 	}
 }
