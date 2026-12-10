@@ -27,7 +27,20 @@ import com.sourcevolt.anticheatvolt.universal.webhooks.messages.WebhookMessage.W
 
 public class ReportCommand implements CommandListeners, TabListeners {
 
+	public static final int MAX_PENDING_REPORTS = 1_000;
 	public static final List<String> REPORT_LAST = new ArrayList<>();
+
+	static void enqueuePendingReport(String message) {
+		if (message == null) {
+			return;
+		}
+		synchronized (REPORT_LAST) {
+			if (REPORT_LAST.size() >= MAX_PENDING_REPORTS) {
+				REPORT_LAST.remove(0);
+			}
+			REPORT_LAST.add(message);
+		}
+	}
 
 	@Override
 	public boolean onCommand(CommandSender sender, String[] arg, String prefix) {
@@ -91,7 +104,7 @@ public class ReportCommand implements CommandListeners, TabListeners {
 							"/negativity " + target.getName());
 				}
 			if (!alertSent) {
-				REPORT_LAST.add(msg);
+				enqueuePendingReport(msg);
 			}
 		}
 		NegativityAccount.get(target.getUniqueId()).addReport(new Report(reason, reporter.getUniqueId()));
