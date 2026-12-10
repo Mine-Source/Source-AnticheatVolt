@@ -32,7 +32,22 @@ import com.sourcevolt.anticheatvolt.universal.warn.WarnManager;
 
 public class ProxyEventsManager implements Listeners {
 
+	/**
+	 * Maximum number of proxy reports retained while no moderator is available.
+	 * Keeping only the newest reports prevents an authenticated but noisy
+	 * backend from growing this process-wide queue without bound.
+	 */
+	public static final int MAX_PENDING_REPORTS = 1_000;
 	public static final List<ReportMessage> REPORTS = new ArrayList<>();
+
+	private static void enqueuePendingReport(ReportMessage report) {
+		synchronized (REPORTS) {
+			if (REPORTS.size() >= MAX_PENDING_REPORTS) {
+				REPORTS.remove(0);
+			}
+			REPORTS.add(report);
+		}
+	}
 
 	@EventListener
 	public void onChannelMessage(ProxyChannelNegativityMessageEvent e) {
@@ -84,7 +99,7 @@ public class ProxyEventsManager implements Listeners {
 				}
 			}
 			if (!hasPermitted)
-				REPORTS.add(report);
+				enqueuePendingReport(report);
 		} else if (message instanceof ProxyExecuteWarnMessage) {
 			ProxyExecuteWarnMessage warnMessage = (ProxyExecuteWarnMessage) message;
 			WarnManager.executeWarn(warnMessage.getWarn());
