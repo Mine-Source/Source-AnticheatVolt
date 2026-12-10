@@ -69,7 +69,6 @@ public class Reach extends Cheat {
 				return;
 			}
 
-			Entity cible = p.getWorld().getEntityById(useEntity.entityId).orElse(null);
 			Location loc = new Location(p.getWorld(), movement.x, movement.y, movement.z,
 					movement.yaw, movement.pitch);
 			Location cibleLocation = new Location(p.getWorld(), historical.x, historical.y, historical.z);
@@ -77,7 +76,7 @@ public class Reach extends Cheat {
 			double eyeY = movement.y + movement.eyeHeight;
 			double eyeZ = movement.z;
 			double dis = historical.distanceTo(eyeX, eyeY, eyeZ);
-			String targetName = cible != null ? cible.getName() : historical.type;
+			String targetName = historical.type;
 			recordData(p.getUniqueId(), HIT_DISTANCE, dis);
 			Adapter.getAdapter().debug(Debug.CHECK, "Distance between " + p.getName() + " and " + targetName + ": " + dis);
 			double max = getConfig().getDouble("checks.reach-event.value", 3.2) + (p.getGameMode().equals(GameMode.CREATIVE) ? 1 : 0);
