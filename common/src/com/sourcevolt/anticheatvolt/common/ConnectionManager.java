@@ -85,10 +85,8 @@ public class ConnectionManager implements Listeners {
 		}
 
 		if (Perm.hasPerm(np, Perm.SHOW_REPORT)) {
-			if (ReportCommand.REPORT_LAST.size() > 0) {
-				for (String msg : ReportCommand.REPORT_LAST)
-					p.sendMessage(msg);
-				ReportCommand.REPORT_LAST.clear();
+			for (String msg : ReportCommand.drainPendingReports()) {
+				p.sendMessage(msg);
 			}
 
 			if (Perm.hasPerm(np, Perm.SHOW_ALERT)) {
