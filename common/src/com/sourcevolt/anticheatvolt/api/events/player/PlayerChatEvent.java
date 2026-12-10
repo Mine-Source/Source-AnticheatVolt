@@ -2,6 +2,7 @@ package com.sourcevolt.anticheatvolt.api.events.player;
 
 import com.sourcevolt.anticheatvolt.api.entity.Player;
 import com.sourcevolt.anticheatvolt.api.events.PlayerEvent;
+import com.sourcevolt.anticheatvolt.api.events.CancellableEvent;
 
 /**
  * Chat notification emitted from the packet observer.
@@ -10,7 +11,7 @@ import com.sourcevolt.anticheatvolt.api.events.PlayerEvent;
  * the message from the server. Platform chat events are required for actual
  * message cancellation.</p>
  */
-public class PlayerChatEvent extends PlayerEvent {
+public class PlayerChatEvent extends PlayerEvent implements CancellableEvent {
 	
 	private String message;
 	private boolean cancel;
@@ -39,6 +40,7 @@ public class PlayerChatEvent extends PlayerEvent {
 	 *
 	 * @deprecated Use Paper's native chat event to cancel messages.
 	 */
+	@Override
 	@Deprecated
 	public boolean isCancelled() {
 		return cancel;
@@ -49,6 +51,7 @@ public class PlayerChatEvent extends PlayerEvent {
 	 *
 	 * @deprecated Use Paper's native chat event to cancel messages.
 	 */
+	@Override
 	@Deprecated
 	public void setCancelled(boolean cancel) {
 		this.cancel = cancel;
