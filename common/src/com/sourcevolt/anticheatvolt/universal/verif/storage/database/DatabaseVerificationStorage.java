@@ -15,6 +15,7 @@ import java.util.stream.Collectors;
 
 import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
 import com.sourcevolt.anticheatvolt.api.json.JSONObject;
+import com.sourcevolt.anticheatvolt.universal.Adapter;
 import com.sourcevolt.anticheatvolt.universal.Version;
 import com.sourcevolt.anticheatvolt.universal.database.Database;
 import com.sourcevolt.anticheatvolt.universal.database.DatabaseMigrator;
