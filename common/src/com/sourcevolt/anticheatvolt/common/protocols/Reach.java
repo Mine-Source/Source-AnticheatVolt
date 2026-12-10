@@ -72,7 +72,8 @@ public class Reach extends Cheat {
 			double dis;
 			String targetName;
 			if (historical != null) {
-				double eyeOffset = p.getEyeLocation().getY() - p.getLocation().getY();
+				double eyeOffset = movement != null && movement.world.equals(historical.world)
+						? movement.eyeHeight : p.getEyeLocation().getY() - p.getLocation().getY();
 				double eyeX = movement != null && movement.world.equals(historical.world) ? movement.x : p.getEyeLocation().getX();
 				double eyeY = movement != null && movement.world.equals(historical.world) ? movement.y + eyeOffset : p.getEyeLocation().getY();
 				double eyeZ = movement != null && movement.world.equals(historical.world) ? movement.z : p.getEyeLocation().getZ();
