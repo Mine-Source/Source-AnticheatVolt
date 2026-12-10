@@ -13,7 +13,7 @@ Run these with automatic kick, auto-ban and setback disabled (`punishments.stage
 
 | Area | Scenarios | Expected result |
 | --- | --- | --- |
-| Collision shapes | Full blocks, slabs, stairs, fences, walls, trapdoors, open doors, scaffolding, honey/slime, waterlogged blocks | Resolver clips only against the actual Paper collision shape; no synchronous chunk loads |
+| Collision shapes | Full blocks, slabs, stairs, fences, walls, trapdoors, open doors, scaffolding, honey/slime, waterlogged blocks | Resolver uses Paper's native collision query for block shapes, collidable entities and world border; no synchronous chunk loads |
 | Chunk boundaries | Walk/jump across loaded and unloaded chunk edges; repeat with high ping | No chunk generation/load from prediction; unavailable collision data is treated as unavailable, not as cheating |
 | World replication | Place/break, replace, entity spawn/move/teleport/death, world change, teleport, disconnect | Only nearby same-world viewers receive snapshots; histories expire and clear on lifecycle transitions |
 | Latency | 0/50/100/250/500 ms RTT, jitter and short packet-loss bursts | Rewind uses server timestamps, remains within 2 seconds, Reach uses historical per-viewer hitboxes and AirPlace historical neighbor blocks when available; client clocks are never used |
