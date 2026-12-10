@@ -38,7 +38,8 @@ jobs:
             exit 1
           fi
           legacy_icon='https://www.spigotmc.org/data/resource_icons/86/'
-          legacy_icon+='86874.jpg'
+          legacy_icon+='86874'
+          legacy_icon+='.jpg'
           if git grep -n -F "$legacy_icon" -- . ':!NOTICE.md'; then
             echo "An obsolete upstream icon remains in tracked content."
             exit 1
