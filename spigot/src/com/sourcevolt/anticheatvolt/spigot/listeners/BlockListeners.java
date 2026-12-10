@@ -1,10 +1,20 @@
 package com.sourcevolt.anticheatvolt.spigot.listeners;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
 import org.bukkit.Bukkit;
 import org.bukkit.block.Block;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
+import org.bukkit.event.block.BlockExplodeEvent;
+import org.bukkit.event.block.BlockFromToEvent;
+import org.bukkit.event.block.BlockPistonExtendEvent;
+import org.bukkit.event.block.BlockPistonRetractEvent;
+import org.bukkit.event.entity.EntityExplodeEvent;
 
 import com.sourcevolt.anticheatvolt.api.entity.Player;
 import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
@@ -16,65 +26,146 @@ import com.sourcevolt.anticheatvolt.spigot.impl.entity.SpigotEntityManager;
 
 public class BlockListeners implements Listener {
 
-	@EventHandler
-	public void onBlockBreak(org.bukkit.event.block.BlockBreakEvent e) {
-		Player p = SpigotEntityManager.getPlayer(e.getPlayer());
-		com.sourcevolt.anticheatvolt.api.events.block.BlockBreakEvent event =
-				new com.sourcevolt.anticheatvolt.api.events.block.BlockBreakEvent(p, new SpigotBlock(e.getBlock()));
-		EventManager.callEvent(event);
-		if (event.isCancelled()) {
-			e.setCancelled(true);
-		}
-	}
+    @EventHandler
+    public void onBlockBreak(org.bukkit.event.block.BlockBreakEvent e) {
+        Player p = SpigotEntityManager.getPlayer(e.getPlayer());
+        com.sourcevolt.anticheatvolt.api.events.block.BlockBreakEvent event =
+                new com.sourcevolt.anticheatvolt.api.events.block.BlockBreakEvent(p, new SpigotBlock(e.getBlock()));
+        EventManager.callEvent(event);
+        if (event.isCancelled()) e.setCancelled(true);
+    }
 
-	@EventHandler
-	public void onBlockPlace(org.bukkit.event.block.BlockPlaceEvent e) {
-		Player p = SpigotEntityManager.getPlayer(e.getPlayer());
-		Block b = e.getBlock();
-		BlockPlaceEvent event = new BlockPlaceEvent(p, new SpigotBlock(b), new SpigotBlock(e.getBlockAgainst()));
-		EventManager.callEvent(event);
-		if(event.isCancelled())
-			e.setCancelled(event.isCancelled());
-	}
-	/**
-	 * Replicate committed block changes into nearby players' independent
-	 * histories. The timestamp is server-owned and shared by the fan-out.
-	 */
-	@EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-	public void recordBlockBreak(org.bukkit.event.block.BlockBreakEvent e) {
-		recordNearbyBlockChange(e.getBlock(), e.getBlock().getType().name(), "AIR");
-	}
+    @EventHandler
+    public void onBlockPlace(org.bukkit.event.block.BlockPlaceEvent e) {
+        Player p = SpigotEntityManager.getPlayer(e.getPlayer());
+        Block b = e.getBlock();
+        BlockPlaceEvent event = new BlockPlaceEvent(p, new SpigotBlock(b), new SpigotBlock(e.getBlockAgainst()));
+        EventManager.callEvent(event);
+        if (event.isCancelled()) e.setCancelled(true);
+    }
 
-	@EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-	public void recordBlockPlace(org.bukkit.event.block.BlockPlaceEvent e) {
-		org.bukkit.entity.Player player = e.getPlayer();
-		NegativityPlayer state = NegativityPlayer.getCached(player.getUniqueId());
-		if (state != null) {
-			org.bukkit.Location location = player.getLocation();
-			Block placed = e.getBlockPlaced();
-			state.blockPlacementHistory.add(new BlockPlacementHistory.Frame(System.nanoTime(),
-					location.getWorld().getName(), placed.getType().name(),
-					placed.getX(), placed.getY(), placed.getZ(),
-					location.getX(), location.getY(), location.getZ(),
-					location.getYaw(), location.getPitch(), player.isOnGround()));
-		}
-		recordNearbyBlockChange(e.getBlockPlaced(), e.getBlockReplacedState().getType().name(), e.getBlockPlaced().getType().name());
-	}
+    /** Record committed changes with one server timestamp per event batch. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void recordBlockBreak(org.bukkit.event.block.BlockBreakEvent e) {
+        recordNearbyBlockChange(e.getBlock(), e.getBlock().getType().name(), "AIR");
+    }
 
-	private void recordNearbyBlockChange(Block block, String before, String after) {
-		org.bukkit.World world = block.getWorld();
-		long timestamp = System.nanoTime();
-		int x = block.getX(), y = block.getY(), z = block.getZ();
-		for (org.bukkit.entity.Player viewer : Bukkit.getOnlinePlayers()) {
-			if (viewer.hasMetadata("NPC") || viewer.getWorld() != world
-					|| viewer.getLocation().distanceSquared(block.getLocation()) > 1024.0D) {
-				continue;
-			}
-			com.sourcevolt.anticheatvolt.api.entity.Player wrapped = SpigotEntityManager.getPlayer(viewer);
-			if (wrapped == null || wrapped.getWorld() == null) continue;
-			wrapped.getWorld().getReplicationHistory().recordBlock(
-					world.getName(), x, y, z, before, after, timestamp);
-		}
-	}
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void recordBlockPlace(org.bukkit.event.block.BlockPlaceEvent e) {
+        org.bukkit.entity.Player player = e.getPlayer();
+        NegativityPlayer state = NegativityPlayer.getCached(player.getUniqueId());
+        if (state != null) {
+            org.bukkit.Location location = player.getLocation();
+            Block placed = e.getBlockPlaced();
+            state.blockPlacementHistory.add(new BlockPlacementHistory.Frame(System.nanoTime(),
+                    location.getWorld().getName(), placed.getType().name(),
+                    placed.getX(), placed.getY(), placed.getZ(),
+                    location.getX(), location.getY(), location.getZ(),
+                    location.getYaw(), location.getPitch(), player.isOnGround()));
+        }
+        recordNearbyBlockChange(e.getBlockPlaced(),
+                e.getBlockReplacedState().getType().name(), e.getBlockPlaced().getType().name());
+    }
 
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void recordBlockExplosion(BlockExplodeEvent e) {
+        Map<BlockKey, PendingBlockChange> changes = new LinkedHashMap<>();
+        for (Block block : e.blockList()) {
+            mergeChange(changes, block, block.getType().name(), "AIR");
+        }
+        recordNearbyBlockChanges(changes.values());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void recordEntityExplosion(EntityExplodeEvent e) {
+        Map<BlockKey, PendingBlockChange> changes = new LinkedHashMap<>();
+        for (Block block : e.blockList()) {
+            mergeChange(changes, block, block.getType().name(), "AIR");
+        }
+        recordNearbyBlockChanges(changes.values());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void recordPistonExtend(BlockPistonExtendEvent e) {
+        Map<BlockKey, PendingBlockChange> changes = new LinkedHashMap<>();
+        for (Block block : e.getBlocks()) {
+            Block destination = block.getRelative(e.getDirection());
+            mergeChange(changes, block, block.getType().name(), "AIR");
+            mergeChange(changes, destination, destination.getType().name(), block.getType().name());
+        }
+        recordNearbyBlockChanges(changes.values());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void recordPistonRetract(BlockPistonRetractEvent e) {
+        Map<BlockKey, PendingBlockChange> changes = new LinkedHashMap<>();
+        for (Block block : e.getBlocks()) {
+            Block destination = block.getRelative(e.getDirection().getOppositeFace());
+            mergeChange(changes, block, block.getType().name(), "AIR");
+            mergeChange(changes, destination, destination.getType().name(), block.getType().name());
+        }
+        recordNearbyBlockChanges(changes.values());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void recordFluidFlow(BlockFromToEvent e) {
+        Block source = e.getBlock();
+        Block destination = e.getToBlock();
+        if (source.getType().isAir()) return;
+        recordNearbyBlockChange(destination, destination.getType().name(), source.getType().name());
+    }
+
+    private void recordNearbyBlockChange(Block block, String before, String after) {
+        Map<BlockKey, PendingBlockChange> changes = new LinkedHashMap<>();
+        mergeChange(changes, block, before, after);
+        recordNearbyBlockChanges(changes.values());
+    }
+
+    private void recordNearbyBlockChanges(Iterable<PendingBlockChange> changes) {
+        List<PendingBlockChange> batch = new ArrayList<>();
+        for (PendingBlockChange change : changes) batch.add(change);
+        if (batch.isEmpty()) return;
+        org.bukkit.World world = batch.get(0).block.getWorld();
+        long timestamp = System.nanoTime();
+        for (org.bukkit.entity.Player viewer : Bukkit.getOnlinePlayers()) {
+            if (viewer.hasMetadata("NPC") || viewer.getWorld() != world) continue;
+            org.bukkit.Location location = viewer.getLocation();
+            com.sourcevolt.anticheatvolt.api.entity.Player wrapped = SpigotEntityManager.getPlayer(viewer);
+            if (wrapped == null || wrapped.getWorld() == null) continue;
+            com.sourcevolt.anticheatvolt.api.impl.server.WorldReplicationHistory history =
+                    wrapped.getWorld().getReplicationHistory();
+            for (PendingBlockChange change : batch) {
+                Block block = change.block;
+                double dx = location.getX() - (block.getX() + 0.5D);
+                double dy = location.getY() - (block.getY() + 0.5D);
+                double dz = location.getZ() - (block.getZ() + 0.5D);
+                if (dx * dx + dy * dy + dz * dz <= 1024.0D) {
+                    history.recordBlock(world.getName(), block.getX(), block.getY(), block.getZ(),
+                            change.before, change.after, timestamp);
+                }
+            }
+        }
+    }
+
+    private static void mergeChange(Map<BlockKey, PendingBlockChange> changes,
+            Block block, String before, String after) {
+        BlockKey key = new BlockKey(block.getWorld().getName(), block.getX(), block.getY(), block.getZ());
+        PendingBlockChange existing = changes.get(key);
+        if (existing == null) changes.put(key, new PendingBlockChange(block, before, after));
+        else existing.after = after;
+    }
+
+    private record BlockKey(String world, int x, int y, int z) {}
+
+    private static final class PendingBlockChange {
+        private final Block block;
+        private final String before;
+        private String after;
+
+        private PendingBlockChange(Block block, String before, String after) {
+            this.block = block;
+            this.before = before;
+            this.after = after;
+        }
+    }
 }
