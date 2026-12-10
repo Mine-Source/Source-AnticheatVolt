@@ -122,6 +122,7 @@ public class PlayersListeners implements Listener {
 		np.nativeMoveFrom = SpigotLocation.toCommon(e.getFrom(), wrapped);
 		np.nativeMoveTo = SpigotLocation.toCommon(e.getTo(), wrapped);
 		np.nativeMoveCancelled = e.isCancelled();
+		np.nativeMoveAtNanos = System.nanoTime();
 	}
 
 	@EventHandler
