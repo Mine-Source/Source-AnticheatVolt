@@ -55,7 +55,7 @@ public class NegativityPacketInListener implements Listeners {
 
 			long tickAge = System.nanoTime() - np.nativeMoveTickAtNanos;
 			boolean tickAlreadyAdvanced = np.nativeMoveTickPreIncremented
-					&& tickAge >= 0L && tickAge <= 250_000_000L;
+					&& tickAge >= 0L && tickAge <= 100_000_000L;
 			if (tickAlreadyAdvanced) {
 				np.nativeMoveTickPreIncremented = false;
 				np.nativeMoveTickAtNanos = 0L;
