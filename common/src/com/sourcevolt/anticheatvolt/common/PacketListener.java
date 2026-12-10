@@ -69,7 +69,7 @@ public class PacketListener implements Listeners {
 			if(flying.hasPos) {
 				World w = p.getWorld();
 				if (np.isFreeze && !flying.getLocation(w).clone().sub(0, 1, 0).getBlock().getType().equals(Materials.AIR)) {
-					e.setCancelled(true);
+					// Paper's native PlayerMoveEvent bridge performs the real cancellation.
 					return;
 				}
 				
