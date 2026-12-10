@@ -74,7 +74,8 @@ class WorldReplicationHistoryTruncationTest {
         history.recordBlock("world", 2, 64, 2, "DIRT", "STONE", 100L);
         history.recordBlock("world", 34, 64, 2, "DIRT", "STONE", 101L);
         for (int i = 0; i < 14; i++) history.recordBlock("world", 100 + i, 64, 2, "AIR", "STONE", 102L + i);
-        assertNull(history.blockStateAt("world", 2, 64, 2, 200L));
+        assertNull(history.blockStateAt("world", 2, 64, 2, 99L));
+        assertEquals("STONE", history.blockStateAt("world", 2, 64, 2, 200L));
         assertEquals("STONE", history.blockStateAt("world", 34, 64, 2, 200L));
     }
 
