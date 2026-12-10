@@ -1,6 +1,7 @@
 package com.sourcevolt.anticheatvolt.spigot.listeners;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -88,7 +89,10 @@ public class BlockListeners implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void recordPistonExtend(BlockPistonExtendEvent e) {
         Map<BlockKey, PendingBlockChange> changes = new LinkedHashMap<>();
-        for (Block block : e.getBlocks()) {
+        List<Block> moved = new ArrayList<>(e.getBlocks());
+        moved.sort(Comparator.comparingDouble(
+                block -> block.getLocation().distanceSquared(e.getBlock().getLocation())).reversed());
+        for (Block block : moved) {
             Block destination = block.getRelative(e.getDirection());
             mergeChange(changes, block, block.getType().name(), "AIR");
             mergeChange(changes, destination, destination.getType().name(), block.getType().name());
@@ -99,7 +103,10 @@ public class BlockListeners implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void recordPistonRetract(BlockPistonRetractEvent e) {
         Map<BlockKey, PendingBlockChange> changes = new LinkedHashMap<>();
-        for (Block block : e.getBlocks()) {
+        List<Block> moved = new ArrayList<>(e.getBlocks());
+        moved.sort(Comparator.comparingDouble(
+                block -> block.getLocation().distanceSquared(e.getBlock().getLocation())));
+        for (Block block : moved) {
             Block destination = block.getRelative(e.getDirection().getOppositeFace());
             mergeChange(changes, block, block.getType().name(), "AIR");
             mergeChange(changes, destination, destination.getType().name(), block.getType().name());
