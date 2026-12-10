@@ -41,14 +41,9 @@ public final class ScaffoldRiseCheckProcessor implements CheckProcessor {
 
     private void evaluateRecentPlacements(Player player) {
         List<BlockPlacementHistory.Frame> frames = playerState.blockPlacementHistory.snapshot();
-        String world = player.getWorld().getName();
         for (BlockPlacementHistory.Frame frame : frames) {
             if (frame.timestampNanos <= lastProcessedTimestamp) continue;
             lastProcessedTimestamp = frame.timestampNanos;
-            if (!frame.world.equals(world)) {
-                analyzer.reset();
-                continue;
-            }
             ScaffoldRiseAnalyzer.Finding finding = analyzer.accept(frame);
             if (finding == null) continue;
             if (lastAlertTimestamp != Long.MIN_VALUE
