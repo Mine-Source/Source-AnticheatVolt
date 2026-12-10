@@ -18,11 +18,14 @@ import org.bukkit.event.block.BlockFadeEvent;
 import org.bukkit.event.block.BlockFormEvent;
 import org.bukkit.event.block.BlockSpreadEvent;
 import org.bukkit.event.block.BlockGrowEvent;
+import org.bukkit.event.block.LeavesDecayEvent;
+import org.bukkit.event.block.SpongeAbsorbEvent;
 import org.bukkit.event.block.BlockMultiPlaceEvent;
 import org.bukkit.event.block.BlockFromToEvent;
 import org.bukkit.event.block.BlockPistonExtendEvent;
 import org.bukkit.event.block.BlockPistonRetractEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
+import org.bukkit.event.entity.EntityChangeBlockEvent;
 
 import com.sourcevolt.anticheatvolt.api.entity.Player;
 import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
@@ -134,6 +137,34 @@ public class BlockListeners implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void recordBlockSpread(BlockSpreadEvent e) {
         recordBlockTransition(e.getBlock(), e.getNewState());
+    }
+
+    /** Covers block transformations initiated by entities (e.g. Endermen and falling blocks). */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void recordEntityBlockChange(EntityChangeBlockEvent e) {
+        Block block = e.getBlock();
+        org.bukkit.block.data.BlockData next = e.getBlockData();
+        recordNearbyBlockChange(block, block.getType().name(), e.getTo().name(),
+                block.getBlockData().getAsString(), next.getAsString());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void recordLeavesDecay(LeavesDecayEvent e) {
+        Block block = e.getBlock();
+        recordNearbyBlockChange(block, block.getType().name(), "AIR",
+                block.getBlockData().getAsString(), "minecraft:air");
+    }
+
+    /** Sponge absorption changes several blocks as one event; keep it bounded as a batch. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void recordSpongeAbsorb(SpongeAbsorbEvent e) {
+        Map<BlockKey, PendingBlockChange> changes = new LinkedHashMap<>();
+        for (BlockState absorbed : e.getBlocks()) {
+            Block block = absorbed.getBlock();
+            mergeChange(changes, block, absorbed.getType().name(), "AIR",
+                    absorbed.getBlockData().getAsString(), "minecraft:air");
+        }
+        recordNearbyBlockChanges(changes.values());
     }
 
     private void recordBlockTransition(Block block, BlockState next) {
