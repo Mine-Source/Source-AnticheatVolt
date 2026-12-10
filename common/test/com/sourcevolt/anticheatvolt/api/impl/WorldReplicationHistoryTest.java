@@ -25,6 +25,10 @@ class WorldReplicationHistoryTest {
         WorldReplicationHistory.BlockChange latest =
                 history.blockAtOrBefore("world", 4, 70, -3, -200L);
         assertEquals("WATER", latest.after);
+        assertEquals("STONE", history.blockStateAt("world", 4, 70, -3, -600L));
+        assertEquals("AIR", history.blockStateAt("world", 4, 70, -3, -300L));
+        assertEquals("WATER", history.blockStateAt("world", 4, 70, -3, -200L));
+        assertNull(history.blockStateAt("world", 99, 70, 99, -200L));
     }
 
     @Test
