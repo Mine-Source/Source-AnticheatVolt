@@ -112,6 +112,8 @@ for old_path, new_path in sorted(renames, key=lambda pair: len(pair[0].parts), r
         raise RuntimeError("Refusing to overwrite existing path: " + str(new_path))
     old_path.rename(new_path)
 
+subprocess.run(["git", "add", "-A"], check=True)
+
 for raw_path in subprocess.check_output(["git", "ls-files", "-z"]).split(b"\0"):
     if not raw_path:
         continue
