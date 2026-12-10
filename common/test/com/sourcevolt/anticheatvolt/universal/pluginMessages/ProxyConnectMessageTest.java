@@ -36,6 +36,43 @@ class ProxyConnectMessageTest {
     }
 
     @Test
+    void rejectsNegativeCollectionCounts() throws IOException {
+        java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+        try (java.io.DataOutputStream output = new java.io.DataOutputStream(bytes)) {
+            output.writeByte(ClientModsListMessage.MESSAGE_ID);
+            output.writeInt(-1);
+        }
+
+        assertThrows(IOException.class, () -> NegativityMessagesManager.readMessage(bytes.toByteArray()));
+    }
+
+    @Test
+    void rejectsUnknownNestedRedisMessageIds() throws IOException {
+        java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+        try (java.io.DataOutputStream output = new java.io.DataOutputStream(bytes)) {
+            output.writeByte(RedisNegativityMessage.MESSAGE_ID);
+            output.writeUTF("00000000-0000-0000-0000-000000000001");
+            output.writeUTF("proxy-a");
+            output.writeByte(127);
+        }
+
+        assertThrows(IOException.class, () -> NegativityMessagesManager.readMessage(bytes.toByteArray()));
+    }
+
+    @Test
+    void rejectsRecursiveRedisMessageNesting() throws IOException {
+        java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+        try (java.io.DataOutputStream output = new java.io.DataOutputStream(bytes)) {
+            output.writeByte(RedisNegativityMessage.MESSAGE_ID);
+            output.writeUTF("00000000-0000-0000-0000-000000000001");
+            output.writeUTF("proxy-a");
+            output.writeByte(RedisNegativityMessage.MESSAGE_ID);
+        }
+
+        assertThrows(IOException.class, () -> NegativityMessagesManager.readMessage(bytes.toByteArray()));
+    }
+
+    @Test
     void rejectsInvalidServerNames() {
         assertThrows(IllegalArgumentException.class, () -> new ProxyConnectMessage(""));
         assertThrows(IllegalArgumentException.class, () -> new ProxyConnectMessage("x".repeat(129)));
