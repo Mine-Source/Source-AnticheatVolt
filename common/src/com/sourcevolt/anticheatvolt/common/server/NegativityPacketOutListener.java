@@ -27,12 +27,19 @@ public class NegativityPacketOutListener implements Listeners {
 		if(type.equals(PacketType.Server.BLOCK_CHANGE)) {
 			NPacketPlayOutBlockChange change = (NPacketPlayOutBlockChange) packet;
 			CompensatedWorld w = p.getWorld();
-			if(change.type != null) // type founded
-				w.addTimingBlock(p.getPing(), change.type, change.pos.getX(), change.pos.getY(), change.pos.getZ());
+			if (change.type != null) { // type found
+				// A newly connected player can report a zero ping before the first
+				// latency sample arrives; keep the compensation API's window valid.
+				long compensationWindow = Math.max(1L, p.getPing());
+				w.addTimingBlock(compensationWindow, change.type,
+						change.pos.getX(), change.pos.getY(), change.pos.getZ());
+			}
 		} else if(type.equals(PacketType.Server.MULTI_BLOCK_CHANGE)) {
 			NPacketPlayOutMultiBlockChange change = (NPacketPlayOutMultiBlockChange) packet;
 			CompensatedWorld w = p.getWorld();
-			change.blockStates.forEach((pos, m) -> w.addTimingBlock(p.getPing(), m, pos.getX(), pos.getY(), pos.getZ()));
+			long compensationWindow = Math.max(1L, p.getPing());
+			change.blockStates.forEach((pos, material) -> w.addTimingBlock(compensationWindow,
+					material, pos.getX(), pos.getY(), pos.getZ()));
 		} else if(type.equals(PacketType.Server.CUSTOM_PAYLOAD)) {
 			NPacketPlayOutCustomPayload a = (NPacketPlayOutCustomPayload) packet;
 			Adapter.getAdapter().debug(Debug.GENERAL, "Channel: " + a.channel);
