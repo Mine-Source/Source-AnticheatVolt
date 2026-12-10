@@ -19,6 +19,7 @@ import com.sourcevolt.anticheatvolt.api.events.player.PlayerMoveEvent;
 import com.sourcevolt.anticheatvolt.api.events.player.PlayerToggleActionEvent;
 import com.sourcevolt.anticheatvolt.api.events.player.PlayerToggleActionEvent.ToggleAction;
 import com.sourcevolt.anticheatvolt.api.packets.PacketType;
+import com.sourcevolt.anticheatvolt.api.location.Location;
 import com.sourcevolt.anticheatvolt.api.packets.packet.NPacket;
 import com.sourcevolt.anticheatvolt.api.packets.packet.playin.NPacketPlayInBlockDig;
 import com.sourcevolt.anticheatvolt.api.packets.packet.playin.NPacketPlayInBlockDig.DigAction;
