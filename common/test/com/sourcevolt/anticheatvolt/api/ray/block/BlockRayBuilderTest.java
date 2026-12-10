@@ -1,0 +1,106 @@
+package com.sourcevolt.anticheatvolt.api.ray.block;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+import java.util.Collections;
+import java.util.List;
+import java.util.Optional;
+
+import org.junit.jupiter.api.Test;
+
+import com.sourcevolt.anticheatvolt.api.block.Block;
+import com.sourcevolt.anticheatvolt.api.entity.Entity;
+import com.sourcevolt.anticheatvolt.api.location.Difficulty;
+import com.sourcevolt.anticheatvolt.api.location.Location;
+import com.sourcevolt.anticheatvolt.api.location.Vector;
+import com.sourcevolt.anticheatvolt.api.location.World;
+
+class BlockRayBuilderTest {
+
+    private final World world = new EmptyWorld();
+    private final Location origin = new Location(world, 0.5D, 64.0D, 0.5D);
+
+    @Test
+    void rejectsZeroDirectionInsteadOfCreatingAnUnboundedRay() {
+        assertThrows(IllegalArgumentException.class,
+                () -> new BlockRayBuilder(origin, Vector.ZERO).build());
+    }
+
+    @Test
+    void rejectsNonFiniteDirection() {
+        assertThrows(IllegalArgumentException.class,
+                () -> new BlockRayBuilder(origin, new Vector(Double.NaN, 0.0D, 1.0D)).build());
+        assertThrows(IllegalArgumentException.class,
+                () -> new BlockRayBuilder(origin, new Vector(Double.POSITIVE_INFINITY, 0.0D, 1.0D)).build());
+    }
+
+    @Test
+    void rejectsNonPositiveMaximumDistance() {
+        assertThrows(IllegalArgumentException.class,
+                () -> new BlockRayBuilder(origin, Vector.UNIT_Z).maxDistance(0).build());
+        assertThrows(IllegalArgumentException.class,
+                () -> new BlockRayBuilder(origin, Vector.UNIT_Z).maxDistance(-1).build());
+    }
+
+    @Test
+    void normalizingRayDirectionDoesNotMutateCallerVector() {
+        Vector direction = new Vector(0.0D, 0.0D, 4.0D);
+
+        new BlockRayBuilder(origin, direction).build();
+
+        assertEquals(4.0D, direction.length(), 1.0E-9D);
+    }
+
+    private static final class EmptyWorld extends World {
+        @Override
+        public String getName() {
+            return "ray-test";
+        }
+
+        @Override
+        public Block getBlockAt0(int x, int y, int z) {
+            return null;
+        }
+
+        @Override
+        public Difficulty getDifficulty() {
+            return Difficulty.NORMAL;
+        }
+
+        @Override
+        public int getMaxHeight() {
+            return 320;
+        }
+
+        @Override
+        public int getMinHeight() {
+            return -64;
+        }
+
+        @Override
+        public List<Entity> getEntities() {
+            return Collections.emptyList();
+        }
+
+        @Override
+        public Optional<Entity> getEntityById(int id) {
+            return Optional.empty();
+        }
+
+        @Override
+        public List<Entity> getNearEntity(Location location, double distance) {
+            return Collections.emptyList();
+        }
+
+        @Override
+        public boolean isChunkLoaded(int chunkX, int chunkZ) {
+            return true;
+        }
+
+        @Override
+        public Object getDefault() {
+            return this;
+        }
+    }
+}
