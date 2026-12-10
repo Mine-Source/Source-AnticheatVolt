@@ -22,6 +22,20 @@ class ProxyConnectMessageTest {
     }
 
     @Test
+    void rejectsTrailingBytesAfterAValidMessage() throws IOException {
+        byte[] encoded = NegativityMessagesManager.writeMessage(new ProxyConnectMessage("survival-01"));
+        byte[] withTrailingByte = java.util.Arrays.copyOf(encoded, encoded.length + 1);
+        withTrailingByte[withTrailingByte.length - 1] = 0x5A;
+
+        assertThrows(IOException.class, () -> NegativityMessagesManager.readMessage(withTrailingByte));
+    }
+
+    @Test
+    void rejectsEmptyPayloads() {
+        assertThrows(IOException.class, () -> NegativityMessagesManager.readMessage(new byte[0]));
+    }
+
+    @Test
     void rejectsInvalidServerNames() {
         assertThrows(IllegalArgumentException.class, () -> new ProxyConnectMessage(""));
         assertThrows(IllegalArgumentException.class, () -> new ProxyConnectMessage("x".repeat(129)));
