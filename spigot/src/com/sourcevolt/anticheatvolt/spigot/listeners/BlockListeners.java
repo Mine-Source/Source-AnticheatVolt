@@ -26,6 +26,7 @@ import com.sourcevolt.anticheatvolt.spigot.impl.block.SpigotBlock;
 import com.sourcevolt.anticheatvolt.spigot.impl.entity.SpigotEntityManager;
 
 public class BlockListeners implements Listener {
+    private static final int MAX_BLOCK_CHANGES_PER_EVENT = 512;
 
     @EventHandler
     public void onBlockBreak(org.bukkit.event.block.BlockBreakEvent e) {
@@ -159,6 +160,7 @@ public class BlockListeners implements Listener {
         if (before.equals(after)) return;
         BlockKey key = new BlockKey(block.getWorld().getName(), block.getX(), block.getY(), block.getZ());
         PendingBlockChange existing = changes.get(key);
+        if (existing == null && changes.size() >= MAX_BLOCK_CHANGES_PER_EVENT) return;
         if (existing == null) changes.put(key, new PendingBlockChange(block, before, after));
         else existing.after = after;
     }
