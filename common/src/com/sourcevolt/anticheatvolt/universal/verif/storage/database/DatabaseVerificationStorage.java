@@ -81,7 +81,7 @@ public class DatabaseVerificationStorage extends VerificationStorage {
 				stm.setInt(6, verif.getVersion());
 				stm.executeUpdate();
 			} catch (SQLException e) {
-				e.printStackTrace();
+				Adapter.getAdapter().getLogger().printError("Failed to save verification for player " + verif.getPlayerId() + ".", e);
 			}
 		});
 	}
