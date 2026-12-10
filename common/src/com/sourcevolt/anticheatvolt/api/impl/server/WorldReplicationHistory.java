@@ -1,0 +1,160 @@
+package com.sourcevolt.anticheatvolt.api.impl.server;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Bounded, per-player chronological replication journal for block and entity
+ * state changes. Timestamps must come from System.nanoTime(), never the client.
+ */
+public final class WorldReplicationHistory {
+    public static final int DEFAULT_CAPACITY = 2048;
+    public static final long DEFAULT_RETENTION_NANOS = 2_000_000_000L;
+
+    private final int capacity;
+    private final long retentionNanos;
+    private final ArrayDeque<Change> changes;
+    private long latestTimestamp = Long.MIN_VALUE;
+    private String world;
+
+    public WorldReplicationHistory() {
+        this(DEFAULT_CAPACITY, DEFAULT_RETENTION_NANOS);
+    }
+
+    public WorldReplicationHistory(int capacity, long retentionNanos) {
+        if (capacity < 16 || capacity > 65_536 || retentionNanos <= 0L
+                || retentionNanos > 30_000_000_000L) {
+            throw new IllegalArgumentException("Invalid world history bounds");
+        }
+        this.capacity = capacity;
+        this.retentionNanos = retentionNanos;
+        this.changes = new ArrayDeque<>(capacity);
+    }
+
+    public synchronized boolean recordBlock(String world, int x, int y, int z,
+            String before, String after, long timestampNanos) {
+        if (world == null || world.isBlank() || before == null || after == null) {
+            throw new IllegalArgumentException("Invalid block replication snapshot");
+        }
+        return append(new BlockChange(world, x, y, z, before, after, timestampNanos));
+    }
+
+    public synchronized boolean recordEntity(int entityId, UUID uuid, String world, String type,
+            double x, double y, double z, float yaw, float pitch,
+            double minX, double minY, double minZ, double maxX, double maxY, double maxZ,
+            boolean removed, long timestampNanos) {
+        if (entityId < 0 || uuid == null || world == null || world.isBlank()
+                || type == null || type.isBlank()
+                || !finite(x, y, z, yaw, pitch, minX, minY, minZ, maxX, maxY, maxZ)
+                || minX > maxX || minY > maxY || minZ > maxZ) {
+            throw new IllegalArgumentException("Invalid entity replication snapshot");
+        }
+        return append(new EntityChange(entityId, uuid, world, type, x, y, z, yaw, pitch,
+                minX, minY, minZ, maxX, maxY, maxZ, removed, timestampNanos));
+    }
+
+    private boolean append(Change change) {
+        if (world != null && !world.equals(change.world)) clear();
+        world = change.world;
+        if (change.timestampNanos < latestTimestamp) return false;
+        latestTimestamp = change.timestampNanos;
+        changes.addLast(change);
+        while (changes.size() > capacity) changes.removeFirst();
+        prune(change.timestampNanos);
+        return true;
+    }
+
+    private void prune(long nowNanos) {
+        while (!changes.isEmpty()) {
+            Change oldest = changes.peekFirst();
+            // Subtraction is safe for normal monotonic intervals and handles a
+            // negative System.nanoTime origin without assuming it is positive.
+            if (nowNanos - oldest.timestampNanos <= retentionNanos) break;
+            changes.removeFirst();
+        }
+    }
+
+    public synchronized BlockChange blockAtOrBefore(String world, int x, int y, int z, long timestampNanos) {
+        prune(timestampNanos);
+        Change[] snapshot = changes.toArray(new Change[0]);
+        for (int i = snapshot.length - 1; i >= 0; i--) {
+            Change change = snapshot[i];
+            if (change.timestampNanos > timestampNanos || !(change instanceof BlockChange)) continue;
+            BlockChange block = (BlockChange) change;
+            if (block.world.equals(world) && block.x == x && block.y == y && block.z == z) return block;
+        }
+        return null;
+    }
+
+    public synchronized EntityChange entityAtOrBefore(String world, int entityId, long timestampNanos) {
+        prune(timestampNanos);
+        Change[] snapshot = changes.toArray(new Change[0]);
+        for (int i = snapshot.length - 1; i >= 0; i--) {
+            Change change = snapshot[i];
+            if (change.timestampNanos > timestampNanos || !(change instanceof EntityChange)) continue;
+            EntityChange entity = (EntityChange) change;
+            if (entity.world.equals(world) && entity.entityId == entityId) return entity;
+        }
+        return null;
+    }
+
+    public synchronized List<Change> snapshot(long nowNanos) {
+        prune(nowNanos);
+        return Collections.unmodifiableList(new ArrayList<>(changes));
+    }
+
+    public synchronized void clear() {
+        changes.clear();
+        latestTimestamp = Long.MIN_VALUE;
+        world = null;
+    }
+
+    public synchronized int size() { return changes.size(); }
+    public int capacity() { return capacity; }
+    public long retentionNanos() { return retentionNanos; }
+
+    private static boolean finite(double... values) {
+        for (double value : values) if (!Double.isFinite(value)) return false;
+        return true;
+    }
+
+    public abstract static class Change {
+        public final String world;
+        public final long timestampNanos;
+        private Change(String world, long timestampNanos) {
+            this.world = world;
+            this.timestampNanos = timestampNanos;
+        }
+    }
+
+    public static final class BlockChange extends Change {
+        public final int x, y, z;
+        public final String before, after;
+        private BlockChange(String world, int x, int y, int z, String before, String after, long timestamp) {
+            super(world, timestamp);
+            this.x = x; this.y = y; this.z = z; this.before = before; this.after = after;
+        }
+    }
+
+    public static final class EntityChange extends Change {
+        public final int entityId;
+        public final UUID uuid;
+        public final String type;
+        public final double x, y, z, minX, minY, minZ, maxX, maxY, maxZ;
+        public final float yaw, pitch;
+        public final boolean removed;
+        private EntityChange(int entityId, UUID uuid, String world, String type,
+                double x, double y, double z, float yaw, float pitch,
+                double minX, double minY, double minZ, double maxX, double maxY, double maxZ,
+                boolean removed, long timestamp) {
+            super(world, timestamp);
+            this.entityId = entityId; this.uuid = uuid; this.type = type;
+            this.x = x; this.y = y; this.z = z; this.yaw = yaw; this.pitch = pitch;
+            this.minX = minX; this.minY = minY; this.minZ = minZ;
+            this.maxX = maxX; this.maxY = maxY; this.maxZ = maxZ; this.removed = removed;
+        }
+    }
+}
