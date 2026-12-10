@@ -411,6 +411,30 @@ public class NegativityCommand implements CommandListeners, TabListeners {
 			String name = (target == p ? "You" : target.getName());
 			
 			NegativityPlayer np = NegativityPlayer.getNegativityPlayer(target);
+			if (arg.length > 2 && arg[2].equalsIgnoreCase("movement")) {
+				if (!Perm.hasPerm(sender, Perm.ADMIN)) {
+					Messages.sendMessage(sender, "not_permission");
+					return false;
+				}
+				com.sourcevolt.anticheatvolt.api.movement.MovementCalibrationHistory history = np.movementCalibrationHistory;
+				List<com.sourcevolt.anticheatvolt.api.movement.MovementCalibrationHistory.Sample> samples = history.snapshot();
+				p.sendMessage(ChatColor.YELLOW + "--- Shadow movement calibration: " + target.getName() + " ---");
+				p.sendMessage(ChatColor.GOLD + "Samples: " + samples.size() + "/" + history.capacity());
+				if (samples.isEmpty()) {
+					p.sendMessage(ChatColor.GRAY + "No samples. Enable movement.prediction.shadow.enabled and collect normal-play traces.");
+				} else {
+					com.sourcevolt.anticheatvolt.api.movement.MovementCalibrationHistory.Sample latest = samples.get(samples.size() - 1);
+					p.sendMessage(ChatColor.GOLD + String.format(Locale.ROOT, "Residual mean: %.4f | p95: %.4f blocks",
+							history.meanResidual(), history.percentileResidual(0.95D)));
+					p.sendMessage(ChatColor.GRAY + "Latest: world=" + latest.world + ", surface=" + latest.supportMaterial
+							+ ", friction=" + String.format(Locale.ROOT, "%.3f", latest.surfaceFriction)
+							+ ", ground=" + latest.onGround + ", water=" + latest.inWater + ", climb=" + latest.climbing);
+					p.sendMessage(ChatColor.GRAY + String.format(Locale.ROOT,
+							"Input fwd=%.1f strafe=%.1f sprint=%s sneak=%s jump=%s",
+							latest.forwardInput, latest.strafeInput, latest.sprinting, latest.sneaking, latest.jumping));
+				}
+				return true;
+			}
 			p.sendMessage(ChatColor.YELLOW + "--- Checking debug for bypass ---");
 			p.sendMessage(ChatColor.GOLD + ada.getName() + ": " + ada.getVersion() + ". Negativity: " + ada.getPluginVersion());
 			boolean hasBypass = false;
@@ -579,7 +603,11 @@ public class NegativityCommand implements CommandListeners, TabListeners {
 						}
 					}
 				} else if (Adapter.getAdapter().getPlayer(arg[1]) != null) {
-					// /negativity verif <target> |
+					// /negativity verif <target> | or /negativity debug <target> movement
+					if (arg[0].equalsIgnoreCase("debug") && Perm.hasPerm(sender, Perm.ADMIN)
+							&& (prefix.isEmpty() || "movement".startsWith(prefix.toLowerCase(Locale.ROOT)))) {
+						suggestions.add("movement");
+					}
 					for (Cheat c : Cheat.values()) {
 						if (prefix.isEmpty() || c.getCommandName().toLowerCase(Locale.ROOT).startsWith(prefix.toLowerCase(Locale.ROOT))) {
 							suggestions.add(c.getCommandName());
