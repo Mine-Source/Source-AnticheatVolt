@@ -32,7 +32,7 @@ class NamedVersionBlockStateTest {
 
     @Test
     void modernSingleBlockChangeConsumesAndResolvesItsStateId() {
-        PacketSerializer serializer = new PacketSerializer(null);
+        PacketSerializer serializer = new PacketSerializer((com.sourcevolt.anticheatvolt.api.entity.Player) null);
         serializer.writeLong(packPosition(12, 64, -7));
         serializer.writeVarInt(0);
 

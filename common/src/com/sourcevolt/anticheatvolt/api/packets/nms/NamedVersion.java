@@ -65,11 +65,9 @@ public abstract class NamedVersion {
 	}
 
 	public void loadPostFlattening(String dir) {
-		Adapter ada = Adapter.getAdapter();
 		try (InputStream input = UniversalUtils.openBundledFile(dir + "blocks.json")) {
 			if (input == null) {
-				ada.getLogger().error("Blocks.json file doesn't exist for directory " + dir + ".");
-				return;
+				throw new IllegalStateException("Missing bundled block-state table: " + dir + "blocks.json");
 			}
 
 			StringBuilder blocks = new StringBuilder();
@@ -79,11 +77,12 @@ public abstract class NamedVersion {
 					blocks.append(line);
 				}
 			}
-
-			//loadBlocks(blocks.toString());
+			loadBlocks(blocks.toString());
+			if (materials.isEmpty()) {
+				throw new IllegalStateException("Bundled block-state table is empty: " + dir + "blocks.json");
+			}
 		} catch (Exception e) {
-			ada.getLogger().error("Failed to read blocks.json file.");
-			e.printStackTrace();
+			throw new IllegalStateException("Failed to load bundled block-state table: " + dir + "blocks.json", e);
 		}
 	}
 
