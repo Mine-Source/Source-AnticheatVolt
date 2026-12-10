@@ -35,7 +35,7 @@ public class DatabaseNegativityProofStorage extends NegativityProofStorage {
 				Adapter.getAdapter().getLogger().warn("Can't load proof storage because the database isn't fully available.");
 			}
 		} catch (SQLException e) {
-			e.printStackTrace();
+			Adapter.getAdapter().getLogger().printError("Proof database migration failed.", e);
 		}
 	}
 	
