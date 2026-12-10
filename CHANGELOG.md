@@ -1,4 +1,5 @@
 ## Unreleased
+- Fixed movement delta tracking: the packet observer now captures the previous cached location before updating it, preventing packet deltas from collapsing to zero; the post-dismount transition resets stale deltas.
 - Legacy packet pre-receive cancellation no longer suppresses follow-up anticheat inspection; documentation now makes clear that gameplay cancellation must use native Paper events.
 - Fixed 1.17+ Pong decoding to consume the full 32-bit ID; ping-spoof probes now use protocol-compatible IDs, bounded pending samples, expiry and repeated RTT deviations without external ICMP reachability checks.
 - Velocity now supports cancellable consumer-based repeating scheduler tasks; tick-to-millisecond conversion uses overflow-safe 50 ms ticks.
