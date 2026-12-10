@@ -23,14 +23,14 @@ class ReachHistoryTest {
         WorldReplicationHistory.EntityChange target = history.entityAtOrBefore("world", 5, 100L);
 
         assertTrue(ReachHistoryGuard.hasHistoricalPair(attacker, target, "world"));
-        assertFalse(Reach.hasHistoricalPair(null, target, "world"));
-        assertFalse(Reach.hasHistoricalPair(attacker, null, "world"));
-        assertFalse(Reach.hasHistoricalPair(attacker, target, "nether"));
+        assertFalse(ReachHistoryGuard.hasHistoricalPair(null, target, "world"));
+        assertFalse(ReachHistoryGuard.hasHistoricalPair(attacker, null, "world"));
+        assertFalse(ReachHistoryGuard.hasHistoricalPair(attacker, target, "nether"));
 
         history.recordEntity(5, id, "world", "PLAYER",
                 3, 64, 0, 0, 0, 2.7, 64, -0.3, 3.3, 65.8, 0.3,
                 true, 101L);
-        assertFalse(Reach.hasHistoricalPair(attacker,
+        assertFalse(ReachHistoryGuard.hasHistoricalPair(attacker,
                 history.entityAtOrBefore("world", 5, 101L), "world"));
     }
 }
