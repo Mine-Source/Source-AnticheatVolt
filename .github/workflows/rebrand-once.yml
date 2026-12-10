@@ -10,7 +10,6 @@ permissions:
 
 jobs:
   rebrand:
-    if: github.event.head_commit.message == 'chore: prepare complete Source AnticheatVolt branding cleanup'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout PR branch
@@ -30,6 +29,7 @@ jobs:
         run: |
           python3 tools/rebrand_once.py
           rm tools/rebrand_once.py
+          rm .github/workflows/rebrand-once.yml
           git diff --check
 
       - name: Reject remaining legacy identifiers outside legal attribution

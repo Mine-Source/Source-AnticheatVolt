@@ -39,6 +39,40 @@ def transform(value):
         value = value.replace(old, new)
     return value.replace("events/sourceanticheatvolt/", "events/anticheat/")
 
+def remove_inherited_vpn_provider(content):
+    if URL not in content:
+        return content
+    start_marker = "private void lookupAndCache(String ip) {"
+    start = content.find(start_marker)
+    if start < 0:
+        raise RuntimeError("Could not locate the audited VPN lookup method.")
+    end = content.find("\n\t}", start)
+    if end < 0:
+        raise RuntimeError("Could not locate the end of the VPN lookup method.")
+    end += len("\n\t}")
+    replacement = (
+        "private void lookupAndCache(String ip) {\n"
+        "\t\t// No inherited third-party IP reputation service is bundled; "
+        "lookups fail open until a provider is explicitly configured.\n"
+        "\t\tAdapter.getAdapter().debug(com.sourcevolt.anticheatvolt.universal.logger.Debug.BEHAVIOR,\n"
+        "\t\t\t\t\"VPN lookup skipped: no provider is configured.\");\n"
+        "\t}"
+    )
+    content = content[:start] + replacement + content[end:]
+    for item in (
+        "import java.io.InputStream;\n",
+        "import java.net.HttpURLConnection;\n",
+        "import java.net.URL;\n",
+        "import java.nio.charset.StandardCharsets;\n",
+        "import com.sourcevolt.anticheatvolt.api.json.JSONObject;\n",
+        "import com.sourcevolt.anticheatvolt.api.json.parser.JSONParser;\n",
+        "import com.sourcevolt.anticheatvolt.api.json.parser.ParseException;\n",
+    ):
+        content = content.replace(item, "")
+    if URL in content:
+        raise RuntimeError("The inherited VPN endpoint remains after rewriting.")
+    return content
+
 paths = subprocess.check_output(["git", "ls-files", "-z"]).split(b"\0")
 renames = []
 for raw_path in paths:
@@ -56,27 +90,7 @@ for raw_path in paths:
     except (FileNotFoundError, UnicodeDecodeError):
         continue
 
-    content = original
-    if path.name == "VpnChecker.java" and URL in content:
-        old_line = 'URL url = new URL("' + URL + '" + ip);'
-        new_line = (
-            '// No inherited third-party IP reputation service is bundled; '
-            'lookups fail open until a provider is explicitly configured.'
-        )
-        if old_line not in content:
-            raise RuntimeError("VPN provider call did not match the audited source.")
-        content = content.replace(old_line, new_line)
-        for item in (
-            "import java.io.InputStream;\n",
-            "import java.net.HttpURLConnection;\n",
-            "import java.net.URL;\n",
-            "import java.nio.charset.StandardCharsets;\n",
-            "import com.sourcevolt.anticheatvolt.api.json.JSONObject;\n",
-            "import com.sourcevolt.anticheatvolt.api.json.parser.JSONParser;\n",
-            "import com.sourcevolt.anticheatvolt.api.json.parser.ParseException;\n",
-        ):
-            content = content.replace(item, "")
-
+    content = remove_inherited_vpn_provider(original) if path.name == "VpnChecker.java" else original
     updated = transform(content)
     if "old SourceAnticheatVolt command aliases" in updated:
         updated = updated.replace(
