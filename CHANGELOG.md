@@ -1,4 +1,5 @@
 ## Unreleased
+- Database migration startup now fails visibly when packaged migration resources are missing or unreadable instead of silently continuing with an incomplete schema.
 - Made database migrations synchronous on the startup path, closed migration query result sets, and stopped swallowing SQL failures so account-schema errors remain visible to startup.
 - Hardened account IP lookups: select only UUIDs, close JDBC result sets correctly, avoid blocking on an immediately joined async task, and report unavailable database connections.
 
