@@ -27,7 +27,9 @@ public final class PaperMovementPredictor {
         if (player == null || from == null || to == null || state == null
                 || from.getWorld() == null || to.getWorld() != from.getWorld()
                 || player.isDead() || player.isFlying() || player.isGliding()
-                || player.isRiptiding() || player.isInsideVehicle()) return false;
+                || player.isRiptiding() || player.isInsideVehicle()
+                || player.hasPotionEffect(PotionEffectType.LEVITATION)
+                || player.hasPotionEffect(PotionEffectType.SLOW_FALLING)) return false;
 
         Input input = player.getCurrentInput();
         if (input == null) return false;
