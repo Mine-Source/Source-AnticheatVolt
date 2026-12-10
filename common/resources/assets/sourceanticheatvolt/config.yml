@@ -90,6 +90,13 @@ punishments:
   staged:
     enabled: false
 
+# Shadow prediction collects Paper movement/input residuals for calibration only.
+# It never alerts or punishes. Keep disabled until live trace collection is planned.
+movement:
+  prediction:
+    shadow:
+      enabled: false
+
 # Bypass when you add effects
 #
 items:
