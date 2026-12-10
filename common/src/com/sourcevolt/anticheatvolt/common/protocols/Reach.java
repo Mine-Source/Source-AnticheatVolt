@@ -17,6 +17,8 @@ import com.sourcevolt.anticheatvolt.api.item.Material;
 import com.sourcevolt.anticheatvolt.api.item.Materials;
 import com.sourcevolt.anticheatvolt.api.location.Location;
 import com.sourcevolt.anticheatvolt.api.maths.Point;
+import com.sourcevolt.anticheatvolt.api.movement.MovementHistory;
+import com.sourcevolt.anticheatvolt.api.impl.server.WorldReplicationHistory;
 import com.sourcevolt.anticheatvolt.api.packets.packet.NPacket;
 import com.sourcevolt.anticheatvolt.api.packets.packet.playin.NPacketPlayInUseEntity;
 import com.sourcevolt.anticheatvolt.api.protocols.Check;
@@ -55,26 +57,57 @@ public class Reach extends Cheat {
 			if (inHand != null && IGNORED_TYPE.contains(inHand.getType()))
 				return;
 			Entity cible = p.getWorld().getEntityById(useEntity.entityId).orElse(null);
-			if (cible == null) {
-				Adapter.getAdapter().debug(Debug.CHECK, "Failed to find entity with ID " + useEntity.entityId + ", all: " + p.getWorld().getEntities());
+			long rewindTimestamp = np.getPingedTimestampNanos();
+			MovementHistory.Frame movement = np.movementHistory.atOrBefore(rewindTimestamp);
+			WorldReplicationHistory.EntityChange historical = p.getWorld()
+					.getEntityChangeAtOrBefore(useEntity.entityId, rewindTimestamp);
+			if (historical != null && historical.removed) return;
+			if (cible == null && historical == null) {
+				Adapter.getAdapter().debug(Debug.CHECK, "Failed to find entity with ID " + useEntity.entityId + " in live or retained history.");
 				return;
 			}
-			Location cibleLocation = cible.getLocation();
-			double dis = getDistanceNearest(p, cible);
+
 			Location loc = p.getLocation();
-			//p.sendMessage(ChatColor.color("&7Reach: " + getColoredDistance(dis) + "&7, basic: " + getColoredDistance(getDistanceBasic(p, cible)) + "&7, head: " + getColoredDistance(getDistanceHead(p, cible)) + "&7, nearest: " + getColoredDistance(getDistanceNearest(p, cible))));
+			Location cibleLocation;
+			double dis;
+			String targetName;
+			if (historical != null) {
+				double eyeOffset = p.getEyeLocation().getY() - p.getLocation().getY();
+				double eyeX = movement != null && movement.world.equals(historical.world) ? movement.x : p.getEyeLocation().getX();
+				double eyeY = movement != null && movement.world.equals(historical.world) ? movement.y + eyeOffset : p.getEyeLocation().getY();
+				double eyeZ = movement != null && movement.world.equals(historical.world) ? movement.z : p.getEyeLocation().getZ();
+				dis = distanceToBox(eyeX, eyeY, eyeZ, historical);
+				cibleLocation = new Location(p.getWorld(), historical.x, historical.y, historical.z);
+				targetName = cible != null ? cible.getName() : historical.type;
+				if (movement != null && movement.world.equals(historical.world)) {
+					loc = new Location(p.getWorld(), movement.x, movement.y, movement.z, movement.yaw, movement.pitch);
+				}
+			} else {
+				cibleLocation = cible.getLocation();
+				dis = getDistanceNearest(p, cible);
+				targetName = cible.getName();
+			}
 			recordData(p.getUniqueId(), HIT_DISTANCE, dis);
-			Adapter.getAdapter().debug(Debug.CHECK, "Distance between " + p.getName() + " and " + cible.getName() + ": " + dis);
+			Adapter.getAdapter().debug(Debug.CHECK, "Distance between " + p.getName() + " and " + targetName + ": " + dis);
 			double max = getConfig().getDouble("checks.reach-event.value", 3.2) + (p.getGameMode().equals(GameMode.CREATIVE) ? 1 : 0);
 			if (dis > max) {
 				if (Negativity.alertMod(ReportType.WARNING, p, this, parseInPorcent((dis - max) * 90), "reach-event",
-						"Eye-to-hitbox distance: " + dis + ". Loc: " + loc + ", target: " + cibleLocation,
-						hoverMsg("distance", "%name%", cible.getName(), "%distance%", String.format("%.2f", dis))) && isSetBack())
+						"Rewound eye-to-hitbox distance: " + dis + ". Player: " + loc + ", target: " + cibleLocation
+							+ ", rewindNanos: " + rewindTimestamp,
+						hoverMsg("distance", "%name%", targetName, "%distance%", String.format("%.2f", dis))) && isSetBack())
 					e.setCancelled(true);
 			}
 		}
 	}
 	
+	private static double distanceToBox(double x, double y, double z, WorldReplicationHistory.EntityChange box) {
+		double nearestX = Math.max(box.minX, Math.min(x, box.maxX));
+		double nearestY = Math.max(box.minY, Math.min(y, box.maxY));
+		double nearestZ = Math.max(box.minZ, Math.min(z, box.maxZ));
+		double dx = x - nearestX, dy = y - nearestY, dz = z - nearestZ;
+		return Math.sqrt(dx * dx + dy * dy + dz * dz);
+	}
+
 	protected double getDistanceBasic(Player p, Entity et) {
 		return p.getLocation().distance(et.getLocation());
 	}
