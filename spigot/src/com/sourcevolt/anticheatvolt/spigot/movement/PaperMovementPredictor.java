@@ -28,6 +28,7 @@ public final class PaperMovementPredictor {
                 || from.getWorld() == null || to.getWorld() != from.getWorld()
                 || player.isDead() || player.isFlying() || player.isGliding()
                 || player.isRiptiding() || player.isInsideVehicle()
+                || player.isClimbing()
                 || player.hasPotionEffect(PotionEffectType.LEVITATION)
                 || player.hasPotionEffect(PotionEffectType.SLOW_FALLING)) return false;
 
@@ -53,7 +54,6 @@ public final class PaperMovementPredictor {
 
         boolean onGround = player.isOnGround();
         boolean inWater = player.isInWater();
-        boolean climbing = player.isClimbing();
         double forward = (input.isForward() ? 1.0D : 0.0D) - (input.isBackward() ? 1.0D : 0.0D);
         double strafe = (input.isRight() ? 1.0D : 0.0D) - (input.isLeft() ? 1.0D : 0.0D);
         boolean sprinting = player.isSprinting();
@@ -80,7 +80,7 @@ public final class PaperMovementPredictor {
             MovementSimulator.Input movementInput = new MovementSimulator.Input(
                     forward, strafe, from.getYaw(), input.isJump(), sprinting, sneaking, jumpBoost);
             MovementSimulator.Environment environment = new MovementSimulator.Environment(
-                    onGround, inWater, climbing, friction);
+                    onGround, inWater, false, friction);
             MovementSimulator.StepResult prediction = MovementSimulator.step(current, movementInput,
                     environment, config, new PaperCollisionResolver(player));
 
@@ -91,7 +91,7 @@ public final class PaperMovementPredictor {
                     System.nanoTime(), from.getWorld().getName(), supportMaterial.name(),
                     prediction.actualDelta.x, prediction.actualDelta.y, prediction.actualDelta.z,
                     observedX, observedY, observedZ, friction, forward, strafe,
-                    onGround, inWater, climbing, sprinting, sneaking, input.isJump()));
+                    onGround, inWater, false, sprinting, sneaking, input.isJump()));
             state.lastMovementCalibrationGameTick = gameTick;
             return true;
         } catch (IllegalArgumentException | IllegalStateException ignored) {
