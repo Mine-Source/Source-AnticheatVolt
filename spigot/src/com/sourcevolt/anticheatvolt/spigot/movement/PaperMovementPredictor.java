@@ -31,6 +31,8 @@ public final class PaperMovementPredictor {
                 || player.hasPotionEffect(PotionEffectType.LEVITATION)
                 || player.hasPotionEffect(PotionEffectType.SLOW_FALLING)) return false;
 
+        long gameTick = player.getWorld().getGameTime();
+        if (state.lastMovementCalibrationGameTick == gameTick) return false;
         Input input = player.getCurrentInput();
         if (input == null) return false;
         Vector velocity = player.getVelocity();
@@ -90,6 +92,7 @@ public final class PaperMovementPredictor {
                     prediction.actualDelta.x, prediction.actualDelta.y, prediction.actualDelta.z,
                     observedX, observedY, observedZ, friction, forward, strafe,
                     onGround, inWater, climbing, sprinting, sneaking, input.isJump()));
+            state.lastMovementCalibrationGameTick = gameTick;
             return true;
         } catch (IllegalArgumentException | IllegalStateException ignored) {
             // Invalid, unsupported or unloaded snapshots are omitted from calibration.
