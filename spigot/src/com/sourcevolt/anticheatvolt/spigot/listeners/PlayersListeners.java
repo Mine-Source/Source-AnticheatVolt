@@ -1,13 +1,17 @@
 package com.sourcevolt.anticheatvolt.spigot.listeners;
 
+import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.player.AsyncPlayerChatEvent;
 import org.bukkit.event.player.PlayerCommandPreprocessEvent;
 import org.bukkit.event.player.PlayerToggleSneakEvent;
 import org.bukkit.event.player.PlayerToggleSprintEvent;
+import java.util.concurrent.ExecutionException;
+import java.util.logging.Level;
 import org.bukkit.event.entity.EntityRegainHealthEvent;
 import org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason;
 import org.bukkit.event.entity.PlayerDeathEvent;
@@ -34,6 +38,7 @@ import com.sourcevolt.anticheatvolt.api.events.player.PlayerLeaveEvent;
 import com.sourcevolt.anticheatvolt.api.events.player.PlayerRegainHealthEvent;
 import com.sourcevolt.anticheatvolt.api.events.player.PlayerTeleportEvent;
 import com.sourcevolt.anticheatvolt.api.location.World;
+import com.sourcevolt.anticheatvolt.spigot.SpigotNegativity;
 import com.sourcevolt.anticheatvolt.spigot.impl.entity.SpigotEntityManager;
 import com.sourcevolt.anticheatvolt.spigot.impl.entity.SpigotPlayer;
 import com.sourcevolt.anticheatvolt.spigot.impl.item.SpigotItemStack;
@@ -136,6 +141,40 @@ public class PlayersListeners implements Listener {
 		EventManager.callEvent(event);
 		if (event.isCancelled()) {
 			e.setCancelled(true);
+		}
+	}
+
+	@EventHandler(priority = EventPriority.HIGH)
+	public void onAsyncChat(AsyncPlayerChatEvent e) {
+		if (e.getPlayer().hasMetadata("NPC")) {
+			return;
+		}
+		com.sourcevolt.anticheatvolt.api.events.player.PlayerChatEvent event =
+				new com.sourcevolt.anticheatvolt.api.events.player.PlayerChatEvent(
+						SpigotEntityManager.getPlayer(e.getPlayer()), e.getMessage());
+
+		if (e.isAsynchronous()) {
+			try {
+				Bukkit.getScheduler().callSyncMethod(SpigotNegativity.getInstance(), () -> {
+					EventManager.callEvent(event);
+					return null;
+				}).get();
+			} catch (InterruptedException interrupted) {
+				Thread.currentThread().interrupt();
+				return;
+			} catch (ExecutionException failure) {
+				SpigotNegativity.getInstance().getLogger().log(Level.SEVERE,
+						"Could not process chat on the server thread", failure.getCause());
+				return;
+			}
+		} else {
+			EventManager.callEvent(event);
+		}
+
+		if (event.isCancelled()) {
+			e.setCancelled(true);
+		} else if (!event.getMessage().equals(e.getMessage())) {
+			e.setMessage(event.getMessage());
 		}
 	}
 
