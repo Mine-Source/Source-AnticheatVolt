@@ -66,6 +66,8 @@ public class NegativityPacketInListener implements Listeners {
 				if (flying.hasPos) {
 					p.setLocation(flying.getLocation(p.getWorld()));
 				}
+				np.lastDelta = np.delta;
+				np.delta = new Location(p.getWorld(), 0, 0, 0, 0, 0);
 				return;
 			}
 			np.addTick();
