@@ -121,10 +121,12 @@ public class FileNegativityAccountStorage extends NegativityAccountStorage {
 			accountConfig.directSave();
 			
 			// now check for IP file
-			List<String> uuidPerIP = ipConfig.getStringList(account.getIp());
-			uuidPerIP.add(uuid);
-			ipConfig.set(account.getIp(), uuidPerIP.stream().distinct().collect(Collectors.toList()));
-			ipConfig.directSave();
+			synchronized (ipConfig) {
+				List<String> uuidPerIP = ipConfig.getStringList(account.getIp());
+				uuidPerIP.add(uuid);
+				ipConfig.set(account.getIp(), uuidPerIP.stream().distinct().collect(Collectors.toList()));
+				ipConfig.directSave();
+			}
 		});
 	}
 
@@ -195,6 +197,8 @@ public class FileNegativityAccountStorage extends NegativityAccountStorage {
 	
 	@Override
 	public List<UUID> getPlayersOnIP(String ip) {
-		return ipConfig.getStringList(ip).stream().map(UUID::fromString).collect(Collectors.toList());
+		synchronized (ipConfig) {
+			return ipConfig.getStringList(ip).stream().map(UUID::fromString).collect(Collectors.toList());
+		}
 	}
 }
