@@ -13,6 +13,7 @@ import org.bukkit.event.player.PlayerToggleSprintEvent;
 import java.util.concurrent.ExecutionException;
 import java.util.logging.Level;
 import org.bukkit.event.entity.EntityRegainHealthEvent;
+import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.AsyncPlayerPreLoginEvent;
@@ -346,6 +347,13 @@ public class PlayersListeners implements Listener {
 		EventManager.callEvent(new PlayerTeleportEvent(p, SpigotLocation.toCommon(e.getFrom(), p), SpigotLocation.toCommon(e.getTo(), p)));
 	}
 	
+	@EventHandler
+	public void onPlayerDeath(PlayerDeathEvent e) {
+		if (!e.getEntity().hasMetadata("NPC")) {
+			PaperEntityReplication.record(e.getEntity(), e.getEntity().getLocation(), true);
+		}
+	}
+
 	@EventHandler
 	public void onPlayerJoin(PlayerJoinEvent e) {
 		Player p = e.getPlayer();
