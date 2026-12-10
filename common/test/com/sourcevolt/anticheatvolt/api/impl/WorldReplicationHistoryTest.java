@@ -1,0 +1,73 @@
+package com.sourcevolt.anticheatvolt.api.impl;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import java.util.UUID;
+
+import org.junit.jupiter.api.Test;
+
+import com.sourcevolt.anticheatvolt.api.impl.server.WorldReplicationHistory;
+
+class WorldReplicationHistoryTest {
+
+    @Test
+    void recordsAndRewindsBlockChangesUsingServerTime() {
+        WorldReplicationHistory history = new WorldReplicationHistory(32, 1_000L);
+        assertTrue(history.recordBlock("world", 4, 70, -3, "STONE", "AIR", -500L));
+        assertTrue(history.recordBlock("world", 4, 70, -3, "AIR", "WATER", -250L));
+
+        WorldReplicationHistory.BlockChange beforeSecondChange =
+                history.blockAtOrBefore("world", 4, 70, -3, -300L);
+        assertNotNull(beforeSecondChange);
+        assertEquals("STONE", beforeSecondChange.before);
+        assertEquals("AIR", beforeSecondChange.after);
+
+        WorldReplicationHistory.BlockChange latest =
+                history.blockAtOrBefore("world", 4, 70, -3, -200L);
+        assertEquals("WATER", latest.after);
+    }
+
+    @Test
+    void rejectsOutOfOrderSnapshotsAndBoundsCapacity() {
+        WorldReplicationHistory history = new WorldReplicationHistory(16, 10_000L);
+        assertTrue(history.recordBlock("world", 0, 0, 0, "AIR", "STONE", 10L));
+        assertFalse(history.recordBlock("world", 1, 0, 0, "AIR", "DIRT", 9L));
+        for (int i = 1; i <= 20; i++) {
+            assertTrue(history.recordBlock("world", i, 0, 0, "AIR", "STONE", 10L + i));
+        }
+        assertEquals(16, history.size());
+        assertNull(history.blockAtOrBefore("world", 0, 0, 0, 100L));
+    }
+
+    @Test
+    void clearsWhenWorldChangesAndExpiresOldEntries() {
+        WorldReplicationHistory history = new WorldReplicationHistory(32, 100L);
+        history.recordBlock("world-a", 0, 0, 0, "STONE", "AIR", 100L);
+        history.recordBlock("world-b", 0, 0, 0, "AIR", "DIRT", 150L);
+        assertEquals(1, history.size());
+        assertNull(history.blockAtOrBefore("world-a", 0, 0, 0, 150L));
+        assertEquals("DIRT", history.blockAtOrBefore("world-b", 0, 0, 0, 150L).after);
+        assertTrue(history.snapshot(300L).isEmpty());
+    }
+
+    @Test
+    void storesEntityLifecycleAndRejectsInvalidBounds() {
+        WorldReplicationHistory history = new WorldReplicationHistory(32, 1_000L);
+        UUID id = UUID.randomUUID();
+        assertTrue(history.recordEntity(7, id, "world", "ZOMBIE",
+                1, 2, 3, 90, 0, 0.7, 2, 2.7, 1.3, 3.9, 3.3,
+                false, 20L));
+        WorldReplicationHistory.EntityChange snapshot = history.entityAtOrBefore("world", 7, 20L);
+        assertNotNull(snapshot);
+        assertEquals(id, snapshot.uuid);
+        assertEquals("ZOMBIE", snapshot.type);
+        assertFalse(snapshot.removed);
+
+        assertTrue(history.recordEntity(7, id, "world", "ZOMBIE",
+                1, 2, 3, 90, 0, 0.7, 2, 2.7, 1.3, 3.9, 3.3,
+                true, 21L));
+        assertTrue(history.entityAtOrBefore("world", 7, 21L).removed);
+        assertThrows(IllegalArgumentException.class, () -> history.recordEntity(8, id, "world", "ZOMBIE",
+                1, 2, 3, 0, 0, 4, 2, 2, 1, 3, 3, false, 22L));
+    }
+}
