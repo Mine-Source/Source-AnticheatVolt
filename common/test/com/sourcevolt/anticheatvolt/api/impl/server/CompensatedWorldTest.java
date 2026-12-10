@@ -60,6 +60,23 @@ class CompensatedWorldTest {
         assertTrue(view.getTrackedBlockTransitionCount() <= 4096);
     }
 
+    @Test
+    void expiringOverlayInvalidatesPreviouslyCachedCompensatedBlock() {
+        MutableWorld backing = new MutableWorld();
+        CompensatedWorld view = new CompensatedWorld(null, backing);
+
+        assertEquals("stone", view.getBlockAt(2, 65, 3).getType().getId());
+        view.addTimingBlock(60_000, new CompensatedMaterial("dirt"), 2, 65, 3);
+        backing.material = new CompensatedMaterial("dirt");
+        assertEquals("stone", view.getBlockAt(2, 65, 3).getType().getId());
+
+        // Advance the cleanup clock deterministically instead of sleeping.
+        view.cleanupExpiredTransitions(Long.MAX_VALUE);
+
+        assertEquals("dirt", view.getBlockAt(2, 65, 3).getType().getId());
+        assertEquals(0, view.getTrackedBlockTransitionCount());
+    }
+
     private static final class MutableWorld extends World {
         private volatile Material material = new CompensatedMaterial("stone");
 
