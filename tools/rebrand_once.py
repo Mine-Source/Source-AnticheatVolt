@@ -64,7 +64,6 @@ def remove_inherited_vpn_provider(content):
         "import java.net.HttpURLConnection;\n",
         "import java.net.URL;\n",
         "import java.nio.charset.StandardCharsets;\n",
-        "import com.sourcevolt.anticheatvolt.api.json.JSONObject;\n",
         "import com.sourcevolt.anticheatvolt.api.json.parser.JSONParser;\n",
         "import com.sourcevolt.anticheatvolt.api.json.parser.ParseException;\n",
     ):
