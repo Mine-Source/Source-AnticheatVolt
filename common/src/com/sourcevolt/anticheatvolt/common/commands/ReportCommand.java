@@ -42,6 +42,14 @@ public class ReportCommand implements CommandListeners, TabListeners {
 		}
 	}
 
+	static List<String> drainPendingReports() {
+		synchronized (REPORT_LAST) {
+			List<String> pending = new ArrayList<>(REPORT_LAST);
+			REPORT_LAST.clear();
+			return pending;
+		}
+	}
+
 	@Override
 	public boolean onCommand(CommandSender sender, String[] arg, String prefix) {
 		if(!Perm.hasPerm(sender, Perm.REPORT)) {
