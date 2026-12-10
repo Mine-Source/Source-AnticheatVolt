@@ -58,7 +58,9 @@ public class SpigotNegativity extends JavaPlugin {
 			getLogger().info("");
 			getLogger().info("------ Source AnticheatVolt ------");
 		}
-		Adapter.setAdapter(new SpigotAdapter(this));
+		SpigotAdapter adapter = new SpigotAdapter(this);
+		Adapter.setAdapter(adapter);
+		adapter.reloadConfig();
 
 		SpigotVersionAdapter versionAdapter = SpigotVersionAdapter.getVersionAdapter();
 		Version v = versionAdapter.getVersion();
