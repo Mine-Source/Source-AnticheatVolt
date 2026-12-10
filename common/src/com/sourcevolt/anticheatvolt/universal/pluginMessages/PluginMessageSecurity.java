@@ -23,7 +23,7 @@ public final class PluginMessageSecurity {
     private static final int NONCE_LENGTH = 16;
     private static final int MAC_LENGTH = 32;
     private static final int HEADER_LENGTH = MAGIC.length + Long.BYTES + NONCE_LENGTH + Integer.BYTES;
-    private static final int MAX_ENVELOPE_LENGTH = 262_144;
+    public static final int MAX_ENVELOPE_LENGTH = 262_144;
     private static final int MAX_PAYLOAD_LENGTH = MAX_ENVELOPE_LENGTH - HEADER_LENGTH - MAC_LENGTH;
     private static final long CLOCK_SKEW_MILLIS = 30_000L;
     private static final int MAX_REPLAY_ENTRIES = 65_536;
