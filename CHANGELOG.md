@@ -1,4 +1,5 @@
 ## Unreleased
+- Compensated-world transition counts now prune expired overlays before reporting, with deterministic regression coverage.
 - Hardened Scaffold Rise diagnostics: fixed first-solid-slot scanning, capped evidence history and counters, and made numeric proof formatting locale-independent.
 - Native movement snapshots now retain each player's compensated-world wrapper so block checks include that player's pending world transitions.
 - Player teardown now releases native movement reconciliation references and historical location samples along with compensated block history.
