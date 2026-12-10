@@ -162,9 +162,9 @@ public class DatabaseNegativityAccountStorage extends NegativityAccountStorage {
 
 	private static String serializeReports(NegativityAccount account) {
 		StringJoiner joiner = new StringJoiner(";");
-		account.getReports().forEach((r) -> {
-			joiner.add(r.toJsonString());
-		});
+		synchronized (account.getReports()) {
+			account.getReports().forEach(report -> joiner.add(report.toJsonString()));
+		}
 		return joiner.toString();
 	}
 
