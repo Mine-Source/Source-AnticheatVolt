@@ -75,12 +75,12 @@ public class SpigotAdapter extends Adapter {
 	            }
 	        } catch (IllegalArgumentException ignored){}
 		}        
-		this.config = UniversalUtils.loadConfig(new File(pl.getDataFolder(), "config.yml"), "config.yml");
 		this.translationProviderFactory = new NegativityTranslationProviderFactory(
 				pl.getDataFolder().toPath().resolve("lang"), "SourceAnticheatVolt", "CheatHover");
 		this.logger = new JavaLoggerAdapter(pl.getLogger());
 		this.itemRegistrar = new SpigotItemRegistrar();
 		this.scheduler = new SpigotScheduler(pl);
+		this.config = null; // Loaded only after this adapter is installed globally.
 	}
 	
 	@Override
