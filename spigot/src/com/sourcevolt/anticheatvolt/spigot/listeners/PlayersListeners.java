@@ -57,6 +57,7 @@ public class PlayersListeners implements Listener {
 		// Stop packet/check processing immediately; cache removal remains
 		// delayed briefly so the platform can finish its quit callbacks safely.
 		np.setDisconnecting(true);
+		np.movementHistory.clear();
 		PlayerLeaveEvent event = new PlayerLeaveEvent(np.getPlayer(), np, e.getQuitMessage());
 		EventManager.callEvent(event);
 		e.setQuitMessage(event.getQuitMessage());
@@ -286,6 +287,10 @@ public class PlayersListeners implements Listener {
 	
 	@EventHandler
 	public void onChangeWorld(PlayerChangedWorldEvent e) {
+		NegativityPlayer state = NegativityPlayer.getCached(e.getPlayer().getUniqueId());
+		if (state != null) {
+			state.movementHistory.clear();
+		}
 		org.bukkit.World old = e.getPlayer().getWorld();
 		EventManager.callEvent(new PlayerChangeWorldEvent(SpigotEntityManager.getPlayer(e.getPlayer()), World.getWorld(old.getName(), (a) -> new SpigotWorld(old))));
 	}
