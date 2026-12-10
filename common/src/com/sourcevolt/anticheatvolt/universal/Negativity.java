@@ -133,12 +133,18 @@ public class Negativity {
 		EventManager.callEvent(alert);
 		if (alert.isCancelled() || !alert.isAlert())
 			return false;
+		// Preserve structured evidence independently from legacy account warnings.
+		// The timestamp is generated here on the server; packet/client clocks are ignored.
+		String evidenceCheck = checkName == null || checkName.isBlank() ? c.getKey().getLowerKey() : checkName;
+		np.violationLedger.record(evidenceCheck, Math.max(0, Math.min(100, reliability)),
+				Math.max(1L, Math.min(100L, amount)), proof == null ? "" : proof, System.nanoTime());
 		long oldWarn = np.addWarn(c, reliability, amount);
 		if (oldWarn == -1) // no warn added
 			return false;
 		if (log && !type.equals(ReportType.INFO))
 			NegativityProofStorage.getStorage().saveProof(new Proof(np, type, c.getKey(), checkName, ping, amount, reliability, proof));
-		if (c.allowKick() && ((long) (oldWarn / c.getAlertToKick())) < ((long) (np.getWarn(c) / c.getAlertToKick()))) { // if reach new alert state
+		boolean stagedPunishments = Adapter.getAdapter().getConfig().getBoolean("punishments.staged.enabled", false);
+		if (stagedPunishments && c.allowKick() && ((long) (oldWarn / c.getAlertToKick())) < ((long) (np.getWarn(c) / c.getAlertToKick()))) { // if reach new alert state
 			PlayerCheatKickEvent kick = new PlayerCheatKickEvent(p, c, reliability);
 			EventManager.callEvent(kick);
 			if (!kick.isCancelled()) {
@@ -160,7 +166,7 @@ public class Negativity {
 		if (BanManager.isBanned(np.getUUID()))
 			return false;
 
-		if (BanManager.autoBan && BanUtils.banIfNeeded(np, c, reliability, oldWarn).isSuccess())
+		if (stagedPunishments && BanManager.autoBan && BanUtils.banIfNeeded(np, c, reliability, oldWarn).isSuccess())
 			return false;
 		manageAlertCommand(np, type, p, c, reliability);
 		AlertSender.getAlertShower().alert(np, alert);
