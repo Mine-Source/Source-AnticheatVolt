@@ -15,7 +15,8 @@ import com.sourcevolt.anticheatvolt.api.ray.AbstractRayBuilder;
 
 public class BlockRayBuilder extends AbstractRayBuilder<BlockRayBuilder, BlockRay> {
 
-	private BlockRaySearch search = BlockRaySearch.TYPE_NOT_AIR;
+	private BlockRaySearch search = BlockRaySearch.FILTERED;
+	private boolean ignoreAir = true;
 	protected Material[] filter = new Material[0], neededType = new Material[0];
 	protected List<Vector> positions = new ArrayList<>();
 	
@@ -55,7 +56,8 @@ public class BlockRayBuilder extends AbstractRayBuilder<BlockRayBuilder, BlockRa
 	 * @return this builder
 	 */
 	public BlockRayBuilder ignoreAir(boolean air) {
-		this.search = BlockRaySearch.TYPE_NOT_AIR;
+		this.ignoreAir = air;
+		this.search = BlockRaySearch.FILTERED;
 		return this;
 	}
 	
@@ -79,7 +81,8 @@ public class BlockRayBuilder extends AbstractRayBuilder<BlockRayBuilder, BlockRa
 	 * @return this builder
 	 */
 	public BlockRayBuilder filter(Material... filter) {
-		this.filter = filter;
+		this.filter = filter == null ? new Material[0] : filter.clone();
+		this.search = BlockRaySearch.FILTERED;
 		return this;
 	}
 	
@@ -115,6 +118,6 @@ public class BlockRayBuilder extends AbstractRayBuilder<BlockRayBuilder, BlockRa
 	public BlockRay build() {
 		if(search == null || !search.isValid(this))
 			throw new IllegalArgumentException("Please check what you set as param before running ray.");
-		return new BlockRay(w, position, vector, maxDistance, neededType, search, filter, positions);
+		return new BlockRay(w, position, vector, maxDistance, neededType, search, filter, ignoreAir, positions);
 	}
 }
