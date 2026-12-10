@@ -1,4 +1,5 @@
 ## Unreleased
+- PacketPreReceiveEvent is now a non-cancellable observation event (legacy flag retained as deprecated); its listeners can no longer be skipped by a misleading cancellation flag.
 - Routed block-break, player attack, sneak/sprint toggle, command-preprocess and freeze-movement cancellation through native Paper events instead of ineffective post-forward packet notifications; removed duplicate packet-side gameplay event dispatch.
 - Fixed chunk lookup west/north of the world origin by using floor division for negative block coordinates.
 - Fixed movement delta tracking: the packet observer now captures the previous cached location before updating it, preventing packet deltas from collapsing to zero; the post-dismount transition resets stale deltas.
