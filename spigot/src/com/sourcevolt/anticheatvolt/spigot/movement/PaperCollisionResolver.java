@@ -20,6 +20,7 @@ import com.sourcevolt.anticheatvolt.api.movement.MovementSimulator;
  */
 public final class PaperCollisionResolver implements MovementSimulator.CollisionResolver {
     private static final double MAX_SUBSTEP = 0.25D;
+    private static final double PLAYER_STEP_HEIGHT = 0.6D;
     private static final int MAX_SUBSTEPS = 64;
     private static final int BINARY_SEARCH_STEPS = 12;
     private final Player player;
@@ -46,6 +47,7 @@ public final class PaperCollisionResolver implements MovementSimulator.Collision
         World world = player.getWorld();
         Predicate<BoundingBox> collides = box -> intersectsUnloadedChunk(world, box)
                 || player.wouldCollideUsing(box);
+        BoundingBox start = moving.clone();
         double dy = clipAxis(moving, requestedDelta.y, Axis.Y, collides);
         moving.shift(0, dy, 0);
         double dx = clipAxis(moving, requestedDelta.x, Axis.X, collides);
@@ -56,9 +58,38 @@ public final class PaperCollisionResolver implements MovementSimulator.Collision
         boolean collidedX = differs(dx, requestedDelta.x);
         boolean collidedY = differs(dy, requestedDelta.y);
         boolean collidedZ = differs(dz, requestedDelta.z);
+
+        // Try the vanilla-sized step path only after horizontal clipping while
+        // grounded. Keep it only when it yields strictly more horizontal travel.
+        if (environment.onGround && (collidedX || collidedZ)) {
+            double stepUp = clipAxis(start, PLAYER_STEP_HEIGHT, Axis.Y, collides);
+            if (stepUp > 1.0E-7D) {
+                BoundingBox stepped = start.clone().shift(0, stepUp, 0);
+                double stepX = clipAxis(stepped, requestedDelta.x, Axis.X, collides);
+                stepped.shift(stepX, 0, 0);
+                double stepZ = clipAxis(stepped, requestedDelta.z, Axis.Z, collides);
+                stepped.shift(0, 0, stepZ);
+                double stepDown = clipAxis(stepped, requestedDelta.y - stepUp, Axis.Y, collides);
+                stepped.shift(0, stepDown, 0);
+                double normalDistance = dx * dx + dz * dz;
+                double stepDistance = stepX * stepX + stepZ * stepZ;
+                if (stepDistance > normalDistance + 1.0E-9D) {
+                    moving = stepped;
+                    dx = stepX;
+                    dy = stepUp + stepDown;
+                    dz = stepZ;
+                    collidedX = differs(stepX, requestedDelta.x);
+                    collidedY = differs(stepUp, PLAYER_STEP_HEIGHT)
+                            || differs(stepDown, requestedDelta.y - stepUp);
+                    collidedZ = differs(stepZ, requestedDelta.z);
+                }
+            }
+        }
+
         BoundingBox supportProbe = moving.clone().shift(0, -0.01D, 0);
-        boolean onGround = collidedY && requestedDelta.y < 0.0D
-                && !intersectsUnloadedChunk(world, supportProbe) && player.wouldCollideUsing(supportProbe);
+        boolean onGround = (collidedY && requestedDelta.y < 0.0D)
+                || (environment.onGround && !intersectsUnloadedChunk(world, supportProbe)
+                        && player.wouldCollideUsing(supportProbe));
         return new MovementSimulator.CollisionResult(
                 new MovementSimulator.Vec3(dx, dy, dz),
                 collidedX, collidedY, collidedZ, onGround);
