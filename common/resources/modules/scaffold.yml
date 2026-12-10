@@ -42,7 +42,7 @@ checks:
   # Place block below
   place-below:
     active: true
-  # Detect move of head & slot. Should mostly be used while testing
+  # Detect repeated rapid block placements directly beneath the player while rising.
+  # This Paper-event-backed sequence check is experimental and requires live false-positive calibration.
   rise-slot:
-    # By default, it's disabled until it's not clearly good
     active: false
