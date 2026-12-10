@@ -134,14 +134,18 @@ public final class NegativityAccount {
 
 	/** Adds a report while retaining only the newest account history entries. */
 	public void addReport(Report report) {
-		if (report == null) {
-			throw new IllegalArgumentException("Report cannot be null");
+		addReportToHistory(reports, report);
+	}
+
+	static void addReportToHistory(List<Report> history, Report report) {
+		if (history == null || report == null) {
+			throw new IllegalArgumentException("Report history and report must be non-null");
 		}
-		synchronized (reports) {
-			while (reports.size() >= MAX_STORED_REPORTS) {
-				reports.remove(0);
+		synchronized (history) {
+			while (history.size() >= MAX_STORED_REPORTS) {
+				history.remove(0);
 			}
-			reports.add(report);
+			history.add(report);
 		}
 	}
 
