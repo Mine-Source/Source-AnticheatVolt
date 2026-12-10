@@ -29,7 +29,7 @@ public class FileActiveBanStorage implements ActiveBanStorage {
 
 	@Nullable
 	@Override
-	public Ban load(UUID playerId) {
+	public synchronized Ban load(UUID playerId) {
 		Path banFile = banDir.resolve("active.txt");
 		if (Files.notExists(banFile))
 			return null;
@@ -54,7 +54,7 @@ public class FileActiveBanStorage implements ActiveBanStorage {
 	}
 
 	@Override
-	public void save(Ban ban) {
+	public synchronized void save(Ban ban) {
 		try {
 			replaceBan(ban.getPlayerId(), ban);
 		} catch (IOException e) {
@@ -63,7 +63,7 @@ public class FileActiveBanStorage implements ActiveBanStorage {
 	}
 
 	@Override
-	public void remove(UUID playerId) {
+	public synchronized void remove(UUID playerId) {
 		try {
 			replaceBan(playerId, null);
 		} catch (IOException e) {
@@ -72,7 +72,7 @@ public class FileActiveBanStorage implements ActiveBanStorage {
 	}
 	
 	@Override
-	public List<Ban> getAll() {
+	public synchronized List<Ban> getAll() {
 		List<Ban> list = new ArrayList<Ban>();
 		Path banFile = banDir.resolve("active.txt");
 		if (Files.notExists(banFile))
