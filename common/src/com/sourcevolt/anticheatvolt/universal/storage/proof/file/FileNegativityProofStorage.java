@@ -36,6 +36,7 @@ public class FileNegativityProofStorage extends NegativityProofStorage {
 
 	private final File proofDir;
 	private final ConcurrentHashMap<UUID, Configuration> filetoSave = new ConcurrentHashMap<>();
+	private final ConcurrentHashMap<UUID, Object> fileLocks = new ConcurrentHashMap<>();
 
 	public FileNegativityProofStorage(File proofDir) {
 		this.proofDir = proofDir;
@@ -59,8 +60,14 @@ public class FileNegativityProofStorage extends NegativityProofStorage {
 			if (migrated > 0)
 				Adapter.getAdapter().getLogger().info("Migrated " + migrated + " files from old (txt) to new system (yml).");
 			Adapter.getAdapter().getScheduler().runRepeatingAsync(() -> {
-				new ArrayList<>(filetoSave.values()).forEach(Configuration::directSave);
-				filetoSave.clear();
+				new ArrayList<>(filetoSave.entrySet()).forEach(entry -> {
+					Object lock = fileLocks.computeIfAbsent(entry.getKey(), uuid -> new Object());
+					synchronized (lock) {
+						if (filetoSave.remove(entry.getKey(), entry.getValue())) {
+							entry.getValue().directSave();
+						}
+					}
+				});
 			}, Duration.ofSeconds(5), Duration.ofSeconds(5), "proof-storage");
 		} catch (Exception e) {
 			Adapter.getAdapter().getLogger().printError("Failed to migrate old proof file to new one.", e);
@@ -133,6 +140,8 @@ public class FileNegativityProofStorage extends NegativityProofStorage {
 	public void saveProof(Proof proof) {
 		CompletableFuture.runAsync(() -> {
 			try {
+				Object lock = fileLocks.computeIfAbsent(proof.getUUID(), uuid -> new Object());
+				synchronized (lock) {
 				Configuration accountConfig = filetoSave.computeIfAbsent(proof.getUUID(), (uuid) -> {
 					File file = new File(proofDir, uuid.toString() + ".yml");
 					if (!file.exists()) {
@@ -171,6 +180,7 @@ public class FileNegativityProofStorage extends NegativityProofStorage {
 				proofConfig.set("version", proof.getVersion().name());
 				proofConfig.set("warn", proof.getWarn());
 				proofConfig.set("tps", tpsToFile(proof.getTps()));
+				}
 			} catch (Exception e) {
 				try {
 					// just reset if can't save
@@ -189,6 +199,8 @@ public class FileNegativityProofStorage extends NegativityProofStorage {
 			allProofs.forEach(p -> proofsPerUUID.computeIfAbsent(p.getUUID(), (a) -> new HashMap<>()).computeIfAbsent(p.getCheatKey(), a -> new ArrayList<>()).add(p));
 
 			proofsPerUUID.forEach((uuid, proofPerKey) -> {
+				Object lock = fileLocks.computeIfAbsent(uuid, ignored -> new Object());
+				synchronized (lock) {
 				Configuration accountConfig = filetoSave.computeIfAbsent(uuid, (a) -> {
 					File file = new File(proofDir, uuid.toString() + ".yml");
 					if (!file.exists()) {
@@ -232,6 +244,7 @@ public class FileNegativityProofStorage extends NegativityProofStorage {
 						key++;
 					}
 				});
+				}
 			});
 		});
 	}
