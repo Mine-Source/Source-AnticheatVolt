@@ -291,8 +291,6 @@ public class PlayersListeners implements Listener {
 	
 	@EventHandler
 	public void onChangeWorld(PlayerChangedWorldEvent e) {
-		if (e.getFrom() != null) PaperEntityReplication.record(e.getPlayer(), e.getFrom(), true);
-		if (e.getTo() != null) PaperEntityReplication.record(e.getPlayer(), e.getTo(), false);
 		NegativityPlayer state = NegativityPlayer.getCached(e.getPlayer().getUniqueId());
 		if (state != null) {
 			state.movementHistory.clear();
@@ -336,6 +334,8 @@ public class PlayersListeners implements Listener {
 	public void onTeleport(org.bukkit.event.player.PlayerTeleportEvent e) {
 		if(e.getPlayer().hasMetadata("NPC"))
 			return;
+		if (e.getFrom() != null) PaperEntityReplication.record(e.getPlayer(), e.getFrom(), true);
+		if (e.getTo() != null) PaperEntityReplication.record(e.getPlayer(), e.getTo(), false);
 		NegativityPlayer state = NegativityPlayer.getCached(e.getPlayer().getUniqueId());
 		if (state != null) {
 			state.movementHistory.clear();
