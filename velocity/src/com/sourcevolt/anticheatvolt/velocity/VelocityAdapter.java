@@ -45,10 +45,10 @@ public class VelocityAdapter extends ProxyAdapter {
 
 	public VelocityAdapter(VelocityNegativity pl) {
 		this.pl = pl;
-		this.config = UniversalUtils.loadConfig(new File(pl.getDataFolder(), "config.yml"), "config_velocity.yml");
 		this.translationProviderFactory = new NegativityTranslationProviderFactory(pl.getDataFolder().toPath().resolve("lang"), "SourceAnticheatVoltProxy", "CheatHover");
 		this.logger = new Slf4jLoggerAdapter(pl.getLogger());
 		this.scheduler = new VelocityScheduler(pl);
+		this.config = null; // Loaded only after this adapter is installed globally.
 	}
 
 	@Override
