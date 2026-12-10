@@ -30,9 +30,7 @@ public class VelocityScheduler implements Scheduler {
 		if (task == null) {
 			throw new IllegalArgumentException("Repeating task cannot be null");
 		}
-		if (delayTicks < 0 || intervalTicks <= 0) {
-			throw new IllegalArgumentException("Delay must be non-negative and interval must be positive");
-		}
+		validateRepeating(delayTicks, intervalTicks);
 		VelocityConsumerTask wrapper = new VelocityConsumerTask();
 		com.velocitypowered.api.scheduler.ScheduledTask scheduled = scheduler.buildTask(plugin,
 				() -> {
@@ -48,6 +46,7 @@ public class VelocityScheduler implements Scheduler {
 
 	@Override
 	public ScheduledTask runRepeating(Runnable task, int delayTicks, int intervalTicks) {
+		validateRepeating(delayTicks, intervalTicks);
 		return new VelocityRunnableWrapper(
 				scheduler.buildTask(plugin, task).delay(toMs(delayTicks), TimeUnit.MILLISECONDS)
 						.repeat(toMs(intervalTicks), TimeUnit.MILLISECONDS).schedule());
@@ -55,18 +54,26 @@ public class VelocityScheduler implements Scheduler {
 
 	@Override
 	public ScheduledTask runRepeating(Runnable task, int intervalTicks, @Nullable String name) {
+		validateRepeating(0, intervalTicks);
 		return new VelocityRunnableWrapper(
 				scheduler.buildTask(plugin, task).repeat(toMs(intervalTicks), TimeUnit.MILLISECONDS).schedule());
 	}
 
 	@Override
 	public ScheduledTask runDelayed(Runnable task, int delayTicks) {
+		if (delayTicks < 0) {
+			throw new IllegalArgumentException("Delay must be non-negative");
+		}
 		return new VelocityRunnableWrapper(
 				scheduler.buildTask(plugin, task).delay(toMs(delayTicks), TimeUnit.MILLISECONDS).schedule());
 	}
 
 	@Override
 	public ScheduledTask runRepeatingAsync(Runnable task, Duration delay, Duration interval, @Nullable String name) {
+		if (delay == null || interval == null || delay.isNegative() || interval.isZero()
+				|| interval.isNegative() || interval.toMillis() <= 0) {
+			throw new IllegalArgumentException("Delay must be non-negative and interval must be at least one millisecond");
+		}
 		return new VelocityRunnableWrapper(
 				scheduler.buildTask(plugin, task)
 						.delay(delay.toMillis(), TimeUnit.MILLISECONDS)
@@ -74,6 +81,12 @@ public class VelocityScheduler implements Scheduler {
 						.schedule());
 	}
 	
+	private void validateRepeating(int delayTicks, int intervalTicks) {
+		if (delayTicks < 0 || intervalTicks <= 0) {
+			throw new IllegalArgumentException("Delay must be non-negative and interval must be positive");
+		}
+	}
+
 	private long toMs(int ticks) {
 		return Math.multiplyExact((long) ticks, 50L);
 	}
