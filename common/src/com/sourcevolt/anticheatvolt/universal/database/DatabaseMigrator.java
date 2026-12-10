@@ -50,32 +50,29 @@ public class DatabaseMigrator {
 			}
 		}
 
-		int newVersion = doExecuteRemainingMigrations(connection, previousVersion, subsystem);
-		if (newVersion >= 0) {
-			try (PreparedStatement insertRecordStm = connection.prepareStatement(
-					"INSERT INTO negativity_migrations_history (version, subsystem) VALUES (?, ?)")) {
-				insertRecordStm.setInt(1, newVersion);
-				insertRecordStm.setString(2, subsystem);
-				insertRecordStm.executeUpdate();
-			}
-		}
-		return new MigrationResult(previousVersion, newVersion);
-	}
-
-	private static int doExecuteRemainingMigrations(Connection connection, int currentVersion, String subsystem) throws SQLException {
-		RemainingMigrations migrationsToDo = getMigrationsToExecute(currentVersion, subsystem);
-		try (Statement migrationStm = connection.createStatement()) {
-			for (MigrationScript migrationScript : migrationsToDo.migrationScripts) {
+		int newVersion = previousVersion;
+		RemainingMigrations migrationsToDo = getMigrationsToExecute(previousVersion, subsystem);
+		for (MigrationScript migrationScript : migrationsToDo.migrationScripts) {
+			try (Statement migrationStm = connection.createStatement()) {
 				for (String statement : migrationScript.statements) {
 					if (!BLANK_PATTERN.matcher(statement).matches()) {
-						// Empty statements are rejected by the MySQL driver
 						migrationStm.addBatch(statement);
 					}
 				}
 				migrationStm.executeBatch();
 			}
+
+			// Record each successful migration immediately. If a later migration
+			// fails, the next startup resumes after the last completed version.
+			try (PreparedStatement insertRecordStm = connection.prepareStatement(
+					"INSERT INTO negativity_migrations_history (version, subsystem) VALUES (?, ?)")) {
+				insertRecordStm.setInt(1, migrationScript.version);
+				insertRecordStm.setString(2, subsystem);
+				insertRecordStm.executeUpdate();
+			}
+			newVersion = migrationScript.version;
 		}
-		return migrationsToDo.highestMigrationVersion;
+		return new MigrationResult(previousVersion, newVersion);
 	}
 
 	private static RemainingMigrations getMigrationsToExecute(int currentVersion, String subsystem) throws SQLException {
