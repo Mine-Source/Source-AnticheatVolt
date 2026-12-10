@@ -66,6 +66,11 @@ public final class MovementSimulator {
 
             if (input.jump && environment.onGround && !environment.inWater) {
                 vy = config.jumpVelocity + Math.max(0, input.jumpBoostAmplifier + 1) * config.jumpBoostPerLevel;
+                // Vanilla adds a horizontal impulse in the facing direction on sprint-jump.
+                if (input.sprinting) {
+                    vx -= Math.sin(radians) * 0.2D;
+                    vz += Math.cos(radians) * 0.2D;
+                }
             } else if (environment.inWater) {
                 vy += input.jump ? config.waterJumpAcceleration : 0.0D;
                 vy *= config.waterVerticalDrag;

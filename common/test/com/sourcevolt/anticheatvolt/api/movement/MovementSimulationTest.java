@@ -99,6 +99,32 @@ class MovementSimulationTest {
     }
 
     @Test
+    void sprintJumpAddsVanillaFacingDirectionImpulse() {
+        MovementSimulator.State grounded = new MovementSimulator.State(
+                new MovementSimulator.Vec3(0, 64, 0), new MovementSimulator.Vec3(0, 0, 0), true, 0);
+        MovementSimulator.Config config = MovementSimulator.Config.baseline();
+
+        MovementSimulator.StepResult normalJump = MovementSimulator.step(grounded,
+                new MovementSimulator.Input(0, 0, 0, true, false, false, -1),
+                new MovementSimulator.Environment(true, false, false, 0.6D),
+                config, MovementSimulator.NO_COLLISION);
+        MovementSimulator.StepResult sprintJump = MovementSimulator.step(grounded,
+                new MovementSimulator.Input(0, 0, 0, true, true, false, -1),
+                new MovementSimulator.Environment(true, false, false, 0.6D),
+                config, MovementSimulator.NO_COLLISION);
+        MovementSimulator.StepResult rotatedSprintJump = MovementSimulator.step(grounded,
+                new MovementSimulator.Input(0, 0, 90, true, true, false, -1),
+                new MovementSimulator.Environment(true, false, false, 0.6D),
+                config, MovementSimulator.NO_COLLISION);
+
+        assertEquals(0.0D, normalJump.actualDelta.x, 1.0E-9D);
+        assertEquals(0.0D, normalJump.actualDelta.z, 1.0E-9D);
+        assertEquals(0.2D, sprintJump.actualDelta.z, 1.0E-9D);
+        assertEquals(-0.2D, rotatedSprintJump.actualDelta.x, 1.0E-9D);
+        assertEquals(0.42D, sprintJump.state.velocity.y, 1.0E-9D);
+    }
+
+    @Test
     void invalidSnapshotsAreRejected() {
         MovementSimulator.State state = new MovementSimulator.State(
                 new MovementSimulator.Vec3(0, 0, 0), new MovementSimulator.Vec3(0, 0, 0), false, 0);
