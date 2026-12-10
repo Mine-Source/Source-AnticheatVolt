@@ -28,6 +28,18 @@ class MovementHistoryTest {
     }
 
     @Test
+    void acceptsFreshHeartbeatFramesWithoutAdvancingTheMovementTick() {
+        MovementHistory history = new MovementHistory(4);
+        history.add(frame(10, 1_000L, 1.0D));
+        history.add(frame(10, 500_001_000L, 1.0D));
+
+        assertEquals(2, history.size());
+        assertEquals(10L, history.latest().tick);
+        assertEquals(500_001_000L, history.latest().timestampNanos);
+        assertSame(history.latest(), history.atOrBefore(500_001_000L));
+    }
+
+    @Test
     void rejectsFramesThatMoveBackwardsInTimeOrTick() {
         MovementHistory history = new MovementHistory();
         history.add(frame(10, 1_000L, 1.0D));
