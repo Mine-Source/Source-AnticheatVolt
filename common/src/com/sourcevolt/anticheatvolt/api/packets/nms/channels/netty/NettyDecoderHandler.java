@@ -120,9 +120,10 @@ public class NettyDecoderHandler extends ChannelInboundHandlerAdapter {
 						}
 					PacketPreReceiveEvent event = new PacketPreReceiveEvent(inspectedPacket, p);
 					EventManager.callEvent(event);
-					if (!event.isCancelled()) {
-						EventManager.callEvent(new PacketReceiveEvent(inspectedPacket, p));
-					}
+					// Cancellation is retained only as a legacy notification flag. This
+					// observer runs after the original packet was forwarded, so it must
+					// never suppress anticheat inspection of the packet itself.
+					EventManager.callEvent(new PacketReceiveEvent(inspectedPacket, p));
 				} finally {
 					complete.run();
 				}
