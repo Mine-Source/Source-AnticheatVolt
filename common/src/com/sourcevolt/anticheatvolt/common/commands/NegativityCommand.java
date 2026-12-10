@@ -5,6 +5,7 @@ import static com.sourcevolt.anticheatvolt.universal.verif.VerificationManager.C
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -405,7 +406,10 @@ public class NegativityCommand implements CommandListeners, TabListeners {
 			Player p = (Player) sender;
 			boolean movementMode = arg.length > 1 && (arg[1].equalsIgnoreCase("movement")
 					|| (arg.length > 2 && arg[2].equalsIgnoreCase("movement")));
-			Player target = (arg.length == 1 || arg[1].equalsIgnoreCase("movement") ? p : ada.getPlayer(arg[1]));
+			boolean violationMode = arg.length > 1 && (arg[1].equalsIgnoreCase("violations")
+					|| (arg.length > 2 && arg[2].equalsIgnoreCase("violations")));
+			Player target = (arg.length == 1 || arg[1].equalsIgnoreCase("movement")
+					|| arg[1].equalsIgnoreCase("violations") ? p : ada.getPlayer(arg[1]));
 			if (target == null) {
 				Messages.sendMessage(sender, "invalid_player", "%arg%", arg[1]);
 				return false;
@@ -434,6 +438,33 @@ public class NegativityCommand implements CommandListeners, TabListeners {
 					p.sendMessage(ChatColor.GRAY + String.format(Locale.ROOT,
 							"Input fwd=%.1f strafe=%.1f sprint=%s sneak=%s jump=%s",
 							latest.forwardInput, latest.strafeInput, latest.sprinting, latest.sneaking, latest.jumping));
+				}
+				return true;
+			}
+			if (violationMode) {
+				if (!Perm.hasPerm(sender, Perm.ADMIN)) {
+					Messages.sendMessage(sender, "not_permission");
+					return false;
+				}
+				List<com.sourcevolt.anticheatvolt.api.protocols.ViolationLedger.Snapshot> snapshots =
+						new ArrayList<>(np.violationLedger.snapshot(System.nanoTime()).values());
+				snapshots.sort(Comparator.comparingDouble(
+						(com.sourcevolt.anticheatvolt.api.protocols.ViolationLedger.Snapshot value) -> value.violationLevel).reversed());
+				p.sendMessage(ChatColor.YELLOW + "--- Evidence and VL: " + target.getName() + " ---");
+				if (snapshots.isEmpty()) {
+					p.sendMessage(ChatColor.GRAY + "No retained evidence for this session.");
+				} else {
+					for (com.sourcevolt.anticheatvolt.api.protocols.ViolationLedger.Snapshot snapshot : snapshots.stream().limit(10).toList()) {
+						p.sendMessage(ChatColor.GOLD + String.format(Locale.ROOT,
+								"%s | VL %.2f | confidence %d | evidence %d",
+								snapshot.checkName, snapshot.violationLevel, snapshot.confidence, snapshot.evidence.size()));
+						if (!snapshot.evidence.isEmpty()) {
+							com.sourcevolt.anticheatvolt.api.protocols.ViolationLedger.Evidence latest =
+									snapshot.evidence.get(snapshot.evidence.size() - 1);
+							String proof = latest.proof.length() > 140 ? latest.proof.substring(0, 140) : latest.proof;
+							p.sendMessage(ChatColor.GRAY + "  " + proof);
+						}
+					}
 				}
 				return true;
 			}
@@ -599,9 +630,11 @@ public class NegativityCommand implements CommandListeners, TabListeners {
 				// both command use tab arguments to works
 				if (arg.length == 2) {
 					// /negativity verif | OR /negativity debug |
-					if (arg[0].equalsIgnoreCase("debug") && Perm.hasPerm(sender, Perm.ADMIN)
-							&& (prefix.isEmpty() || "movement".startsWith(prefix.toLowerCase(Locale.ROOT)))) {
-						suggestions.add("movement");
+					if (arg[0].equalsIgnoreCase("debug") && Perm.hasPerm(sender, Perm.ADMIN)) {
+						if (prefix.isEmpty() || "movement".startsWith(prefix.toLowerCase(Locale.ROOT)))
+							suggestions.add("movement");
+						if (prefix.isEmpty() || "violations".startsWith(prefix.toLowerCase(Locale.ROOT)))
+							suggestions.add("violations");
 					}
 					for (Player p : Adapter.getAdapter().getOnlinePlayers()) {
 						if (prefix.isEmpty() || p.getName().toLowerCase(Locale.ROOT).startsWith(prefix.toLowerCase(Locale.ROOT))) {
