@@ -1,4 +1,5 @@
 ## Unreleased
+- Velocity now supports cancellable consumer-based repeating scheduler tasks; tick-to-millisecond conversion uses overflow-safe 50 ms ticks.
 - Ray builders now snapshot origin/direction/material/target inputs, reject null or non-finite targets and null filters, and expose defensive read-only target snapshots.
 - Block-ray results now correctly flag the first non-transparent block instead of always reporting `hasBlockExceptSearched=false`.
 - Fixed block-ray filtering: `ignoreAir(false)` now includes air as a hit, while custom transparent materials are honored and air remains ignored by default.
