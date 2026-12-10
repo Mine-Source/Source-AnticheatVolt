@@ -16,6 +16,7 @@ import org.bukkit.event.block.BlockExplodeEvent;
 import org.bukkit.event.block.BlockBurnEvent;
 import org.bukkit.event.block.BlockFadeEvent;
 import org.bukkit.event.block.BlockGrowEvent;
+import org.bukkit.event.block.BlockMultiPlaceEvent;
 import org.bukkit.event.block.BlockFromToEvent;
 import org.bukkit.event.block.BlockPistonExtendEvent;
 import org.bukkit.event.block.BlockPistonRetractEvent;
@@ -70,10 +71,20 @@ public class BlockListeners implements Listener {
                     location.getX(), location.getY(), location.getZ(),
                     location.getYaw(), location.getPitch(), player.isOnGround()));
         }
-        recordNearbyBlockChange(e.getBlockPlaced(),
-                e.getBlockReplacedState().getType().name(), e.getBlockPlaced().getType().name(),
-                e.getBlockReplacedState().getBlockData().getAsString(),
-                e.getBlockPlaced().getBlockData().getAsString());
+        if (e instanceof BlockMultiPlaceEvent multi) {
+            Map<BlockKey, PendingBlockChange> changes = new LinkedHashMap<>();
+            for (BlockState replaced : multi.getReplacedBlockStates()) {
+                Block placed = replaced.getBlock();
+                mergeChange(changes, placed, replaced.getType().name(), placed.getType().name(),
+                        replaced.getBlockData().getAsString(), placed.getBlockData().getAsString());
+            }
+            recordNearbyBlockChanges(changes.values());
+        } else {
+            recordNearbyBlockChange(e.getBlockPlaced(),
+                    e.getBlockReplacedState().getType().name(), e.getBlockPlaced().getType().name(),
+                    e.getBlockReplacedState().getBlockData().getAsString(),
+                    e.getBlockPlaced().getBlockData().getAsString());
+        }
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
