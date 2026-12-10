@@ -34,6 +34,7 @@ public final class WorldReplicationHistory {
     // Capacity eviction only makes the evicted coordinate ambiguous. Keep a
     // bounded set so unrelated blocks can still be rewound safely.
     private final Set<BlockCoordinate> truncatedBlockCoordinates = new LinkedHashSet<>();
+    private final Set<ChunkCoordinate> truncatedChunks = new LinkedHashSet<>();
 
     public WorldReplicationHistory() {
         this(DEFAULT_CAPACITY, DEFAULT_RETENTION_NANOS);
@@ -140,7 +141,14 @@ public final class WorldReplicationHistory {
     }
 
     private void markEvicted(Change change) {
-        if (change instanceof ChunkBoundaryChange) blockHistoryTruncated = true;
+        if (change instanceof ChunkBoundaryChange) {
+            ChunkBoundaryChange marker = (ChunkBoundaryChange) change;
+            truncatedChunks.add(new ChunkCoordinate(marker.world, marker.chunkX, marker.chunkZ));
+            if (truncatedChunks.size() > capacity) {
+                truncatedChunks.clear();
+                blockHistoryTruncated = true;
+            }
+        }
         if (change instanceof BlockChange) {
             BlockChange block = (BlockChange) change;
             truncatedBlockCoordinates.add(new BlockCoordinate(block.world, block.x, block.y, block.z));
@@ -192,6 +200,7 @@ public final class WorldReplicationHistory {
         }
         if (previous != null) return previous.after;
         if (boundary != Long.MIN_VALUE) return next == null ? null : next.before;
+        if (hasTruncatedChunk(world, x >> 4, z >> 4)) return null;
         return !hasTruncatedBlockHistory(world, x, y, z) && next != null ? next.before : null;
     }
 
@@ -212,6 +221,7 @@ public final class WorldReplicationHistory {
         }
         if (previous != null) return previous.afterState;
         if (boundary != Long.MIN_VALUE) return next == null ? null : next.beforeState;
+        if (hasTruncatedChunk(world, x >> 4, z >> 4)) return null;
         return !hasTruncatedBlockHistory(world, x, y, z) && next != null ? next.beforeState : null;
     }
 
@@ -231,6 +241,10 @@ public final class WorldReplicationHistory {
         EntityChange previous = previousEntities.get(entityId);
         return previous != null && previous.timestampNanos <= timestampNanos
                 && previous.world.equals(world) ? previous : null;
+    }
+
+    private boolean hasTruncatedChunk(String world, int chunkX, int chunkZ) {
+        return blockHistoryTruncated || truncatedChunks.contains(new ChunkCoordinate(world, chunkX, chunkZ));
     }
 
     private long latestChunkBoundaryAtOrBefore(String world, int chunkX, int chunkZ, long timestampNanos) {
@@ -266,6 +280,7 @@ public final class WorldReplicationHistory {
         world = null;
         blockHistoryTruncated = false;
         truncatedBlockCoordinates.clear();
+        truncatedChunks.clear();
     }
 
     /** Validates a server timestamp against this journal's bounded rewind window. */
@@ -282,6 +297,26 @@ public final class WorldReplicationHistory {
     private static boolean finite(double... values) {
         for (double value : values) if (!Double.isFinite(value)) return false;
         return true;
+    }
+
+    private static final class ChunkCoordinate {
+        private final String world;
+        private final int x, z;
+        private ChunkCoordinate(String world, int x, int z) {
+            this.world = world; this.x = x; this.z = z;
+        }
+        @Override public boolean equals(Object other) {
+            if (this == other) return true;
+            if (!(other instanceof ChunkCoordinate)) return false;
+            ChunkCoordinate that = (ChunkCoordinate) other;
+            return x == that.x && z == that.z && world.equals(that.world);
+        }
+        @Override public int hashCode() {
+            int result = world.hashCode();
+            result = 31 * result + x;
+            result = 31 * result + z;
+            return result;
+        }
     }
 
     private static final class BlockCoordinate {
