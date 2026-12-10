@@ -1,9 +1,7 @@
 package com.sourcevolt.anticheatvolt.common.special;
 
 import java.util.Map.Entry;
-import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
 import com.sourcevolt.anticheatvolt.api.entity.Player;
@@ -24,20 +22,9 @@ import com.sourcevolt.anticheatvolt.universal.utils.UniversalUtils;
 
 public class VpnChecker extends Special implements Listeners {
 
-	private static final int MAX_RESPONSE_BYTES = 16_384;
 	private static final long CACHE_TTL_MILLIS = TimeUnit.HOURS.toMillis(6);
-	private static final long FAILED_LOOKUP_COOLDOWN_MILLIS = TimeUnit.MINUTES.toMillis(5);
-	private static final int MAX_FAILED_LOOKUP_ENTRIES = 4096;
-	private static final ThreadPoolExecutor LOOKUP_EXECUTOR = new ThreadPoolExecutor(
-			1, 2, 30L, TimeUnit.SECONDS, new ArrayBlockingQueue<>(128), task -> {
-				Thread thread = new Thread(task, "SourceAnticheatVolt-VPN-Lookup");
-				thread.setDaemon(true);
-				return thread;
-			}, new ThreadPoolExecutor.AbortPolicy());
 
 	private final ConcurrentHashMap<IpAddressMatcher, VpnResult> subnets = new ConcurrentHashMap<>();
-	private final java.util.Set<String> pendingLookups = ConcurrentHashMap.newKeySet();
-	private final ConcurrentHashMap<String, Long> failedLookups = new ConcurrentHashMap<>();
 
 	public VpnChecker() {
 		super(SpecialKeys.VPN_CHECKER, Materials.EYE_OF_ENDER);
@@ -65,43 +52,10 @@ public class VpnChecker extends Special implements Listeners {
 			}
 		}
 
-		// Login events must never wait on an external VPN provider. A cache miss
-		// is handled fail-open and refreshed in a bounded background queue.
-		scheduleLookup(ip);
+		// No third-party IP reputation provider is bundled. Cache misses fail open
+		// without transmitting the player's address to an external service.
 	}
 
-	private void scheduleLookup(String ip) {
-		long now = System.currentTimeMillis();
-		Long retryAt = failedLookups.get(ip);
-		if (retryAt != null) {
-			if (retryAt > now) {
-				return;
-			}
-			failedLookups.remove(ip, retryAt);
-		}
-		if (!pendingLookups.add(ip)) {
-			return;
-		}
-		try {
-			LOOKUP_EXECUTOR.execute(() -> {
-				try {
-					lookupAndCache(ip);
-				} finally {
-					pendingLookups.remove(ip);
-				}
-			});
-		} catch (java.util.concurrent.RejectedExecutionException queueFull) {
-			pendingLookups.remove(ip);
-			Adapter.getAdapter().debug(com.sourcevolt.anticheatvolt.universal.logger.Debug.BEHAVIOR,
-					"VPN lookup queue is full; skipping lookup for this login.");
-		}
-	}
-
-	private void lookupAndCache(String ip) {
-		// No inherited third-party IP reputation service is bundled; lookups fail open until a provider is explicitly configured.
-		Adapter.getAdapter().debug(com.sourcevolt.anticheatvolt.universal.logger.Debug.BEHAVIOR,
-				"VPN lookup skipped: no provider is configured.");
-	}
 
 	private void manageVpn(LoginEvent e, String ip, VpnResult result) {
 		boolean shouldKick = false, shouldBan = false;

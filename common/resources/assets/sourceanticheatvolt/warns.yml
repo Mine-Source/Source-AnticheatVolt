@@ -7,7 +7,7 @@
 #################################
 
 # Configuration of the warns subsystem. For more information
-# see https://github.com/Elikill58/Source AnticheatVolt/wiki/Warns
+# see https://github.com/Mine-Source/Source-AnticheatVolt/wiki/Warns
 
 # Enable or disable ALL warn feature
 active: false

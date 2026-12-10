@@ -23,7 +23,7 @@ kick:
 set_back:
   active: false
   # To know how to configure, check this wiki :
-  # https://github.com/Elikill58/SourceAnticheatVolt/wiki/setBack
+  # https://github.com/Mine-Source/Source-AnticheatVolt/wiki/setBack
   action: []
 
 # Option for /sourceanticheatvolt verif

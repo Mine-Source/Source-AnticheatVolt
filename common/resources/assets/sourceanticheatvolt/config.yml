@@ -1,15 +1,10 @@
 ###################################################################
 #                                                                 #
-#                            Source AnticheatVolt                           #
-#                      AntiCheat by Elikill58                     #
+#                       Source AnticheatVolt                     #
+#                         Maintained by Mine-Source              #
 #                                                                 #
-#              If you have a problem or a suggestion,             #
-#                    You can contact me on:                       #
-#                  - Discord: @Elikill58#0743                     #
-#       - my Discord server: https://discord.gg/KHRVTX2           #
-#               - Mail: arpetzouille@gmail.com                    #
-#                   - SpigotMC: Elikill58                         #
-#                  - Minecraft.fr: Elikill                        #
+#             Documentation, support and issue tracking:         #
+#       https://github.com/Mine-Source/Source-AnticheatVolt       #
 #                                                                 #
 ###################################################################
 
@@ -464,7 +459,7 @@ webhooks:
           # The content of the message
           content: ""
           # The URL of the message avatar
-          avatar_url: "https://www.spigotmc.org/data/resource_icons/86/86874.jpg"
+          avatar_url: ""
           # Now let's configure embed message (the section with black background)
           embed:
             # Color of the embed (used with the line on the left)
@@ -516,12 +511,12 @@ webhooks:
             # The footer of the message
             footer:
               name: "Source AnticheatVolt - %date%"
-              link: "https://www.spigotmc.org/data/resource_icons/86/86874.jpg"
+              link: ""
             # Author details of the message
             author:
               name: ""
               link: "https://github.com/Mine-Source/Source-AnticheatVolt"
-              icon: "https://www.spigotmc.org/data/resource_icons/86/86874.jpg"
+              icon: ""
         # Configure discord webhook message for ban.
         #
         # Placeholders available :
@@ -538,7 +533,7 @@ webhooks:
           # The content of the message (at top of embed). Sent only at first webhook. Can be used to tag role or user
           content_first: "A new cheater is here: %name%"
           # The URL of the message avatar
-          avatar_url: "https://www.spigotmc.org/data/resource_icons/86/86874.jpg"
+          avatar_url: ""
           # Now let's configure embed message (the section with black background)
           embed:
             # Color of the embed (used with the line on the left)
@@ -563,16 +558,16 @@ webhooks:
                 value: "%uuid%"
                 inline: true
             # Thumbnail of the message
-            thumbnail: "https://www.spigotmc.org/data/resource_icons/86/86874.jpg"
+            thumbnail: ""
             # The footer of the message
             footer:
               name: "Source AnticheatVolt - %date%"
-              link: "https://www.spigotmc.org/data/resource_icons/86/86874.jpg"
+              link: ""
             # Author details of the message
             author:
               name: "Source AnticheatVolt"
               link: "https://github.com/Mine-Source/Source-AnticheatVolt"
-              icon: "https://www.spigotmc.org/data/resource_icons/86/86874.jpg"
+              icon: ""
         # Configure discord webhook message for kick.
         #
         # Placeholders available :
@@ -584,7 +579,7 @@ webhooks:
           # The content of the message
           content: ""
           # The URL of the message avatar
-          avatar_url: "https://www.spigotmc.org/data/resource_icons/86/86874.jpg"
+          avatar_url: ""
           # Now let's configure embed message (the section with black background)
           embed:
             # Color of the embed (used with the line on the left)
@@ -609,16 +604,16 @@ webhooks:
                 value: "%uuid%"
                 inline: true
             # Thumbnail of the message
-            thumbnail: "https://www.spigotmc.org/data/resource_icons/86/86874.jpg"
+            thumbnail: ""
             # The footer of the message
             footer:
               name: "Source AnticheatVolt - %date%"
-              link: "https://www.spigotmc.org/data/resource_icons/86/86874.jpg"
+              link: ""
             # Author details of the message
             author:
               name: "Source AnticheatVolt"
               link: "https://github.com/Mine-Source/Source-AnticheatVolt"
-              icon: "https://www.spigotmc.org/data/resource_icons/86/86874.jpg"
+              icon: ""
         # Configure discord webhook message for report.
         #
         # Placeholders available :
@@ -630,7 +625,7 @@ webhooks:
           # The content of the message
           content: ""
           # The URL of the message avatar
-          avatar_url: "https://www.spigotmc.org/data/resource_icons/86/86874.jpg"
+          avatar_url: ""
           # Now let's configure embed message (the section with black background)
           embed:
             # Color of the embed (used with the line on the left)
@@ -655,16 +650,16 @@ webhooks:
                 value: "%uuid%"
                 inline: true
             # Thumbnail of the message
-            thumbnail: "https://www.spigotmc.org/data/resource_icons/86/86874.jpg"
+            thumbnail: ""
             # The footer of the message
             footer:
               name: "Source AnticheatVolt - %date%"
-              link: "https://www.spigotmc.org/data/resource_icons/86/86874.jpg"
+              link: ""
             # Author details of the message
             author:
               name: "Source AnticheatVolt"
               link: "https://github.com/Mine-Source/Source-AnticheatVolt"
-              icon: "https://www.spigotmc.org/data/resource_icons/86/86874.jpg"
+              icon: ""
         # Configure discord webhook message for warn.
         #
         # Placeholders available :
@@ -676,7 +671,7 @@ webhooks:
           # The content of the message
           content: ""
           # The URL of the message avatar
-          avatar_url: "https://www.spigotmc.org/data/resource_icons/86/86874.jpg"
+          avatar_url: ""
           # Now let's configure embed message (the section with black background)
           embed:
             # Color of the embed (used with the line on the left)
@@ -701,16 +696,16 @@ webhooks:
                 value: "%uuid%"
                 inline: true
             # Thumbnail of the message
-            thumbnail: "https://www.spigotmc.org/data/resource_icons/86/86874.jpg"
+            thumbnail: ""
             # The footer of the message
             footer:
               name: "Source AnticheatVolt - %date%"
-              link: "https://www.spigotmc.org/data/resource_icons/86/86874.jpg"
+              link: ""
             # Author details of the message
             author:
               name: "Source AnticheatVolt"
               link: "https://github.com/Mine-Source/Source-AnticheatVolt"
-              icon: "https://www.spigotmc.org/data/resource_icons/86/86874.jpg"
+              icon: ""
 
     telegram-example:
       # You can disable each webhook one by one

@@ -1,4 +1,4 @@
-# Special detection. Disabled by default because it queries an external IP reputation service.
+# Special detection. Disabled by default; no third-party IP reputation provider is bundled.
 
 # Limit player for each IP (dynamically)
 active: false

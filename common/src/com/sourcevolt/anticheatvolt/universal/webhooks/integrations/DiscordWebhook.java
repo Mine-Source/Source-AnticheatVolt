@@ -115,7 +115,7 @@ public class DiscordWebhook extends Webhook {
 			alreadySent.add(playerId);
 			webhook.setContent(getMessageReplaced(msgs, confMsg.get("content_first", confMsg.get("content"))));
 		}
-		webhook.setAvatarUrl(msg.applyPlaceHolders(confMsg.getString("avatar_url", "https://www.spigotmc.org/data/resource_icons/86/86874.jpg")));
+		webhook.setAvatarUrl(msg.applyPlaceHolders(confMsg.getString("avatar_url", "")));
 		Configuration embed = confMsg.getSection("embed");
 		if (embed != null) {
 			EmbedObject obj = new DiscordWebhookRequest.EmbedObject();
@@ -131,15 +131,15 @@ public class DiscordWebhook extends Webhook {
 				});
 			}
 
-			obj.setThumbnail(msg.applyPlaceHolders(embed.getString("thumbnail", "https://www.spigotmc.org/data/resource_icons/86/86874.jpg")));
+			obj.setThumbnail(msg.applyPlaceHolders(embed.getString("thumbnail", "")));
 			Configuration footer = embed.getSection("footer");
 			if (footer != null) {
-				obj.setFooter(msg.applyPlaceHolders(footer.getString("name", "SourceAnticheatVolt - %date%")), footer.getString("link", "https://www.spigotmc.org/data/resource_icons/86/86874.jpg"));
+				obj.setFooter(msg.applyPlaceHolders(footer.getString("name", "SourceAnticheatVolt - %date%")), footer.getString("link", ""));
 			}
 			Configuration author = embed.getSection("author");
 			if (author != null) {
-				obj.setAuthor(msg.applyPlaceHolders(author.getString("name", "SourceAnticheatVolt")), msg.applyPlaceHolders(author.getString("link", "https://github.com/Elikill58/SourceAnticheatVolt")),
-						msg.applyPlaceHolders(author.getString("icon", "https://www.spigotmc.org/data/resource_icons/86/86874.jpg")));
+				obj.setAuthor(msg.applyPlaceHolders(author.getString("name", "SourceAnticheatVolt")), msg.applyPlaceHolders(author.getString("link", "https://github.com/Mine-Source/Source-AnticheatVolt")),
+						msg.applyPlaceHolders(author.getString("icon", "")));
 			}
 
 			webhook.addEmbed(obj);
@@ -192,13 +192,13 @@ public class DiscordWebhook extends Webhook {
 	public boolean ping(String asker) {
 		DiscordWebhookRequest webhook = new DiscordWebhookRequest(webhookUrl);
 		webhook.setContent("");
-		webhook.setAvatarUrl("https://www.spigotmc.org/data/resource_icons/86/86874.jpg");
+		webhook.setAvatarUrl("");
 		webhook.setUsername("SourceAnticheatVolt Test");
 		webhook.addEmbed(new DiscordWebhookRequest.EmbedObject().setColor(Color.GREEN).setTitle("Test").setDescription(asker + " try to ping webhook.").addField("Player name", asker, true)
-				.setThumbnail("https://www.spigotmc.org/data/resource_icons/86/86874.jpg")
-				.setFooter("SourceAnticheatVolt - " + new Timestamp(System.currentTimeMillis()).toString().split("\\.", 2)[0], "https://www.spigotmc.org/data/resource_icons/86/86874.jpg")
-				.setAuthor("SourceAnticheatVolt", "https://github.com/Elikill58/SourceAnticheatVolt", "https://www.spigotmc.org/data/resource_icons/86/86874.jpg")
-				.setUrl("https://github.com/Elikill58/SourceAnticheatVolt"));
+				.setThumbnail("")
+				.setFooter("SourceAnticheatVolt - " + new Timestamp(System.currentTimeMillis()).toString().split("\\.", 2)[0], "")
+				.setAuthor("SourceAnticheatVolt", "https://github.com/Mine-Source/Source-AnticheatVolt", "")
+				.setUrl("https://github.com/Mine-Source/Source-AnticheatVolt"));
 		try {
 			webhook.execute();
 			return true;
