@@ -98,6 +98,7 @@ public class NegativityPlayer {
 	public boolean nativeMoveTickPreIncremented;
 	public long nativeMoveTickAtNanos;
 	public long nativeMoveAtNanos;
+	public long lastMovementCalibrationGameTick = Long.MIN_VALUE;
 
 	// content
 	public Content<List<Double>> listDoubles = new Content<>();
