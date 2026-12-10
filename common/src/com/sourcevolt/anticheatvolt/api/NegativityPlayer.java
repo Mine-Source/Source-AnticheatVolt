@@ -83,6 +83,8 @@ public class NegativityPlayer {
 	public Location nativeMoveFrom, nativeMoveTo;
 	public boolean nativeMoveCancelled;
 	public boolean nativeMovePreprocessed;
+	public boolean nativeMoveTickPreIncremented;
+	public long nativeMoveTickAtNanos;
 	public long nativeMoveAtNanos;
 
 	// content
