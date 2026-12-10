@@ -30,7 +30,7 @@ public final class MovementSimulator {
             vy = clamp(vy, -config.climbVerticalLimit, config.climbVerticalLimit);
         } else {
             double friction = environment.onGround
-                    ? config.groundFriction * environment.surfaceFriction
+                    ? config.groundFriction * (environment.surfaceFriction / 0.6D)
                     : config.airDrag;
             friction = clamp(friction, 0.0D, 1.0D);
             vx *= friction;
@@ -88,7 +88,8 @@ public final class MovementSimulator {
         if (state.tick < 0 || !state.position.isFinite() || !state.velocity.isFinite()
                 || !Double.isFinite(input.forward) || !Double.isFinite(input.strafe)
                 || !Double.isFinite(input.yaw) || !Double.isFinite(environment.surfaceFriction)
-                || !config.isValid()) {
+                || environment.surfaceFriction < 0.0D || environment.surfaceFriction > 1.2D
+                || input.jumpBoostAmplifier < -1 || input.jumpBoostAmplifier > 255 || !config.isValid()) {
             throw new IllegalArgumentException("Movement snapshot contains invalid values");
         }
     }
