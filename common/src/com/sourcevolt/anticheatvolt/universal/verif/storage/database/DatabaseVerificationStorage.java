@@ -44,14 +44,15 @@ public class DatabaseVerificationStorage extends VerificationStorage {
 			List<Verificator> list = new ArrayList<>();
 			try (PreparedStatement stm = Database.getConnection().prepareStatement("SELECT * FROM negativity_verifications WHERE uuid = ?")) {
 				stm.setString(1, playerId.toString());
-				ResultSet resultQuery = stm.executeQuery();
-				while (resultQuery.next()) {
-					Map<CheatKeys, VerifData> cheats = new HashMap<>(); // don't need to load it
-					List<String> result = Arrays.asList(resultQuery.getString("result").split("\n"));
-					String startedBy = resultQuery.getString("startedBy");
-					int version = resultQuery.getInt("version");
-					Version playerVersion = Version.getVersionByName(resultQuery.getString("player_version"));
-					list.add(new Verificator(np, startedBy, cheats, result, version, playerVersion));
+				try (ResultSet resultQuery = stm.executeQuery()) {
+					while (resultQuery.next()) {
+						Map<CheatKeys, VerifData> cheats = new HashMap<>(); // don't need to load it
+						List<String> result = Arrays.asList(resultQuery.getString("result").split("\n"));
+						String startedBy = resultQuery.getString("startedBy");
+						int version = resultQuery.getInt("version");
+						Version playerVersion = Version.getVersionByName(resultQuery.getString("player_version"));
+						list.add(new Verificator(np, startedBy, cheats, result, version, playerVersion));
+					}
 				}
 			} catch (SQLException e) {
 				e.printStackTrace();
