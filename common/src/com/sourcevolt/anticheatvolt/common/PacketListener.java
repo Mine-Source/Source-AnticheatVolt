@@ -76,12 +76,16 @@ public class PacketListener implements Listeners {
 				// np.delta is captured by NegativityPacketInListener before it updates
 				// the cached player location; reading p.getLocation() here would yield
 				// the destination and collapse every packet delta to zero.
-				np.lastLocations.add(flying.getLocation(p.getWorld()));
+				Location actualLocation = p.getLocation();
+				if (actualLocation == null) {
+					actualLocation = flying.getLocation(w);
+				}
+				np.lastLocations.add(actualLocation.clone());
 				if(np.lastLocations.size() >= 10)
 					np.lastLocations.remove(0); // limit to 10 last loc
 
-				Block blockUnder = w.getBlockAt(flying.x, flying.y - 1, flying.z);
-				Block blockUp = w.getBlockAt(flying.x, flying.y + 1, flying.z);
+				Block blockUnder = w.getBlockAt(actualLocation.getX(), actualLocation.getY() - 1, actualLocation.getZ());
+				Block blockUp = w.getBlockAt(actualLocation.getX(), actualLocation.getY() + 1, actualLocation.getZ());
 				if(blockUnder.getType().getId().contains("ICE") || blockUp.getType().getId().contains("ICE")) {
 					np.iceCounter = 5;
 				} else if(flying.isGround && np.iceCounter > 0) {
