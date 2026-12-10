@@ -56,38 +56,30 @@ public class Reach extends Cheat {
 			ItemStack inHand = p.getItemInHand();
 			if (inHand != null && IGNORED_TYPE.contains(inHand.getType()))
 				return;
-			Entity cible = p.getWorld().getEntityById(useEntity.entityId).orElse(null);
 			long rewindTimestamp = np.getPingedTimestampNanos();
 			MovementHistory.Frame movement = np.movementHistory.atOrBefore(rewindTimestamp);
 			WorldReplicationHistory.EntityChange historical = p.getWorld()
 					.getEntityChangeAtOrBefore(useEntity.entityId, rewindTimestamp);
-			if (historical != null && historical.removed) return;
-			if (cible == null && historical == null) {
-				Adapter.getAdapter().debug(Debug.CHECK, "Failed to find entity with ID " + useEntity.entityId + " in live or retained history.");
+
+			// Never mix a rewound attacker with a live target. If either side of
+			// the historical pair is unavailable, skip this sample rather than
+			// produce a reach result from two different points in time.
+			if (historical == null || historical.removed || movement == null
+					|| !historical.world.equals(movement.world)
+					|| !historical.world.equals(p.getWorld().getName())) {
+				Adapter.getAdapter().debug(Debug.CHECK, "Skipping reach sample without a complete historical attacker/target pair for entity " + useEntity.entityId);
 				return;
 			}
 
-			Location loc = p.getLocation();
-			Location cibleLocation;
-			double dis;
-			String targetName;
-			if (historical != null) {
-				double eyeOffset = movement != null && movement.world.equals(historical.world)
-						? movement.eyeHeight : p.getEyeLocation().getY() - p.getLocation().getY();
-				double eyeX = movement != null && movement.world.equals(historical.world) ? movement.x : p.getEyeLocation().getX();
-				double eyeY = movement != null && movement.world.equals(historical.world) ? movement.y + eyeOffset : p.getEyeLocation().getY();
-				double eyeZ = movement != null && movement.world.equals(historical.world) ? movement.z : p.getEyeLocation().getZ();
-				dis = historical.distanceTo(eyeX, eyeY, eyeZ);
-				cibleLocation = new Location(p.getWorld(), historical.x, historical.y, historical.z);
-				targetName = cible != null ? cible.getName() : historical.type;
-				if (movement != null && movement.world.equals(historical.world)) {
-					loc = new Location(p.getWorld(), movement.x, movement.y, movement.z, movement.yaw, movement.pitch);
-				}
-			} else {
-				cibleLocation = cible.getLocation();
-				dis = getDistanceNearest(p, cible);
-				targetName = cible.getName();
-			}
+			Entity cible = p.getWorld().getEntityById(useEntity.entityId).orElse(null);
+			Location loc = new Location(p.getWorld(), movement.x, movement.y, movement.z,
+					movement.yaw, movement.pitch);
+			Location cibleLocation = new Location(p.getWorld(), historical.x, historical.y, historical.z);
+			double eyeX = movement.x;
+			double eyeY = movement.y + movement.eyeHeight;
+			double eyeZ = movement.z;
+			double dis = historical.distanceTo(eyeX, eyeY, eyeZ);
+			String targetName = cible != null ? cible.getName() : historical.type;
 			recordData(p.getUniqueId(), HIT_DISTANCE, dis);
 			Adapter.getAdapter().debug(Debug.CHECK, "Distance between " + p.getName() + " and " + targetName + ": " + dis);
 			double max = getConfig().getDouble("checks.reach-event.value", 3.2) + (p.getGameMode().equals(GameMode.CREATIVE) ? 1 : 0);
