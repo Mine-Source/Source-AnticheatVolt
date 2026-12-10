@@ -40,4 +40,33 @@ class TimedHashMapTest {
         map.cleanExpiredEntries(System.currentTimeMillis() + 2_000);
         assertFalse(map.containsKey("key"));
     }
+
+    @Test
+    void replaceRefreshesTheExpiryTimestamp() {
+        TimedHashMap<String, String> map = new TimedHashMap<>(1_000);
+        map.put("key", "old");
+        assertEquals("old", map.replace("key", "new"));
+
+        map.cleanExpiredEntries(System.currentTimeMillis() + 500);
+        assertEquals("new", map.get("key"));
+    }
+
+    @Test
+    void computeAndMergeRefreshExpiryAndNullResultsRemoveTracking() {
+        TimedHashMap<String, String> map = new TimedHashMap<>(1_000);
+        map.put("key", "old");
+        assertEquals("computed", map.compute("key", (key, value) -> "computed"));
+
+        map.cleanExpiredEntries(System.currentTimeMillis() + 500);
+        assertEquals("computed", map.get("key"));
+
+        assertEquals("merged", map.merge("key", "ignored", (oldValue, newValue) -> "merged"));
+        map.cleanExpiredEntries(System.currentTimeMillis() + 1_000);
+        assertNull(map.get("key"));
+
+        map.put("remove", "value");
+        assertNull(map.compute("remove", (key, value) -> null));
+        map.cleanExpiredEntries(System.currentTimeMillis() + 2_000);
+        assertFalse(map.containsKey("remove"));
+    }
 }
