@@ -14,7 +14,11 @@ final class ReachHistoryGuard {
         return movement != null && target != null && !target.removed
                 && world != null && world.equals(movement.world) && world.equals(target.world)
                 && isFreshAt(movement.timestampNanos, rewindTimestampNanos)
-                && isFreshAt(target.timestampNanos, rewindTimestampNanos);
+                // Entity replication keeps a last-known baseline for tracked,
+                // stationary entities. Its age alone does not make that state
+                // invalid; intervening movement snapshots are selected by the
+                // journal, while future snapshots are never accepted.
+                && target.timestampNanos <= rewindTimestampNanos;
     }
 
     private static boolean isFreshAt(long sampleTimestampNanos, long rewindTimestampNanos) {
