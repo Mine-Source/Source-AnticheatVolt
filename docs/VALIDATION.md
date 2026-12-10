@@ -1,0 +1,32 @@
+# Runtime validation matrix
+
+Automated CI is split into two layers:
+
+- `Build Source AnticheatVolt`: Java 21 compilation, common and Paper-module unit tests, packaging, and unsupported-platform checks.
+- `Paper 1.21.11 runtime smoke`: downloads the latest stable Paper 1.21.11 build through PaperMC Fill v3, verifies its SHA-256, starts a clean server with the built plugin, and asserts that Source AnticheatVolt enables before Paper reaches the ready state.
+
+The smoke workflow validates startup and plugin loading only. It does not claim gameplay correctness or false-positive safety.
+
+## Required live Paper + Velocity checks
+
+Run these with automatic kick, auto-ban and setback disabled (`punishments.staged.enabled: false`).
+
+| Area | Scenarios | Expected result |
+| --- | --- | --- |
+| Collision shapes | Full blocks, slabs, stairs, fences, walls, trapdoors, open doors, scaffolding, honey/slime, waterlogged blocks | Resolver clips only against the actual Paper collision shape; no synchronous chunk loads |
+| Chunk boundaries | Walk/jump across loaded and unloaded chunk edges; repeat with high ping | No chunk generation/load from prediction; unavailable collision data is treated as unavailable, not as cheating |
+| World replication | Place/break, replace, entity spawn/move/teleport/death, world change, teleport, disconnect | Only nearby same-world viewers receive snapshots; histories expire and clear on lifecycle transitions |
+| Latency | 0/50/100/250/500 ms RTT, jitter and short packet-loss bursts | Rewind uses server timestamps, remains within 2 seconds, and never uses client clocks |
+| Movement | Walk, sprint, sneak, jump, sprint-jump, ice, soul sand, honey, water, ladders, levitation, jump boost, knockback, elytra, riptide and vehicles | No movement enforcement is enabled from the partial simulator; collect traces for calibration |
+| Scaffold Rise | Ordinary bridging, staircase building, jump placement, tower placement, repeated underfoot placements, low TPS and high ping | Evidence is recorded for review; do not enable sanctions until traces establish acceptable false-positive rates |
+| Velocity | 1, 20, 50 and 100 concurrent players; dense entity areas; repeated block updates | Track MSPT, allocation rate, journal sizes and packet queue drops; no unbounded history growth |
+
+## Evidence and false-positive review
+
+For each supported server build, preserve timestamped server logs and anonymized test traces. Label each candidate as legitimate, confirmed abuse or inconclusive. Review confidence and per-check VL alongside ping, TPS, world, potion/effect state, vehicle state and relevant block/entity snapshots. Do not tune thresholds from a single session or from synthetic fixtures alone.
+
+Before enabling `punishments.staged.enabled`, require repeatable legitimate-play coverage across multiple clients and network conditions, review all false positives, and explicitly approve each check's enforcement threshold. If any scenario is inconclusive, leave automatic actions disabled.
+
+## Load acceptance
+
+Measure baseline and plugin-enabled MSPT under the same world, player count, entity count and action script. Record p50/p95/p99 MSPT, CPU, allocation/GC rate, journal occupancy and dropped observer work. No numerical overhead claim is made until these measurements are collected on a real Paper + Velocity deployment.
