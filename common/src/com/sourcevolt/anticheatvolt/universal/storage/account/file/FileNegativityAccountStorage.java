@@ -173,9 +173,9 @@ public class FileNegativityAccountStorage extends NegativityAccountStorage {
 
 	private void serializeReports(NegativityAccount account, Configuration section) {
 		List<String> list = new ArrayList<>();
-		account.getReports().forEach((r) -> {
-			list.add(r.toJsonString());
-		});
+		synchronized (account.getReports()) {
+			account.getReports().forEach(report -> list.add(report.toJsonString()));
+		}
 		section.set("reports", list);
 	}
 
