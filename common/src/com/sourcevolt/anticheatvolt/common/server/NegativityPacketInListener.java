@@ -60,7 +60,9 @@ public class NegativityPacketInListener implements Listeners {
 				boolean hasNativeOutcome = samePosition(from, np.nativeMoveFrom);
 				boolean nativeMoveCancelled = hasNativeOutcome && np.nativeMoveCancelled;
 				if (hasNativeOutcome && !nativeMoveCancelled && np.nativeMoveTo != null) {
-					target = np.nativeMoveTo;
+					Location nativeTarget = np.nativeMoveTo;
+					target = new Location(p.getWorld(), nativeTarget.getX(), nativeTarget.getY(), nativeTarget.getZ(),
+							nativeTarget.getYaw(), nativeTarget.getPitch());
 				}
 				// Consume the native outcome once; a later packet must not reuse it.
 				np.nativeMoveFrom = null;
