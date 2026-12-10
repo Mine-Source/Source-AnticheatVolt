@@ -1,0 +1,87 @@
+package com.sourcevolt.anticheatvolt.api.movement;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import org.junit.jupiter.api.Test;
+
+class MovementSimulationTest {
+    @Test
+    void movementIsDeterministicAndTickAdvances() {
+        MovementSimulator.State start = new MovementSimulator.State(
+                new MovementSimulator.Vec3(0, 10, 0), new MovementSimulator.Vec3(0, 0, 0), false, 4);
+        MovementSimulator.Input input = new MovementSimulator.Input(1, 0, 0, false, true, false, -1);
+        MovementSimulator.StepResult first = MovementSimulator.step(start, input,
+                MovementSimulator.Environment.air(), MovementSimulator.Config.baseline(),
+                MovementSimulator.NO_COLLISION);
+        MovementSimulator.StepResult second = MovementSimulator.step(start, input,
+                MovementSimulator.Environment.air(), MovementSimulator.Config.baseline(),
+                MovementSimulator.NO_COLLISION);
+        assertEquals(5, first.state.tick);
+        assertEquals(first.state.position.x, second.state.position.x, 0.0D);
+        assertEquals(first.state.position.y, second.state.position.y, 0.0D);
+        assertEquals(first.state.position.z, second.state.position.z, 0.0D);
+    }
+
+    @Test
+    void collisionRemovesVelocityOnBlockedAxes() {
+        MovementSimulator.State start = new MovementSimulator.State(
+                new MovementSimulator.Vec3(0, 0, 0), new MovementSimulator.Vec3(0, 0, 0), true, 0);
+        MovementSimulator.CollisionResolver wall = (position, delta, environment) ->
+                new MovementSimulator.CollisionResult(new MovementSimulator.Vec3(0, delta.y, delta.z),
+                        true, false, false, true);
+        MovementSimulator.StepResult result = MovementSimulator.step(start,
+                new MovementSimulator.Input(1, 0, 0, false, false, false, -1),
+                new MovementSimulator.Environment(true, false, false, 0.6D),
+                MovementSimulator.Config.baseline(), wall);
+        assertEquals(0.0D, result.state.velocity.x, 0.0D);
+        assertEquals(0.0D, result.state.position.x, 0.0D);
+    }
+
+    @Test
+    void jumpRequiresGroundAndAppliesBoost() {
+        MovementSimulator.State grounded = new MovementSimulator.State(
+                new MovementSimulator.Vec3(0, 0, 0), new MovementSimulator.Vec3(0, 0, 0), true, 0);
+        MovementSimulator.StepResult jump = MovementSimulator.step(grounded,
+                new MovementSimulator.Input(0, 0, 0, true, false, false, 1),
+                new MovementSimulator.Environment(true, false, false, 0.6D),
+                MovementSimulator.Config.baseline(), MovementSimulator.NO_COLLISION);
+        assertEquals(0.62D, jump.state.velocity.y, 1.0E-9D);
+        MovementSimulator.State airborne = new MovementSimulator.State(grounded.position,
+                grounded.velocity, false, 0);
+        MovementSimulator.StepResult noDoubleJump = MovementSimulator.step(airborne,
+                new MovementSimulator.Input(0, 0, 0, true, false, false, -1),
+                MovementSimulator.Environment.air(), MovementSimulator.Config.baseline(),
+                MovementSimulator.NO_COLLISION);
+        assertTrue(noDoubleJump.state.velocity.y < 0.0D);
+    }
+
+    @Test
+    void invalidSnapshotsAreRejected() {
+        MovementSimulator.State state = new MovementSimulator.State(
+                new MovementSimulator.Vec3(0, 0, 0), new MovementSimulator.Vec3(0, 0, 0), false, 0);
+        assertThrows(IllegalArgumentException.class, () -> MovementSimulator.step(state,
+                new MovementSimulator.Input(Double.NaN, 0, 0, false, false, false, -1),
+                MovementSimulator.Environment.air(), MovementSimulator.Config.baseline(),
+                MovementSimulator.NO_COLLISION));
+    }
+
+    @Test
+    void historyIsBoundedOrderedAndWorldScoped() {
+        MovementHistory history = new MovementHistory(3);
+        history.add(frame(1, 10, "world", 1));
+        history.add(frame(2, 20, "world", 2));
+        history.add(frame(3, 30, "world", 3));
+        history.add(frame(4, 40, "world", 4));
+        history.add(frame(3, 35, "world", 99)); // stale frame is ignored
+        assertEquals(3, history.size());
+        assertEquals(2, history.snapshot().get(0).tick);
+        assertEquals(3, history.atOrBefore(35).tick);
+        history.add(frame(5, 50, "nether", 5));
+        assertEquals(1, history.size());
+        assertEquals("nether", history.latest().world);
+    }
+
+    private static MovementHistory.Frame frame(long tick, long time, String world, double x) {
+        return new MovementHistory.Frame(tick, time, world, x, 0, 0, 0, 0, 0, 0, 0, true, false);
+    }
+}
