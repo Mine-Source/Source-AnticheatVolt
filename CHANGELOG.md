@@ -1,4 +1,5 @@
 ## Unreleased
+- Replaced raw stack traces in active-ban, ban-history, proof and verification storage operations with contextual plugin logger errors.
 - Closed JDBC result sets across active-ban, ban-history, proof and verification storage queries to prevent connection/resource exhaustion under repeated lookups.
 - Standardized actionable logger diagnostics for account, ban, proof and verification migration failures instead of raw stack-trace output.
 - Database migration history is now recorded after each successful script, so a later migration failure resumes from the last completed version instead of replaying already-applied schema changes.
