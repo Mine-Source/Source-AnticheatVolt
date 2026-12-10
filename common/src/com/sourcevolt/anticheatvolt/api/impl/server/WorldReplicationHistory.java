@@ -89,6 +89,29 @@ public final class WorldReplicationHistory {
         return null;
     }
 
+    /**
+     * Resolves the material visible at a historical server timestamp. When the
+     * query predates the first recorded change, the first change's before-state
+     * is authoritative for that interval. Returns null when this block was
+     * never observed in the retained journal.
+     */
+    public synchronized String blockStateAt(String world, int x, int y, int z, long timestampNanos) {
+        prune(timestampNanos);
+        BlockChange previous = null;
+        BlockChange next = null;
+        for (Change change : changes) {
+            if (!(change instanceof BlockChange)) continue;
+            BlockChange block = (BlockChange) change;
+            if (!block.world.equals(world) || block.x != x || block.y != y || block.z != z) continue;
+            if (block.timestampNanos <= timestampNanos) {
+                if (previous == null || block.timestampNanos > previous.timestampNanos) previous = block;
+            } else if (next == null || block.timestampNanos < next.timestampNanos) {
+                next = block;
+            }
+        }
+        return previous != null ? previous.after : next != null ? next.before : null;
+    }
+
     public synchronized EntityChange entityAtOrBefore(String world, int entityId, long timestampNanos) {
         prune(timestampNanos);
         Change[] snapshot = changes.toArray(new Change[0]);
