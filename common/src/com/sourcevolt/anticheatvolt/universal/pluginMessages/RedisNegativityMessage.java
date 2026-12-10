@@ -44,12 +44,26 @@ public class RedisNegativityMessage implements NegativityMessage {
 	public void readFrom(DataInputStream input) throws IOException {
 		uuid = UUID.fromString(input.readUTF());
 		proxyId = input.readUTF();
-		message = NegativityMessagesManager.MESSAGES_BY_ID.get(input.readByte()).get();
+		if (proxyId.isBlank() || proxyId.length() > 128) {
+			throw new IOException("Invalid Redis proxy identifier");
+		}
+		byte nestedMessageId = input.readByte();
+		java.util.function.Supplier<NegativityMessage> supplier =
+				NegativityMessagesManager.MESSAGES_BY_ID.get(nestedMessageId);
+		if (supplier == null || nestedMessageId == MESSAGE_ID) {
+			throw new IOException("Invalid nested Redis message identifier: " + nestedMessageId);
+		}
+		message = supplier.get();
 		message.readFrom(input);
 	}
 
 	@Override
 	public void writeTo(DataOutputStream output) throws IOException {
+		if (uuid == null || proxyId == null || proxyId.isBlank() || proxyId.length() > 128
+				|| message == null || message.messageId() == MESSAGE_ID
+				|| !NegativityMessagesManager.MESSAGES_BY_ID.containsKey(message.messageId())) {
+			throw new IOException("Invalid Redis negativity message");
+		}
 		output.writeUTF(uuid.toString());
 		output.writeUTF(proxyId);
 		output.writeByte(message.messageId());
