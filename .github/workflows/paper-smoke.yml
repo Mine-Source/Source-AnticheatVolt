@@ -112,7 +112,7 @@ jobs:
           chmod +x gradlew
           ./gradlew :velocity:shadowJar
 
-      - name: Download Velocity 3.4.0
+      - name: Download Velocity 3.4.0-SNAPSHOT
         shell: bash
         run: |
           set -euo pipefail
