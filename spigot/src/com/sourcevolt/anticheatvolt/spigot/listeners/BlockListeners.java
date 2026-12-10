@@ -91,7 +91,7 @@ public class BlockListeners implements Listener {
     public void recordPistonExtend(BlockPistonExtendEvent e) {
         Map<BlockKey, PendingBlockChange> changes = new LinkedHashMap<>();
         List<Block> moved = new ArrayList<>(e.getBlocks());
-        moved.sort(Comparator.comparingDouble(
+        moved.sort(Comparator.<Block>comparingDouble(
                 block -> block.getLocation().distanceSquared(e.getBlock().getLocation())).reversed());
         for (Block block : moved) {
             Block destination = block.getRelative(e.getDirection());
@@ -105,7 +105,7 @@ public class BlockListeners implements Listener {
     public void recordPistonRetract(BlockPistonRetractEvent e) {
         Map<BlockKey, PendingBlockChange> changes = new LinkedHashMap<>();
         List<Block> moved = new ArrayList<>(e.getBlocks());
-        moved.sort(Comparator.comparingDouble(
+        moved.sort(Comparator.<Block>comparingDouble(
                 block -> block.getLocation().distanceSquared(e.getBlock().getLocation())));
         for (Block block : moved) {
             Block destination = block.getRelative(e.getDirection().getOppositeFace());
