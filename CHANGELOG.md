@@ -1,4 +1,5 @@
 ## Unreleased
+- Native movement reconciliation now uses a short monotonic freshness window so delayed packet inspections cannot consume stale Paper movement outcomes.
 - Velocity scheduler methods now reject negative delays and zero/negative repeat intervals consistently, including asynchronous duration-based tasks.
 - Packet-derived movement now reconciles with Paper's final native move outcome, respecting third-party cancellations and modified destinations before updating compensated player state.
 - Chat checks now run through Paper's native async chat event, with check dispatch on the server thread and cancellation/message edits propagated back to chat.
