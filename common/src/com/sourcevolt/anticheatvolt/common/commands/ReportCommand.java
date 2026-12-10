@@ -42,7 +42,7 @@ public class ReportCommand implements CommandListeners, TabListeners {
 		}
 	}
 
-	static List<String> drainPendingReports() {
+	public static List<String> drainPendingReports() {
 		synchronized (REPORT_LAST) {
 			List<String> pending = new ArrayList<>(REPORT_LAST);
 			REPORT_LAST.clear();
