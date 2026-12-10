@@ -331,13 +331,23 @@ public class NegativityPlayer {
 	}
 
 	public Location getPingedLocation() {
-		if (lastLocations.isEmpty())
+		if (lastLocations.isEmpty()) {
 			return p.getLocation();
-		int ping = p.getPing();
-		int nbLast = (int) (ping / 50);
-		if (lastLocations.size() <= nbLast)
-			return lastLocations.get(lastLocations.size() - 1);
-		return lastLocations.get(nbLast);
+		}
+		int index = getPingedHistoryIndex(lastLocations.size(), p.getPing());
+		return lastLocations.get(index);
+	}
+
+	/**
+	 * Resolves the historical movement sample matching the player's ping.
+	 * History is ordered oldest-to-newest, so zero ping selects the newest sample.
+	 */
+	static int getPingedHistoryIndex(int historySize, int pingMillis) {
+		if (historySize <= 0) {
+			return -1;
+		}
+		int ticksBack = Math.max(0, pingMillis) / 50;
+		return Math.max(0, historySize - 1 - ticksBack);
 	}
 
 	/**
