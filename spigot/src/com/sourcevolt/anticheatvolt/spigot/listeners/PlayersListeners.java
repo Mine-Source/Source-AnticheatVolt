@@ -100,6 +100,25 @@ public class PlayersListeners implements Listener {
 		}
 	}
 
+	@EventHandler(priority = EventPriority.MONITOR)
+	public void captureNativeMoveOutcome(org.bukkit.event.player.PlayerMoveEvent e) {
+		if (e.getTo() == null || e instanceof org.bukkit.event.player.PlayerTeleportEvent
+				|| e.getPlayer().hasMetadata("NPC")
+				|| (e.getFrom().getX() == e.getTo().getX()
+				&& e.getFrom().getY() == e.getTo().getY()
+				&& e.getFrom().getZ() == e.getTo().getZ())) {
+			return;
+		}
+		NegativityPlayer np = NegativityPlayer.getCached(e.getPlayer().getUniqueId());
+		if (np == null) {
+			return;
+		}
+		com.sourcevolt.anticheatvolt.api.entity.Player wrapped = SpigotEntityManager.getPlayer(e.getPlayer());
+		np.nativeMoveFrom = SpigotLocation.toCommon(e.getFrom(), wrapped);
+		np.nativeMoveTo = SpigotLocation.toCommon(e.getTo(), wrapped);
+		np.nativeMoveCancelled = e.isCancelled();
+	}
+
 	@EventHandler
 	public void onToggleSneak(PlayerToggleSneakEvent e) {
 		PlayerToggleActionEvent event = new PlayerToggleActionEvent(
