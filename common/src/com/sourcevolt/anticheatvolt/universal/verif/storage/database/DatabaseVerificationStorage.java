@@ -55,7 +55,7 @@ public class DatabaseVerificationStorage extends VerificationStorage {
 					}
 				}
 			} catch (SQLException e) {
-				e.printStackTrace();
+				Adapter.getAdapter().getLogger().printError("Database verification storage operation failed.", e);
 			}
 			return list;
 		});
