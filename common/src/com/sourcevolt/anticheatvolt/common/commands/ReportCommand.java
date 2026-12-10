@@ -68,7 +68,7 @@ public class ReportCommand implements CommandListeners, TabListeners {
 			return false;
 		}
 
-		if (arg.length < 2) {
+		if (arg.length < 1) {
 			Messages.sendMessage(p, "report.help");
 			return false;
 		}
