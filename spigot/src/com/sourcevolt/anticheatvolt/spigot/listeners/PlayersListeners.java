@@ -334,6 +334,7 @@ public class PlayersListeners implements Listener {
 		NegativityPlayer state = NegativityPlayer.getCached(e.getPlayer().getUniqueId());
 		if (state != null) {
 			state.movementHistory.clear();
+			state.blockPlacementHistory.clear();
 			if (state.getPlayer().getWorld() != null) state.getPlayer().getWorld().clearBlockHistory();
 		}
 		com.sourcevolt.anticheatvolt.api.entity.Player p = SpigotEntityManager.getPlayer(e.getPlayer());
