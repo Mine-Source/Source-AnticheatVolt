@@ -81,6 +81,12 @@ jobs:
           cat server.log
           test "$ready" = true
           grep -q 'Enabling SourceAnticheatVolt' server.log
+          test -f plugins/SourceAnticheatVolt/config.yml
+          grep -A2 '^punishments:' plugins/SourceAnticheatVolt/config.yml | grep -q 'enabled: false'
+          if grep -q 'Error occurred while enabling SourceAnticheatVolt' server.log; then
+            echo "Source AnticheatVolt reported an enablement exception."
+            exit 1
+          fi
           if grep -q 'Disabling SourceAnticheatVolt' server.log; then
             echo "Source AnticheatVolt disabled itself during startup."
             exit 1
