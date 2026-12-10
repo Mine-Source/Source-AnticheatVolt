@@ -153,8 +153,7 @@ public class CompensatedWorld extends World {
                 && transitions.size() < MAX_TRANSITIONS) {
             return;
         }
-        long now = System.currentTimeMillis();
-        transitions.entrySet().removeIf(entry -> entry.getValue().getEnd() <= now);
+        cleanupExpiredTransitions(System.currentTimeMillis());
 
         // A malicious or buggy caller must not grow the overlay without bound.
         int excess = transitions.size() - MAX_TRANSITIONS;
@@ -162,9 +161,27 @@ public class CompensatedWorld extends World {
             transitions.values().stream()
                     .sorted(Comparator.comparingLong(BlockTransition::getEnd))
                     .limit(excess)
-                    .forEach(transition -> transitions.remove(
-                            key(transition.getX(), transition.getY(), transition.getZ()), transition));
+                    .forEach(transition -> {
+                        String blockKey = key(transition.getX(), transition.getY(), transition.getZ());
+                        if (transitions.remove(blockKey, transition)) {
+                            // Eviction must invalidate the base cache as well, or
+                            // a later lookup can keep a stale compensated block.
+                            content.remove(blockKey);
+                        }
+                    });
         }
+    }
+
+    /**
+     * Removes expired overlays and invalidates their cached block snapshots.
+     * Package-private so expiry/cache consistency can be tested deterministically.
+     */
+    void cleanupExpiredTransitions(long now) {
+        transitions.forEach((blockKey, transition) -> {
+            if (transition.expiredAt(now) && transitions.remove(blockKey, transition)) {
+                content.remove(blockKey);
+            }
+        });
     }
 
     /** Clears all temporary block history when this player changes worlds or disconnects. */
