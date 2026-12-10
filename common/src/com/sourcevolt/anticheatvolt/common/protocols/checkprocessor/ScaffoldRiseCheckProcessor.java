@@ -33,7 +33,7 @@ public final class ScaffoldRiseCheckProcessor implements CheckProcessor {
     private final NegativityPlayer playerState;
     private long lastProcessedTimestamp = Long.MIN_VALUE;
     private long firstRiseTimestamp;
-    private long lastAlertTimestamp;
+    private long lastAlertTimestamp = Long.MIN_VALUE;
     private int consecutiveRises;
     private BlockPlacementHistory.Frame previousPlacement;
 
@@ -86,7 +86,8 @@ public final class ScaffoldRiseCheckProcessor implements CheckProcessor {
 
             if (consecutiveRises >= REQUIRED_CONSECUTIVE_RISES
                     && frame.timestampNanos - firstRiseTimestamp <= MAX_SEQUENCE_NANOS
-                    && frame.timestampNanos - lastAlertTimestamp >= ALERT_COOLDOWN_NANOS) {
+                    && (lastAlertTimestamp == Long.MIN_VALUE
+                    || frame.timestampNanos - lastAlertTimestamp >= ALERT_COOLDOWN_NANOS)) {
                 reportSequence(player, frame, verticalRise, horizontalDrift);
                 lastAlertTimestamp = frame.timestampNanos;
                 resetSequence();
@@ -140,7 +141,7 @@ public final class ScaffoldRiseCheckProcessor implements CheckProcessor {
     public void stop() {
         lastProcessedTimestamp = Long.MIN_VALUE;
         firstRiseTimestamp = 0L;
-        lastAlertTimestamp = 0L;
+        lastAlertTimestamp = Long.MIN_VALUE;
         consecutiveRises = 0;
         previousPlacement = null;
     }
