@@ -86,7 +86,8 @@ public class BlockListeners implements Listener {
     public void recordEntityExplosion(EntityExplodeEvent e) {
         Map<BlockKey, PendingBlockChange> changes = new LinkedHashMap<>();
         for (Block block : e.blockList()) {
-            mergeChange(changes, block, block.getType().name(), "AIR");
+            mergeChange(changes, block, block.getType().name(), "AIR",
+                    block.getBlockData().getAsString(), "minecraft:air");
         }
         recordNearbyBlockChanges(changes.values());
     }
