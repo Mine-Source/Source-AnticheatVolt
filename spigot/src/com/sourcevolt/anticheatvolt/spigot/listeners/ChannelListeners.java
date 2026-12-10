@@ -1,5 +1,6 @@
 package com.sourcevolt.anticheatvolt.spigot.listeners;
 
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 
@@ -13,6 +14,7 @@ import com.sourcevolt.anticheatvolt.spigot.SpigotNegativity;
 import com.sourcevolt.anticheatvolt.spigot.impl.entity.SpigotEntityManager;
 import com.sourcevolt.anticheatvolt.universal.Adapter;
 import com.sourcevolt.anticheatvolt.universal.logger.Debug;
+import com.sourcevolt.anticheatvolt.universal.pluginMessages.NegativityMessage;
 import com.sourcevolt.anticheatvolt.universal.pluginMessages.NegativityMessagesManager;
 import com.sourcevolt.anticheatvolt.universal.pluginMessages.PluginMessageSecurity;
 
@@ -50,7 +52,18 @@ public class ChannelListeners implements PluginMessageListener {
 				Adapter.getAdapter().debug(Debug.BEHAVIOR, "Rejected unauthenticated or replayed proxy plugin message.");
 				return;
 			}
-			EventManager.callEvent(new GameChannelNegativityMessageEvent(SpigotEntityManager.getPlayer(p), verifiedPayload));
+            NegativityMessage message;
+            try {
+                message = NegativityMessagesManager.readMessage(verifiedPayload);
+            } catch (IOException | RuntimeException malformedMessage) {
+                Adapter.getAdapter().debug(Debug.BEHAVIOR, "Rejected malformed authenticated proxy plugin message.");
+                return;
+            }
+            if (message == null) {
+                Adapter.getAdapter().debug(Debug.BEHAVIOR, "Rejected authenticated proxy plugin message with an unknown message ID.");
+                return;
+            }
+            EventManager.callEvent(new GameChannelNegativityMessageEvent(SpigotEntityManager.getPlayer(p), message));
 		}
 	}
 
