@@ -1,0 +1,84 @@
+name: Paper 1.21.11 runtime smoke
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  paper-runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Build Paper plugin
+        run: |
+          chmod +x gradlew
+          ./gradlew :spigot:shadowJar
+
+      - name: Download Paper 1.21.11
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="1.21.11"
+          build="$(curl -fsSL "https://api.papermc.io/v2/projects/paper/versions/$version/builds" | jq -r '.builds[-1].build')"
+          test "$build" != "null"
+          file="paper-$version-$build.jar"
+          curl -fL --retry 3 --retry-delay 2 \
+            "https://api.papermc.io/v2/projects/paper/versions/$version/builds/$build/downloads/$file" \
+            -o "$file"
+          echo "PAPER_SERVER_JAR=$file" >> "$GITHUB_ENV"
+
+      - name: Start Paper and verify plugin enablement
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p runtime/plugins
+          cp "$PAPER_SERVER_JAR" runtime/paper.jar
+          cp spigot/build/libs/SourceAnticheatVoltPaper*.jar runtime/plugins/SourceAnticheatVolt.jar
+          printf 'eula=true\n' > runtime/eula.txt
+          cat > runtime/server.properties <<'EOF'
+          online-mode=false
+          server-port=25577
+          server-ip=127.0.0.1
+          max-players=4
+          view-distance=3
+          simulation-distance=3
+          spawn-protection=0
+          enable-rcon=false
+          EOF
+          cd runtime
+          java -Xms1G -Xmx2G -jar paper.jar --nogui > server.log 2>&1 &
+          server_pid=$!
+          cleanup() {
+            kill -TERM "$server_pid" 2>/dev/null || true
+            wait "$server_pid" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+          ready=false
+          for attempt in $(seq 1 120); do
+            if grep -q 'Done (' server.log; then ready=true; break; fi
+            if ! kill -0 "$server_pid" 2>/dev/null; then
+              cat server.log
+              exit 1
+            fi
+            sleep 1
+          done
+          cat server.log
+          test "$ready" = true
+          grep -q 'Enabling SourceAnticheatVolt' server.log
+          if grep -q 'Disabling SourceAnticheatVolt' server.log; then
+            echo "Source AnticheatVolt disabled itself during startup."
+            exit 1
+          fi
