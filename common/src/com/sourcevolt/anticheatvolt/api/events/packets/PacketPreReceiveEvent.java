@@ -13,9 +13,7 @@ import com.sourcevolt.anticheatvolt.api.packets.packet.NPacket;
  * Use the platform's native cancellable gameplay events for gameplay actions.
  * Only packet-only preflight validation can reject malformed payloads before
  * Paper handles them.</p>
- *
- * <p>Only the Bukkit-free packet preflight policy in the Netty ingress path can
- * currently reject malformed packets before Paper handles them.</p>
+
  */
 public class PacketPreReceiveEvent extends PacketEvent {
 
