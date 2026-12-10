@@ -3,6 +3,7 @@ package com.sourcevolt.anticheatvolt.spigot.movement;
 import java.util.function.Predicate;
 
 import org.bukkit.Location;
+import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.util.BoundingBox;
 
@@ -42,7 +43,9 @@ public final class PaperCollisionResolver implements MovementSimulator.Collision
                 position.y - liveLocation.getY(),
                 position.z - liveLocation.getZ());
 
-        Predicate<BoundingBox> collides = player::wouldCollideUsing;
+        World world = player.getWorld();
+        Predicate<BoundingBox> collides = box -> intersectsUnloadedChunk(world, box)
+                || player.wouldCollideUsing(box);
         double dy = clipAxis(moving, requestedDelta.y, Axis.Y, collides);
         moving.shift(0, dy, 0);
         double dx = clipAxis(moving, requestedDelta.x, Axis.X, collides);
@@ -94,6 +97,25 @@ public final class PaperCollisionResolver implements MovementSimulator.Collision
             case Z -> result.shift(0, 0, amount);
         }
         return result;
+    }
+
+    private static boolean intersectsUnloadedChunk(World world, BoundingBox box) {
+        int minChunkX = floor(box.getMinX()) >> 4;
+        int minChunkZ = floor(box.getMinZ()) >> 4;
+        int maxChunkX = floor(Math.nextDown(box.getMaxX())) >> 4;
+        int maxChunkZ = floor(Math.nextDown(box.getMaxZ())) >> 4;
+        long chunks = (long) (maxChunkX - minChunkX + 1) * (maxChunkZ - minChunkZ + 1);
+        if (chunks <= 0L || chunks > 16L) return true;
+        for (int chunkX = minChunkX; chunkX <= maxChunkX; chunkX++) {
+            for (int chunkZ = minChunkZ; chunkZ <= maxChunkZ; chunkZ++) {
+                if (!world.isChunkLoaded(chunkX, chunkZ)) return true;
+            }
+        }
+        return false;
+    }
+
+    private static int floor(double value) {
+        return (int) Math.floor(value);
     }
 
     private static boolean differs(double a, double b) {
