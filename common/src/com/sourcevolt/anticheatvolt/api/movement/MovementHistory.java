@@ -26,8 +26,11 @@ public final class MovementHistory {
         if (frame == null) throw new IllegalArgumentException("Frame cannot be null");
         if (size > 0) {
             Frame latest = frames[(next - 1 + frames.length) % frames.length];
-            if (frame.tick <= latest.tick) return;
-            if (!latest.world.equals(frame.world)) clear();
+            if (!latest.world.equals(frame.world)) {
+                clear();
+            } else if (frame.tick < latest.tick || frame.timestampNanos <= latest.timestampNanos) {
+                return;
+            }
         }
         frames[next] = frame;
         next = (next + 1) % frames.length;
