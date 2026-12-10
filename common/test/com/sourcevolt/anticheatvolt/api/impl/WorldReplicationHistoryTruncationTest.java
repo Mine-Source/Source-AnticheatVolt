@@ -1,0 +1,45 @@
+package com.sourcevolt.anticheatvolt.api.impl;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import org.junit.jupiter.api.Test;
+
+import com.sourcevolt.anticheatvolt.api.impl.server.WorldReplicationHistory;
+
+class WorldReplicationHistoryTruncationTest {
+
+    @Test
+    void doesNotInventBeforeStateAfterCapacityEvictsOlderBlockChanges() {
+        WorldReplicationHistory history = new WorldReplicationHistory(16, 10_000L);
+        for (int i = 0; i < 17; i++) {
+            String before = i == 0 ? "AIR" : "STONE";
+            String after = "STONE";
+            history.recordBlock("world", 4, 64, 4, before, after,
+                    "minecraft:" + before.toLowerCase(), "minecraft:stone", 100L + i);
+        }
+
+        // The first transition was evicted. Its predecessor state is no
+        // longer provable, even though the second retained event has a before
+        // value. Returning that value for a pre-first-event query is unsafe.
+        assertNull(history.blockStateAt("world", 4, 64, 4, 99L));
+        assertNull(history.blockDataAt("world", 4, 64, 4, 99L));
+
+        // A retained transition at or before the query still provides an
+        // authoritative state for the later part of the timeline.
+        assertEquals("STONE", history.blockStateAt("world", 4, 64, 4, 116L));
+        assertEquals("minecraft:stone", history.blockDataAt("world", 4, 64, 4, 116L));
+    }
+
+    @Test
+    void resetRestoresFirstTransitionBeforeStateAfterWorldHistoryClear() {
+        WorldReplicationHistory history = new WorldReplicationHistory(16, 10_000L);
+        for (int i = 0; i < 17; i++) {
+            history.recordBlock("world", i, 64, 4, "AIR", "STONE", 100L + i);
+        }
+        history.clear();
+
+        history.recordBlock("world", 4, 64, 4, "DIRT", "STONE", 500L);
+        assertEquals("DIRT", history.blockStateAt("world", 4, 64, 4, 499L));
+        assertEquals("DIRT", history.blockDataAt("world", 4, 64, 4, 499L));
+    }
+}
