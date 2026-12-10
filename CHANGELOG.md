@@ -1,4 +1,5 @@
 ## Unreleased
+- Native movement snapshots now retain each player's compensated-world wrapper so block checks include that player's pending world transitions.
 - Player teardown now releases native movement reconciliation references and historical location samples along with compensated block history.
 - Custom movement destination rewrites are validated for world consistency and finite coordinates before being applied.
 - Custom movement checks now execute inside Paper's native pre-move event; cancellation and destination rewrites are applied before the server moves the player.
