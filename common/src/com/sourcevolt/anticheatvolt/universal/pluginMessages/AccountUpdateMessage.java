@@ -95,6 +95,9 @@ public class AccountUpdateMessage implements NegativityMessage {
 			output.writeUTF(warnEntry.getKey());
 			output.writeLong(warnEntry.getValue());
 		}
+		if (account.getReports().size() > 1024) {
+			throw new IOException("Account report history exceeds the protocol limit");
+		}
 		output.writeInt(account.getReports().size());
 		for(Report r : account.getReports())
 			output.writeUTF(r.toJsonString());
