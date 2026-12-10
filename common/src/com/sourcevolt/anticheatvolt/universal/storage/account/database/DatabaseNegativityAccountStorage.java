@@ -36,7 +36,7 @@ public class DatabaseNegativityAccountStorage extends NegativityAccountStorage {
 				Adapter.getAdapter().getLogger().warn("Can't load account storage because the database isn't fully available.");
 			}
 		} catch (SQLException e) {
-			e.printStackTrace();
+			Adapter.getAdapter().getLogger().printError("Failed to initialize account database migrations.", e);
 		}
 	}
 
