@@ -1,6 +1,8 @@
 # Runtime validation matrix
 
-Automated CI is split into two layers:
+Automated CI is split into two layers. For local/server trace collection, `movement.prediction.shadow.enabled: true` enables Paper input/environment sampling and stores bounded residual metrics only; it does not affect enforcement and defaults to false.
+
+
 
 - `Build Source AnticheatVolt`: Java 21 compilation, common and Paper-module unit tests, packaging, and unsupported-platform checks.
 - `Paper 1.21.11 runtime smoke`: downloads the latest stable Paper 1.21.11 build through PaperMC Fill v3, verifies its SHA-256, starts a clean server with the built plugin, and asserts that Source AnticheatVolt enables before Paper reaches the ready state.
