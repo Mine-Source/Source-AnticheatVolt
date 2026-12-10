@@ -53,9 +53,8 @@ public class DatabaseActiveBanStorage implements ActiveBanStorage {
 
 	@Override
 	public void save(Ban ban) {
-		remove(ban.getPlayerId());
 		try (PreparedStatement stm = Database.getConnection().prepareStatement(
-				"INSERT INTO negativity_bans_active (id, reason, banned_by, expiration_time, cheat_name, ip, execution_time) VALUES (?,?,?,?,?,?,?)")) {
+				"REPLACE INTO negativity_bans_active (id, reason, banned_by, expiration_time, cheat_name, ip, execution_time) VALUES (?,?,?,?,?,?,?)")) {
 			stm.setString(1, ban.getPlayerId().toString());
 			stm.setString(2, ban.getReason());
 			stm.setString(3, ban.getBannedBy());
