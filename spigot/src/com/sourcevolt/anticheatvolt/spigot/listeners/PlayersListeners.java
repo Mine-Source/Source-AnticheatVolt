@@ -47,6 +47,7 @@ import com.sourcevolt.anticheatvolt.spigot.impl.location.SpigotLocation;
 import com.sourcevolt.anticheatvolt.spigot.impl.location.SpigotWorld;
 import com.sourcevolt.anticheatvolt.universal.Adapter;
 import com.sourcevolt.anticheatvolt.spigot.movement.PaperEntityReplication;
+import com.sourcevolt.anticheatvolt.spigot.movement.PaperMovementPredictor;
 
 public class PlayersListeners implements Listener {
 	
@@ -196,6 +197,10 @@ public class PlayersListeners implements Listener {
 					np.delta.getX(), np.delta.getY(), np.delta.getZ(),
 					accepted.getYaw(), accepted.getPitch(), e.getPlayer().isOnGround(), e.isCancelled(),
 				e.getPlayer().getEyeLocation().getY() - e.getPlayer().getLocation().getY()));
+		if (!e.isCancelled() && !(e instanceof org.bukkit.event.player.PlayerTeleportEvent)
+				&& Adapter.getAdapter().getConfig().getBoolean("movement.prediction.shadow.enabled", false)) {
+			PaperMovementPredictor.sample(e.getPlayer(), e.getFrom(), accepted, np);
+		}
 	}
 
 	@EventHandler
