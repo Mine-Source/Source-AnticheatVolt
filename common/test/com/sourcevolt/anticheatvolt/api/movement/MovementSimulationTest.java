@@ -23,6 +23,31 @@ class MovementSimulationTest {
     }
 
     @Test
+    void groundDragAndAccelerationScaleWithVanillaSurfaceFriction() {
+        MovementSimulator.Config config = MovementSimulator.Config.baseline();
+        MovementSimulator.State moving = new MovementSimulator.State(
+                new MovementSimulator.Vec3(0, 64, 0), new MovementSimulator.Vec3(1, 0, 0), true, 0);
+        MovementSimulator.StepResult stoneDrag = MovementSimulator.step(moving,
+                MovementSimulator.Input.idle(0),
+                new MovementSimulator.Environment(true, false, false, 0.6D),
+                config, MovementSimulator.NO_COLLISION);
+        assertEquals(0.546D, stoneDrag.state.velocity.x, 1.0E-9D);
+
+        MovementSimulator.State still = new MovementSimulator.State(
+                new MovementSimulator.Vec3(0, 64, 0), new MovementSimulator.Vec3(0, 0, 0), true, 0);
+        MovementSimulator.Input forward = new MovementSimulator.Input(1, 0, 0,
+                false, false, false, -1);
+        MovementSimulator.StepResult stoneAcceleration = MovementSimulator.step(still, forward,
+                new MovementSimulator.Environment(true, false, false, 0.6D),
+                config, MovementSimulator.NO_COLLISION);
+        MovementSimulator.StepResult iceAcceleration = MovementSimulator.step(still, forward,
+                new MovementSimulator.Environment(true, false, false, 0.98D),
+                config, MovementSimulator.NO_COLLISION);
+        assertEquals(0.1D, stoneAcceleration.state.velocity.z, 1.0E-6D);
+        assertTrue(iceAcceleration.state.velocity.z < stoneAcceleration.state.velocity.z);
+    }
+
+    @Test
     void collisionRemovesVelocityOnBlockedAxes() {
         MovementSimulator.State start = new MovementSimulator.State(
                 new MovementSimulator.Vec3(0, 0, 0), new MovementSimulator.Vec3(0, 0, 0), true, 0);
