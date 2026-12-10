@@ -4,6 +4,7 @@ import java.time.Duration;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.BiFunction;
 import java.util.function.Function;
 
 import com.sourcevolt.anticheatvolt.universal.Adapter;
@@ -11,6 +12,10 @@ import com.sourcevolt.anticheatvolt.universal.Adapter;
 /**
  * A concurrent map whose entries expire after the configured insertion/update
  * window. Expired values and their timestamps are both removed.
+ *
+ * <p>All mutating map operations and expiry sweeps share this instance's
+ * monitor. This keeps the value and its expiry timestamp in one atomic
+ * critical section, including operations such as compute, merge and replace.</p>
  *
  * @param <K> key type
  * @param <V> value type
@@ -51,52 +56,47 @@ public class TimedHashMap<K, V> extends ConcurrentHashMap<K, V> {
     }
 
     @Override
-    public V computeIfAbsent(K key, Function<? super K, ? extends V> mappingFunction) {
+    public synchronized V computeIfAbsent(K key, Function<? super K, ? extends V> mappingFunction) {
         initialize();
-        return super.computeIfAbsent(key, candidate -> {
-            V value = mappingFunction.apply(candidate);
-            if (value != null) {
-                timeMap.put(candidate, System.currentTimeMillis());
-            }
-            return value;
-        });
+        V value = super.computeIfAbsent(key, mappingFunction);
+        if (value != null) {
+            timeMap.putIfAbsent(key, System.currentTimeMillis());
+        }
+        return value;
     }
 
     @Override
-    public V put(K key, V value) {
+    public synchronized V put(K key, V value) {
         initialize();
-        // Publish the fresh timestamp first so a concurrent cleaner cannot
-        // expire a value that is currently being replaced.
+        V previous = super.put(key, value);
         timeMap.put(key, System.currentTimeMillis());
-        return super.put(key, value);
+        return previous;
     }
 
     @Override
-    public void putAll(Map<? extends K, ? extends V> values) {
+    public synchronized void putAll(Map<? extends K, ? extends V> values) {
         values.forEach(this::put);
     }
 
     @Override
-    public V putIfAbsent(K key, V value) {
+    public synchronized V putIfAbsent(K key, V value) {
         initialize();
-        long now = System.currentTimeMillis();
-        timeMap.putIfAbsent(key, now);
-        V existing = super.putIfAbsent(key, value);
-        if (existing != null) {
-            timeMap.remove(key, now);
-            timeMap.putIfAbsent(key, System.currentTimeMillis());
+        V previous = super.putIfAbsent(key, value);
+        if (previous == null) {
+            timeMap.put(key, System.currentTimeMillis());
         }
-        return existing;
+        return previous;
     }
 
     @Override
-    public V remove(Object key) {
+    public synchronized V remove(Object key) {
+        V previous = super.remove(key);
         timeMap.remove(key);
-        return super.remove(key);
+        return previous;
     }
 
     @Override
-    public boolean remove(Object key, Object value) {
+    public synchronized boolean remove(Object key, Object value) {
         boolean removed = super.remove(key, value);
         if (removed) {
             timeMap.remove(key);
@@ -105,32 +105,84 @@ public class TimedHashMap<K, V> extends ConcurrentHashMap<K, V> {
     }
 
     @Override
-    public void clear() {
+    public synchronized boolean replace(K key, V oldValue, V newValue) {
+        boolean replaced = super.replace(key, oldValue, newValue);
+        if (replaced) {
+            timeMap.put(key, System.currentTimeMillis());
+        }
+        return replaced;
+    }
+
+    @Override
+    public synchronized V replace(K key, V value) {
+        V previous = super.replace(key, value);
+        if (previous != null) {
+            timeMap.put(key, System.currentTimeMillis());
+        }
+        return previous;
+    }
+
+    @Override
+    public synchronized void replaceAll(BiFunction<? super K, ? super V, ? extends V> function) {
+        super.replaceAll((key, value) -> {
+            V replacement = function.apply(key, value);
+            timeMap.put(key, System.currentTimeMillis());
+            return replacement;
+        });
+    }
+
+    @Override
+    public synchronized V computeIfPresent(K key,
+            BiFunction<? super K, ? super V, ? extends V> remappingFunction) {
+        V value = super.computeIfPresent(key, remappingFunction);
+        if (value == null) {
+            timeMap.remove(key);
+        } else {
+            timeMap.put(key, System.currentTimeMillis());
+        }
+        return value;
+    }
+
+    @Override
+    public synchronized V compute(K key, BiFunction<? super K, ? super V, ? extends V> remappingFunction) {
+        V value = super.compute(key, remappingFunction);
+        if (value == null) {
+            timeMap.remove(key);
+        } else {
+            timeMap.put(key, System.currentTimeMillis());
+        }
+        return value;
+    }
+
+    @Override
+    public synchronized V merge(K key, V value,
+            BiFunction<? super V, ? super V, ? extends V> remappingFunction) {
+        V merged = super.merge(key, value, remappingFunction);
+        if (merged == null) {
+            timeMap.remove(key);
+        } else {
+            timeMap.put(key, System.currentTimeMillis());
+        }
+        return merged;
+    }
+
+    @Override
+    public synchronized void clear() {
         super.clear();
         timeMap.clear();
     }
 
-    void cleanExpiredEntries(long currentTime) {
+    synchronized void cleanExpiredEntries(long currentTime) {
         for (K key : timeMap.keySet()) {
             Long recordedAt = timeMap.get(key);
             if (recordedAt == null || currentTime - recordedAt < expiryInMillis) {
                 continue;
             }
-            // computeIfPresent serializes expiry with concurrent put operations
-            // for this key. A newer timestamp wins and preserves the value.
-            super.computeIfPresent(key, (candidate, value) -> {
-                Long latest = timeMap.get(candidate);
-                if (latest != null && latest.longValue() == recordedAt.longValue()
-                        && currentTime - latest >= expiryInMillis) {
-                    timeMap.remove(candidate, latest);
-                    return null;
-                }
-                return value;
-            });
-            if (!containsKey(key)) {
-                timeMap.remove(key, recordedAt);
-            }
+            super.remove(key);
+            timeMap.remove(key, recordedAt);
         }
+        // Also remove timestamps left behind by externally removed values.
+        timeMap.keySet().removeIf(key -> !super.containsKey(key));
     }
 
     class CleanerThread implements Runnable {
