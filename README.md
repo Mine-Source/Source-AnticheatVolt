@@ -127,7 +127,7 @@ Automatic kick, auto-ban and setback actions require the opt-in setting `punishm
 
 ## Privacy and network behavior
 
-The project does not include telemetry. Webhooks, database connections and optional integrations perform network operations only when configured by the administrator. The McLeaks and VPN/IP reputation checks are disabled by default; enabling either check sends the relevant player UUID or IP address to its external service. MySQL driver retrieval is conditional on MySQL storage being enabled and is size-bounded to 16 MiB before checksum verification.
+The project does not include telemetry. Webhooks, database connections and optional integrations perform network operations only when configured by the administrator. The McLeaks check is disabled by default and contacts its external service only when enabled. VPN/IP reputation lookup is currently unavailable and fails open; no external provider is contacted. MySQL driver retrieval is conditional on MySQL storage being enabled and is size-bounded to 16 MiB before checksum verification.
 
 ## Credits and licensing
 
