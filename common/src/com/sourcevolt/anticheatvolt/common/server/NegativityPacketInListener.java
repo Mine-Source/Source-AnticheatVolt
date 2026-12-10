@@ -49,56 +49,55 @@ public class NegativityPacketInListener implements Listeners {
 
 			np.addTick();
 			if (flying.hasLocation()) {
-				Location target = flying.getLocation(p.getWorld());
-				Location from = p.getLocation();
-				if (from == null) {
-					from = target;
-				}
-
 				long nativeOutcomeAge = System.nanoTime() - np.nativeMoveAtNanos;
 				boolean hasNativeOutcome = np.nativeMoveAtNanos != 0L
 						&& nativeOutcomeAge >= 0L && nativeOutcomeAge <= 250_000_000L
-						&& samePosition(from, np.nativeMoveFrom);
+						&& np.nativeMoveFrom != null && np.nativeMoveTo != null;
 				boolean nativeMoveCancelled = hasNativeOutcome && np.nativeMoveCancelled;
-				if (hasNativeOutcome && !nativeMoveCancelled && np.nativeMoveTo != null) {
-					Location nativeTarget = np.nativeMoveTo;
-					target = new Location(p.getWorld(), nativeTarget.getX(), nativeTarget.getY(), nativeTarget.getZ(),
-							nativeTarget.getYaw(), nativeTarget.getPitch());
+				Location from;
+				Location target;
+				if (hasNativeOutcome) {
+					Location nativeFrom = np.nativeMoveFrom;
+					Location nativeTo = np.nativeMoveTo;
+					from = new Location(p.getWorld(), nativeFrom.getX(), nativeFrom.getY(), nativeFrom.getZ(),
+							nativeFrom.getYaw(), nativeFrom.getPitch());
+					target = new Location(p.getWorld(), nativeTo.getX(), nativeTo.getY(), nativeTo.getZ(),
+							nativeTo.getYaw(), nativeTo.getPitch());
+				} else {
+					target = flying.getLocation(p.getWorld());
+					from = p.getLocation();
+					if (from == null) {
+						from = target;
+					}
 				}
+
 				// Consume the native outcome once; a later packet must not reuse it.
 				np.nativeMoveFrom = null;
 				np.nativeMoveTo = null;
 				np.nativeMoveCancelled = false;
 				np.nativeMoveAtNanos = 0L;
 
-				boolean blockedByFreeze = np.isFreeze
+				boolean blockedByFreeze = !hasNativeOutcome && np.isFreeze
 						&& !target.clone().sub(0, 1, 0).getBlock().getType().equals(Materials.AIR);
-				np.lastDelta = np.delta;
 				if (nativeMoveCancelled || blockedByFreeze) {
+					np.lastDelta = np.delta;
 					np.delta = new Location(p.getWorld(), 0, 0, 0, 0, 0);
 				} else {
 					EventManager.callEvent(new PlayerMoveEvent(p, from, target));
-					np.delta = new Location(p.getWorld(),
-							target.getX() - from.getX(), target.getY() - from.getY(), target.getZ() - from.getZ(),
-							flying.hasLook ? target.getYaw() - from.getYaw() : np.lastDelta.getYaw(),
-							flying.hasLook ? target.getPitch() - from.getPitch() : np.lastDelta.getPitch());
-					p.setLocation(target);
+					if (!hasNativeOutcome) {
+						np.lastDelta = np.delta;
+						np.delta = new Location(p.getWorld(),
+								target.getX() - from.getX(), target.getY() - from.getY(), target.getZ() - from.getZ(),
+								flying.hasLook ? target.getYaw() - from.getYaw() : np.lastDelta.getYaw(),
+								flying.hasLook ? target.getPitch() - from.getPitch() : np.lastDelta.getPitch());
+						p.setLocation(target);
+					}
 				}
 			}
 			if (flying.hasPos) {
 				np.downInvincibilityTicks();
 			}
 		}
-	}
-
-	private static boolean samePosition(Location first, Location second) {
-		if (first == null || second == null || first.getWorld() == null || second.getWorld() == null
-				|| !first.getWorld().equals(second.getWorld())) {
-			return false;
-		}
-		return Math.abs(first.getX() - second.getX()) < 1.0E-6D
-				&& Math.abs(first.getY() - second.getY()) < 1.0E-6D
-				&& Math.abs(first.getZ() - second.getZ()) < 1.0E-6D;
 	}
 
 	@EventListener
