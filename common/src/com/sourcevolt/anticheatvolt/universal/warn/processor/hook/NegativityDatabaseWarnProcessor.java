@@ -91,9 +91,9 @@ public class NegativityDatabaseWarnProcessor implements WarnProcessor {
 	public boolean isWarned(UUID playerId) {
 		try (PreparedStatement stm = Database.getConnection().prepareStatement("SELECT count(*) as nb FROM negativity_warns WHERE uuid = ?")) {
 			stm.setString(1, playerId.toString());
-			ResultSet rs = stm.executeQuery();
-			rs.next();
-			return rs.getInt("nb") > 0;
+			try (ResultSet rs = stm.executeQuery()) {
+				return rs.next() && rs.getInt("nb") > 0;
+			}
 		} catch (Exception e) {
 			e.printStackTrace();
 		}
@@ -105,9 +105,10 @@ public class NegativityDatabaseWarnProcessor implements WarnProcessor {
 		List<Warn> list = new ArrayList<>();
 		try (PreparedStatement stm = Database.getConnection().prepareStatement("SELECT * FROM negativity_warns WHERE uuid = ?")) {
 			stm.setString(1, playerId.toString());
-			ResultSet rs = stm.executeQuery();
-			while(rs.next()) {
-				list.add(getWarn(rs));
+			try (ResultSet rs = stm.executeQuery()) {
+				while (rs.next()) {
+					list.add(getWarn(rs));
+				}
 			}
 		} catch (Exception e) {
 			e.printStackTrace();
