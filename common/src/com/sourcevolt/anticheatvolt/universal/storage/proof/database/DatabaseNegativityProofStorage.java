@@ -188,7 +188,7 @@ public class DatabaseNegativityProofStorage extends NegativityProofStorage {
 	static void persistProofBatch(Connection connection, List<Proof> proofs) throws SQLException {
 		boolean previousAutoCommit = connection.getAutoCommit();
 		boolean committed = false;
-		SQLException operationFailure = null;
+		Throwable operationFailure = null;
 		try {
 			connection.setAutoCommit(false);
 			try (PreparedStatement stm = connection.prepareStatement(
@@ -211,14 +211,15 @@ public class DatabaseNegativityProofStorage extends NegativityProofStorage {
 			}
 			connection.commit();
 			committed = true;
-		} catch (SQLException failure) {
+		} catch (SQLException | RuntimeException failure) {
 			operationFailure = failure;
 			try {
 				connection.rollback();
 			} catch (SQLException rollbackFailure) {
 				failure.addSuppressed(rollbackFailure);
 			}
-			throw failure;
+			if (failure instanceof SQLException sqlFailure) throw sqlFailure;
+			throw (RuntimeException) failure;
 		} finally {
 			try {
 				connection.setAutoCommit(previousAutoCommit);
