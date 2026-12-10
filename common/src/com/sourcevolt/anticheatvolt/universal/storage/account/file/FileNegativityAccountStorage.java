@@ -10,6 +10,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
 import org.checkerframework.checker.nullness.qual.Nullable;
@@ -27,6 +28,7 @@ public class FileNegativityAccountStorage extends NegativityAccountStorage {
 
 	private final File userDir;
 	private Configuration ipConfig;
+	private final ConcurrentHashMap<UUID, Object> accountLocks = new ConcurrentHashMap<>();
 	
 	public FileNegativityAccountStorage(File userDir) {
 		this.userDir = userDir;
@@ -66,6 +68,8 @@ public class FileNegativityAccountStorage extends NegativityAccountStorage {
 	@Override
 	public CompletableFuture<@Nullable NegativityAccount> loadAccount(UUID playerId) {
 		return CompletableFuture.supplyAsync(() -> {
+			Object lock = accountLocks.computeIfAbsent(playerId, ignored -> new Object());
+			synchronized (lock) {
 			File file = new File(userDir, playerId + ".yml");
 			if (!file.exists()) {
 				return null;
@@ -92,12 +96,15 @@ public class FileNegativityAccountStorage extends NegativityAccountStorage {
 				saveAccount(acc);
 				return acc;
 			}
+			}
 		});
 	}
 
 	@Override
 	public CompletableFuture<Void> saveAccount(NegativityAccount account) {
 		return CompletableFuture.runAsync(() -> {
+			Object lock = accountLocks.computeIfAbsent(account.getPlayerId(), ignored -> new Object());
+			synchronized (lock) {
 			String uuid = account.getPlayerId().toString();
 			File file = new File(userDir, uuid + ".yml");
 			if(!file.exists()) {
@@ -126,6 +133,7 @@ public class FileNegativityAccountStorage extends NegativityAccountStorage {
 				uuidPerIP.add(uuid);
 				ipConfig.set(account.getIp(), uuidPerIP.stream().distinct().collect(Collectors.toList()));
 				ipConfig.directSave();
+			}
 			}
 		});
 	}
