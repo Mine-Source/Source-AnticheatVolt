@@ -27,19 +27,35 @@ public class NegativityPacketOutListener implements Listeners {
 		if(type.equals(PacketType.Server.BLOCK_CHANGE)) {
 			NPacketPlayOutBlockChange change = (NPacketPlayOutBlockChange) packet;
 			CompensatedWorld w = p.getWorld();
-			if (change.type != null) { // type found
-				// A newly connected player can report a zero ping before the first
-				// latency sample arrives; keep the compensation API's window valid.
-				long compensationWindow = Math.max(1L, p.getPing());
-				w.addTimingBlock(compensationWindow, change.type,
-						change.pos.getX(), change.pos.getY(), change.pos.getZ());
+			if (w == null) return;
+			if (change.type == null) {
+				// An unknown protocol state is a coverage gap. Do not let later
+				// reach/rollback checks assume the compensated world is complete.
+				w.getReplicationHistory().invalidateBlockHistory();
+				return;
 			}
+			// A newly connected player can report a zero ping before the first
+			// latency sample arrives; keep the compensation API's window valid.
+			long compensationWindow = Math.max(1L, p.getPing());
+			w.addTimingBlock(compensationWindow, change.type,
+					change.pos.getX(), change.pos.getY(), change.pos.getZ());
 		} else if(type.equals(PacketType.Server.MULTI_BLOCK_CHANGE)) {
 			NPacketPlayOutMultiBlockChange change = (NPacketPlayOutMultiBlockChange) packet;
 			CompensatedWorld w = p.getWorld();
+			if (w == null) return;
 			long compensationWindow = Math.max(1L, p.getPing());
-			change.blockStates.forEach((pos, material) -> w.addTimingBlock(compensationWindow,
-					material, pos.getX(), pos.getY(), pos.getZ()));
+			boolean incomplete = false;
+			for (java.util.Map.Entry<com.sourcevolt.anticheatvolt.api.block.BlockPosition,
+					com.sourcevolt.anticheatvolt.api.item.Material> entry : change.blockStates.entrySet()) {
+				com.sourcevolt.anticheatvolt.api.item.Material material = entry.getValue();
+				if (material == null) {
+					incomplete = true;
+					continue;
+				}
+				com.sourcevolt.anticheatvolt.api.block.BlockPosition pos = entry.getKey();
+				w.addTimingBlock(compensationWindow, material, pos.getX(), pos.getY(), pos.getZ());
+			}
+			if (incomplete) w.getReplicationHistory().invalidateBlockHistory();
 		} else if(type.equals(PacketType.Server.CUSTOM_PAYLOAD)) {
 			NPacketPlayOutCustomPayload a = (NPacketPlayOutCustomPayload) packet;
 			Adapter.getAdapter().debug(Debug.GENERAL, "Channel: " + a.channel);
