@@ -5,7 +5,7 @@ Automated CI is split into two layers. For local/server trace collection, `movem
 
 
 - `Build Source AnticheatVolt`: Java 21 compilation, common and Paper-module unit tests, packaging, and unsupported-platform checks.
-- `Paper 1.21.11 runtime smoke`: downloads the latest stable Paper 1.21.11 build through PaperMC Fill v3, verifies its SHA-256, starts a clean server with the built plugin, and asserts that Source AnticheatVolt enables before Paper reaches the ready state.
+- `Paper + Velocity runtime smoke`: downloads Paper 1.21.11 and Velocity 3.4.0 through PaperMC Fill v3, verifies SHA-256 checksums, starts clean servers with the built plugins, and asserts that Source AnticheatVolt enables on both platforms. The Paper job also verifies the generated config keeps staged punishments and shadow prediction disabled.
 
 The smoke workflow validates startup and plugin loading only. It does not claim gameplay correctness or false-positive safety.
 
