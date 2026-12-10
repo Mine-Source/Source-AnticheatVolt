@@ -28,7 +28,17 @@ public class FileNegativityAccountStorage extends NegativityAccountStorage {
 
 	private final File userDir;
 	private Configuration ipConfig;
-	private final ConcurrentHashMap<UUID, Object> accountLocks = new ConcurrentHashMap<>();
+	private final Object[] accountLocks = createLocks();
+
+	private static Object[] createLocks() {
+		Object[] locks = new Object[64];
+		for (int i = 0; i < locks.length; i++) locks[i] = new Object();
+		return locks;
+	}
+
+	private Object lockFor(UUID playerId) {
+		return accountLocks[(playerId.hashCode() & 0x7fffffff) % accountLocks.length];
+	}
 	
 	public FileNegativityAccountStorage(File userDir) {
 		this.userDir = userDir;
@@ -68,7 +78,7 @@ public class FileNegativityAccountStorage extends NegativityAccountStorage {
 	@Override
 	public CompletableFuture<@Nullable NegativityAccount> loadAccount(UUID playerId) {
 		return CompletableFuture.supplyAsync(() -> {
-			Object lock = accountLocks.computeIfAbsent(playerId, ignored -> new Object());
+			Object lock = lockFor(playerId);
 			synchronized (lock) {
 			File file = new File(userDir, playerId + ".yml");
 			if (!file.exists()) {
@@ -103,7 +113,7 @@ public class FileNegativityAccountStorage extends NegativityAccountStorage {
 	@Override
 	public CompletableFuture<Void> saveAccount(NegativityAccount account) {
 		return CompletableFuture.runAsync(() -> {
-			Object lock = accountLocks.computeIfAbsent(account.getPlayerId(), ignored -> new Object());
+			Object lock = lockFor(account.getPlayerId());
 			synchronized (lock) {
 			String uuid = account.getPlayerId().toString();
 			File file = new File(userDir, uuid + ".yml");
