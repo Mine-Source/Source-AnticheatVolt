@@ -47,7 +47,16 @@ public final class PaperCollisionResolver implements MovementSimulator.Collision
         World world = player.getWorld();
         Predicate<BoundingBox> collides = box -> intersectsUnloadedChunk(world, box)
                 || player.wouldCollideUsing(box);
-        BoundingBox start = moving.clone();
+        return resolveBoundingBox(moving, requestedDelta, environment.onGround, collides);
+    }
+
+    static MovementSimulator.CollisionResult resolveBoundingBox(BoundingBox start,
+            MovementSimulator.Vec3 requestedDelta, boolean onGround,
+            Predicate<BoundingBox> collides) {
+        if (start == null || requestedDelta == null || collides == null) {
+            throw new IllegalArgumentException("Collision inputs cannot be null");
+        }
+        BoundingBox moving = start.clone();
         double dy = clipAxis(moving, requestedDelta.y, Axis.Y, collides);
         moving.shift(0, dy, 0);
         double dx = clipAxis(moving, requestedDelta.x, Axis.X, collides);
@@ -59,9 +68,7 @@ public final class PaperCollisionResolver implements MovementSimulator.Collision
         boolean collidedY = differs(dy, requestedDelta.y);
         boolean collidedZ = differs(dz, requestedDelta.z);
 
-        // Try the vanilla-sized step path only after horizontal clipping while
-        // grounded. Keep it only when it yields strictly more horizontal travel.
-        if (environment.onGround && (collidedX || collidedZ)) {
+        if (onGround && (collidedX || collidedZ)) {
             double stepUp = clipAxis(start, PLAYER_STEP_HEIGHT, Axis.Y, collides);
             if (stepUp > 1.0E-7D) {
                 BoundingBox stepped = start.clone().shift(0, stepUp, 0);
@@ -87,12 +94,10 @@ public final class PaperCollisionResolver implements MovementSimulator.Collision
         }
 
         BoundingBox supportProbe = moving.clone().shift(0, -0.01D, 0);
-        boolean onGround = (collidedY && requestedDelta.y < 0.0D)
-                || (environment.onGround && !intersectsUnloadedChunk(world, supportProbe)
-                        && player.wouldCollideUsing(supportProbe));
+        boolean grounded = (collidedY && requestedDelta.y < 0.0D) || collides.test(supportProbe);
         return new MovementSimulator.CollisionResult(
                 new MovementSimulator.Vec3(dx, dy, dz),
-                collidedX, collidedY, collidedZ, onGround);
+                collidedX, collidedY, collidedZ, grounded);
     }
 
     static double clipAxis(BoundingBox moving, double amount, Axis axis,
