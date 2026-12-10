@@ -5,6 +5,7 @@ import static com.sourcevolt.anticheatvolt.universal.detections.keys.CheatKeys.A
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.StringJoiner;
 
 import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
@@ -39,10 +40,12 @@ public class AirPlace extends Cheat {
 		if(type.equals(Materials.WATER_LILY))
 			return;
 		StringJoiner blockNames = new StringJoiner(", ");
-		
+		long rewindTimestamp = np.getPingedTimestampNanos();
 		for(BlockFace face : BLOCK_FACES) {
 			Block b = theBlock.getRelative(face);
-			String name = b.getType().getId();
+			Optional<Block> historical = p.getWorld().getBlockAtAtTime(b.getX(), b.getY(), b.getZ(), rewindTimestamp);
+			Material neighborType = historical.map(Block::getType).orElse(b.getType());
+			String name = neighborType.getId();
 			if(name.contains("STAIRS") || !(name.contains("AIR") || name.contains("WATER") || name.contains("LAVA") || name.contains("CAVE")))
 				return;
 			blockNames.add(face.name().toLowerCase(Locale.ROOT) + ": " + name);
