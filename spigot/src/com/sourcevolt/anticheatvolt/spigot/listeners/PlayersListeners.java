@@ -194,7 +194,8 @@ public class PlayersListeners implements Listener {
 				np.getTicks(), System.nanoTime(), accepted.getWorld().getName(),
 					accepted.getX(), accepted.getY(), accepted.getZ(),
 					np.delta.getX(), np.delta.getY(), np.delta.getZ(),
-					accepted.getYaw(), accepted.getPitch(), e.getPlayer().isOnGround(), e.isCancelled()));
+					accepted.getYaw(), accepted.getPitch(), e.getPlayer().isOnGround(), e.isCancelled(),
+				e.getPlayer().getEyeLocation().getY() - e.getPlayer().getLocation().getY()));
 	}
 
 	@EventHandler
