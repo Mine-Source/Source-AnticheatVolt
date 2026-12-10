@@ -192,7 +192,11 @@ public class CompensatedWorld extends World {
     }
 
     public int getTrackedBlockTransitionCount() {
-        cleanupExpiredTransitions(System.currentTimeMillis());
+        return getTrackedBlockTransitionCount(System.currentTimeMillis());
+    }
+
+    int getTrackedBlockTransitionCount(long now) {
+        cleanupExpiredTransitions(now);
         return transitions.size();
     }
 
