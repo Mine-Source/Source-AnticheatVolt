@@ -173,7 +173,7 @@ class WorldReplicationHistoryTest {
 
     @Test
     void frequentlyUpdatedEntityBaselineSurvivesNewEntityChurn() {
-        WorldReplicationHistory history = new WorldReplicationHistory(16, 10_000L);
+        WorldReplicationHistory history = new WorldReplicationHistory(16, 10L);
         UUID active = UUID.randomUUID();
         history.recordEntity(0, active, "world", "PLAYER",
                 0, 64, 0, 0, 0, -0.3, 64, -0.3, 0.3, 65.8, 0.3,
@@ -190,7 +190,7 @@ class WorldReplicationHistoryTest {
                 16, 64, 0, 0, 0, 15.7, 64, -0.3, 16.3, 65.8, 0.3,
                 false, 21L);
 
-        WorldReplicationHistory.EntityChange retained = history.entityAtOrBefore("world", 0, 22L);
+        WorldReplicationHistory.EntityChange retained = history.entityAtOrBefore("world", 0, 1_000L);
         assertNotNull(retained);
         assertEquals(2.0D, retained.x, 0.0D);
         assertEquals(16, history.trackedEntityCount());
