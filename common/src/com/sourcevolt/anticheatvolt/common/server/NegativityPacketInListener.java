@@ -57,7 +57,7 @@ public class NegativityPacketInListener implements Listeners {
 
 				long nativeOutcomeAge = System.nanoTime() - np.nativeMoveAtNanos;
 				boolean hasNativeOutcome = np.nativeMoveAtNanos != 0L
-						&& nativeOutcomeAge >= 0L && nativeOutcomeAge <= 1_000_000_000L
+						&& nativeOutcomeAge >= 0L && nativeOutcomeAge <= 250_000_000L
 						&& samePosition(from, np.nativeMoveFrom);
 				boolean nativeMoveCancelled = hasNativeOutcome && np.nativeMoveCancelled;
 				if (hasNativeOutcome && !nativeMoveCancelled && np.nativeMoveTo != null) {
