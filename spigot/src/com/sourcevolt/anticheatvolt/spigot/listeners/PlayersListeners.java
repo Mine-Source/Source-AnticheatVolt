@@ -82,7 +82,10 @@ public class PlayersListeners implements Listener {
 
 	@EventHandler
 	public void onPlayerMove(org.bukkit.event.player.PlayerMoveEvent e) {
-		if (e.getTo() == null || e.getPlayer().hasMetadata("NPC")) {
+		if (e.getTo() == null || e.getPlayer().hasMetadata("NPC")
+				|| (e.getFrom().getX() == e.getTo().getX()
+				&& e.getFrom().getY() == e.getTo().getY()
+				&& e.getFrom().getZ() == e.getTo().getZ())) {
 			return;
 		}
 		NegativityPlayer np = NegativityPlayer.getCached(e.getPlayer().getUniqueId());
