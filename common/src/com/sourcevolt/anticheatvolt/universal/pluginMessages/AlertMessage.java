@@ -72,6 +72,9 @@ public class AlertMessage implements NegativityMessage, NegativityMessageMultiPr
 
 		List<String> args = new ArrayList<>();
 		int argsCount = input.readInt();
+		if (argsCount < 0 || argsCount > 128) {
+			throw new IOException("Invalid cheat hover argument count: " + argsCount);
+		}
 		for (int i = 0; i < argsCount; i++) {
 			args.add(input.readUTF());
 		}
