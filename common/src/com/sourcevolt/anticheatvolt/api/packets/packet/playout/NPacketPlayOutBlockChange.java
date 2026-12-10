@@ -38,8 +38,13 @@ public class NPacketPlayOutBlockChange implements NPacketPlayOut {
 
 	/** Reads the flattened protocol's global block-state VarInt. */
 	public void readModernBlockState(PacketSerializer serializer, NamedVersion namedVersion) {
-		this.stateId = serializer.readVarInt();
-		this.type = namedVersion == null ? null : namedVersion.getMaterial((int) this.stateId);
+		resolveModernBlockState(serializer.readVarInt(), namedVersion);
+	}
+
+	/** Resolves an already-decoded flattened block-state ID. */
+	public void resolveModernBlockState(int stateId, NamedVersion namedVersion) {
+		this.stateId = stateId;
+		this.type = namedVersion == null ? null : namedVersion.getMaterial(stateId);
 	}
 	
 	@Override

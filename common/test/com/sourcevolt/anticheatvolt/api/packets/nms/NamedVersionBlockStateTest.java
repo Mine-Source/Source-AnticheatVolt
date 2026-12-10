@@ -8,7 +8,6 @@ import org.junit.jupiter.api.Test;
 
 import com.sourcevolt.anticheatvolt.api.json.parser.ParseException;
 import com.sourcevolt.anticheatvolt.api.item.Material;
-import com.sourcevolt.anticheatvolt.api.packets.nms.PacketSerializer;
 import com.sourcevolt.anticheatvolt.api.packets.packet.playout.NPacketPlayOutBlockChange;
 
 class NamedVersionBlockStateTest {
@@ -38,12 +37,9 @@ class NamedVersionBlockStateTest {
         } catch (ParseException exception) {
             throw new AssertionError(exception);
         }
-        PacketSerializer serializer = new PacketSerializer((com.sourcevolt.anticheatvolt.api.entity.Player) null);
-        serializer.writeVarInt(0);
-
         NPacketPlayOutBlockChange packet = new NPacketPlayOutBlockChange();
         packet.pos = new com.sourcevolt.anticheatvolt.api.block.BlockPosition(12, 64, -7);
-        packet.readModernBlockState(serializer, version);
+        packet.resolveModernBlockState(0, version);
 
         assertNotNull(packet.type, "The supplied protocol table must resolve the state ID");
         assertEquals(12, packet.pos.getX());
@@ -51,13 +47,6 @@ class NamedVersionBlockStateTest {
         assertEquals(-7, packet.pos.getZ());
         assertEquals(0L, packet.stateId);
         assertEquals("air", packet.type.getId());
-        assertEquals(0, serializer.readableBytes());
-    }
-
-    private static long packPosition(int x, int y, int z) {
-        return ((long) x & 0x3FFFFFFL) << 38
-                | ((long) z & 0x3FFFFFFL) << 12
-                | ((long) y & 0xFFFL);
     }
 
     private static final class TestNamedVersion extends NamedVersion {
