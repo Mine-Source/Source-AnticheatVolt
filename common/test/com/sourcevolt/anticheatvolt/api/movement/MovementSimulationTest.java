@@ -102,6 +102,7 @@ class MovementSimulationTest {
         assertEquals(2, history.snapshot().get(0).tick);
         assertEquals(3, history.atOrBefore(35).tick);
         history.add(frame(5, 50, "nether", 5));
+        history.add(frame(4, 60, "world", 99)); // delayed stale frame from the old world
         assertEquals(1, history.size());
         assertEquals("nether", history.latest().world);
     }
