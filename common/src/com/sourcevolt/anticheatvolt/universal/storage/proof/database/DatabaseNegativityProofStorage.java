@@ -44,7 +44,6 @@ public class DatabaseNegativityProofStorage extends NegativityProofStorage {
 	
 	@Override
 	public void enable() {
-		synchronized (Database.class) {
 		try {
 			File folder = Adapter.getAdapter().getDataFolder().toPath().resolve("user").resolve("proof").toFile();
 			if (!folder.exists()) return;
@@ -93,8 +92,7 @@ public class DatabaseNegativityProofStorage extends NegativityProofStorage {
 		} catch (Exception e) {
 			Adapter.getAdapter().getLogger().printError("Failed to migrate old proof file to new database. Unmigrated source files were retained.", e);
 		}
-	
-		}}
+	}
 
 	@Override
 	public CompletableFuture<List<Proof>> getProof(UUID playerId) {
