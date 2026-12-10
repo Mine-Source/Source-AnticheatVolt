@@ -1,6 +1,9 @@
 package com.sourcevolt.anticheatvolt.spigot.listeners;
 
+import org.bukkit.Bukkit;
 import org.bukkit.block.Block;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 
@@ -32,4 +35,34 @@ public class BlockListeners implements Listener {
 		if(event.isCancelled())
 			e.setCancelled(event.isCancelled());
 	}
+	/**
+	 * Replicate committed block changes into nearby players' independent
+	 * histories. The timestamp is server-owned and shared by the fan-out.
+	 */
+	@EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+	public void recordBlockBreak(org.bukkit.event.block.BlockBreakEvent e) {
+		recordNearbyBlockChange(e.getBlock(), e.getBlock().getType().name(), "AIR");
+	}
+
+	@EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+	public void recordBlockPlace(org.bukkit.event.block.BlockPlaceEvent e) {
+		recordNearbyBlockChange(e.getBlockPlaced(), "AIR", e.getBlockPlaced().getType().name());
+	}
+
+	private void recordNearbyBlockChange(Block block, String before, String after) {
+		org.bukkit.World world = block.getWorld();
+		long timestamp = System.nanoTime();
+		int x = block.getX(), y = block.getY(), z = block.getZ();
+		for (Player viewer : Bukkit.getOnlinePlayers()) {
+			if (viewer.hasMetadata("NPC") || viewer.getWorld() != world
+					|| viewer.getLocation().distanceSquared(block.getLocation()) > 1024.0D) {
+				continue;
+			}
+			com.sourcevolt.anticheatvolt.api.entity.Player wrapped = SpigotEntityManager.getPlayer(viewer);
+			if (wrapped == null || wrapped.getWorld() == null) continue;
+			wrapped.getWorld().getReplicationHistory().recordBlock(
+					world.getName(), x, y, z, before, after, timestamp);
+		}
+	}
+
 }
