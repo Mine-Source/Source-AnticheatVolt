@@ -22,10 +22,15 @@ public abstract class AbstractRayBuilder<T extends AbstractRayBuilder<T, R>, R e
 	 * @param entity which will give the rotation (and so the vector)
 	 */
 	public AbstractRayBuilder(Location position, @Nullable Entity entity) {
+		if (position == null || position.getWorld() == null) {
+			throw new IllegalArgumentException("Ray origin must have a world");
+		}
 		this.position = position.clone().add(0, 0.5, 0);
 		this.w = position.getWorld();
-		if(entity != null)
-			this.vector = entity.getRotation();
+		if (entity != null) {
+			Vector rotation = entity.getRotation();
+			this.vector = rotation == null ? Vector.ZERO : rotation.clone();
+		}
 	}
 	
 	/**
@@ -35,9 +40,13 @@ public abstract class AbstractRayBuilder<T extends AbstractRayBuilder<T, R>, R e
 	 */
 	public AbstractRayBuilder(Player p) {
 		//NegativityPlayer np = NegativityPlayer.getNegativityPlayer(p);
-		this.position = p.getEyeLocation();// p.getLocation().clone().add(0, (p.isSneaking() ? (np.isBedrockPlayer() ? 0.75 : 0.5) : 0.8), 0);
-		this.w = position.getWorld();
-		this.vector = p.getRotation();
+		if (p == null || p.getEyeLocation() == null || p.getEyeLocation().getWorld() == null) {
+			throw new IllegalArgumentException("Ray player must have a valid eye location");
+		}
+		this.position = p.getEyeLocation().clone();
+		this.w = this.position.getWorld();
+		Vector rotation = p.getRotation();
+		this.vector = rotation == null ? Vector.ZERO : rotation.clone();
 	}
 	
 	/**
@@ -47,9 +56,12 @@ public abstract class AbstractRayBuilder<T extends AbstractRayBuilder<T, R>, R e
 	 * @param vector the direction vector
 	 */
 	public AbstractRayBuilder(Location position, Vector vector) {
-		this.position = position;
+		if (position == null || position.getWorld() == null) {
+			throw new IllegalArgumentException("Ray origin must have a world");
+		}
+		this.position = position.clone();
 		this.w = position.getWorld();
-		this.vector = vector;
+		this.vector = vector == null ? Vector.ZERO : vector.clone();
 	}
 	
 	/**
@@ -59,7 +71,7 @@ public abstract class AbstractRayBuilder<T extends AbstractRayBuilder<T, R>, R e
 	 * @return this builder
 	 */
 	public T vector(Vector vec) {
-		this.vector = vec;
+		this.vector = vec == null ? Vector.ZERO : vec.clone();
 		return (T) this;
 	}
 
