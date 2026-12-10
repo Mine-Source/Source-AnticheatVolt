@@ -40,20 +40,20 @@ public class EntityListeners implements Listener {
                 SpigotEntityManager.getEntity(e.getEntity()), SpigotEntityManager.getEntity(e.getDismounted())));
     }
 
-    @EventHandler
+    @EventHandler(priority = org.bukkit.event.EventPriority.MONITOR, ignoreCancelled = true)
     public void onEntityMove(EntityMoveEvent e) {
         if (e.getEntity() instanceof Player || e.getTo() == null) return;
         PaperEntityReplication.record(e.getEntity(), e.getTo(), false);
     }
 
-    @EventHandler
+    @EventHandler(priority = org.bukkit.event.EventPriority.MONITOR, ignoreCancelled = true)
     public void onEntityTeleport(EntityTeleportEvent e) {
         if (e.getEntity() instanceof Player || e.getTo() == null) return;
         if (e.getFrom() != null) PaperEntityReplication.record(e.getEntity(), e.getFrom(), true);
         PaperEntityReplication.record(e.getEntity(), e.getTo(), false);
     }
 
-    @EventHandler
+    @EventHandler(priority = org.bukkit.event.EventPriority.MONITOR, ignoreCancelled = true)
     public void onEntitySpawn(EntitySpawnEvent e) {
         if (e.getEntity() instanceof Player) return;
         PaperEntityReplication.record(e.getEntity(), e.getLocation(), false);
@@ -65,7 +65,7 @@ public class EntityListeners implements Listener {
         PaperEntityReplication.record(e.getEntity(), e.getEntity().getLocation(), true);
     }
 
-    @EventHandler
+    @EventHandler(priority = org.bukkit.event.EventPriority.MONITOR, ignoreCancelled = true)
     public void onEntityPoseChange(EntityPoseChangeEvent e) {
         if (e.getEntity() instanceof Player player) {
             NegativityPlayer state = NegativityPlayer.getCached(player.getUniqueId());
