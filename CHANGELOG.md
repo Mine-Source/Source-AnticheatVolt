@@ -11,13 +11,13 @@
 - Velocity scheduler methods now reject negative delays and zero/negative repeat intervals consistently, including asynchronous duration-based tasks.
 - Packet-derived movement now reconciles with Paper's final native move outcome, respecting third-party cancellations and modified destinations before updating compensated player state.
 - Chat checks now run through Paper's native async chat event, with check dispatch on the server thread and cancellation/message edits propagated back to chat.
-- Packet-derived movement notifications retain local compatibility flags only; native Paper movement events perform actual cancellation.
+- Custom PlayerMoveEvent cancellation and destination changes now propagate through Paper's native pre-move event; packet notifications remain observational.
 - Fixed latency-compensated movement history selection: low ping now selects the newest sample and higher ping walks backward through bounded history.
 - Completed native cancellation propagation for victim damage and item consumption, alongside the existing attack, block, toggle, command and interaction bridges.
 - PacketPreReceiveEvent is now a non-cancellable observation event (legacy flag retained as deprecated); its listeners can no longer be skipped by a misleading cancellation flag.
 - Routed block-break, player attack, sneak/sprint toggle, command-preprocess and freeze-movement cancellation through native Paper events instead of ineffective post-forward packet notifications; removed duplicate packet-side gameplay event dispatch.
 - Fixed chunk lookup west/north of the world origin by using floor division for negative block coordinates.
-- Fixed movement delta tracking: the packet observer now captures the previous cached location before updating it, preventing packet deltas from collapsing to zero; the post-dismount transition resets stale deltas.
+- Fixed movement delta tracking by capturing the previous accepted location before native movement reconciliation; the post-dismount transition resets stale deltas.
 - Legacy packet pre-receive cancellation no longer suppresses follow-up anticheat inspection; documentation now makes clear that gameplay cancellation must use native Paper events.
 - Fixed 1.17+ Pong decoding to consume the full 32-bit ID; ping-spoof probes now use protocol-compatible IDs, bounded pending samples, expiry and repeated RTT deviations without external ICMP reachability checks.
 - Velocity now supports cancellable consumer-based repeating scheduler tasks; tick-to-millisecond conversion uses overflow-safe 50 ms ticks.
