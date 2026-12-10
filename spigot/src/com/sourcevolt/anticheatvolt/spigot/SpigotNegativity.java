@@ -33,6 +33,7 @@ import com.sourcevolt.anticheatvolt.universal.ban.BanManager;
 import com.sourcevolt.anticheatvolt.universal.database.Database;
 import com.sourcevolt.anticheatvolt.universal.logger.Debug;
 import com.sourcevolt.anticheatvolt.universal.pluginMessages.NegativityMessagesManager;
+import com.sourcevolt.anticheatvolt.universal.pluginMessages.PluginMessageSecurity;
 import com.sourcevolt.anticheatvolt.universal.storage.account.NegativityAccountStorage;
 import com.sourcevolt.anticheatvolt.universal.utils.ReflectionUtils;
 import com.sourcevolt.anticheatvolt.universal.warn.WarnManager;
@@ -257,10 +258,17 @@ public class SpigotNegativity extends JavaPlugin {
 
 	public static void sendPluginMessage(byte[] rawMessage) {
 		Player player = Utils.getFirstOnlinePlayer();
-		if (player != null) {
-			player.sendPluginMessage(getInstance(), NegativityMessagesManager.CHANNEL_ID, rawMessage);
-		} else {
+		if (player == null) {
 			getInstance().getLogger().severe("Could not send plugin message to proxy because there are no player online.");
+			return;
+		}
+
+		try {
+			String secret = Adapter.getAdapter().getConfig().getString("plugin-messaging.secret", "");
+			byte[] authenticatedMessage = PluginMessageSecurity.sign(rawMessage, secret);
+			player.sendPluginMessage(getInstance(), NegativityMessagesManager.CHANNEL_ID, authenticatedMessage);
+		} catch (IllegalArgumentException invalidSecurityConfiguration) {
+			getInstance().getLogger().severe("Could not send authenticated proxy plugin message. Configure the same plugin-messaging.secret (at least 32 UTF-8 bytes) on Paper and Velocity. Cross-server message was dropped.");
 		}
 	}
 }
