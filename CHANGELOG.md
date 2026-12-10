@@ -1,4 +1,5 @@
 ## Unreleased
+- Closed the remaining filtered-proof JDBC result set and replaced verification-save stack traces with contextual persistence errors.
 - Guarded outbound block compensation against zero-ping values during initial connection, preventing invalid expiry windows from aborting packet inspection.
 - Fixed compensated-world cache invalidation when temporary block rollback entries expire or are evicted; added a deterministic regression test for stale block snapshots.
 - Replaced raw stack traces in active-ban, ban-history, proof and verification storage operations with contextual plugin logger errors.
