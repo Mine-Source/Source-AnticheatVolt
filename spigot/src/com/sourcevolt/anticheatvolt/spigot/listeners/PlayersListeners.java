@@ -356,6 +356,21 @@ public class PlayersListeners implements Listener {
 		EventManager.callEvent(new PlayerTeleportEvent(p, SpigotLocation.toCommon(e.getFrom(), p), SpigotLocation.toCommon(e.getTo(), p)));
 	}
 	
+	@EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+	public void captureTeleportMovementBaseline(org.bukkit.event.player.PlayerTeleportEvent e) {
+		if (e.getPlayer().hasMetadata("NPC") || e.getTo() == null || e.getTo().getWorld() == null) return;
+		NegativityPlayer state = NegativityPlayer.getCached(e.getPlayer().getUniqueId());
+		if (state != null) recordMovementBaseline(e.getPlayer(), state, e.getTo());
+	}
+
+	private static void recordMovementBaseline(Player player, NegativityPlayer state, org.bukkit.Location location) {
+		if (player == null || state == null || location == null || location.getWorld() == null) return;
+		state.movementHistory.add(new com.sourcevolt.anticheatvolt.api.movement.MovementHistory.Frame(
+				state.getTicks(), System.nanoTime(), location.getWorld().getName(),
+					location.getX(), location.getY(), location.getZ(), 0.0D, 0.0D, 0.0D,
+					location.getYaw(), location.getPitch(), player.isOnGround(), false, player.getEyeHeight()));
+	}
+
 	@EventHandler
 	public void onPlayerDeath(PlayerDeathEvent e) {
 		if (!e.getEntity().hasMetadata("NPC")) {
@@ -375,6 +390,7 @@ public class PlayersListeners implements Listener {
 			NegativityPlayer.removeFromCache(p.getUniqueId(), cached);
 		}
 		NegativityPlayer np = NegativityPlayer.getNegativityPlayer(p.getUniqueId(), () -> new SpigotPlayer(p));
+		recordMovementBaseline(p, np, p.getLocation());
 		PlayerConnectEvent event = new PlayerConnectEvent(np.getPlayer(), np, e.getJoinMessage());
 		EventManager.callEvent(event);
 		e.setJoinMessage(event.getJoinMessage());
