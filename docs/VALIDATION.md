@@ -15,10 +15,10 @@ Run these with automatic kick, auto-ban and setback disabled (`punishments.stage
 
 | Area | Scenarios | Expected result |
 | --- | --- | --- |
-| Collision shapes | Full blocks, slabs, stairs, fences, walls, trapdoors, open doors, scaffolding, honey/slime, waterlogged blocks | Resolver uses Paper's native collision query for block shapes, collidable entities and world border; no synchronous chunk loads |
+| Collision shapes | Full blocks, slabs, stairs, fences, walls, trapdoors, open doors, scaffolding, honey/slime, waterlogged blocks, half-block step-up and low ceilings | Resolver uses Paper's native collision query for block shapes, collidable entities and world border; bounded 0.6-block step-up only when grounded and horizontal progress improves; no synchronous chunk loads |
 | Chunk boundaries | Walk/jump across loaded and unloaded chunk edges; repeat with high ping | No chunk generation/load from prediction; unavailable collision data is treated as unavailable, not as cheating |
-| World replication | Place/break, replace, entity spawn/move/teleport/death, world change, teleport, disconnect | Only nearby same-world viewers receive snapshots; histories expire and clear on lifecycle transitions |
-| Latency | 0/50/100/250/500 ms RTT, jitter and short packet-loss bursts | Rewind uses server timestamps, remains within 2 seconds, Reach uses historical per-viewer hitboxes and AirPlace historical neighbor blocks when available; client clocks are never used |
+| World replication | Place/break/multi-place, explosions, pistons, fluid flow, burn/fade/form/grow/spread, entity spawn/move/pose/track/untrack/teleport/death and velocity changes | Nearby same-world viewers receive full BlockData/entity snapshots only for chunks already sent to them; histories expire and clear on lifecycle transitions |
+| Latency | 0/50/100/250/500 ms RTT, jitter and short packet-loss bursts | Rewind uses server timestamps and a half-RTT estimate capped at 1 second one-way (journal retention 2 seconds); Reach uses paired historical attacker pose/eye-height and target hitboxes; AirPlace uses historical neighbor blocks when available; client clocks are never used |
 | Movement | Walk, sprint, sneak, jump, sprint-jump, ice, soul sand, honey, water, ladders, levitation, jump boost, knockback, elytra, riptide and vehicles | No movement enforcement is enabled from the partial simulator; collect traces for calibration |
 | Scaffold Rise | Ordinary bridging, staircase building, jump placement, tower placement, repeated underfoot placements, low TPS and high ping | Evidence is recorded for review; do not enable sanctions until traces establish acceptable false-positive rates |
 | Velocity | 1, 20, 50 and 100 concurrent players; dense entity areas; repeated block updates | Track MSPT, allocation rate, journal sizes and packet queue drops; no unbounded history growth |
@@ -31,4 +31,4 @@ Before enabling `punishments.staged.enabled`, require repeatable legitimate-play
 
 ## Load acceptance
 
-Measure baseline and plugin-enabled MSPT under the same world, player count, entity count and action script. Record p50/p95/p99 MSPT, CPU, allocation/GC rate, journal occupancy and dropped observer work. No numerical overhead claim is made until these measurements are collected on a real Paper + Velocity deployment.
+Automated regression includes a 100,000-change journal burst and concurrent readers/writer with bounded storage. These are data-structure stress tests, not a Paper server load benchmark. Measure baseline and plugin-enabled MSPT under the same world, player count, entity count and action script. Record p50/p95/p99 MSPT, CPU, allocation/GC rate, journal occupancy and dropped observer work. No numerical overhead claim is made until these measurements are collected on a real Paper + Velocity deployment.
