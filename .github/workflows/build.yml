@@ -20,6 +20,19 @@ jobs:
             exit 1
           fi
 
+      - name: Verify legacy branding is absent outside legal attribution
+        shell: bash
+        run: |
+          legacy='Neg''ativity'
+          if git ls-files | grep -Fiq "$legacy"; then
+            echo "A legacy identifier remains in a tracked path."
+            exit 1
+          fi
+          if git grep -n -i -F "$legacy" -- . ':!NOTICE.md'; then
+            echo "A legacy identifier remains in tracked content."
+            exit 1
+          fi
+
       - name: Set up JDK 21
         uses: actions/setup-java@v6
         with:
