@@ -94,7 +94,6 @@ public class DatabaseMigrator {
 	}
 
 	private static RemainingMigrations getMigrationsToExecute(Path migrationsDir, int currentVersion) throws IOException {
-		int highestMigrationVersion = -1;
 		List<MigrationScript> migrationScripts = new ArrayList<>();
 		try (Stream<Path> migrationFiles = Files.list(migrationsDir)) {
 			for (Path path : migrationFiles.collect(Collectors.toList())) {
@@ -111,26 +110,20 @@ public class DatabaseMigrator {
 					if (migrationVersion > currentVersion) {
 						String rawScript = new String(Files.readAllBytes(path));
 						migrationScripts.add(new MigrationScript(STATEMENT_SEPARATOR_PATTERN.split(rawScript), migrationVersion));
-						if (migrationVersion > highestMigrationVersion) {
-							highestMigrationVersion = migrationVersion;
-						}
 					}
 				} catch (NumberFormatException ignore) {
 				}
 			}
 		}
 		migrationScripts.sort(Comparator.comparingInt(script -> script.version));
-		return new RemainingMigrations(migrationScripts, highestMigrationVersion);
+		return new RemainingMigrations(migrationScripts);
 	}
 
 	private static class RemainingMigrations {
 
 		public final List<MigrationScript> migrationScripts;
-		public final int highestMigrationVersion;
-
-		private RemainingMigrations(List<MigrationScript> migrationScripts, int highestMigrationVersion) {
+		private RemainingMigrations(List<MigrationScript> migrationScripts) {
 			this.migrationScripts = migrationScripts;
-			this.highestMigrationVersion = highestMigrationVersion;
 		}
 	}
 
