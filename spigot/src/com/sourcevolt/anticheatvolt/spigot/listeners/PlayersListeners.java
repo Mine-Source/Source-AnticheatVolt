@@ -145,14 +145,14 @@ public class PlayersListeners implements Listener {
 	@EventHandler(priority = EventPriority.MONITOR)
 	public void captureNativeMoveOutcome(org.bukkit.event.player.PlayerMoveEvent e) {
 		if (e.getTo() == null || e instanceof org.bukkit.event.player.PlayerTeleportEvent
-				|| e.getPlayer().hasMetadata("NPC")
-				|| (e.getFrom().getX() == e.getTo().getX()
-				&& e.getFrom().getY() == e.getTo().getY()
-				&& e.getFrom().getZ() == e.getTo().getZ())) {
+				|| e.getPlayer().hasMetadata("NPC")) {
 			return;
 		}
 		NegativityPlayer np = NegativityPlayer.getCached(e.getPlayer().getUniqueId());
-		if (np == null) {
+		if (np == null || (!np.nativeMovePreprocessed
+				&& e.getFrom().getX() == e.getTo().getX()
+				&& e.getFrom().getY() == e.getTo().getY()
+				&& e.getFrom().getZ() == e.getTo().getZ())) {
 			return;
 		}
 		com.sourcevolt.anticheatvolt.api.entity.Player wrapped = SpigotEntityManager.getPlayer(e.getPlayer());
