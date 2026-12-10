@@ -79,7 +79,9 @@ public class VelocityNegativity {
 		server.getChannelRegistrar().register(NEGATIVITY_CHANNEL_ID);
 		server.getCommandManager().register("volt", new VNegativityCommand());
 
-        Adapter.setAdapter(new VelocityAdapter(this));
+        VelocityAdapter adapter = new VelocityAdapter(this);
+        Adapter.setAdapter(adapter);
+        adapter.reloadConfig();
         // Only download the optional MySQL driver when the administrator has
         // explicitly enabled MySQL storage. Normal startup must not make a
         // network request for an unused database dependency.
