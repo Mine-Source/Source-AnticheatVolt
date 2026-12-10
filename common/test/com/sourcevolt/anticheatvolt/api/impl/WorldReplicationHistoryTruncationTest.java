@@ -54,11 +54,16 @@ class WorldReplicationHistoryTruncationTest {
         history.recordBlock("world", 2, 64, 2, "DIRT", "STONE", "minecraft:dirt", "minecraft:stone", 100L);
         history.recordBlock("world", 34, 64, 2, "DIRT", "STONE", "minecraft:dirt", "minecraft:stone", 101L);
         history.recordChunkBoundary("world", 0, 0, 150L);
+        assertEquals("STONE", history.blockStateAt("world", 2, 64, 2, 140L));
         assertNull(history.blockStateAt("world", 2, 64, 2, 160L));
+        assertNull(history.blockDataAt("world", 2, 64, 2, 160L));
         assertEquals("STONE", history.blockStateAt("world", 34, 64, 2, 160L));
+        assertEquals("minecraft:stone", history.blockDataAt("world", 34, 64, 2, 160L));
         history.recordBlock("world", 2, 64, 2, "DIRT", "GOLD_BLOCK", "minecraft:dirt", "minecraft:gold_block", 200L);
         assertEquals("DIRT", history.blockStateAt("world", 2, 64, 2, 175L));
+        assertEquals("minecraft:dirt", history.blockDataAt("world", 2, 64, 2, 175L));
         assertEquals("GOLD_BLOCK", history.blockStateAt("world", 2, 64, 2, 210L));
+        assertEquals("minecraft:gold_block", history.blockDataAt("world", 2, 64, 2, 210L));
     }
 
 
