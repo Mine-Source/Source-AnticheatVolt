@@ -149,6 +149,7 @@ public class BlockListeners implements Listener {
 
     private static void mergeChange(Map<BlockKey, PendingBlockChange> changes,
             Block block, String before, String after) {
+        if (before.equals(after)) return;
         BlockKey key = new BlockKey(block.getWorld().getName(), block.getX(), block.getY(), block.getZ());
         PendingBlockChange existing = changes.get(key);
         if (existing == null) changes.put(key, new PendingBlockChange(block, before, after));
