@@ -25,7 +25,7 @@ Run these with automatic kick, auto-ban and setback disabled (`punishments.stage
 
 ## Evidence and false-positive review
 
-For each supported server build, preserve timestamped server logs and anonymized test traces. Label each candidate as legitimate, confirmed abuse or inconclusive. Review confidence and per-check VL alongside ping, TPS, world, potion/effect state, vehicle state and relevant block/entity snapshots. Do not tune thresholds from a single session or from synthetic fixtures alone.
+For each supported server build, preserve timestamped server logs and anonymized test traces. Label each candidate as legitimate, confirmed abuse or inconclusive. Review confidence and per-check VL with `/volt debug <player> violations`, alongside ping, TPS, world, potion/effect state, vehicle state and relevant block/entity snapshots. Do not tune thresholds from a single session or from synthetic fixtures alone.
 
 Before enabling `punishments.staged.enabled`, require repeatable legitimate-play coverage across multiple clients and network conditions, review all false positives, and explicitly approve each check's enforcement threshold. If any scenario is inconclusive, leave automatic actions disabled.
 
