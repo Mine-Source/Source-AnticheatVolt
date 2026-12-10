@@ -5,6 +5,9 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.player.PlayerCommandPreprocessEvent;
+import org.bukkit.event.player.PlayerToggleSneakEvent;
+import org.bukkit.event.player.PlayerToggleSprintEvent;
 import org.bukkit.event.entity.EntityRegainHealthEvent;
 import org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason;
 import org.bukkit.event.entity.PlayerDeathEvent;
@@ -21,6 +24,10 @@ import com.sourcevolt.anticheatvolt.api.events.player.LoginEvent.Result;
 import com.sourcevolt.anticheatvolt.api.events.player.PlayerChangeWorldEvent;
 import com.sourcevolt.anticheatvolt.api.events.player.PlayerConnectEvent;
 import com.sourcevolt.anticheatvolt.api.events.player.PlayerDamagedByEntityEvent;
+import com.sourcevolt.anticheatvolt.api.events.player.PlayerDamageEntityEvent;
+import com.sourcevolt.anticheatvolt.api.events.player.PlayerToggleActionEvent;
+import com.sourcevolt.anticheatvolt.api.events.player.PlayerToggleActionEvent.ToggleAction;
+import com.sourcevolt.anticheatvolt.api.events.player.PlayerCommandPreProcessEvent;
 import com.sourcevolt.anticheatvolt.api.events.player.PlayerInteractEvent;
 import com.sourcevolt.anticheatvolt.api.events.player.PlayerInteractEvent.Action;
 import com.sourcevolt.anticheatvolt.api.events.player.PlayerLeaveEvent;
@@ -53,10 +60,77 @@ public class PlayersListeners implements Listener {
 	
 	@EventHandler
 	public void onDamageByEntity(EntityDamageByEntityEvent e) {
-		if(e.getEntity().hasMetadata("NPC"))
+		if (e.getEntity().hasMetadata("NPC")) {
 			return;
-		if(e.getEntity() instanceof Player)
-			EventManager.callEvent(new PlayerDamagedByEntityEvent(SpigotEntityManager.getPlayer((Player) e.getEntity()), SpigotEntityManager.getEntity(e.getDamager())));
+		}
+		if (e.getDamager() instanceof Player && !e.getDamager().hasMetadata("NPC")) {
+			com.sourcevolt.anticheatvolt.api.entity.Player attacker =
+					SpigotEntityManager.getPlayer((Player) e.getDamager());
+			PlayerDamageEntityEvent attackEvent = new PlayerDamageEntityEvent(attacker,
+					SpigotEntityManager.getEntity(e.getEntity()), false);
+			EventManager.callEvent(attackEvent);
+			if (attackEvent.isCancelled()) {
+				e.setCancelled(true);
+			}
+		}
+		if (e.getEntity() instanceof Player) {
+			EventManager.callEvent(new PlayerDamagedByEntityEvent(
+					SpigotEntityManager.getPlayer((Player) e.getEntity()),
+					SpigotEntityManager.getEntity(e.getDamager())));
+		}
+	}
+
+	@EventHandler
+	public void onPlayerMove(org.bukkit.event.player.PlayerMoveEvent e) {
+		if (e.getTo() == null || e.getPlayer().hasMetadata("NPC")) {
+			return;
+		}
+		NegativityPlayer np = NegativityPlayer.getCached(e.getPlayer().getUniqueId());
+		if (np != null && np.isFreeze
+				&& !e.getTo().getBlock().getRelative(org.bukkit.block.BlockFace.DOWN).getType().isAir()) {
+			e.setCancelled(true);
+		}
+	}
+
+	@EventHandler
+	public void onToggleSneak(PlayerToggleSneakEvent e) {
+		PlayerToggleActionEvent event = new PlayerToggleActionEvent(
+				SpigotEntityManager.getPlayer(e.getPlayer()), ToggleAction.SNEAK, false);
+		EventManager.callEvent(event);
+		if (event.isCancelled()) {
+			e.setCancelled(true);
+		}
+	}
+
+	@EventHandler
+	public void onToggleSprint(PlayerToggleSprintEvent e) {
+		PlayerToggleActionEvent event = new PlayerToggleActionEvent(
+				SpigotEntityManager.getPlayer(e.getPlayer()), ToggleAction.SPRINT, false);
+		EventManager.callEvent(event);
+		if (event.isCancelled()) {
+			e.setCancelled(true);
+		}
+	}
+
+	@EventHandler
+	public void onCommandPreProcess(PlayerCommandPreprocessEvent e) {
+		String message = e.getMessage();
+		if (message == null || !message.startsWith("/")) {
+			return;
+		}
+		String commandLine = message.substring(1).trim();
+		if (commandLine.isEmpty()) {
+			return;
+		}
+		String[] parts = commandLine.split("\\s+");
+		String[] arguments = java.util.Arrays.copyOfRange(parts, 1, parts.length);
+		String prefix = arguments.length == 0 ? "" : arguments[arguments.length - 1].toLowerCase(java.util.Locale.ROOT);
+		PlayerCommandPreProcessEvent event = new PlayerCommandPreProcessEvent(
+				SpigotEntityManager.getPlayer(e.getPlayer()), parts[0], arguments, prefix, false);
+		EventManager.callEvent(event);
+		if (event.isCancelled()) {
+			e.setCancelled(true);
+		}
 	}
 	
 	@EventHandler
