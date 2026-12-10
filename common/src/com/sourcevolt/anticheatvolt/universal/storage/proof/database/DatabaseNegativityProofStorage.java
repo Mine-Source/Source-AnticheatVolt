@@ -144,7 +144,7 @@ public class DatabaseNegativityProofStorage extends NegativityProofStorage {
 				Version.valueOf(rs.getString("version")), rs.getLong("warn"), sqlToSql(rs.getString("tps")));
 	}
 
-	private String tpsToSql(double[] tps) {
+	private static String tpsToSql(double[] tps) {
 		StringJoiner sql = new StringJoiner(";");
 		for (double d : tps)
 			sql.add(String.valueOf(d));
