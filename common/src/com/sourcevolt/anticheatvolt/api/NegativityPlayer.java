@@ -468,6 +468,11 @@ public class NegativityPlayer {
 	 */
 	public void destroy() {
 		checkProcessors.forEach(CheckProcessor::stop);
+		// The per-player compensated world is no longer observable after the
+		// player leaves. Release its cached blocks and temporary rollback overlay.
+		if (p != null && p.getWorld() != null) {
+			p.getWorld().clearBlockHistory();
+		}
 		CompletableFuture.runAsync(() -> {
 			NegativityAccountManager accountManager = Adapter.getAdapter().getAccountManager();
 			accountManager.save(playerId);
