@@ -51,7 +51,7 @@ public class DatabaseBanLogsStorage implements BanLogsStorage {
 				}
 			}
 		} catch (Exception e) {
-			e.printStackTrace();
+			Adapter.getAdapter().getLogger().printError("Failed to load ban history for player " + playerId + ".", e);
 		}
 
 		return loadedBans;
@@ -72,8 +72,7 @@ public class DatabaseBanLogsStorage implements BanLogsStorage {
 			stm.setTimestamp(9, ban.getRevocationTime() >= 0 ? new Timestamp(ban.getRevocationTime()) : null);
 			stm.executeUpdate();
 		} catch (Exception e) {
-			Adapter.getAdapter().getLogger().error("An error occurred while saving a logged ban of player with ID " + ban.getPlayerId());
-			e.printStackTrace();
+			Adapter.getAdapter().getLogger().printError("Failed to save ban history for player " + ban.getPlayerId() + ".", e);
 		}
 	}
 }
