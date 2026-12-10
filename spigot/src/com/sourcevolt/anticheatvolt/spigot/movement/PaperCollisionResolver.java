@@ -51,11 +51,14 @@ public final class PaperCollisionResolver implements MovementSimulator.Collision
         double dx = clipAxis(moving, requestedDelta.x, Axis.X, collides);
         moving.shift(dx, 0, 0);
         double dz = clipAxis(moving, requestedDelta.z, Axis.Z, collides);
+        moving.shift(0, 0, dz);
 
         boolean collidedX = differs(dx, requestedDelta.x);
         boolean collidedY = differs(dy, requestedDelta.y);
         boolean collidedZ = differs(dz, requestedDelta.z);
-        boolean onGround = collidedY && requestedDelta.y < 0.0D;
+        BoundingBox supportProbe = moving.clone().shift(0, -0.01D, 0);
+        boolean onGround = collidedY && requestedDelta.y < 0.0D
+                && !intersectsUnloadedChunk(world, supportProbe) && player.wouldCollideUsing(supportProbe);
         return new MovementSimulator.CollisionResult(
                 new MovementSimulator.Vec3(dx, dy, dz),
                 collidedX, collidedY, collidedZ, onGround);
