@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 
 import com.sourcevolt.anticheatvolt.api.block.Block;
 import com.sourcevolt.anticheatvolt.api.entity.Entity;
+import com.sourcevolt.anticheatvolt.api.item.Materials;
 import com.sourcevolt.anticheatvolt.api.location.Difficulty;
 import com.sourcevolt.anticheatvolt.api.location.Location;
 import com.sourcevolt.anticheatvolt.api.location.Vector;
@@ -41,6 +42,22 @@ class BlockRayBuilderTest {
                 () -> new BlockRayBuilder(origin, Vector.UNIT_Z).maxDistance(0).build());
         assertThrows(IllegalArgumentException.class,
                 () -> new BlockRayBuilder(origin, Vector.UNIT_Z).maxDistance(-1).build());
+    }
+
+    @Test
+    void ignoreAirFlagControlsWhetherAirIsInTheTransparentFilter() {
+        assertEquals(true, new BlockRayBuilder(origin, Vector.UNIT_Z).build().getFilter().contains(Materials.AIR));
+        assertEquals(false, new BlockRayBuilder(origin, Vector.UNIT_Z)
+                .ignoreAir(false).build().getFilter().contains(Materials.AIR));
+    }
+
+    @Test
+    void customTransparentFilterPreservesDefaultAirHandling() {
+        BlockRay ray = new BlockRayBuilder(origin, Vector.UNIT_Z)
+                .filter(Materials.STONE).build();
+
+        assertEquals(true, ray.getFilter().contains(Materials.AIR));
+        assertEquals(true, ray.getFilter().contains(Materials.STONE));
     }
 
     @Test
