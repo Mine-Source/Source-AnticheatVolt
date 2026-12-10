@@ -79,7 +79,7 @@ public class DatabaseNegativityProofStorage extends NegativityProofStorage {
 					}
 				}
 			} catch (SQLException e) {
-				e.printStackTrace();
+				Adapter.getAdapter().getLogger().printError("Failed to load proofs for player " + playerId + ".", e);
 			}
 			return proofs;
 		});
@@ -98,7 +98,7 @@ public class DatabaseNegativityProofStorage extends NegativityProofStorage {
 					proofs.add(getWithSet(result));
 				}
 			} catch (SQLException e) {
-				e.printStackTrace();
+				Adapter.getAdapter().getLogger().printError("Failed to load proofs for player " + playerId + " and check " + key + ".", e);
 			}
 			return proofs;
 		});
