@@ -33,6 +33,7 @@
 - Added regression tests covering the security envelope, packet validation, serializer edge cases, block matching, geometry, coordinate conversion and empty-hand conditions.
 
 ### Audit notes
+- Database account persistence now writes the `show_alert` column as well as reading it, preserving player alert preferences across saves; database load/save SQL failures now complete exceptionally instead of silently creating blank accounts or reporting successful saves.
 - Detection algorithms remain the inherited implementation; this rebrand does not claim a physics-prediction rewrite.
 - Packet capture still uses the existing Netty/NMS adapter layer. PacketEvents migration remains a separate engineering task.
 - Player disconnect now marks the cached player as disconnecting before leave hooks; Velocity immediately removes the player cache after leave listeners, while Paper retains its short delayed cache removal.
