@@ -2,6 +2,7 @@ package com.sourcevolt.anticheatvolt.api.ray.block;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 import java.util.Collections;
 import java.util.List;
@@ -71,6 +72,40 @@ class BlockRayBuilderTest {
 
         assertEquals(true, result.hasBlockExceptSearched());
         assertEquals(STONE, result.getType());
+    }
+
+    @Test
+    void builderSnapshotsOriginAndDirection() {
+        Location mutableOrigin = new Location(world, 0.5D, 64.0D, 0.5D);
+        Vector mutableDirection = new Vector(0.0D, 0.0D, 2.0D);
+        BlockRayBuilder builder = new BlockRayBuilder(mutableOrigin, mutableDirection);
+
+        mutableOrigin.add(20.0D, 0.0D, 0.0D);
+        mutableDirection.zero();
+
+        BlockRay ray = builder.build();
+        assertEquals(0.5D, ray.getBasePosition().getX(), 1.0E-9D);
+        assertEquals(1.0D, ray.getVector().getZ(), 1.0E-9D);
+    }
+
+    @Test
+    void targetPositionsAreSnapshottedAndExposedReadOnly() {
+        Vector target = new Vector(4.0D, 65.0D, 4.0D);
+        BlockRay ray = new BlockRayBuilder(origin, Vector.UNIT_Z)
+                .neededPositions(target).build();
+
+        target.setX(99.0D);
+        assertEquals(4.0D, ray.getNeededPositions().get(0).getX(), 1.0E-9D);
+        assertThrows(UnsupportedOperationException.class,
+                () -> ray.getNeededPositions().clear());
+    }
+
+    @Test
+    void rejectsNullOrEmptyPositionTargets() {
+        assertThrows(IllegalArgumentException.class,
+                () -> new BlockRayBuilder(origin, Vector.UNIT_Z).neededPositions((List<Vector>) null));
+        assertThrows(IllegalArgumentException.class,
+                () -> new BlockRayBuilder(origin, Vector.UNIT_Z).neededPositions(Collections.emptyList()));
     }
 
     @Test
