@@ -77,6 +77,23 @@ class PaperCollisionResolverTest {
     }
 
     @Test
+    void rejectsMovementSweepsBeyondTheBoundedCollisionBudget() {
+        BoundingBox player = new BoundingBox(0, 0, 0, 0.6, 1.8, 0.6);
+        assertThrows(IllegalArgumentException.class, () -> PaperCollisionResolver.clipAxis(
+                player, 16.01D, PaperCollisionResolver.Axis.X, ignored -> false));
+    }
+
+    @Test
+    void usesDedicatedSupportProbeWhenResolvingGroundState() {
+        BoundingBox player = new BoundingBox(0, 0, 0, 0.6, 1.8, 0.6);
+        var result = PaperCollisionResolver.resolveBoundingBox(player,
+                new com.sourcevolt.anticheatvolt.api.movement.MovementSimulator.Vec3(0.1, 0, 0),
+                true, ignored -> false, ignored -> false);
+        assertEquals(0.1D, result.actualDelta.x, 1.0E-9D);
+        assertEquals(false, result.onGround);
+    }
+
+    @Test
     void ignoresOrthogonalObstaclesAndDoesNotMoveAnAlreadyCollidingBox() {
         BoundingBox player = new BoundingBox(0, 0, 0, 1, 2, 1);
         BoundingBox distant = new BoundingBox(2, 4, 2, 3, 5, 3);
