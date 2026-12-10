@@ -18,7 +18,7 @@ public class BlockRay extends AbstractRay<BlockRayResult> {
 	private final List<Material> filter, neededType;
 	private final BlockRaySearch search;
 	private boolean hasOther = false;
-	private List<Vector> positions;
+	private final List<Vector> positions;
 	
 	protected BlockRay(World w, Location position, Vector vector, int maxDistance, Material[] neededType, BlockRaySearch search, Material[] filter, boolean ignoreAir, List<Vector> positions) {
 		super(w, position, vector, maxDistance);
