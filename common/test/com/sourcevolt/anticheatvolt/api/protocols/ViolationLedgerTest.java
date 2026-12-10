@@ -40,6 +40,18 @@ class ViolationLedgerTest {
     }
 
     @Test
+    void rejectsOverlongCheckNamesInsteadOfMergingDistinctChecks() {
+        ViolationLedger ledger = new ViolationLedger(1_000_000L);
+        String prefix = "x".repeat(96);
+        assertThrows(IllegalArgumentException.class,
+                () -> ledger.record(prefix + "-first", 100, 1, "first", 1L));
+        assertThrows(IllegalArgumentException.class,
+                () -> ledger.record(prefix + "-second", 100, 1, "second", 2L));
+        assertThrows(IllegalArgumentException.class, () -> ledger.get(prefix + "-first", 3L));
+        assertEquals(0, ledger.checkCount());
+    }
+
+    @Test
     void truncatesProofAndClearsSessionState() {
         ViolationLedger ledger = new ViolationLedger(1_000_000L);
         String proof = "x".repeat(1_000);
