@@ -18,13 +18,13 @@ class NamedVersionBlockStateTest {
                 + "{\"name\":\"oak_stairs\",\"diggable\":true,\"transparent\":false,\"minStateId\":10,\"maxStateId\":13}"
                 + "]");
 
-        Material first = version.getMaterial(10);
-        Material last = version.getMaterial(13);
+        Material first = version.material(10);
+        Material last = version.material(13);
         assertEquals("oak_stairs", first.getId());
         assertEquals("oak_stairs", last.getId());
         assertTrue(first.isSolid());
         assertTrue(!first.isTransparent());
-        assertEquals("air", version.getMaterial(0).getId());
+        assertEquals("air", version.material(0).getId());
     }
 
     private static final class TestNamedVersion extends NamedVersion {
@@ -34,6 +34,10 @@ class NamedVersionBlockStateTest {
 
         private void load(String json) throws ParseException {
             loadBlocks(json);
+        }
+
+        private Material material(int stateId) {
+            return materials.get(stateId);
         }
     }
 }
