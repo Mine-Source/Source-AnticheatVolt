@@ -6,13 +6,11 @@ import com.sourcevolt.anticheatvolt.api.events.EventListener;
 import com.sourcevolt.anticheatvolt.api.events.EventManager;
 import com.sourcevolt.anticheatvolt.api.events.Listeners;
 import com.sourcevolt.anticheatvolt.api.events.packets.PacketPreReceiveEvent;
-import com.sourcevolt.anticheatvolt.api.events.player.PlayerChatEvent;
 import com.sourcevolt.anticheatvolt.api.events.player.PlayerMoveEvent;
 import com.sourcevolt.anticheatvolt.api.location.Location;
 import com.sourcevolt.anticheatvolt.api.item.Materials;
 import com.sourcevolt.anticheatvolt.api.packets.PacketType;
 import com.sourcevolt.anticheatvolt.api.packets.packet.NPacket;
-import com.sourcevolt.anticheatvolt.api.packets.packet.playin.NPacketPlayInChat;
 import com.sourcevolt.anticheatvolt.api.packets.packet.playin.NPacketPlayInFlying;
 
 /**
@@ -85,13 +83,6 @@ public class NegativityPacketInListener implements Listeners {
 			}
 			if (flying.hasPos) {
 				np.downInvincibilityTicks();
-			}
-		} else if (packet instanceof NPacketPlayInChat) {
-			NPacketPlayInChat chat = (NPacketPlayInChat) packet;
-			if (!chat.message.startsWith("/")) {
-				// Chat packet observers run after forwarding. Cancellation must be
-				// implemented by a native chat event, not this notification.
-				EventManager.callEvent(new PlayerChatEvent(p, chat.message));
 			}
 		}
 	}
