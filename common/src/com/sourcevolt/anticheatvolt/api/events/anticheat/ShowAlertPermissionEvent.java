@@ -1,4 +1,4 @@
-package com.sourcevolt.anticheatvolt.api.events.sourceanticheatvolt;
+package com.sourcevolt.anticheatvolt.api.events.anticheat;
 
 import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.entity.Player;

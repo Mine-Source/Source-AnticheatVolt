@@ -5,7 +5,7 @@ import com.sourcevolt.anticheatvolt.api.block.Block;
 import com.sourcevolt.anticheatvolt.api.entity.Player;
 import com.sourcevolt.anticheatvolt.api.events.Listeners;
 import com.sourcevolt.anticheatvolt.api.events.block.BlockBreakEvent;
-import com.sourcevolt.anticheatvolt.api.events.sourceanticheatvolt.PlayerPacketsClearEvent;
+import com.sourcevolt.anticheatvolt.api.events.anticheat.PlayerPacketsClearEvent;
 import com.sourcevolt.anticheatvolt.api.item.Materials;
 import com.sourcevolt.anticheatvolt.api.packets.PacketType;
 import com.sourcevolt.anticheatvolt.api.potion.PotionEffectType;

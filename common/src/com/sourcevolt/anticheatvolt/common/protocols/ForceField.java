@@ -3,7 +3,7 @@ package com.sourcevolt.anticheatvolt.common.protocols;
 import java.text.NumberFormat;
 
 import com.sourcevolt.anticheatvolt.api.VoltPlayer;
-import com.sourcevolt.anticheatvolt.api.events.sourceanticheatvolt.PlayerPacketsClearEvent;
+import com.sourcevolt.anticheatvolt.api.events.anticheat.PlayerPacketsClearEvent;
 import com.sourcevolt.anticheatvolt.api.item.Materials;
 import com.sourcevolt.anticheatvolt.api.packets.PacketType;
 import com.sourcevolt.anticheatvolt.api.protocols.Check;

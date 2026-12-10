@@ -11,8 +11,7 @@ import com.velocitypowered.api.proxy.ProxyServer;
 /**
  * Branded Velocity entry point for Source AnticheatVolt.
  *
- * The legacy implementation is retained as the superclass during the
- * compatibility migration so existing initialization behavior is unchanged.
+ * Delegates proxy lifecycle initialization to the shared Velocity implementation.
  *
  * @author Mine-Source
  */

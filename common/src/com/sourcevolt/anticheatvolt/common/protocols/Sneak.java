@@ -4,7 +4,7 @@ import static com.sourcevolt.anticheatvolt.universal.detections.keys.CheatKeys.S
 
 import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.entity.Player;
-import com.sourcevolt.anticheatvolt.api.events.sourceanticheatvolt.PlayerPacketsClearEvent;
+import com.sourcevolt.anticheatvolt.api.events.anticheat.PlayerPacketsClearEvent;
 import com.sourcevolt.anticheatvolt.api.events.player.PlayerMoveEvent;
 import com.sourcevolt.anticheatvolt.api.item.Materials;
 import com.sourcevolt.anticheatvolt.api.packets.PacketType;

@@ -1,7 +1,7 @@
 package com.sourcevolt.anticheatvolt.universal.alerts.hook;
 
 import com.sourcevolt.anticheatvolt.api.VoltPlayer;
-import com.sourcevolt.anticheatvolt.api.events.sourceanticheatvolt.PlayerCheatAlertEvent;
+import com.sourcevolt.anticheatvolt.api.events.anticheat.PlayerCheatAlertEvent;
 import com.sourcevolt.anticheatvolt.api.yaml.Configuration;
 import com.sourcevolt.anticheatvolt.universal.Adapter;
 import com.sourcevolt.anticheatvolt.universal.SourceAnticheatVolt;

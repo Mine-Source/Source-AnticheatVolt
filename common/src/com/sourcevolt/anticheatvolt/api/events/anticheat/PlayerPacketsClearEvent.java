@@ -1,4 +1,4 @@
-package com.sourcevolt.anticheatvolt.api.events.sourceanticheatvolt;
+package com.sourcevolt.anticheatvolt.api.events.anticheat;
 
 import java.util.HashMap;
 
