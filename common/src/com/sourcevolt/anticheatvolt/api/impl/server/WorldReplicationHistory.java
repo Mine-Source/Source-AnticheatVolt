@@ -67,7 +67,15 @@ public final class WorldReplicationHistory {
 
     public synchronized boolean recordChunkBoundary(String world, int chunkX, int chunkZ, long timestampNanos) {
         if (world == null || world.isBlank()) throw new IllegalArgumentException("Invalid chunk boundary");
-        return append(new ChunkBoundaryChange(world, chunkX, chunkZ, timestampNanos));
+        boolean recorded = append(new ChunkBoundaryChange(world, chunkX, chunkZ, timestampNanos));
+        if (recorded) {
+            // A fresh chunk packet establishes a new baseline for this chunk,
+            // superseding ambiguity from transitions that predate the packet.
+            truncatedChunks.remove(new ChunkCoordinate(world, chunkX, chunkZ));
+            truncatedBlockCoordinates.removeIf(block -> block.world.equals(world)
+                    && (block.x >> 4) == chunkX && (block.z >> 4) == chunkZ);
+        }
+        return recorded;
     }
 
     public synchronized boolean recordEntity(int entityId, UUID uuid, String world, String type,
@@ -199,6 +207,7 @@ public final class WorldReplicationHistory {
             } else if (next == null || block.timestampNanos < next.timestampNanos) next = block;
         }
         if (previous != null) return previous.after;
+        if (hasTruncatedBlockHistory(world, x, y, z)) return null;
         if (boundary != Long.MIN_VALUE) return next == null ? null : next.before;
         if (hasTruncatedChunk(world, x >> 4, z >> 4)) return null;
         return !hasTruncatedBlockHistory(world, x, y, z) && next != null ? next.before : null;
@@ -220,6 +229,7 @@ public final class WorldReplicationHistory {
             } else if (next == null || block.timestampNanos < next.timestampNanos) next = block;
         }
         if (previous != null) return previous.afterState;
+        if (hasTruncatedBlockHistory(world, x, y, z)) return null;
         if (boundary != Long.MIN_VALUE) return next == null ? null : next.beforeState;
         if (hasTruncatedChunk(world, x >> 4, z >> 4)) return null;
         return !hasTruncatedBlockHistory(world, x, y, z) && next != null ? next.beforeState : null;
