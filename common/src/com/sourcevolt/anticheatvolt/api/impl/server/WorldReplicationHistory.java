@@ -58,14 +58,26 @@ public final class WorldReplicationHistory {
             double x, double y, double z, float yaw, float pitch,
             double minX, double minY, double minZ, double maxX, double maxY, double maxZ,
             boolean removed, long timestampNanos) {
+        return recordEntity(entityId, uuid, world, type, x, y, z, yaw, pitch,
+                minX, minY, minZ, maxX, maxY, maxZ, 0.0D, 0.0D, 0.0D,
+                false, removed, timestampNanos);
+    }
+
+    public synchronized boolean recordEntity(int entityId, UUID uuid, String world, String type,
+            double x, double y, double z, float yaw, float pitch,
+            double minX, double minY, double minZ, double maxX, double maxY, double maxZ,
+            double velocityX, double velocityY, double velocityZ, boolean onGround,
+            boolean removed, long timestampNanos) {
         if (entityId < 0 || uuid == null || world == null || world.isBlank()
                 || type == null || type.isBlank()
-                || !finite(x, y, z, yaw, pitch, minX, minY, minZ, maxX, maxY, maxZ)
+                || !finite(x, y, z, yaw, pitch, minX, minY, minZ, maxX, maxY, maxZ,
+                        velocityX, velocityY, velocityZ)
                 || minX > maxX || minY > maxY || minZ > maxZ) {
             throw new IllegalArgumentException("Invalid entity replication snapshot");
         }
         return append(new EntityChange(entityId, uuid, world, type, x, y, z, yaw, pitch,
-                minX, minY, minZ, maxX, maxY, maxZ, removed, timestampNanos));
+                minX, minY, minZ, maxX, maxY, maxZ, velocityX, velocityY, velocityZ,
+                onGround, removed, timestampNanos));
     }
 
     private boolean append(Change change) {
@@ -216,17 +228,21 @@ public final class WorldReplicationHistory {
         public final UUID uuid;
         public final String type;
         public final double x, y, z, minX, minY, minZ, maxX, maxY, maxZ;
+        public final double velocityX, velocityY, velocityZ;
         public final float yaw, pitch;
-        public final boolean removed;
+        public final boolean onGround, removed;
         private EntityChange(int entityId, UUID uuid, String world, String type,
                 double x, double y, double z, float yaw, float pitch,
                 double minX, double minY, double minZ, double maxX, double maxY, double maxZ,
+                double velocityX, double velocityY, double velocityZ, boolean onGround,
                 boolean removed, long timestamp) {
             super(world, timestamp);
             this.entityId = entityId; this.uuid = uuid; this.type = type;
             this.x = x; this.y = y; this.z = z; this.yaw = yaw; this.pitch = pitch;
             this.minX = minX; this.minY = minY; this.minZ = minZ;
-            this.maxX = maxX; this.maxY = maxY; this.maxZ = maxZ; this.removed = removed;
+            this.maxX = maxX; this.maxY = maxY; this.maxZ = maxZ;
+            this.velocityX = velocityX; this.velocityY = velocityY; this.velocityZ = velocityZ;
+            this.onGround = onGround; this.removed = removed;
         }
 
         /** Euclidean distance from a point to this retained historical hitbox. */
