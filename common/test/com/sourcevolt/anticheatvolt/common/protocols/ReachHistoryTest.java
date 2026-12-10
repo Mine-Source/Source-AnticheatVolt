@@ -12,7 +12,7 @@ import com.sourcevolt.anticheatvolt.api.movement.MovementHistory;
 class ReachHistoryTest {
 
     @Test
-    void acceptsOnlyCompleteSameWorldHistoricalPairs() {
+    void acceptsOnlyCompleteFreshSameWorldHistoricalPairs() {
         MovementHistory.Frame attacker = new MovementHistory.Frame(1, 100L, "world",
                 0, 64, 0, 0, 0, 0, 0, 0, true, false);
         WorldReplicationHistory history = new WorldReplicationHistory(16, 1_000L);
@@ -22,15 +22,53 @@ class ReachHistoryTest {
                 false, 100L);
         WorldReplicationHistory.EntityChange target = history.entityAtOrBefore("world", 5, 100L);
 
-        assertTrue(ReachHistoryGuard.hasHistoricalPair(attacker, target, "world"));
-        assertFalse(ReachHistoryGuard.hasHistoricalPair(null, target, "world"));
-        assertFalse(ReachHistoryGuard.hasHistoricalPair(attacker, null, "world"));
-        assertFalse(ReachHistoryGuard.hasHistoricalPair(attacker, target, "nether"));
+        assertTrue(ReachHistoryGuard.hasHistoricalPair(attacker, target, "world", 100L));
+        assertFalse(ReachHistoryGuard.hasHistoricalPair(null, target, "world", 100L));
+        assertFalse(ReachHistoryGuard.hasHistoricalPair(attacker, null, "world", 100L));
+        assertFalse(ReachHistoryGuard.hasHistoricalPair(attacker, target, "nether", 100L));
 
         history.recordEntity(5, id, "world", "PLAYER",
                 3, 64, 0, 0, 0, 2.7, 64, -0.3, 3.3, 65.8, 0.3,
                 true, 101L);
         assertFalse(ReachHistoryGuard.hasHistoricalPair(attacker,
-                history.entityAtOrBefore("world", 5, 101L), "world"));
+                history.entityAtOrBefore("world", 5, 101L), "world", 101L));
+    }
+
+    @Test
+    void rejectsAnAttackerFrameThatIsTooOldForTheRewindWindow() {
+        MovementHistory.Frame staleAttacker = new MovementHistory.Frame(1, 100L, "world",
+                0, 64, 0, 0, 0, 0, 0, 0, true, false);
+        WorldReplicationHistory.EntityChange recentTarget = entity(5, 2_000_000_101L, false);
+
+        assertFalse(ReachHistoryGuard.hasHistoricalPair(staleAttacker,
+                recentTarget, "world", 2_000_000_101L));
+    }
+
+    @Test
+    void rejectsTargetSnapshotsOutsideTheRewindWindow() {
+        MovementHistory.Frame recentAttacker = new MovementHistory.Frame(1, 2_000_000_101L, "world",
+                0, 64, 0, 0, 0, 0, 0, 0, true, false);
+        WorldReplicationHistory.EntityChange staleTarget = entity(5, 100L, false);
+
+        assertFalse(ReachHistoryGuard.hasHistoricalPair(recentAttacker,
+                staleTarget, "world", 2_000_000_101L));
+    }
+
+    @Test
+    void rejectsSnapshotsFromAfterTheRequestedRewindTimestamp() {
+        MovementHistory.Frame futureAttacker = new MovementHistory.Frame(1, 101L, "world",
+                0, 64, 0, 0, 0, 0, 0, 0, true, false);
+        WorldReplicationHistory.EntityChange futureTarget = entity(5, 101L, false);
+
+        assertFalse(ReachHistoryGuard.hasHistoricalPair(futureAttacker,
+                futureTarget, "world", 100L));
+    }
+
+    private static WorldReplicationHistory.EntityChange entity(int id, long timestamp, boolean removed) {
+        WorldReplicationHistory history = new WorldReplicationHistory(16, 3_000_000_000L);
+        history.recordEntity(id, UUID.randomUUID(), "world", "PLAYER",
+                3, 64, 0, 0, 0, 2.7, 64, -0.3, 3.3, 65.8, 0.3,
+                removed, timestamp);
+        return history.entityAtOrBefore("world", id, timestamp);
     }
 }
