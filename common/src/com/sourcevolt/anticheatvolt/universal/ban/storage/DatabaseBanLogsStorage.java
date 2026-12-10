@@ -35,19 +35,20 @@ public class DatabaseBanLogsStorage implements BanLogsStorage {
 		try (PreparedStatement stm = Database.getConnection().prepareStatement("SELECT * FROM negativity_bans_log WHERE id = ?")) {
 			stm.setString(1, playerId.toString());
 
-			ResultSet rs = stm.executeQuery();
-			while (rs.next()) {
-				String reason = rs.getString("reason");
-				long expirationTime = rs.getLong("expiration_time");
-				String cheatName = rs.getString("cheat_name");
-				String bannedBy = rs.getString("banned_by");
-				String ip = rs.getString("ip");
-				BanStatus status = rs.getBoolean("revoked") ? BanStatus.REVOKED : BanStatus.EXPIRED;
-				Timestamp executionTimestamp = rs.getTimestamp("execution_time");
-				long executionTime = executionTimestamp == null ? -1 : executionTimestamp.getTime();
-				Timestamp revocationTimestamp = rs.getTimestamp("revocation_time");
-				long revocationTime = revocationTimestamp == null ? -1 : revocationTimestamp.getTime();
-				loadedBans.add(new Ban(playerId, reason, bannedBy, SanctionnerType.UNKNOW, expirationTime, cheatName, ip, status, executionTime, revocationTime));
+			try (ResultSet rs = stm.executeQuery()) {
+				while (rs.next()) {
+					String reason = rs.getString("reason");
+					long expirationTime = rs.getLong("expiration_time");
+					String cheatName = rs.getString("cheat_name");
+					String bannedBy = rs.getString("banned_by");
+					String ip = rs.getString("ip");
+					BanStatus status = rs.getBoolean("revoked") ? BanStatus.REVOKED : BanStatus.EXPIRED;
+					Timestamp executionTimestamp = rs.getTimestamp("execution_time");
+					long executionTime = executionTimestamp == null ? -1 : executionTimestamp.getTime();
+					Timestamp revocationTimestamp = rs.getTimestamp("revocation_time");
+					long revocationTime = revocationTimestamp == null ? -1 : revocationTimestamp.getTime();
+					loadedBans.add(new Ban(playerId, reason, bannedBy, SanctionnerType.UNKNOW, expirationTime, cheatName, ip, status, executionTime, revocationTime));
+				}
 			}
 		} catch (Exception e) {
 			e.printStackTrace();
