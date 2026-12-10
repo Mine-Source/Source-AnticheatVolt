@@ -51,7 +51,7 @@ public final class PaperMovementPredictor {
             friction = Math.max(0.0D, Math.min(1.2D, supportMaterial.getSlipperiness()));
         }
 
-        boolean onGround = player.collidesAt(from.clone().add(0.0D, -0.02D, 0.0D));
+        boolean onGround = player.isOnGround();
         boolean inWater = player.isInWater();
         boolean climbing = player.isClimbing();
         double forward = (input.isForward() ? 1.0D : 0.0D) - (input.isBackward() ? 1.0D : 0.0D);
