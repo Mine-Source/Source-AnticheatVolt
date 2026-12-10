@@ -43,8 +43,9 @@ public class DatabaseNegativityAccountStorage extends NegativityAccountStorage {
 	@Override
 	public CompletableFuture<@Nullable NegativityAccount> loadAccount(UUID playerId) {
 		return CompletableFuture.supplyAsync(() -> {
-			try (Connection connection = Database.getConnection()) {
-				if (connection == null) {
+			try {
+				Connection connection = Database.getConnection();
+				if (connection == null || connection.isClosed()) {
 					throw new SQLException("Account database connection is unavailable");
 				}
 				try (PreparedStatement stm = connection.prepareStatement("SELECT * FROM negativity_accounts WHERE id = ?")) {
@@ -63,7 +64,6 @@ public class DatabaseNegativityAccountStorage extends NegativityAccountStorage {
 							return new NegativityAccount(playerId, playerName, language, minerate, mostClicksPerSecond, warns, reports, IP, creationTime, showAlert);
 						}
 					}
-				}
 			} catch (SQLException e) {
 				throw new CompletionException("Failed to load account " + playerId, e);
 			}
@@ -74,8 +74,9 @@ public class DatabaseNegativityAccountStorage extends NegativityAccountStorage {
 	@Override
 	public CompletableFuture<Void> saveAccount(NegativityAccount account) {
 		return CompletableFuture.runAsync(() -> {
-			try (Connection connection = Database.getConnection()) {
-				if (connection == null) {
+			try {
+				Connection connection = Database.getConnection();
+				if (connection == null || connection.isClosed()) {
 					throw new SQLException("Account database connection is unavailable");
 				}
 				try (PreparedStatement stm = connection.prepareStatement(
@@ -92,7 +93,6 @@ public class DatabaseNegativityAccountStorage extends NegativityAccountStorage {
 					stm.setTimestamp(10, new Timestamp(account.getCreationTime()));
 					stm.setBoolean(11, account.isShowAlert());
 					stm.executeUpdate();
-				}
 			} catch (SQLException e) {
 				throw new CompletionException("Failed to save account " + account.getPlayerId(), e);
 			}
