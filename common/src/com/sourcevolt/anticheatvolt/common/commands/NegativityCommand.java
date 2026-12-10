@@ -426,6 +426,11 @@ public class NegativityCommand implements CommandListeners, TabListeners {
 				List<com.sourcevolt.anticheatvolt.api.movement.MovementCalibrationHistory.Sample> samples = history.snapshot();
 				p.sendMessage(ChatColor.YELLOW + "--- Shadow movement calibration: " + target.getName() + " ---");
 				p.sendMessage(ChatColor.GOLD + "Samples: " + samples.size() + "/" + history.capacity());
+				p.sendMessage(ChatColor.GRAY + "Ping RTT: " + target.getPing() + " ms | estimated one-way rewind: "
+						+ np.getEstimatedOneWayLatencyMillis() + " ms");
+				p.sendMessage(ChatColor.GRAY + "World journal: "
+						+ np.getPlayer().getWorld().getReplicationHistory().size() + "/"
+						+ np.getPlayer().getWorld().getReplicationHistory().capacity());
 				if (samples.isEmpty()) {
 					p.sendMessage(ChatColor.GRAY + "No samples. Enable movement.prediction.shadow.enabled and collect normal-play traces.");
 				} else {
