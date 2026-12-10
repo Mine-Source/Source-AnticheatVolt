@@ -39,4 +39,5 @@
 - Paper's delayed quit cleanup now removes only the exact player-session instance; a fast reconnect retires stale disconnecting state before creating the new session, preventing old cleanup from deleting the reconnected player's cache.
 - Player teardown now cancels its pending fight cooldown task and clears fight state so a disconnected player is not retained by a scheduled callback.
 - Player teardown now waits for the asynchronous account-save future before disposing the cached account, and preserves the account cache if a reconnect has already created a new player lifecycle.
+- Account loading now uses synchronized single-flight requests; obsolete asynchronous loads cannot overwrite an account updated by proxy synchronization or a newer lifecycle, and disposal invalidates pending loads.
 - A live Paper/Velocity server startup and in-game behavior still require runtime verification.
