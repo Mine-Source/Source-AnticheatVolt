@@ -16,6 +16,14 @@ class NegativityPlayerHistoryTest {
     }
 
     @Test
+    void historicalRewindNeverCrossesWorldBoundaries() {
+        assertEquals(true, NegativityPlayer.isSameWorld("world", "world"));
+        assertEquals(false, NegativityPlayer.isSameWorld("world", "world_nether"));
+        assertEquals(false, NegativityPlayer.isSameWorld("world", null));
+        assertEquals(false, NegativityPlayer.isSameWorld(null, "world"));
+    }
+
+    @Test
     void zeroPingUsesNewestMovementSample() {
         assertEquals(9, NegativityPlayer.getPingedHistoryIndex(10, 0));
     }

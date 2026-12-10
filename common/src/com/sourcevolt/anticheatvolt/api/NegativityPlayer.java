@@ -367,20 +367,36 @@ public class NegativityPlayer {
 	}
 
 	public MovementHistory.Frame getPingedMovementFrame() {
-		return movementHistory.atOrBefore(getPingedTimestampNanos());
+		MovementHistory.Frame frame = movementHistory.atOrBefore(getPingedTimestampNanos());
+		String currentWorld = p.getWorld() == null ? null : p.getWorld().getName();
+		return frame != null && isSameWorld(frame.world, currentWorld) ? frame : null;
 	}
 
 	public Location getPingedLocation() {
 		int oneWayMillis = estimateOneWayLatencyMillis(p.getPing());
 		MovementHistory.Frame frame = movementHistory.atOrBefore(getPingedTimestampNanos());
-		if (frame != null && p.getWorld() != null && frame.world.equals(p.getWorld().getName())) {
+		String currentWorld = p.getWorld() == null ? null : p.getWorld().getName();
+		if (frame != null && isSameWorld(frame.world, currentWorld)) {
 			return new Location(p.getWorld(), frame.x, frame.y, frame.z, frame.yaw, frame.pitch);
 		}
-		if (lastLocations.isEmpty()) {
+		if (lastLocations.isEmpty() || currentWorld == null) {
 			return p.getLocation();
 		}
 		int index = getPingedHistoryIndex(lastLocations.size(), oneWayMillis);
-		return lastLocations.get(index);
+		// Legacy history is not world-scoped. Walk backward only through samples
+		// that belong to the current world; never rewind a player into another world.
+		for (int i = index; i >= 0; i--) {
+			Location candidate = lastLocations.get(i);
+			if (candidate != null && candidate.getWorld() != null
+					&& isSameWorld(candidate.getWorld().getName(), currentWorld)) {
+				return candidate;
+			}
+		}
+		return p.getLocation();
+	}
+
+	static boolean isSameWorld(String historicalWorld, String currentWorld) {
+		return historicalWorld != null && currentWorld != null && historicalWorld.equals(currentWorld);
 	}
 
 	/**

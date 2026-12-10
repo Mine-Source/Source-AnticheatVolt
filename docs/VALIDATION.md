@@ -32,3 +32,6 @@ Before enabling `punishments.staged.enabled`, require repeatable legitimate-play
 ## Load acceptance
 
 Automated regression includes a 100,000-change journal burst and concurrent readers/writer with bounded storage. These are data-structure stress tests, not a Paper server load benchmark. Measure baseline and plugin-enabled MSPT under the same world, player count, entity count and action script. Record p50/p95/p99 MSPT, CPU, allocation/GC rate, journal occupancy and dropped observer work. No numerical overhead claim is made until these measurements are collected on a real Paper + Velocity deployment.
+
+
+- Latency rewind is world-scoped: timestamped and legacy movement samples from another world are rejected; when no same-world sample exists, the resolver falls back to the current authoritative location.
