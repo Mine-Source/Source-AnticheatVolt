@@ -35,6 +35,9 @@ public class AccountUpdateMessage implements NegativityMessage {
 
 		HashMap<Minerate.MinerateType, Integer> minerateMined = new HashMap<>();
 		int minerateEntriesCount = input.readInt();
+		if (minerateEntriesCount < 0 || minerateEntriesCount > Minerate.MinerateType.values().length) {
+			throw new IOException("Invalid minerate entry count: " + minerateEntriesCount);
+		}
 		for (int i = 0; i < minerateEntriesCount; i++) {
 			Minerate.MinerateType type = Minerate.MinerateType.valueOf(input.readUTF());
 			int value = input.readInt();
@@ -47,11 +50,17 @@ public class AccountUpdateMessage implements NegativityMessage {
 
 		Map<String, Long> warns = new HashMap<>();
 		int warnsEntriesCount = input.readInt();
+		if (warnsEntriesCount < 0 || warnsEntriesCount > 4096) {
+			throw new IOException("Invalid account warning count: " + warnsEntriesCount);
+		}
 		for (int i = 0; i < warnsEntriesCount; i++) {
 			warns.put(input.readUTF(), input.readLong());
 		}
 		List<Report> reports = new ArrayList<>();
 		int reportEntriesCount = input.readInt();
+		if (reportEntriesCount < 0 || reportEntriesCount > 1024) {
+			throw new IOException("Invalid account report count: " + reportEntriesCount);
+		}
 		for(int i = 0; i < reportEntriesCount; i++)
 			reports.add(Report.fromJson(input.readUTF()));
 		String IP = input.readUTF();
