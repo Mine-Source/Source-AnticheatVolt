@@ -35,6 +35,19 @@ class ReachHistoryTest {
     }
 
     @Test
+    void acceptsAStationaryAttackerWhenARecentHeartbeatFrameExists() {
+        MovementHistory history = new MovementHistory(4);
+        history.add(new MovementHistory.Frame(20, 1_000L, "world",
+                0, 64, 0, 0, 0, 0, 0, 0, true, false));
+        history.add(new MovementHistory.Frame(20, 1_500_000_000L, "world",
+                0, 64, 0, 0, 0, 0, 0, 0, true, false));
+
+        WorldReplicationHistory.EntityChange target = entity(5, 1_500_000_000L, false);
+        assertTrue(ReachHistoryGuard.hasHistoricalPair(history.latest(),
+                target, "world", 1_500_000_000L));
+    }
+
+    @Test
     void rejectsAnAttackerFrameThatIsTooOldForTheRewindWindow() {
         MovementHistory.Frame staleAttacker = new MovementHistory.Frame(1, 100L, "world",
                 0, 64, 0, 0, 0, 0, 0, 0, true, false);
