@@ -21,6 +21,7 @@ import com.sourcevolt.anticheatvolt.api.item.Material;
 import com.sourcevolt.anticheatvolt.api.location.Location;
 import com.sourcevolt.anticheatvolt.api.movement.MovementHistory;
 import com.sourcevolt.anticheatvolt.api.movement.BlockPlacementHistory;
+import com.sourcevolt.anticheatvolt.api.movement.MovementCalibrationHistory;
 import com.sourcevolt.anticheatvolt.api.packets.PacketType;
 import com.sourcevolt.anticheatvolt.api.potion.PotionEffect;
 import com.sourcevolt.anticheatvolt.api.protocols.CheckData;
@@ -88,6 +89,8 @@ public class NegativityPlayer {
 	public final MovementHistory movementHistory = new MovementHistory();
 	/** Recent block placements observed by Paper, not inferred from client coordinates. */
 	public final BlockPlacementHistory blockPlacementHistory = new BlockPlacementHistory();
+	/** Shadow-only movement prediction residuals for trace-driven calibration. */
+	public final MovementCalibrationHistory movementCalibrationHistory = new MovementCalibrationHistory();
 	/** Structured, bounded evidence and per-check decaying VL for this session. */
 	public final ViolationLedger violationLedger = new ViolationLedger();
 	public boolean nativeMoveCancelled;
@@ -524,6 +527,7 @@ public class NegativityPlayer {
 		lastLocations.clear();
 		movementHistory.clear();
 		blockPlacementHistory.clear();
+		movementCalibrationHistory.clear();
 		violationLedger.clear();
 		// The per-player compensated world is no longer observable after the
 		// player leaves. Release its cached blocks and temporary rollback overlay.
