@@ -119,10 +119,22 @@ public class PlayersListeners implements Listener {
 			return;
 		}
 		com.sourcevolt.anticheatvolt.api.entity.Player wrapped = SpigotEntityManager.getPlayer(e.getPlayer());
-		np.nativeMoveFrom = SpigotLocation.toCommon(e.getFrom(), wrapped);
-		np.nativeMoveTo = SpigotLocation.toCommon(e.getTo(), wrapped);
+		com.sourcevolt.anticheatvolt.api.location.Location from = SpigotLocation.toCommon(e.getFrom(), wrapped);
+		com.sourcevolt.anticheatvolt.api.location.Location to = SpigotLocation.toCommon(e.getTo(), wrapped);
+		np.nativeMoveFrom = from;
+		np.nativeMoveTo = to;
 		np.nativeMoveCancelled = e.isCancelled();
 		np.nativeMoveAtNanos = System.nanoTime();
+		np.lastDelta = np.delta;
+		if (e.isCancelled()) {
+			np.delta = new com.sourcevolt.anticheatvolt.api.location.Location(wrapped.getWorld(), 0, 0, 0, 0, 0);
+		} else {
+			np.delta = new com.sourcevolt.anticheatvolt.api.location.Location(wrapped.getWorld(),
+					to.getX() - from.getX(), to.getY() - from.getY(), to.getZ() - from.getZ(),
+					to.getYaw() - from.getYaw(), to.getPitch() - from.getPitch());
+			wrapped.setLocation(new com.sourcevolt.anticheatvolt.api.location.Location(wrapped.getWorld(),
+					to.getX(), to.getY(), to.getZ(), to.getYaw(), to.getPitch()));
+		}
 	}
 
 	@EventHandler
