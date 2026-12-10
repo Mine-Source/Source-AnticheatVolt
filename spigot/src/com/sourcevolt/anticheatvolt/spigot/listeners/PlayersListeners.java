@@ -149,13 +149,14 @@ public class PlayersListeners implements Listener {
 		if (e.getPlayer().hasMetadata("NPC")) {
 			return;
 		}
+		String originalMessage = e.getMessage();
 		com.sourcevolt.anticheatvolt.api.events.player.PlayerChatEvent event;
 		if (e.isAsynchronous()) {
 			try {
 				event = Bukkit.getScheduler().callSyncMethod(SpigotNegativity.getInstance(), () -> {
 					com.sourcevolt.anticheatvolt.api.events.player.PlayerChatEvent syncEvent =
 							new com.sourcevolt.anticheatvolt.api.events.player.PlayerChatEvent(
-									SpigotEntityManager.getPlayer(e.getPlayer()), e.getMessage());
+									SpigotEntityManager.getPlayer(e.getPlayer()), originalMessage);
 					EventManager.callEvent(syncEvent);
 					return syncEvent;
 				}).get();
@@ -169,7 +170,7 @@ public class PlayersListeners implements Listener {
 			}
 		} else {
 			event = new com.sourcevolt.anticheatvolt.api.events.player.PlayerChatEvent(
-					SpigotEntityManager.getPlayer(e.getPlayer()), e.getMessage());
+					SpigotEntityManager.getPlayer(e.getPlayer()), originalMessage);
 			EventManager.callEvent(event);
 		}
 
