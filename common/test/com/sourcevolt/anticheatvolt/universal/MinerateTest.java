@@ -22,8 +22,8 @@ class MinerateTest {
         for (MinerateType type : MinerateType.values()) {
             assertNotNull(minerate.getMinerateType(type), "Missing default for " + type);
         }
-        assertEquals(1, minerate.getMined().size() >= MinerateType.values().length ? 1 : 0);
-        assertEquals(1 + MinerateType.values().length - 1, minerate.getInventoryLoreString().length);
+        assertEquals(MinerateType.values().length, minerate.getMined().size());
+        assertEquals(MinerateType.values().length + 1, minerate.getInventoryLoreString().length);
         assertEquals(1, input.size(), "Constructor must not mutate the caller's map");
     }
 }
