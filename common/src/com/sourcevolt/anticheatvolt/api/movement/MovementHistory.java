@@ -5,7 +5,7 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * Fixed-capacity chronological history of authoritative movement outcomes.
+ * Fixed-capacity chronological history of final Paper PlayerMoveEvent destinations and cancellation outcomes.
  * All methods are synchronized because packet observers and Paper callbacks
  * may inspect the same player state from different execution contexts.
  */
