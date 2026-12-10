@@ -165,12 +165,7 @@ public class FileNegativityProofStorage extends NegativityProofStorage {
 					try {
 						return YamlConfiguration.load(file);
 					} catch (Exception e) {
-						try {
-							new PrintWriter(file).close();
-						} catch (FileNotFoundException e1) {
-							e1.printStackTrace();
-						}
-						return YamlConfiguration.load(file);
+						throw new IllegalStateException("Cannot load existing proof file without risking data loss: " + file, e);
 					}
 				});
 				Configuration cheatSection = accountConfig.getSection(proof.getCheatKey().getLowerKey());
@@ -192,12 +187,8 @@ public class FileNegativityProofStorage extends NegativityProofStorage {
 				proofConfig.set("tps", tpsToFile(proof.getTps()));
 				}
 			} catch (Exception e) {
-				try {
-					// just reset if can't save
-					new PrintWriter(new File(proofDir, proof.getUUID().toString() + ".yml")).close();
-				} catch (FileNotFoundException e1) {
-					Adapter.getAdapter().getLogger().printError("Failed to save proof for " + proof.getUUID().toString(), e1);
-				}
+				// Never truncate an existing evidence file as a fallback for a failed save.
+				Adapter.getAdapter().getLogger().printError("Failed to queue proof for " + proof.getUUID(), e);
 			}
 		});
 	}
@@ -224,12 +215,7 @@ public class FileNegativityProofStorage extends NegativityProofStorage {
 					try {
 						return YamlConfiguration.load(file);
 					} catch (Exception e) {
-						try {
-							new PrintWriter(file).close();
-						} catch (FileNotFoundException e1) {
-							e1.printStackTrace();
-						}
-						return YamlConfiguration.load(file);
+						throw new IllegalStateException("Cannot load existing proof file without risking data loss: " + file, e);
 					}
 				});
 				proofPerKey.forEach((cheatKey, proofs) -> {
