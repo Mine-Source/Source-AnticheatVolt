@@ -19,11 +19,14 @@ public class BlockRay extends AbstractRay<BlockRayResult> {
 	private boolean hasOther = false;
 	private List<Vector> positions;
 	
-	protected BlockRay(World w, Location position, Vector vector, int maxDistance, Material[] neededType, BlockRaySearch search, Material[] filter, List<Vector> positions) {
+	protected BlockRay(World w, Location position, Vector vector, int maxDistance, Material[] neededType, BlockRaySearch search, Material[] filter, boolean ignoreAir, List<Vector> positions) {
 		super(w, position, vector, maxDistance);
 		this.search = search;
 		this.neededType = neededType == null ? null : new ArrayList<>(Arrays.asList(neededType));
 		this.filter = new ArrayList<>(Arrays.asList(filter));
+		if (ignoreAir && !this.filter.contains(Materials.AIR)) {
+			this.filter.add(Materials.AIR);
+		}
 		this.positions = positions;
 	}
 	
