@@ -2,6 +2,8 @@ package com.sourcevolt.anticheatvolt.universal.account;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
@@ -12,15 +14,19 @@ class NegativityAccountReportHistoryTest {
 
     @Test
     void retainsOnlyTheNewestReports() {
-        NegativityAccount account = new NegativityAccount(UUID.randomUUID());
-
-        for (int i = 0; i < NegativityAccount.MAX_STORED_REPORTS + 2; i++) {
-            account.addReport(new Report("reason-" + i, UUID.randomUUID()));
+        List<Report> history = new ArrayList<>();
+        for (int i = 0; i < NegativityAccount.MAX_STORED_REPORTS; i++) {
+            history.add(new Report("reason-" + i, UUID.randomUUID()));
         }
 
-        assertEquals(NegativityAccount.MAX_STORED_REPORTS, account.getReports().size());
-        assertEquals("reason-2", account.getReports().get(0).getReason());
+        NegativityAccount.addReportToHistory(history,
+                new Report("reason-" + NegativityAccount.MAX_STORED_REPORTS, UUID.randomUUID()));
+        NegativityAccount.addReportToHistory(history,
+                new Report("reason-" + (NegativityAccount.MAX_STORED_REPORTS + 1), UUID.randomUUID()));
+
+        assertEquals(NegativityAccount.MAX_STORED_REPORTS, history.size());
+        assertEquals("reason-2", history.get(0).getReason());
         assertEquals("reason-" + (NegativityAccount.MAX_STORED_REPORTS + 1),
-                account.getReports().get(account.getReports().size() - 1).getReason());
+                history.get(history.size() - 1).getReason());
     }
 }
