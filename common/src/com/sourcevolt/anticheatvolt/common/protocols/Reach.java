@@ -76,7 +76,7 @@ public class Reach extends Cheat {
 				double eyeX = movement != null && movement.world.equals(historical.world) ? movement.x : p.getEyeLocation().getX();
 				double eyeY = movement != null && movement.world.equals(historical.world) ? movement.y + eyeOffset : p.getEyeLocation().getY();
 				double eyeZ = movement != null && movement.world.equals(historical.world) ? movement.z : p.getEyeLocation().getZ();
-				dis = distanceToBox(eyeX, eyeY, eyeZ, historical);
+				dis = historical.distanceTo(eyeX, eyeY, eyeZ);
 				cibleLocation = new Location(p.getWorld(), historical.x, historical.y, historical.z);
 				targetName = cible != null ? cible.getName() : historical.type;
 				if (movement != null && movement.world.equals(historical.world)) {
@@ -100,14 +100,6 @@ public class Reach extends Cheat {
 		}
 	}
 	
-	private static double distanceToBox(double x, double y, double z, WorldReplicationHistory.EntityChange box) {
-		double nearestX = Math.max(box.minX, Math.min(x, box.maxX));
-		double nearestY = Math.max(box.minY, Math.min(y, box.maxY));
-		double nearestZ = Math.max(box.minZ, Math.min(z, box.maxZ));
-		double dx = x - nearestX, dy = y - nearestY, dz = z - nearestZ;
-		return Math.sqrt(dx * dx + dy * dy + dz * dz);
-	}
-
 	protected double getDistanceBasic(Player p, Entity et) {
 		return p.getLocation().distance(et.getLocation());
 	}
