@@ -24,6 +24,7 @@ import com.sourcevolt.anticheatvolt.api.packets.PacketType;
 import com.sourcevolt.anticheatvolt.api.potion.PotionEffect;
 import com.sourcevolt.anticheatvolt.api.protocols.CheckData;
 import com.sourcevolt.anticheatvolt.api.protocols.CheckProcessor;
+import com.sourcevolt.anticheatvolt.api.protocols.ViolationLedger;
 import com.sourcevolt.anticheatvolt.common.protocols.checkprocessor.PingSpoofCheckProcessor;
 import com.sourcevolt.anticheatvolt.common.protocols.checkprocessor.ScaffoldRiseCheckProcessor;
 import com.sourcevolt.anticheatvolt.universal.Adapter;
@@ -84,6 +85,8 @@ public class NegativityPlayer {
 	public Location nativeMoveFrom, nativeMoveTo;
 	/** Bounded authoritative Paper movement outcomes used by prediction and latency analysis. */
 	public final MovementHistory movementHistory = new MovementHistory();
+	/** Structured, bounded evidence and per-check decaying VL for this session. */
+	public final ViolationLedger violationLedger = new ViolationLedger();
 	public boolean nativeMoveCancelled;
 	public boolean nativeMovePreprocessed;
 	public boolean nativeMoveTickPreIncremented;
@@ -509,6 +512,8 @@ public class NegativityPlayer {
 		nativeMoveTickAtNanos = 0L;
 		nativeMoveAtNanos = 0L;
 		lastLocations.clear();
+		movementHistory.clear();
+		violationLedger.clear();
 		// The per-player compensated world is no longer observable after the
 		// player leaves. Release its cached blocks and temporary rollback overlay.
 		if (p != null && p.getWorld() != null) {
