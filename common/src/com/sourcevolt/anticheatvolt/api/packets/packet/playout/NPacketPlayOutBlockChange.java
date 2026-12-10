@@ -3,6 +3,7 @@ package com.sourcevolt.anticheatvolt.api.packets.packet.playout;
 import com.sourcevolt.anticheatvolt.api.block.BlockPosition;
 import com.sourcevolt.anticheatvolt.api.item.Material;
 import com.sourcevolt.anticheatvolt.api.packets.PacketType;
+import com.sourcevolt.anticheatvolt.api.packets.nms.NamedVersion;
 import com.sourcevolt.anticheatvolt.api.packets.nms.PacketSerializer;
 import com.sourcevolt.anticheatvolt.api.packets.packet.NPacketPlayOut;
 import com.sourcevolt.anticheatvolt.universal.Version;
@@ -24,12 +25,15 @@ public class NPacketPlayOutBlockChange implements NPacketPlayOut {
 	
 	@Override
 	public void read(PacketSerializer serializer, Version version) {
+		read(serializer, version, version.getNamedVersion());
+	}
+
+	/** Decode with an explicit protocol table; also supports isolated parser tests. */
+	public void read(PacketSerializer serializer, Version version, NamedVersion namedVersion) {
 		this.pos = serializer.readBlockPosition(version);
-		// Modern block-change packets carry the global block-state ID after
-		// the packed position. Consume it to keep packet decoding synchronized.
 		if (version.isNewerOrEquals(Version.V1_13)) {
 			this.stateId = serializer.readVarInt();
-			this.type = version.getNamedVersion().getMaterial((int) this.stateId);
+			this.type = namedVersion == null ? null : namedVersion.getMaterial((int) this.stateId);
 		}
 	}
 	

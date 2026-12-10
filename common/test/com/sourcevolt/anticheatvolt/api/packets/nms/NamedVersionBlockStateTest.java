@@ -32,12 +32,18 @@ class NamedVersionBlockStateTest {
 
     @Test
     void modernSingleBlockChangeConsumesAndResolvesItsStateId() {
+        TestNamedVersion version = new TestNamedVersion();
+        try {
+            version.load("[{\"name\":\"air\",\"diggable\":false,\"transparent\":true,\"minStateId\":0,\"maxStateId\":0}]");
+        } catch (ParseException exception) {
+            throw new AssertionError(exception);
+        }
         PacketSerializer serializer = new PacketSerializer((com.sourcevolt.anticheatvolt.api.entity.Player) null);
         serializer.writeLong(packPosition(12, 64, -7));
         serializer.writeVarInt(0);
 
         NPacketPlayOutBlockChange packet = new NPacketPlayOutBlockChange();
-        packet.read(serializer, Version.V1_21_11);
+        packet.read(serializer, Version.V1_21_11, version);
 
         assertEquals(12, packet.pos.getX());
         assertEquals(64, packet.pos.getY());
