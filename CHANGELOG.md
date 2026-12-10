@@ -1,4 +1,5 @@
 ## Unreleased
+- Database reconnect failures now surface as SQL errors instead of returning a stale or closed connection; connection lifecycle diagnostics use the plugin logger.
 - Closed the remaining filtered-proof JDBC result set and replaced verification-save stack traces with contextual persistence errors.
 - Guarded outbound block compensation against zero-ping values during initial connection, preventing invalid expiry windows from aborting packet inspection.
 - Fixed compensated-world cache invalidation when temporary block rollback entries expire or are evicted; added a deterministic regression test for stale block snapshots.
