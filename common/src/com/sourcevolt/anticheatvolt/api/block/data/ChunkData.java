@@ -83,11 +83,13 @@ public class ChunkData {
 		int maxHeight = player.getWorld().getMaxHeight();
 		int sectionCount = sectionCount(minHeight, maxHeight);
 		int sectionDataLength = serializer.readVarInt();
-		if (sectionDataLength < 0 || sectionDataLength > serializer.readableBytes()) {
+		if (sectionDataLength < 0 || sectionDataLength > 2_097_152
+				|| sectionDataLength > serializer.readableBytes()) {
 			throw new io.netty.handler.codec.DecoderException("Invalid modern chunk section payload length");
 		}
-		PacketSerializer sectionsBuf = new PacketSerializer(serializer.getPlayer(),
-				serializer.readBytes(sectionDataLength));
+		byte[] sectionData = new byte[sectionDataLength];
+		serializer.readBytes(sectionData);
+		PacketSerializer sectionsBuf = new PacketSerializer(serializer.getPlayer(), sectionData);
 		for (int sectionIndex = 0; sectionIndex < sectionCount; sectionIndex++) {
 			if (!sectionsBuf.isReadable()) {
 				throw new io.netty.handler.codec.DecoderException("Truncated modern chunk section payload");
