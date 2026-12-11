@@ -234,10 +234,10 @@ public final class WorldReplicationHistory {
             } else if (next == null || block.timestampNanos < next.timestampNanos) next = block;
         }
         if (previous != null) return previous.afterState;
-        if (hasTruncatedBlockHistory(world, x, y, z)) return null;
+        if (hasTruncatedBlockHistory(world, x, y, z, timestampNanos, boundary)) return null;
         if (boundary != Long.MIN_VALUE) return next == null ? null : next.beforeState;
         if (hasTruncatedChunk(world, x >> 4, z >> 4)) return null;
-        return !hasTruncatedBlockHistory(world, x, y, z) && next != null ? next.beforeState : null;
+        return !hasTruncatedBlockHistory(world, x, y, z, timestampNanos, boundary) && next != null ? next.beforeState : null;
     }
 
     public synchronized EntityChange entityAtOrBefore(String world, int entityId, long timestampNanos) {
