@@ -3,6 +3,7 @@ package com.sourcevolt.anticheatvolt.api.packets.nms;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 import org.junit.jupiter.api.Test;
 
@@ -50,6 +51,21 @@ class NamedVersionBlockStateTest {
         assertEquals(-7, packet.pos.getZ());
         assertEquals(0L, packet.stateId);
         assertEquals("air", packet.type.getId());
+    }
+
+    @Test
+    void unknownModernStateIdDoesNotSilentlyBecomeAir() {
+        TestNamedVersion version = new TestNamedVersion();
+        try {
+            version.load("[{\"name\":\"air\",\"diggable\":false,\"transparent\":true,\"minStateId\":0,\"maxStateId\":0}]");
+        } catch (ParseException exception) {
+            throw new AssertionError(exception);
+        }
+        NPacketPlayOutBlockChange packet = new NPacketPlayOutBlockChange();
+        packet.resolveModernBlockState(99, version);
+
+        assertEquals(99L, packet.stateId);
+        assertNull(packet.type);
     }
 
     private static final class TestNamedVersion extends NamedVersion {
