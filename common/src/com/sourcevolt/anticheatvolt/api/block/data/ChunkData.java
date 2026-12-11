@@ -71,17 +71,60 @@ public class ChunkData {
 	private void read1_18() {
 		NamedVersion nv = version.getNamedVersion();
 		this.heightmaps = serializer.readNBTTag();
-		PacketSerializer sectionsBuf = new PacketSerializer(serializer.getPlayer(), serializer.readBytes(serializer.readVarInt()));
-		for (int i = 0; i < 16; i++) {
-			ChunkSection section = ChunkSectionReader1_18.read(sectionsBuf, version);
-			int[] values = section.getPalette(PaletteType.BLOCKS).getValues();
-			for (int j = 0; j < values.length; j++) {
-				int x = j % 16, y = j / 256 + (i * 16), z = j / 16 % 16;
 
-				blocks.put(new BlockPosition(x + (chunkX * 16), y, z + (chunkZ * 16)), nv.getMaterial(values[j]));
+		// The 1.18+ chunk packet carries every section in the active dimension.
+		// Never assume the old 0..255 / sixteen-section world height.
+		com.sourcevolt.anticheatvolt.api.entity.Player player = serializer.getPlayer();
+		if (player == null || player.getWorld() == null) {
+			throw new io.netty.handler.codec.DecoderException(
+					"Cannot decode modern chunk data without the receiving player's dimension");
+		}
+		int minHeight = player.getWorld().getMinHeight();
+		int maxHeight = player.getWorld().getMaxHeight();
+		int sectionCount = sectionCount(minHeight, maxHeight);
+		int sectionDataLength = serializer.readVarInt();
+		if (sectionDataLength < 0 || sectionDataLength > serializer.readableBytes()) {
+			throw new io.netty.handler.codec.DecoderException("Invalid modern chunk section payload length");
+		}
+		PacketSerializer sectionsBuf = new PacketSerializer(serializer.getPlayer(),
+				serializer.readBytes(sectionDataLength));
+		for (int sectionIndex = 0; sectionIndex < sectionCount; sectionIndex++) {
+			if (!sectionsBuf.isReadable()) {
+				throw new io.netty.handler.codec.DecoderException("Truncated modern chunk section payload");
+			}
+			ChunkSection section = ChunkSectionReader1_18.read(sectionsBuf, version);
+			com.sourcevolt.anticheatvolt.api.block.palette.Palette palette = section.getPalette(PaletteType.BLOCKS);
+			if (palette == null || palette.getValues().length != ChunkSection.SIZE) {
+				throw new io.netty.handler.codec.DecoderException("Invalid modern chunk block palette");
+			}
+			int sectionY = Math.floorDiv(minHeight, 16) + sectionIndex;
+			for (int index = 0; index < ChunkSection.SIZE; index++) {
+				int x = ChunkSection.xFromIndex(index);
+				int y = ChunkSection.yFromIndex(index) + (sectionY * 16);
+				int z = ChunkSection.zFromIndex(index);
+				// getValues() contains palette indices, not global block-state IDs.
+				// Resolve through idAt so local and global palettes both work.
+				int blockStateId = palette.idAt(index);
+				blocks.put(new BlockPosition(x + (chunkX * 16), y, z + (chunkZ * 16)),
+						nv.getMaterial(blockStateId));
 			}
 		}
+		if (sectionsBuf.isReadable()) {
+			throw new io.netty.handler.codec.DecoderException("Unexpected bytes after modern chunk sections");
+		}
 		readBlockEntities();
+	}
+
+	static int sectionCount(int minHeight, int maxHeight) {
+		if (minHeight >= maxHeight || Math.floorMod(minHeight, 16) != 0
+				|| Math.floorMod(maxHeight, 16) != 0) {
+			throw new IllegalArgumentException("Dimension height must be a positive multiple of 16");
+		}
+		int count = (maxHeight - minHeight) / 16;
+		if (count < 1 || count > 256) {
+			throw new IllegalArgumentException("Unsupported dimension section count: " + count);
+		}
+		return count;
 	}
 
 	private void read1_16() {
