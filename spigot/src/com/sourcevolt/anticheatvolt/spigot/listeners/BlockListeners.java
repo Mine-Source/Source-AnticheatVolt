@@ -18,6 +18,9 @@ import org.bukkit.event.block.BlockFadeEvent;
 import org.bukkit.event.block.BlockFormEvent;
 import org.bukkit.event.block.BlockSpreadEvent;
 import org.bukkit.event.block.BlockGrowEvent;
+import org.bukkit.event.block.BlockFertilizeEvent;
+import org.bukkit.event.block.FluidLevelChangeEvent;
+import org.bukkit.event.block.MoistureChangeEvent;
 import org.bukkit.event.block.LeavesDecayEvent;
 import org.bukkit.event.block.SpongeAbsorbEvent;
 import org.bukkit.event.block.BlockMultiPlaceEvent;
@@ -149,6 +152,32 @@ public class BlockListeners implements Listener {
         org.bukkit.block.data.BlockData next = e.getBlockData();
         recordNearbyBlockChange(block, block.getType().name(), e.getTo().name(),
                 block.getBlockData().getAsString(), next.getAsString());
+    }
+
+    /** Bonemeal can mutate many blocks outside the normal grow event path. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void recordBlockFertilize(BlockFertilizeEvent e) {
+        Map<BlockKey, PendingBlockChange> changes = new LinkedHashMap<>();
+        for (BlockState next : e.getBlocks()) {
+            Block block = next.getBlock();
+            mergeChange(changes, block, block.getType().name(), next.getType().name(),
+                    block.getBlockData().getAsString(), next.getBlockData().getAsString());
+        }
+        recordNearbyBlockChanges(changes.values());
+    }
+
+    /** Fluid level changes alter collision and ray-trace state without changing material. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void recordFluidLevelChange(FluidLevelChangeEvent e) {
+        Block block = e.getBlock();
+        recordNearbyBlockChange(block, block.getType().name(), e.getNewData().getMaterial().name(),
+                block.getBlockData().getAsString(), e.getNewData().getAsString());
+    }
+
+    /** Farmland moisture is part of BlockData and must survive historical rewinds. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void recordMoistureChange(MoistureChangeEvent e) {
+        recordBlockTransition(e.getBlock(), e.getNewState());
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
