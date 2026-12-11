@@ -47,12 +47,12 @@ public class NettyEncoderHandler extends ChannelOutboundHandlerAdapter {
 
 	@Override
 	public void write(ChannelHandlerContext ctx, Object obj, ChannelPromise promise) throws Exception {
+		long packetTimestampNanos = System.nanoTime();
 		try {
 			if (obj instanceof ByteBuf) {
-				long packetTimestampNanos = System.nanoTime();
 				int packetSize = ((ByteBuf) obj).readableBytes();
 				if (packetSize > MAX_INSPECTED_PACKET_SIZE) {
-					invalidateReplicationCoverage();
+					invalidateReplicationCoverage(packetTimestampNanos);
 				} else {
 				ByteBuf msg = ((ByteBuf) obj).copy();
 				int pending = pendingInspections.incrementAndGet();
@@ -104,15 +104,14 @@ public class NettyEncoderHandler extends ChannelOutboundHandlerAdapter {
 	 * cannot be decoded, invalidate historical world coverage on the player's
 	 * entity scheduler rather than letting a stale chunk baseline survive.
 	 */
-	private void invalidateReplicationCoverage() {
+	private void invalidateReplicationCoverage(long timestampNanos) {
 		try {
 			Adapter.getAdapter().getScheduler().runEntity(p, () -> {
 				if (np.isDisconnecting()) return;
 				com.sourcevolt.anticheatvolt.api.impl.server.CompensatedWorld world = p.getWorld();
 				if (world == null) return;
-				long now = System.nanoTime();
-				world.getReplicationHistory().invalidateBlockHistory(now);
-				world.invalidateAllChunkSnapshots(now);
+				world.getReplicationHistory().invalidateBlockHistory(timestampNanos);
+				world.invalidateAllChunkSnapshots(timestampNanos);
 			}, () -> {});
 		} catch (Throwable ignored) {
 			// The normal packet path must never be blocked by a failed diagnostic task.
