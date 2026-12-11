@@ -51,8 +51,15 @@ public class AimBot extends Cheat {
 		PacketType type = e.getPacket().getPacketType();
 		if (type.isFlyingPacket()) {
 			NPacketPlayInFlying flying = (NPacketPlayInFlying) e.getPacket();
-			if (!flying.hasLook || !np.isAttacking)
+			if (!flying.hasLook) {
+				data.ratioStreak = 0;
 				return;
+			}
+			if (!np.isAttacking) {
+				data.ratioStreak = 0;
+				data.lastDeltaPitchStreak = np.delta.getPitch();
+				return;
+			}
 			double difference = Math.abs(np.delta.getPitch() - data.lastDeltaPitchStreak);
 			double absoluteDeltaYaw = Math.abs(np.delta.getYaw());
 			if (difference < 0.005 && absoluteDeltaYaw > .65 && difference != 0) {
@@ -80,8 +87,12 @@ public class AimBot extends Cheat {
 		PacketType type = e.getPacket().getPacketType();
 		if (type.isFlyingPacket()) {
 			NPacketPlayInFlying flying = (NPacketPlayInFlying) e.getPacket();
-			if (!flying.hasLook || !np.isAttacking)
+			if (!flying.hasLook)
 				return;
+			if (!np.isAttacking) {
+				data.resetAttackSamples();
+				return;
+			}
 
 			double pitch = flying.pitch;
 			data.allPitchs.add(pitch);
