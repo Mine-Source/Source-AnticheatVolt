@@ -30,7 +30,7 @@ public final class WorldReplicationHistory {
     // Once a block event is evicted, the journal can no longer prove the
     // before-state of the first retained event for an arbitrary older query.
     // Fail closed for that ambiguous interval rather than inventing a state.
-    private boolean blockHistoryTruncated;
+    private long globalBlockHistoryGapAt = Long.MIN_VALUE;
     // Capacity eviction only makes the evicted coordinate ambiguous. Keep a
     // bounded set so unrelated blocks can still be rewound safely.
     private final Set<BlockCoordinate> truncatedBlockCoordinates = new LinkedHashSet<>();
@@ -154,7 +154,7 @@ public final class WorldReplicationHistory {
             truncatedChunks.add(new ChunkCoordinate(marker.world, marker.chunkX, marker.chunkZ));
             if (truncatedChunks.size() > capacity) {
                 truncatedChunks.clear();
-                blockHistoryTruncated = true;
+                globalBlockHistoryGapAt = Math.max(globalBlockHistoryGapAt, change.timestampNanos);
             }
         }
         if (change instanceof BlockChange) {
@@ -164,13 +164,18 @@ public final class WorldReplicationHistory {
                 // The ambiguity index is itself bounded. If it overflows,
                 // conservatively invalidate all older block baselines.
                 truncatedBlockCoordinates.clear();
-                blockHistoryTruncated = true;
+                globalBlockHistoryGapAt = Math.max(globalBlockHistoryGapAt, change.timestampNanos);
             }
         }
     }
 
-    private boolean hasTruncatedBlockHistory(String world, int x, int y, int z) {
-        return blockHistoryTruncated || truncatedBlockCoordinates.contains(
+    private boolean hasTruncatedBlockHistory(String world, int x, int y, int z,
+            long timestampNanos, long chunkBoundaryNanos) {
+        // A full chunk snapshot sent after a global coverage gap restores the
+        // baseline for that chunk only; it must not restore neighboring chunks.
+        boolean globalGapApplies = globalBlockHistoryGapAt != Long.MIN_VALUE
+                && chunkBoundaryNanos < globalBlockHistoryGapAt;
+        return globalGapApplies || truncatedBlockCoordinates.contains(
                 new BlockCoordinate(world, x, y, z));
     }
 
@@ -207,10 +212,10 @@ public final class WorldReplicationHistory {
             } else if (next == null || block.timestampNanos < next.timestampNanos) next = block;
         }
         if (previous != null) return previous.after;
-        if (hasTruncatedBlockHistory(world, x, y, z)) return null;
+        if (hasTruncatedBlockHistory(world, x, y, z, timestampNanos, boundary)) return null;
         if (boundary != Long.MIN_VALUE) return next == null ? null : next.before;
         if (hasTruncatedChunk(world, x >> 4, z >> 4)) return null;
-        return !hasTruncatedBlockHistory(world, x, y, z) && next != null ? next.before : null;
+        return !hasTruncatedBlockHistory(world, x, y, z, timestampNanos, boundary) && next != null ? next.before : null;
     }
 
     /** Returns the complete serialized BlockData visible at a historical server timestamp. */
@@ -254,7 +259,7 @@ public final class WorldReplicationHistory {
     }
 
     private boolean hasTruncatedChunk(String world, int chunkX, int chunkZ) {
-        return blockHistoryTruncated || truncatedChunks.contains(new ChunkCoordinate(world, chunkX, chunkZ));
+        return truncatedChunks.contains(new ChunkCoordinate(world, chunkX, chunkZ));
     }
 
     private long latestChunkBoundaryAtOrBefore(String world, int chunkX, int chunkZ, long timestampNanos) {
@@ -279,7 +284,7 @@ public final class WorldReplicationHistory {
      * a partial journal as a complete client view.
      */
     public synchronized void invalidateBlockHistory() {
-        blockHistoryTruncated = true;
+        globalBlockHistoryGapAt = Math.max(globalBlockHistoryGapAt, System.nanoTime());
     }
 
     public synchronized void clear() {
@@ -288,7 +293,7 @@ public final class WorldReplicationHistory {
         previousEntities.clear();
         latestTimestamp = Long.MIN_VALUE;
         world = null;
-        blockHistoryTruncated = false;
+        globalBlockHistoryGapAt = Long.MIN_VALUE;
         truncatedBlockCoordinates.clear();
         truncatedChunks.clear();
     }
