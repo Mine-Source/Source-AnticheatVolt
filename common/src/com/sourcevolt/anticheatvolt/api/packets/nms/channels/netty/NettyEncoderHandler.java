@@ -59,7 +59,7 @@ public class NettyEncoderHandler extends ChannelOutboundHandlerAdapter {
 				if (pending > MAX_PENDING_INSPECTIONS) {
 					pendingInspections.decrementAndGet();
 					msg.release();
-					invalidateReplicationCoverage();
+					invalidateReplicationCoverage(packetTimestampNanos);
 				} else {
 					AtomicBoolean completed = new AtomicBoolean();
 					Runnable release = () -> {
@@ -80,7 +80,7 @@ public class NettyEncoderHandler extends ChannelOutboundHandlerAdapter {
 								}
 							} catch (Exception e) {
 								Adapter.getAdapter().getLogger().printError("Failed to read packet and call event", e);
-								invalidateReplicationCoverage();
+								invalidateReplicationCoverage(packetTimestampNanos);
 							} finally {
 								release.run();
 							}
@@ -93,7 +93,7 @@ public class NettyEncoderHandler extends ChannelOutboundHandlerAdapter {
 				}
 			}
 		} catch (Throwable e) { // manage error myself to let everything continue
-			invalidateReplicationCoverage();
+			invalidateReplicationCoverage(packetTimestampNanos);
 			NettyHandlerCommon.manageError(ctx, e, "internal sending");
 		}
 		super.write(ctx, obj, promise); // let server manage it
