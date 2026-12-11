@@ -174,6 +174,13 @@ public class Fly extends Cheat implements Listeners {
 			return;
 		}
 		Location from = e.getFrom(), to = e.getTo();
+		Location current = p.getLocation();
+		Location under = current.clone().sub(0, 1, 0);
+		if (current.getBlockCheckerXZ(1).has("SCAFFOLD", "LAVA", "WATER")
+				|| (np.isBedrockPlayer() && under.getBlockCheckerXZ(1).has("SLAB", "FENCE", "STAIRS", "BED"))) {
+			data.suspiciousYWindow.reset();
+			return;
+		}
 		double y = from.getY() - to.getY();
 		int streak = data.suspiciousYWindow.record(y, p.isOnGround(), p.getWorld().getName());
 		if (streak >= 5) {
