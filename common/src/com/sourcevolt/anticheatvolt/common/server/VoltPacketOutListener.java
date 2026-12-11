@@ -53,14 +53,19 @@ public class VoltPacketOutListener implements Listeners {
 			NPacketPlayOutBlockChange change = (NPacketPlayOutBlockChange) packet;
 			CompensatedWorld w = p.getWorld();
 			if (w == null) return;
+			long now = System.nanoTime();
+			if (change.stateId >= 0L && change.stateId <= Integer.MAX_VALUE) {
+				w.recordBlockStateChange(change.pos.getX(), change.pos.getY(), change.pos.getZ(),
+						(int) change.stateId, now);
+			} else {
+				w.invalidateChunkSnapshot(change.pos.getX() >> 4, change.pos.getZ() >> 4, now);
+			}
 			if (change.type == null) {
-				// An unknown protocol state is a coverage gap. Do not let later
-				// reach/rollback checks assume the compensated world is complete.
-				w.getReplicationHistory().invalidateBlockHistory();
-				w.invalidateChunkSnapshot(change.pos.getX() >> 4, change.pos.getZ() >> 4, System.nanoTime());
+				// Preserve the exact protocol ID when possible, but invalidate the
+				// material/BlockData journal because this registry cannot resolve it.
+				w.getReplicationHistory().invalidateBlockHistory(now);
 				return;
 			}
-			w.invalidateChunkSnapshot(change.pos.getX() >> 4, change.pos.getZ() >> 4, System.nanoTime());
 			// A newly connected player can report a zero ping before the first
 			// latency sample arrives; keep the compensation API's window valid.
 			long compensationWindow = Math.max(1L, p.getPing());
@@ -72,7 +77,16 @@ public class VoltPacketOutListener implements Listeners {
 			if (w == null) return;
 			long compensationWindow = Math.max(1L, p.getPing());
 			boolean incomplete = false;
-			w.invalidateChunkSnapshot((int) change.chunkX, (int) change.chunkZ, System.nanoTime());
+			long now = System.nanoTime();
+			for (java.util.Map.Entry<com.sourcevolt.anticheatvolt.api.block.BlockPosition, Integer> state
+					: change.blockStateIds.entrySet()) {
+				com.sourcevolt.anticheatvolt.api.block.BlockPosition pos = state.getKey();
+				int stateId = state.getValue();
+				w.recordBlockStateChange(pos.getX(), pos.getY(), pos.getZ(), stateId, now);
+			}
+			if (change.blockStateIds.size() != change.blockStates.size()) {
+				w.invalidateChunkSnapshot((int) change.chunkX, (int) change.chunkZ, now);
+			}
 			for (java.util.Map.Entry<com.sourcevolt.anticheatvolt.api.block.BlockPosition,
 					com.sourcevolt.anticheatvolt.api.item.Material> entry : change.blockStates.entrySet()) {
 				com.sourcevolt.anticheatvolt.api.item.Material material = entry.getValue();
