@@ -17,6 +17,7 @@ import com.sourcevolt.anticheatvolt.api.block.data.ChunkSnapshot;
 final class ChunkSnapshotHistory {
     private static final int MAX_CHUNKS = 64;
     private static final long MAX_BYTES = 8L * 1024L * 1024L;
+    private static final long MAX_AGE_NANOS = 2_000_000_000L;
 
     private final LinkedHashMap<Long, Entry> snapshots = new LinkedHashMap<>(16, 0.75f, true);
     private long storageBytes;
@@ -24,7 +25,9 @@ final class ChunkSnapshotHistory {
     synchronized void record(ChunkSnapshot snapshot, long timestampNanos) {
         if (snapshot == null) return;
         long key = key(snapshot.getChunkX(), snapshot.getChunkZ());
-        Entry previous = snapshots.remove(key);
+        Entry previous = snapshots.get(key);
+        if (previous != null && timestampNanos < previous.timestampNanos) return;
+        previous = snapshots.remove(key);
         if (previous != null) storageBytes -= previous.bytes;
         long bytes = snapshot.estimatedStorageBytes();
         if (bytes <= 0L || bytes > MAX_BYTES) return;
@@ -46,6 +49,7 @@ final class ChunkSnapshotHistory {
         int chunkZ = Math.floorDiv(z, 16);
         Entry entry = snapshots.get(key(chunkX, chunkZ));
         if (entry == null || timestampNanos < entry.timestampNanos
+                || timestampNanos - entry.timestampNanos > MAX_AGE_NANOS
                 || (entry.invalidatedAt != Long.MIN_VALUE && timestampNanos >= entry.invalidatedAt)) {
             return OptionalInt.empty();
         }
