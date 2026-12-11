@@ -22,9 +22,9 @@ The Tor bulk exit list is used only to identify known Tor exit addresses. It is 
 - Only fixed, source-controlled HTTPS URLs are contacted; redirects are disabled.
 - Connection/read timeouts, response-size limits and line-count limits bound downloads.
 - IPv4 and IPv6 CIDR ranges are normalized into merged address intervals for efficient local lookup.
-- Downloads are validated before replacing the last-known-good files. Replacement uses temporary files and atomic moves where supported.
-- A failed or unavailable feed leaves the previous local database in place. An empty/invalid VPN feed cannot replace a populated database.
-- The local files are stored under the plugin data folder in `vpn-intelligence/`.
+- Each successful refresh is stored as one versioned snapshot containing VPN, hosting and Tor records. A SHA-256 checksum detects accidental corruption, and a temporary file is atomically renamed into place where the filesystem supports it; a partial refresh cannot mix generations. The checksum is an integrity check, not a cryptographic signature of the upstream publisher.
+- A failed or unavailable primary VPN feed leaves the previous complete snapshot in place. Optional hosting and Tor feeds retain their last-known-good category data. Minimum record-count checks reject suspiciously short responses before replacement.
+- The local snapshot is stored under the plugin data folder at `vpn-intelligence/ip-intelligence.snapshot`. Older per-feed files are read for one-time compatibility when no snapshot exists.
 - Refresh defaults to once every 24 hours. It can be disabled with `database.auto-update: false`.
 - The VPN Checker special itself remains disabled by default (`active: false`); administrators must explicitly enable it.
 - VPN and Tor exit matches are separate from hosting matches. Hosting matches do not trigger sanctions.
