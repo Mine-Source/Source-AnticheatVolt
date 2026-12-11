@@ -17,6 +17,8 @@ public class NPacketPlayOutMultiBlockChange implements NPacketPlayOut {
 	 */
 	public boolean suppressLightUpdate;
 	public HashMap<BlockPosition, Material> blockStates = new HashMap<>();
+	/** Exact global protocol state IDs for modern per-viewer replication. */
+	public HashMap<BlockPosition, Integer> blockStateIds = new HashMap<>();
 
 	public NPacketPlayOutMultiBlockChange() {
 
@@ -38,14 +40,19 @@ public class NPacketPlayOutMultiBlockChange implements NPacketPlayOut {
 				int x = (int) ((chunkX << 4) + (val >>> 8 & 0xF));
 				int y = (int) ((chunkY << 4) + (val >>> 0 & 0xF));
 				int z = (int) ((chunkZ << 4) + (val >>> 4 & 0xF));
-				blockStates.put(new BlockPosition(x, y, z), version.getNamedVersion().getMaterial((int) blockStateId));
+				BlockPosition blockPosition = new BlockPosition(x, y, z);
+				blockStateIds.put(blockPosition, (int) blockStateId);
+				blockStates.put(blockPosition, version.getNamedVersion().getMaterial((int) blockStateId));
 			}
 		} else {
 			this.chunkX = serializer.readInt();
 			this.chunkZ = serializer.readInt();
 			int amount = serializer.readVarInt();
 			for (int i = 0; i < amount; i++) {
-				blockStates.put(serializer.readBlockPositionShort(), version.getNamedVersion().getMaterial(serializer.readVarInt()));
+				BlockPosition blockPosition = serializer.readBlockPositionShort();
+				int stateId = serializer.readVarInt();
+				blockStateIds.put(blockPosition, stateId);
+				blockStates.put(blockPosition, version.getNamedVersion().getMaterial(stateId));
 			}
 		}
 	}
