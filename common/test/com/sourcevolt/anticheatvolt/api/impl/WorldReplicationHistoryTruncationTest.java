@@ -121,7 +121,9 @@ class WorldReplicationHistoryTruncationTest {
         history.recordBlock("world", 2, 64, 2, "STONE", "GOLD_BLOCK",
                 "minecraft:stone", "minecraft:gold_block", boundaryTime + 1L);
 
-        assertEquals("STONE", history.blockStateAt("world", 2, 64, 2, boundaryTime));
+        // The boundary is not a baseline: the block remains unknown until
+        // its own observed post-gap transition.
+        assertNull(history.blockStateAt("world", 2, 64, 2, boundaryTime));
         assertEquals("GOLD_BLOCK", history.blockStateAt("world", 2, 64, 2, boundaryTime + 2L));
         assertNull(history.blockStateAt("world", 34, 64, 2, boundaryTime + 2L));
     }
