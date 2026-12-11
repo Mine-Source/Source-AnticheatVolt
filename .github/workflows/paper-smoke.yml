@@ -81,6 +81,11 @@ jobs:
           cat server.log
           test "$ready" = true
           grep -q 'Enabling SourceAnticheatVolt' server.log
+          grep -q 'Loaded [0-9][0-9]* cheat detections' server.log
+          if grep -q 'Invalid parameters in check' server.log; then
+            echo "One or more detection handlers were rejected by CheckManager."
+            exit 1
+          fi
           test -f plugins/SourceAnticheatVolt/config.yml
           grep -A2 '^punishments:' plugins/SourceAnticheatVolt/config.yml | grep -q 'enabled: false'
           grep -A3 '^movement:' plugins/SourceAnticheatVolt/config.yml | grep -q 'enabled: false'
