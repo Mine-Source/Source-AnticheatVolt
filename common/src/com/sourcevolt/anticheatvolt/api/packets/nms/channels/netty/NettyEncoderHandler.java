@@ -49,6 +49,7 @@ public class NettyEncoderHandler extends ChannelOutboundHandlerAdapter {
 	public void write(ChannelHandlerContext ctx, Object obj, ChannelPromise promise) throws Exception {
 		try {
 			if (obj instanceof ByteBuf) {
+				long packetTimestampNanos = System.nanoTime();
 				int packetSize = ((ByteBuf) obj).readableBytes();
 				if (packetSize > MAX_INSPECTED_PACKET_SIZE) {
 					invalidateReplicationCoverage();
@@ -75,7 +76,7 @@ public class NettyEncoderHandler extends ChannelOutboundHandlerAdapter {
 								}
 							NPacket packet = NettyHandlerCommon.readPacketFromByteBuf(p, version, direction, msg, "encode");
 								if (packet != null) {
-									EventManager.callEvent(new PacketSendEvent(packet, p));
+									EventManager.callEvent(new PacketSendEvent(packet, p, packetTimestampNanos));
 								}
 							} catch (Exception e) {
 								Adapter.getAdapter().getLogger().printError("Failed to read packet and call event", e);
