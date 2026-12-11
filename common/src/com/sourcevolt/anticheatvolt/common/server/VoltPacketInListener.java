@@ -30,7 +30,7 @@ public class VoltPacketInListener implements Listeners {
 		PacketType type = packet.getPacketType();
 
 		if (type == PacketType.Client.USE_ENTITY) {
-			np.isAttacking = true;
+			np.markAttacking();
 		}
 
 		if (type.isFlyingPacket()) {
