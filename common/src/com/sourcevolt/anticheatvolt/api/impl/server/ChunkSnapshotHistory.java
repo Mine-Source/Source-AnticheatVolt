@@ -97,7 +97,7 @@ final class ChunkSnapshotHistory {
         int chunkX = Math.floorDiv(x, 16);
         int chunkZ = Math.floorDiv(z, 16);
         Entry entry = snapshots.get(key(chunkX, chunkZ));
-        Long invalidatedAt = invalidatedChunks.get(key);
+        Long invalidatedAt = invalidatedChunks.get(key(chunkX, chunkZ));
         if (entry == null || timestampNanos < entry.timestampNanos
                 || timestampNanos - entry.timestampNanos > MAX_AGE_NANOS
                 || (globalCoverageGapAt != Long.MIN_VALUE && timestampNanos >= globalCoverageGapAt
