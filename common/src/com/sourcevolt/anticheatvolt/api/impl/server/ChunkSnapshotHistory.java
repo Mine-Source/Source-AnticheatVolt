@@ -22,7 +22,7 @@ final class ChunkSnapshotHistory {
     private long storageBytes;
 
     synchronized void record(ChunkSnapshot snapshot, long timestampNanos) {
-        if (snapshot == null || timestampNanos < 0L) return;
+        if (snapshot == null) return;
         long key = key(snapshot.getChunkX(), snapshot.getChunkZ());
         Entry previous = snapshots.remove(key);
         if (previous != null) storageBytes -= previous.bytes;
