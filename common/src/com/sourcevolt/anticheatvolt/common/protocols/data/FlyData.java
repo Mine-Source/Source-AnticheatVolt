@@ -5,7 +5,6 @@ import java.util.List;
 
 import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.protocols.CheckData;
-import com.sourcevolt.anticheatvolt.common.protocols.data.TinyVerticalDeltaWindow;
 
 public class FlyData extends CheckData {
 
