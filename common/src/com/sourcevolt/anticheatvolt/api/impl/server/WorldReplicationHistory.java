@@ -273,7 +273,8 @@ public final class WorldReplicationHistory {
         }
         if (hasTruncatedBlockHistory(world, x, y, z)) return null;
         if (hasTruncatedChunk(world, x >> 4, z >> 4)) return null;
-        if (next == null || crossesGlobalGap(timestampNanos, next.timestampNanos)) return null;
+        if (next == null || nextStateIsAmbiguous(timestampNanos, next.timestampNanos)
+                || crossesGlobalGap(timestampNanos, next.timestampNanos)) return null;
         return next.beforeState;
     }
 
