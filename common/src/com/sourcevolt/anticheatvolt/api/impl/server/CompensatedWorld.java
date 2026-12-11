@@ -89,9 +89,14 @@ public class CompensatedWorld extends World {
     public Optional<Block> getBlockAtAtTime(int x, int y, int z, long timestampNanos) {
         if (!replicationHistory.isWithinRetention(timestampNanos)) return Optional.empty();
         String materialId = replicationHistory.blockStateAt(getName(), x, y, z, timestampNanos);
-        if (materialId == null) return Optional.empty();
-        Material material = ItemRegistrar.getInstance().get(materialId);
-        return Optional.of(new CompensatedBlock(new Location(this, x, y, z), material));
+        Material material = materialId == null ? null : ItemRegistrar.getInstance().get(materialId);
+        if (material == null) {
+            OptionalInt stateId = chunkSnapshots.stateIdAt(x, y, z, timestampNanos);
+            if (stateId.isEmpty()) return Optional.empty();
+            material = Adapter.getAdapter().getServerVersion().getNamedVersion().getMaterial(stateId.getAsInt());
+        }
+        return material == null ? Optional.empty()
+                : Optional.of(new CompensatedBlock(new Location(this, x, y, z), material));
     }
 
     /** Complete historical BlockData properties for a block observed in this player's view. */
