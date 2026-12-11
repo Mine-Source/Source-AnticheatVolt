@@ -37,8 +37,10 @@ public class AirPlace extends Cheat {
 		long rewindTimestamp = np.getPingedTimestampNanos();
 		Optional<Block> historicalTarget = p.getWorld().getBlockAtAtTime(
 				theBlock.getX(), theBlock.getY(), theBlock.getZ(), rewindTimestamp);
-		Material oldType = historicalTarget.map(Block::getType).orElse(e.getOldBlock().getType());
-		if (e.isCancelled() || !oldType.equals(Materials.AIR)) return;
+		// Do not substitute the live server block when the player's historical
+		// view is unknown; doing so can create false positives under latency.
+		if (e.isCancelled() || historicalTarget.isEmpty()
+				|| !historicalTarget.get().getType().equals(Materials.AIR)) return;
 		Material type = theBlock.getType();
 		if(type.equals(Materials.WATER_LILY))
 			return;
@@ -46,8 +48,8 @@ public class AirPlace extends Cheat {
 		for(BlockFace face : BLOCK_FACES) {
 			Block b = theBlock.getRelative(face);
 			Optional<Block> historical = p.getWorld().getBlockAtAtTime(b.getX(), b.getY(), b.getZ(), rewindTimestamp);
-			Material neighborType = historical.map(Block::getType).orElse(b.getType());
-			String name = neighborType.getId();
+			if (historical.isEmpty()) return;
+			String name = historical.get().getType().getId();
 			if(name.contains("STAIRS") || !(name.contains("AIR") || name.contains("WATER") || name.contains("LAVA") || name.contains("CAVE")))
 				return;
 			blockNames.add(face.name().toLowerCase(Locale.ROOT) + ": " + name);
