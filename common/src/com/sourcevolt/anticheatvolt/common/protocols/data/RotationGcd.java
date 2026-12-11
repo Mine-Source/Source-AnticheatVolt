@@ -7,6 +7,7 @@ public final class RotationGcd {
     private RotationGcd() {}
 
     public static long gcdMilliDegrees(double firstDegrees, double secondDegrees) {
+        if (!Double.isFinite(firstDegrees) || !Double.isFinite(secondDegrees)) return 0L;
         long first = toMilliDegrees(firstDegrees);
         long second = toMilliDegrees(secondDegrees);
         while (second != 0L) {
