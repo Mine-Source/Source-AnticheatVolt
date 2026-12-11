@@ -1,7 +1,6 @@
 package com.sourcevolt.anticheatvolt.api.packets.packet.playout;
 
 import java.util.ArrayList;
-import java.util.List;
 
 import com.sourcevolt.anticheatvolt.api.block.BlockPosition;
 import com.sourcevolt.anticheatvolt.api.location.Vector;
