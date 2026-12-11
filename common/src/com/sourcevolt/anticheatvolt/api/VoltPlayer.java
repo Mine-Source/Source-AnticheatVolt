@@ -8,6 +8,7 @@ import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import org.checkerframework.checker.nullness.qual.Nullable;
 
@@ -112,6 +113,8 @@ public class VoltPlayer {
 			buggedVersion = false, hadValidPing = false;
 	private boolean isBedrockPlayer = false;
 	private volatile boolean disconnecting = false;
+	/** Set when inbound packet observation is dropped so checks can skip contaminated samples. */
+	private final AtomicBoolean packetInspectionGap = new AtomicBoolean();
 	public double sensitivity = 0.0;
 	private String clientName, invincibilityReason = "";
 	private @Nullable ScheduledTask fightCooldownTask;
@@ -647,6 +650,16 @@ public class VoltPlayer {
 	 */
 	public boolean isDisconnecting() {
 		return disconnecting;
+	}
+
+	/** Marks a packet-observation gap from the Netty event loop. */
+	public void markPacketInspectionGap() {
+		packetInspectionGap.set(true);
+	}
+
+	/** Consumes a packet-observation gap on the owning entity scheduler. */
+	public boolean consumePacketInspectionGap() {
+		return packetInspectionGap.getAndSet(false);
 	}
 
 	/**
