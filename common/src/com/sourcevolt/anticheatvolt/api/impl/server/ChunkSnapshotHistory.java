@@ -58,7 +58,13 @@ final class ChunkSnapshotHistory {
         int chunkX = Math.floorDiv(x, 16);
         int chunkZ = Math.floorDiv(z, 16);
         Entry entry = snapshots.get(key(chunkX, chunkZ));
-        if (entry == null || timestampNanos < entry.timestampNanos) return;
+        if (entry == null) {
+            // The update may be observed before its earlier chunk baseline is
+            // processed on the entity scheduler. Fence that older baseline.
+            invalidate(chunkX, chunkZ, timestampNanos);
+            return;
+        }
+        if (timestampNanos < entry.timestampNanos) return;
         if (stateId < 0) {
             invalidate(chunkX, chunkZ, timestampNanos);
             return;
