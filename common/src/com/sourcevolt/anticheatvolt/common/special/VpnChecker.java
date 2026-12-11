@@ -118,8 +118,8 @@ public class VpnChecker extends Special implements Listeners {
                 List<String> tor = readLegacyFeed("tor-exits.txt");
                 snapshot = createSnapshot(vpn4, vpn6, hosting4, hosting6, tor);
             }
-            Adapter.getAdapter().getLogger().info("Loaded local IP intelligence: VPN=" + vpn.size()
-                    + ", Tor exits=" + tor.size() + ", hosting=" + hosting.size() + " network ranges.");
+            Adapter.getAdapter().getLogger().info("Loaded local IP intelligence: VPN=" + snapshot.vpn.size()
+                    + ", Tor exits=" + snapshot.tor.size() + ", hosting=" + snapshot.hosting.size() + " network ranges.");
         } catch (Exception failure) {
             Adapter.getAdapter().getLogger().warn("Could not load local IP intelligence; VPN checks will fail open: "
                     + failure.getClass().getSimpleName());
@@ -191,7 +191,7 @@ public class VpnChecker extends Special implements Listeners {
         try {
             String checksum = Base64.getEncoder().encodeToString(
                     MessageDigest.getInstance("SHA-256").digest(data.getBytes(StandardCharsets.UTF_8)));
-            String content = SNAPSHOT_HEADER + "\\n" + checksum + "\\n" + data;
+            String content = SNAPSHOT_HEADER + "\n" + checksum + "\n" + data;
             Files.writeString(temporary, content, StandardCharsets.UTF_8);
             try {
                 Files.move(temporary, snapshotFile, StandardCopyOption.REPLACE_EXISTING,
