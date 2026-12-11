@@ -15,6 +15,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import javax.net.ssl.HttpsURLConnection;
 
@@ -40,7 +41,7 @@ public class VpnChecker extends Special implements Listeners {
     private static final String TOR_EXITS = "https://check.torproject.org/torbulkexitlist";
     private static final int MAX_FEED_BYTES = 8 * 1024 * 1024;
     private static final int MAX_FEED_LINES = 250_000;
-    private static final long DEFAULT_REFRESH_MILLIS = Duration.ofHours(24).toMillis();
+    private static final AtomicBoolean REFRESH_IN_PROGRESS = new AtomicBoolean();
 
     private final Path databaseFolder = Adapter.getAdapter().getDataFolder().toPath().resolve("vpn-intelligence");
     private volatile Snapshot snapshot = Snapshot.empty();
@@ -51,8 +52,15 @@ public class VpnChecker extends Special implements Listeners {
         // so enabling it from the GUI does not require a restart.
         loadLocalDatabase();
         if (getConfig().getBoolean("database.enabled", true)
-                && getConfig().getBoolean("database.auto-update", true) && shouldRefresh()) {
-            CompletableFuture.runAsync(this::refreshDatabase);
+                && getConfig().getBoolean("database.auto-update", true) && shouldRefresh()
+                && REFRESH_IN_PROGRESS.compareAndSet(false, true)) {
+            CompletableFuture.runAsync(() -> {
+                try {
+                    refreshDatabase();
+                } finally {
+                    REFRESH_IN_PROGRESS.set(false);
+                }
+            });
         }
     }
 
