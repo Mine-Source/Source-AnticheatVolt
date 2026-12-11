@@ -13,7 +13,6 @@ import com.sourcevolt.anticheatvolt.api.events.packets.PacketSendEvent;
 import com.sourcevolt.anticheatvolt.api.packets.PacketType;
 import com.sourcevolt.anticheatvolt.api.packets.packet.NPacket;
 import com.sourcevolt.anticheatvolt.api.packets.packet.playin.NPacketPlayInPong;
-import com.sourcevolt.anticheatvolt.api.packets.packet.playout.NPacketPlayOutKeepAlive;
 import com.sourcevolt.anticheatvolt.api.packets.packet.playout.NPacketPlayOutPing;
 import com.sourcevolt.anticheatvolt.api.protocols.CheckProcessor;
 import com.sourcevolt.anticheatvolt.universal.SourceAnticheatVolt;
@@ -32,7 +31,7 @@ public class PingSpoofCheckProcessor implements CheckProcessor {
 	private final Cheat c = Cheat.forKey(CheatKeys.PINGSPOOF);
 	private final VoltPlayer np;
 	private final Map<Long, Long> pendingPings = new LinkedHashMap<>();
-	private NPacketPlayOutKeepAlive lastKeepAliveSent = null;
+	private final PingSpoofSampleWindow suspiciousWindow = new PingSpoofSampleWindow(TimeUnit.SECONDS.toNanos(15));
 	private int suspiciousSamples;
 	
 	public PingSpoofCheckProcessor(VoltPlayer np) {
@@ -55,7 +54,6 @@ public class PingSpoofCheckProcessor implements CheckProcessor {
 				return;
 			}
 			pendingPings.put(pingId, now);
-			lastKeepAliveSent = (NPacketPlayOutKeepAlive) packet;
 			e.getPlayer().queuePacket(new NPacketPlayOutPing(pingId));
 		}
 	}
@@ -66,18 +64,15 @@ public class PingSpoofCheckProcessor implements CheckProcessor {
 			return;
 		Player p = e.getPlayer();
 		NPacket packet = e.getPacket();
-		if(packet.getPacketType().equals(PacketType.Client.KEEP_ALIVE)) {
-			lastKeepAliveSent = null;
-		} else if(packet instanceof NPacketPlayInPong || packet.getPacketType().equals(PacketType.Client.PONG)) {
+		if (packet instanceof NPacketPlayInPong || packet.getPacketType().equals(PacketType.Client.PONG)) {
 			NPacketPlayInPong pong = (NPacketPlayInPong) packet;
-			if(lastKeepAliveSent == null)// already received
-				return;
 			pruneExpired(System.nanoTime());
 			Long sentAt = pendingPings.remove(pong.id);
 			if (sentAt != null) {
 				long realPing = Math.max(0L, TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - sentAt));
 				long reportedPing = p.getPing();
 				if (reportedPing <= 0) {
+					suspiciousWindow.reset();
 					return;
 				}
 				long reliability = Math.abs(realPing - reportedPing);
@@ -85,13 +80,13 @@ public class PingSpoofCheckProcessor implements CheckProcessor {
 				// Require repeated, very large deviations instead of one noisy RTT.
 				long threshold = Math.max(250L, reportedPing * 2L);
 				if (reliability <= threshold) {
-					suspiciousSamples = 0;
+					suspiciousWindow.reset();
 					return;
 				}
-				if (++suspiciousSamples < 3) {
+				if (suspiciousWindow.record(System.nanoTime()) < 3) {
 					return;
 				}
-				suspiciousSamples = 0;
+				suspiciousWindow.reset();
 				long amount = Math.max(1L, Math.min(5L, reliability / 250L));
 				SourceAnticheatVolt.alertMod(ReportType.WARNING, p, c,
 						UniversalUtils.parseInPorcent(Math.min(100L, reliability * 100L / Math.max(1L, realPing))),
@@ -135,7 +130,6 @@ public class PingSpoofCheckProcessor implements CheckProcessor {
 	@Override
 	public void stop() {
 		pendingPings.clear();
-		suspiciousSamples = 0;
-		lastKeepAliveSent = null;
+		suspiciousWindow.reset();
 	}
 }
