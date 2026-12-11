@@ -1,6 +1,7 @@
 package com.sourcevolt.anticheatvolt.api.packets.nms.channels.netty;
 
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicLong;
 
 import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.entity.Player;
@@ -20,12 +21,14 @@ public class NettyEncoderHandler extends ChannelOutboundHandlerAdapter {
 
 	private static final int MAX_INSPECTED_PACKET_SIZE = 262_144;
 	private static final int MAX_PENDING_INSPECTIONS = 512;
+	private static final long MAX_PENDING_INSPECTION_BYTES = 1L * 1024L * 1024L;
 
 	private final Player p;
 	private final PacketDirection direction;
 	private final Version version;
 	private final VoltPlayer np;
 	private final java.util.concurrent.atomic.AtomicInteger pendingInspections = new java.util.concurrent.atomic.AtomicInteger();
+	private final AtomicLong pendingInspectionBytes = new AtomicLong();
 	
 	public NettyEncoderHandler(Player p, PacketDirection direction, Version version) {
 		this.p = p;
@@ -56,8 +59,10 @@ public class NettyEncoderHandler extends ChannelOutboundHandlerAdapter {
 				} else {
 				ByteBuf msg = ((ByteBuf) obj).copy();
 				int pending = pendingInspections.incrementAndGet();
-				if (pending > MAX_PENDING_INSPECTIONS) {
+				long pendingBytes = pendingInspectionBytes.addAndGet(packetSize);
+				if (pending > MAX_PENDING_INSPECTIONS || pendingBytes > MAX_PENDING_INSPECTION_BYTES) {
 					pendingInspections.decrementAndGet();
+					pendingInspectionBytes.addAndGet(-packetSize);
 					msg.release();
 					invalidateReplicationCoverage(packetTimestampNanos);
 				} else {
@@ -65,6 +70,7 @@ public class NettyEncoderHandler extends ChannelOutboundHandlerAdapter {
 					Runnable release = () -> {
 						if (completed.compareAndSet(false, true)) {
 							pendingInspections.decrementAndGet();
+							pendingInspectionBytes.addAndGet(-packetSize);
 							msg.release();
 						}
 					};
