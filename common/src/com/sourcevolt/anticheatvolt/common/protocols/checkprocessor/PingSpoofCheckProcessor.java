@@ -32,7 +32,6 @@ public class PingSpoofCheckProcessor implements CheckProcessor {
 	private final VoltPlayer np;
 	private final Map<Long, Long> pendingPings = new LinkedHashMap<>();
 	private final PingSpoofSampleWindow suspiciousWindow = new PingSpoofSampleWindow(TimeUnit.SECONDS.toNanos(15));
-	private int suspiciousSamples;
 	
 	public PingSpoofCheckProcessor(VoltPlayer np) {
 		this.np = np;
