@@ -45,8 +45,7 @@ public final class ChunkSnapshot {
         }
         int localX = (int) localXLong;
         int localZ = (int) localZLong;
-        if (localX < 0 || localX > 15 || localZ < 0 || localZ > 15
-                || worldY < minHeight || worldY >= maxHeight) {
+        if (worldY < minHeight || worldY >= maxHeight) {
             throw new IndexOutOfBoundsException("Block coordinate is outside this chunk snapshot");
         }
         int sectionIndex = (int) (((long) worldY - minHeight) / 16L);
@@ -99,7 +98,7 @@ public final class ChunkSnapshot {
             }
             long sectionCount = height / 16L;
             if (sectionCount < 1L || sectionCount > MAX_SECTIONS) {
-                throw new IllegalArgumentException("Unsupported chunk snapshot section count: " + count);
+                throw new IllegalArgumentException("Unsupported chunk snapshot section count: " + sectionCount);
             }
             this.chunkX = chunkX;
             this.chunkZ = chunkZ;
