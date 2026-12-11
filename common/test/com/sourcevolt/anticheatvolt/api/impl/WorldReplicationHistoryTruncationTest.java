@@ -106,6 +106,35 @@ class WorldReplicationHistoryTruncationTest {
     }
 
     @Test
+    void freshChunkSnapshotRestoresCoverageAfterGlobalGapOverflow() {
+        WorldReplicationHistory history = new WorldReplicationHistory(16, 10_000L);
+        history.invalidateBlockHistory();
+        history.recordBlock("world", 2, 64, 2, "DIRT", "STONE",
+                "minecraft:dirt", "minecraft:stone", System.nanoTime() + 1L);
+        long boundaryTime = System.nanoTime() + 2L;
+        history.recordChunkBoundary("world", 0, 0, boundaryTime);
+        history.recordBlock("world", 2, 64, 2, "STONE", "GOLD_BLOCK",
+                "minecraft:stone", "minecraft:gold_block", boundaryTime + 1L);
+
+        assertEquals("STONE", history.blockStateAt("world", 2, 64, 2, boundaryTime));
+        assertEquals("GOLD_BLOCK", history.blockStateAt("world", 2, 64, 2, boundaryTime + 2L));
+        assertNull(history.blockStateAt("world", 34, 64, 2, boundaryTime + 2L));
+    }
+
+    @Test
+    void chunkSnapshotDoesNotClearGlobalGapForOtherChunks() {
+        WorldReplicationHistory history = new WorldReplicationHistory(16, 10_000L);
+        history.invalidateBlockHistory();
+        long boundaryTime = System.nanoTime() + 2L;
+        history.recordChunkBoundary("world", 0, 0, boundaryTime);
+        history.recordBlock("world", 2, 64, 2, "AIR", "STONE",  boundaryTime + 1L);
+        history.recordBlock("world", 34, 64, 2, "DIRT", "GOLD_BLOCK", boundaryTime + 2L);
+
+        assertEquals("STONE", history.blockStateAt("world", 2, 64, 2, boundaryTime + 3L));
+        assertNull(history.blockStateAt("world", 34, 64, 2, boundaryTime + 3L));
+    }
+
+    @Test
     void resetRestoresFirstTransitionBeforeStateAfterWorldHistoryClear() {
         WorldReplicationHistory history = new WorldReplicationHistory(16, 10_000L);
         for (int i = 0; i < 17; i++) {
