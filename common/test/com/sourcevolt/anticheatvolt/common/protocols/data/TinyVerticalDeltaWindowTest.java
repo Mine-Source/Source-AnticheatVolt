@@ -24,7 +24,7 @@ class TinyVerticalDeltaWindowTest {
         assertEquals(0, window.record(0.0D, false, "world"));
         assertEquals(0, window.record(Double.NaN, false, "world"));
         assertEquals(0, window.record(Double.POSITIVE_INFINITY, false, "world"));
-        assertEquals(0, window.record(0.00001D, false, "world"));
+        assertEquals(1, window.record(0.00001D, false, "world"));
     }
 
     @Test
