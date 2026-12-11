@@ -35,6 +35,12 @@ public final class WorldReplicationHistory {
     // bounded set so unrelated blocks can still be rewound safely.
     private final Set<BlockCoordinate> truncatedBlockCoordinates = new LinkedHashSet<>();
     private final Set<ChunkCoordinate> truncatedChunks = new LinkedHashSet<>();
+    // Out-of-order concurrent observations are not replayable. Keep the affected
+    // identities fail-closed for this world session instead of returning stale state.
+    private final Set<BlockCoordinate> outOfOrderBlocks = new LinkedHashSet<>();
+    private final Set<ChunkCoordinate> outOfOrderChunks = new LinkedHashSet<>();
+    private final Set<Integer> outOfOrderEntities = new LinkedHashSet<>();
+    private boolean globalEntityHistoryGap;
 
     public WorldReplicationHistory() {
         this(DEFAULT_CAPACITY, DEFAULT_RETENTION_NANOS);
@@ -115,7 +121,10 @@ public final class WorldReplicationHistory {
     }
 
     private boolean append(Change change) {
-        if (change.timestampNanos < latestTimestamp) return false;
+        if (change.timestampNanos < latestTimestamp) {
+            markOutOfOrder(change);
+            return false;
+        }
         if (world != null && !world.equals(change.world)) clear();
         world = change.world;
         latestTimestamp = change.timestampNanos;
@@ -155,6 +164,34 @@ public final class WorldReplicationHistory {
             // negative System.nanoTime origin without assuming it is positive.
             if (nowNanos - oldest.timestampNanos <= retentionNanos) break;
             markEvicted(changes.removeFirst());
+        }
+    }
+
+    private void markOutOfOrder(Change change) {
+        if (change instanceof BlockChange) {
+            BlockChange block = (BlockChange) change;
+            outOfOrderBlocks.add(new BlockCoordinate(block.world, block.x, block.y, block.z));
+            if (outOfOrderBlocks.size() > capacity) {
+                outOfOrderBlocks.clear();
+                globalBlockHistoryGapAt = Math.max(globalBlockHistoryGapAt, latestTimestamp);
+            }
+        } else if (change instanceof ChunkUnloadChange || change instanceof ChunkBoundaryChange) {
+            ChunkCoordinate chunk = change instanceof ChunkUnloadChange
+                    ? new ChunkCoordinate(change.world,
+                            ((ChunkUnloadChange) change).chunkX, ((ChunkUnloadChange) change).chunkZ)
+                    : new ChunkCoordinate(change.world,
+                            ((ChunkBoundaryChange) change).chunkX, ((ChunkBoundaryChange) change).chunkZ);
+            outOfOrderChunks.add(chunk);
+            if (outOfOrderChunks.size() > capacity) {
+                outOfOrderChunks.clear();
+                globalBlockHistoryGapAt = Math.max(globalBlockHistoryGapAt, latestTimestamp);
+            }
+        } else if (change instanceof EntityChange) {
+            outOfOrderEntities.add(((EntityChange) change).entityId);
+            if (outOfOrderEntities.size() > capacity) {
+                outOfOrderEntities.clear();
+                globalEntityHistoryGap = true;
+            }
         }
     }
 
@@ -229,6 +266,8 @@ public final class WorldReplicationHistory {
      */
     public synchronized String blockStateAt(String world, int x, int y, int z, long timestampNanos) {
         prune(timestampNanos);
+        if (outOfOrderBlocks.contains(new BlockCoordinate(world, x, y, z))
+                || outOfOrderChunks.contains(new ChunkCoordinate(world, x >> 4, z >> 4))) return null;
         long boundary = latestChunkBoundaryAtOrBefore(world, x >> 4, z >> 4, timestampNanos);
         BlockChange previous = null;
         BlockChange next = null;
@@ -257,6 +296,8 @@ public final class WorldReplicationHistory {
     /** Returns the complete serialized BlockData visible at a historical server timestamp. */
     public synchronized String blockDataAt(String world, int x, int y, int z, long timestampNanos) {
         prune(timestampNanos);
+        if (outOfOrderBlocks.contains(new BlockCoordinate(world, x, y, z))
+                || outOfOrderChunks.contains(new ChunkCoordinate(world, x >> 4, z >> 4))) return null;
         long boundary = latestChunkBoundaryAtOrBefore(world, x >> 4, z >> 4, timestampNanos);
         BlockChange previous = null;
         BlockChange next = null;
@@ -284,6 +325,7 @@ public final class WorldReplicationHistory {
 
     public synchronized EntityChange entityAtOrBefore(String world, int entityId, long timestampNanos) {
         prune(timestampNanos);
+        if (globalEntityHistoryGap || outOfOrderEntities.contains(entityId)) return null;
         Change[] snapshot = changes.toArray(new Change[0]);
         for (int i = snapshot.length - 1; i >= 0; i--) {
             Change change = snapshot[i];
@@ -350,6 +392,10 @@ public final class WorldReplicationHistory {
         changes.clear();
         latestEntities.clear();
         previousEntities.clear();
+        outOfOrderBlocks.clear();
+        outOfOrderChunks.clear();
+        outOfOrderEntities.clear();
+        globalEntityHistoryGap = false;
         latestTimestamp = Long.MIN_VALUE;
         world = null;
         globalBlockHistoryGapAt = Long.MIN_VALUE;
