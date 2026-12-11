@@ -90,7 +90,7 @@ public class AimBot extends Cheat {
 			NPacketPlayInFlying flying = (NPacketPlayInFlying) e.getPacket();
 			if (!flying.hasLook)
 				return;
-			if (!np.isAttacking) {
+			if (!np.isAttacking()) {
 				data.resetAttackSamples();
 				return;
 			}
