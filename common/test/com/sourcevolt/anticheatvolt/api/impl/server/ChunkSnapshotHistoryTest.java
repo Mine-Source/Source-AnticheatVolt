@@ -79,8 +79,10 @@ class ChunkSnapshotHistoryTest {
         ChunkSnapshotHistory history = new ChunkSnapshotHistory();
         history.record(ChunkSnapshot.builder(0, 0, 0, 16)
                 .setBlockStateId(1, 2, 3, 4).build(), 100L);
+        long baselineBytes = history.storageBytes();
         history.recordStateChange(1, 2, 3, 77, 200L);
 
+        assertEquals(baselineBytes + 32L, history.storageBytes());
         assertEquals(OptionalInt.of(4), history.stateIdAt(1, 2, 3, 199L));
         assertEquals(OptionalInt.of(77), history.stateIdAt(1, 2, 3, 200L));
         assertEquals(OptionalInt.of(0), history.stateIdAt(2, 2, 3, 200L));
