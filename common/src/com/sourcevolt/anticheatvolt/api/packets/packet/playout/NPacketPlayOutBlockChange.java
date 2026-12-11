@@ -44,7 +44,8 @@ public class NPacketPlayOutBlockChange implements NPacketPlayOut {
 	/** Resolves an already-decoded flattened block-state ID. */
 	public void resolveModernBlockState(int stateId, NamedVersion namedVersion) {
 		this.stateId = stateId;
-		this.type = namedVersion == null ? null : namedVersion.getMaterial(stateId);
+		this.type = namedVersion == null || !namedVersion.hasMaterialStateId(stateId)
+				? null : namedVersion.getMaterial(stateId);
 	}
 	
 	@Override
