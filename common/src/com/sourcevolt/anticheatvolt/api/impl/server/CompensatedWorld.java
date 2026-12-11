@@ -93,7 +93,10 @@ public class CompensatedWorld extends World {
         if (material == null) {
             OptionalInt stateId = chunkSnapshots.stateIdAt(x, y, z, timestampNanos);
             if (stateId.isEmpty()) return Optional.empty();
-            material = Adapter.getAdapter().getServerVersion().getNamedVersion().getMaterial(stateId.getAsInt());
+            com.sourcevolt.anticheatvolt.api.packets.nms.NamedVersion registry =
+                    Adapter.getAdapter().getServerVersion().getNamedVersion();
+            if (!registry.hasMaterialStateId(stateId.getAsInt())) return Optional.empty();
+            material = registry.getMaterial(stateId.getAsInt());
         }
         return material == null ? Optional.empty()
                 : Optional.of(new CompensatedBlock(new Location(this, x, y, z), material));
