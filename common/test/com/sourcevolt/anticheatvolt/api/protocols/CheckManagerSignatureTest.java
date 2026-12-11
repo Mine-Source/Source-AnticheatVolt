@@ -19,6 +19,9 @@ class CheckManagerSignatureTest {
         assertTrue(CheckManager.hasValidParameters(new Class<?>[] {
                 PlayerEvent.class, CheckData.class, VoltPlayer.class
         }));
+        assertTrue(CheckManager.hasValidParameters(new Class<?>[] {
+                PlayerEvent.class, ExampleData.class
+        }));
     }
 
     @Test
@@ -37,4 +40,10 @@ class CheckManagerSignatureTest {
                 PlayerEvent.class, String.class
         }));
     }
+    private static final class ExampleData extends CheckData {
+        private ExampleData(VoltPlayer player) {
+            super(player);
+        }
+    }
+
 }
