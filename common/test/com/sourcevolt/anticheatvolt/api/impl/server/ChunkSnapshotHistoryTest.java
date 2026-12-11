@@ -74,4 +74,38 @@ class ChunkSnapshotHistoryTest {
         assertTrue(history.stateIdAt(0, 0, 0, 2_000_000_101L).isEmpty());
     }
 
+    @Test
+    void replaysExactBlockStateUpdatesOnlyAtOrAfterTheirServerTimestamp() {
+        ChunkSnapshotHistory history = new ChunkSnapshotHistory();
+        history.record(ChunkSnapshot.builder(0, 0, 0, 16)
+                .setBlockStateId(1, 2, 3, 4).build(), 100L);
+        history.recordStateChange(1, 2, 3, 77, 200L);
+
+        assertEquals(OptionalInt.of(4), history.stateIdAt(1, 2, 3, 199L));
+        assertEquals(OptionalInt.of(77), history.stateIdAt(1, 2, 3, 200L));
+        assertEquals(OptionalInt.of(4), history.stateIdAt(2, 2, 3, 200L));
+    }
+
+    @Test
+    void outOfOrderStateUpdatesInvalidateTheBaselineFromTheAmbiguousTimestamp() {
+        ChunkSnapshotHistory history = new ChunkSnapshotHistory();
+        history.record(ChunkSnapshot.builder(0, 0, 0, 16).build(), 100L);
+        history.recordStateChange(1, 1, 1, 10, 300L);
+        history.recordStateChange(2, 1, 1, 20, 250L);
+
+        assertTrue(history.stateIdAt(1, 1, 1, 250L).isEmpty());
+        assertTrue(history.stateIdAt(1, 1, 1, 300L).isEmpty());
+    }
+
+    @Test
+    void updateOverflowFailsClosedInsteadOfReturningAnIncompleteReplay() {
+        ChunkSnapshotHistory history = new ChunkSnapshotHistory();
+        history.record(ChunkSnapshot.builder(0, 0, 0, 16).build(), 1L);
+        for (int i = 0; i < 257; i++) {
+            history.recordStateChange(i % 16, 0, i / 16, i + 1, i + 2L);
+        }
+
+        assertTrue(history.stateIdAt(0, 0, 0, 300L).isEmpty());
+    }
+
 }
