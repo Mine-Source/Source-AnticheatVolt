@@ -9,7 +9,6 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicLong;
 
 import org.checkerframework.checker.nullness.qual.Nullable;
 
@@ -116,7 +115,7 @@ public class VoltPlayer {
 	private volatile boolean disconnecting = false;
 	/** Set when inbound packet observation is dropped so checks can skip contaminated samples. */
 	private final AtomicBoolean packetInspectionGap = new AtomicBoolean();
-	private final AtomicLong attackWindowSequence = new AtomicLong();
+	private volatile long lastAttackAtNanos = Long.MIN_VALUE;
 	public double sensitivity = 0.0;
 	private String clientName, invincibilityReason = "";
 	private @Nullable ScheduledTask fightCooldownTask;
@@ -664,23 +663,17 @@ public class VoltPlayer {
 		return packetInspectionGap.getAndSet(false);
 	}
 
-	/**
-	 * Marks a recent attack for rotation checks and expires the flag after a
-	 * short entity-scheduler window. A sequence prevents an older timeout from
-	 * clearing a newer attack.
-	 */
+	/** Records the monotonic time of the most recent actual entity attack. */
 	public void markAttacking() {
-		isAttacking = true;
-		long sequence = attackWindowSequence.incrementAndGet();
-		try {
-			Adapter.getAdapter().getScheduler().runEntityDelayed(p, () -> {
-				if (!isDisconnecting() && attackWindowSequence.get() == sequence) {
-					isAttacking = false;
-				}
-			}, 5);
-		} catch (Throwable schedulingFailure) {
-			isAttacking = false;
-		}
+		lastAttackAtNanos = System.nanoTime();
+	}
+
+	/** True only during the five-tick window following a real ATTACK action. */
+	public boolean isAttacking() {
+		long lastAttack = lastAttackAtNanos;
+		if (lastAttack == Long.MIN_VALUE) return false;
+		long elapsed = System.nanoTime() - lastAttack;
+		return elapsed >= 0L && elapsed <= 250_000_000L;
 	}
 
 	/**
