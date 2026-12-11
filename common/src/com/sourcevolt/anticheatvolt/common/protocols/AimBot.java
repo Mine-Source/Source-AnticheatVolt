@@ -107,8 +107,10 @@ public class AimBot extends Cheat {
 
 			double gcd = RotationGcd.gcdMilliDegrees(np.delta.getPitch(), np.lastDelta.getPitch()) / 1_000.0D;
 			int averageInvalid = (int) data.allInvalidChanges.stream().mapToInt(a -> a).average().orElse(0);
+			int sensitivityDivider = Math.max(1, getConfig().getInt("checks.gcd.sensitivity-divider", 15));
+			int invalidChangeThreshold = Math.max(0, getConfig().getInt("checks.gcd.invalid-change", 3));
 			boolean exempt = !(Math.abs(pitch) < 82.5F) || Math.abs(np.delta.getYaw()) < 5.0;
-			if (!exempt && Math.abs(gcd) > np.sensitivity / getConfig().getInt("checks.gcd.sensitivity-divider", 15) && invalidChange > getConfig().getInt("checks.gcd.invalid-change", 3)
+			if (!exempt && Math.abs(gcd) > np.sensitivity / sensitivityDivider && invalidChange > invalidChangeThreshold
 					&& averageInvalid > 2 && !(pitchLess < 0 && pitchMore < 50) && Math.abs(pitchLess - pitchMore) > 20) {
 				String allPitchStr = data.allPitchs.stream().map((d) -> String.format("%.3f", d)).collect(Collectors.toList()).toString();
 				if (SourceAnticheatVolt.alertMod(ReportType.WARNING, p, this, 100, "gcd",
