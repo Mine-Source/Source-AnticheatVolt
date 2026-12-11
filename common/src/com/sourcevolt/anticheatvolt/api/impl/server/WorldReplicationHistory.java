@@ -73,13 +73,6 @@ public final class WorldReplicationHistory {
     public synchronized boolean recordChunkUnload(String world, int chunkX, int chunkZ, long timestampNanos) {
         if (world == null || world.isBlank()) throw new IllegalArgumentException("Invalid chunk unload");
         boolean recorded = append(new ChunkUnloadChange(world, chunkX, chunkZ, timestampNanos));
-        if (recorded) {
-            truncatedChunks.add(new ChunkCoordinate(world, chunkX, chunkZ));
-            if (truncatedChunks.size() > capacity) {
-                truncatedChunks.clear();
-                globalBlockHistoryGapAt = Math.max(globalBlockHistoryGapAt, timestampNanos);
-            }
-        }
         return recorded;
     }
 
@@ -167,6 +160,14 @@ public final class WorldReplicationHistory {
     }
 
     private void markEvicted(Change change) {
+        if (change instanceof ChunkUnloadChange) {
+            ChunkUnloadChange marker = (ChunkUnloadChange) change;
+            truncatedChunks.add(new ChunkCoordinate(marker.world, marker.chunkX, marker.chunkZ));
+            if (truncatedChunks.size() > capacity) {
+                truncatedChunks.clear();
+                globalBlockHistoryGapAt = Math.max(globalBlockHistoryGapAt, change.timestampNanos);
+            }
+        }
         if (change instanceof ChunkBoundaryChange) {
             ChunkBoundaryChange marker = (ChunkBoundaryChange) change;
             truncatedChunks.add(new ChunkCoordinate(marker.world, marker.chunkX, marker.chunkZ));
@@ -229,6 +230,8 @@ public final class WorldReplicationHistory {
                 if (previous == null || block.timestampNanos >= previous.timestampNanos) previous = block;
             } else if (next == null || block.timestampNanos < next.timestampNanos) next = block;
         }
+        long unload = latestChunkUnloadAtOrBefore(world, x >> 4, z >> 4, timestampNanos);
+        if (unload > boundary && (previous == null || previous.timestampNanos < unload)) return null;
         if (previous != null) return previous.after;
         if (hasTruncatedBlockHistory(world, x, y, z, timestampNanos, boundary)) return null;
         if (boundary != Long.MIN_VALUE) return next == null ? null : next.before;
@@ -251,6 +254,8 @@ public final class WorldReplicationHistory {
                 if (previous == null || block.timestampNanos >= previous.timestampNanos) previous = block;
             } else if (next == null || block.timestampNanos < next.timestampNanos) next = block;
         }
+        long unload = latestChunkUnloadAtOrBefore(world, x >> 4, z >> 4, timestampNanos);
+        if (unload > boundary && (previous == null || previous.timestampNanos < unload)) return null;
         if (previous != null) return previous.afterState;
         if (hasTruncatedBlockHistory(world, x, y, z, timestampNanos, boundary)) return null;
         if (boundary != Long.MIN_VALUE) return next == null ? null : next.beforeState;
@@ -278,6 +283,18 @@ public final class WorldReplicationHistory {
 
     private boolean hasTruncatedChunk(String world, int chunkX, int chunkZ) {
         return truncatedChunks.contains(new ChunkCoordinate(world, chunkX, chunkZ));
+    }
+
+    private long latestChunkUnloadAtOrBefore(String world, int chunkX, int chunkZ, long timestampNanos) {
+        long unload = Long.MIN_VALUE;
+        for (Change change : changes) {
+            if (change instanceof ChunkUnloadChange marker && marker.world.equals(world)
+                    && marker.chunkX == chunkX && marker.chunkZ == chunkZ
+                    && marker.timestampNanos <= timestampNanos && marker.timestampNanos > unload) {
+                unload = marker.timestampNanos;
+            }
+        }
+        return unload;
     }
 
     private long latestChunkBoundaryAtOrBefore(String world, int chunkX, int chunkZ, long timestampNanos) {
