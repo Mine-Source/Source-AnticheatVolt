@@ -12,6 +12,7 @@ public class SpeedData extends CheckData {
 
 	public int oldSpeedLevel = 0, oldSlowLevel = 0, highSpeedAmount = 0;
 	public double sameDiffY = 0, oldFriction = 0, walkSpeedBuffer = 0, deltaXZ = 0, distanceJumpingBuffer = 0;
+	public final StableVerticalDeltaWindow sameDiffWindow = new StableVerticalDeltaWindow();
 	public Location locVehicle;
 	
 	public SpeedData(VoltPlayer np) {
