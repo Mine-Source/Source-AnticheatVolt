@@ -135,6 +135,28 @@ class WorldReplicationHistoryTruncationTest {
     }
 
     @Test
+    void chunkUnloadInvalidatesOnlyThePostUnloadViewUntilFreshChunkData() {
+        WorldReplicationHistory history = new WorldReplicationHistory(32, 10_000L);
+        history.recordBlock("world", 2, 64, 2, "AIR", "STONE",
+                "minecraft:air", "minecraft:stone", 100L);
+        history.recordBlock("world", 34, 64, 2, "AIR", "DIRT",
+                "minecraft:air", "minecraft:dirt", 110L);
+        history.recordChunkUnload("world", 0, 0, 200L);
+
+        assertEquals("STONE", history.blockStateAt("world", 2, 64, 2, 150L));
+        assertEquals("minecraft:stone", history.blockDataAt("world", 2, 64, 2, 150L));
+        assertNull(history.blockStateAt("world", 2, 64, 2, 250L));
+        assertNull(history.blockDataAt("world", 2, 64, 2, 250L));
+        assertEquals("DIRT", history.blockStateAt("world", 34, 64, 2, 250L));
+
+        history.recordChunkBoundary("world", 0, 0, 300L);
+        history.recordBlock("world", 2, 64, 2, "STONE", "GOLD_BLOCK",
+                "minecraft:stone", "minecraft:gold_block", 310L);
+        assertEquals("GOLD_BLOCK", history.blockStateAt("world", 2, 64, 2, 320L));
+        assertEquals("minecraft:gold_block", history.blockDataAt("world", 2, 64, 2, 320L));
+    }
+
+    @Test
     void resetRestoresFirstTransitionBeforeStateAfterWorldHistoryClear() {
         WorldReplicationHistory history = new WorldReplicationHistory(16, 10_000L);
         for (int i = 0; i < 17; i++) {
