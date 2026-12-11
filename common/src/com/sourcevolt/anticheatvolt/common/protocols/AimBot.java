@@ -19,6 +19,7 @@ import com.sourcevolt.anticheatvolt.api.protocols.CheckConditions;
 import com.sourcevolt.anticheatvolt.api.utils.LocationUtils;
 import com.sourcevolt.anticheatvolt.api.utils.LocationUtils.Direction;
 import com.sourcevolt.anticheatvolt.common.protocols.data.AimbotData;
+import com.sourcevolt.anticheatvolt.common.protocols.data.RotationGcd;
 import com.sourcevolt.anticheatvolt.universal.SourceAnticheatVolt;
 import com.sourcevolt.anticheatvolt.universal.bedrock.BedrockPlayerManager;
 import com.sourcevolt.anticheatvolt.universal.detections.Cheat;
@@ -104,9 +105,9 @@ public class AimBot extends Cheat {
 			}
 			data.allInvalidChanges.add(invalidChange);
 
-			double gcd = getGcdForLong((long) np.delta.getPitch(), (long) np.lastDelta.getPitch());
+			double gcd = RotationGcd.gcdMilliDegrees(np.delta.getPitch(), np.lastDelta.getPitch()) / 1_000.0D;
 			int averageInvalid = (int) data.allInvalidChanges.stream().mapToInt(a -> a).average().orElse(0);
-			boolean exempt = !(Math.abs(pitch) < 82.5F) || np.delta.getYaw() < 5.0;
+			boolean exempt = !(Math.abs(pitch) < 82.5F) || Math.abs(np.delta.getYaw()) < 5.0;
 			if (!exempt && Math.abs(gcd) > np.sensitivity / getConfig().getInt("checks.gcd.sensitivity-divider", 15) && invalidChange > getConfig().getInt("checks.gcd.invalid-change", 3)
 					&& averageInvalid > 2 && !(pitchLess < 0 && pitchMore < 50) && Math.abs(pitchLess - pitchMore) > 20) {
 				String allPitchStr = data.allPitchs.stream().map((d) -> String.format("%.3f", d)).collect(Collectors.toList()).toString();
@@ -123,10 +124,6 @@ public class AimBot extends Cheat {
 			data.allPitchs.remove(0);
 			data.allInvalidChanges.remove(0);
 		}
-	}
-
-	private long getGcdForLong(final long current, final long previous) {
-		return (previous <= 16384L) ? current : getGcdForLong(previous, current % previous);
 	}
 
 	// Warn: this check can be removed in next versions and replaced with new one
