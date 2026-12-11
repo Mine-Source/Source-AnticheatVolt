@@ -50,11 +50,11 @@ public class VpnChecker extends Special implements Listeners {
 
     public VpnChecker() {
         super(SpecialKeys.VPN_CHECKER, Materials.EYE_OF_ENDER);
-        // Load any previously downloaded data even while the special is disabled,
-        // so enabling it from the GUI does not require a restart.
-        loadLocalDatabase();
-        if (getConfig().getBoolean("database.enabled", true)
-                && getConfig().getBoolean("database.auto-update", true)) {
+        // Load cached data even while the special is disabled, so enabling it
+        // from the GUI does not require a restart.
+        boolean databaseEnabled = getConfig().getBoolean("database.enabled", true);
+        if (databaseEnabled) loadLocalDatabase();
+        if (databaseEnabled && getConfig().getBoolean("database.auto-update", true)) {
             if (shouldRefresh()) {
                 refreshAsync();
             }
@@ -69,7 +69,8 @@ public class VpnChecker extends Special implements Listeners {
 
     @EventListener
     public void onLogin(LoginEvent event) {
-        if (event.getLoginResult() != Result.ALLOWED || !isActive() || event.getAddress() == null) return;
+        if (event.getLoginResult() != Result.ALLOWED || !isActive()
+                || !getConfig().getBoolean("database.enabled", true) || event.getAddress() == null) return;
         String ip = event.getAddress().getHostAddress();
         if (ip == null || ip.isBlank()) return;
 
