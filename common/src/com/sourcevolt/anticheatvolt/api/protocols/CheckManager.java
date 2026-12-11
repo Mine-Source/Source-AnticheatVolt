@@ -88,7 +88,7 @@ public class CheckManager implements Listeners {
             Class<?> parameterType = parameterTypes[i];
             if (PlayerEvent.class.isAssignableFrom(parameterType)
                     || (parameterType != VoltPlayer.class
-                    && parameterType != CheckData.class)) {
+                    && !CheckData.class.isAssignableFrom(parameterType))) {
                 return false;
             }
         }
