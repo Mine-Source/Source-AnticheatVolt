@@ -14,10 +14,7 @@ public class Chunk {
 	public Chunk(int x, int z) {
 		this.x = x;
 		this.z = z;
-		// ItemRegistrar may not be initialized in isolated tooling/tests yet.
-		if (Materials.AIR != null) {
-			types.defaultReturnValue(Materials.AIR);
-		}
+		types.defaultReturnValue(Materials.AIR);
 	}
 	
 	private int getKey(int x, int y, int z) {
