@@ -90,7 +90,7 @@ public final class MovementCalibrationHistory {
             this.predictedX = predictedX; this.predictedY = predictedY; this.predictedZ = predictedZ;
             this.observedX = observedX; this.observedY = observedY; this.observedZ = observedZ;
             double dx = predictedX - observedX, dy = predictedY - observedY, dz = predictedZ - observedZ;
-            this.residual = Math.hypot(dx, dy, dz);
+            this.residual = Math.hypot(Math.hypot(dx, dy), dz);
             if (!Double.isFinite(this.residual)) {
                 throw new IllegalArgumentException("Movement calibration residual exceeds the finite numeric range");
             }
