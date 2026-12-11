@@ -50,7 +50,8 @@ public class BanUtils {
 			return new BanResult(BanResultType.NOT_ENABLED);
 		if(np.getAccount().isInBanning())
 			return new BanResult(BanResultType.ALREADY_BANNED);
-		if (!cheat.isActive() || Perm.hasPerm(np, Perm.BYPASS_BAN) || BanManager.getInt(cheat, "reliability_need") <= relia)
+		if (!cheat.isActive() || Perm.hasPerm(np, Perm.BYPASS_BAN)
+                || !meetsReliabilityThreshold(BanManager.getInt(cheat, "reliability_need"), relia))
 			return new BanResult(BanResultType.BYPASS);
 		int alertNeeded = BanManager.getInt(cheat, "alert_need");
 		return new BanResult(((long) oldWarnAmount / alertNeeded) < ((long) np.getAllWarn(cheat) / alertNeeded) ? BanResultType.DONE : BanResultType.BYPASS);
