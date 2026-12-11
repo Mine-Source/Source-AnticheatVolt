@@ -11,6 +11,7 @@ import com.sourcevolt.anticheatvolt.api.packets.packet.NPacket;
 import com.sourcevolt.anticheatvolt.api.packets.packet.playout.NPacketPlayOutBlockChange;
 import com.sourcevolt.anticheatvolt.api.packets.packet.playout.NPacketPlayOutCustomPayload;
 import com.sourcevolt.anticheatvolt.api.packets.packet.playout.NPacketPlayOutEntityTeleport;
+import com.sourcevolt.anticheatvolt.api.packets.packet.playout.NPacketPlayOutExplosion;
 import com.sourcevolt.anticheatvolt.api.packets.packet.playout.NPacketPlayOutMultiBlockChange;
 import com.sourcevolt.anticheatvolt.api.packets.packet.playout.NPacketPlayOutUnloadChunk;
 import com.sourcevolt.anticheatvolt.api.packets.packet.playout.deprecated.NPacketPlayOutChunkData;
@@ -104,6 +105,16 @@ public class VoltPacketOutListener implements Listeners {
 				w.addTimingBlock(compensationWindow, material, pos.getX(), pos.getY(), pos.getZ());
 			}
 			if (incomplete) w.getReplicationHistory().invalidateBlockHistory(e.getTimestampNanos());
+		} else if(type.equals(PacketType.Server.EXPLOSION)) {
+			NPacketPlayOutExplosion explosion = (NPacketPlayOutExplosion) packet;
+			CompensatedWorld w = p.getWorld();
+			if (w == null) return;
+			long now = e.getTimestampNanos();
+			// Older explosion packets carry the exact affected block list; the
+			// 1.21.8+ packet no longer does and relies on ordinary block updates.
+			for (com.sourcevolt.anticheatvolt.api.block.BlockPosition pos : explosion.affectedBlocks) {
+				w.recordBlockStateChange(pos.getX(), pos.getY(), pos.getZ(), 0, now);
+			}
 		} else if(type.equals(PacketType.Server.UNLOAD_CHUNK)) {
 			NPacketPlayOutUnloadChunk unload = (NPacketPlayOutUnloadChunk) packet;
 			CompensatedWorld w = p.getWorld();
