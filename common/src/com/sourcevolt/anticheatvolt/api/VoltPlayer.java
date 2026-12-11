@@ -109,7 +109,7 @@ public class VoltPlayer {
 	public Content<Long> longs = new Content<>();
 
 	// general values
-	public boolean isInFight = false, isFreeze = false, isUsingSlimeBlock = false, isUsingJumpBoost = false, isInvisible = false, isAttacking = false, shouldCheckSensitivity = true,
+	public boolean isInFight = false, isFreeze = false, isUsingSlimeBlock = false, isUsingJumpBoost = false, isInvisible = false, shouldCheckSensitivity = true,
 			buggedVersion = false, hadValidPing = false;
 	private boolean isBedrockPlayer = false;
 	private volatile boolean disconnecting = false;
