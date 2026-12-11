@@ -278,4 +278,15 @@ class WorldReplicationHistoryTest {
         assertNotNull(history.entityAtOrBefore("world", 8, 30L));
     }
 
+    @Test
+    void outOfOrderChunkLifecycleInvalidatesOnlyItsChunk() {
+        WorldReplicationHistory history = new WorldReplicationHistory(32, 1_000L);
+        assertTrue(history.recordChunkBoundary("world", 0, 0, 10L));
+        assertTrue(history.recordBlock("world", 34, 64, 2, "AIR", "DIRT", 20L));
+        assertFalse(history.recordChunkUnload("world", 0, 0, 15L));
+
+        assertNull(history.blockStateAt("world", 2, 64, 2, 30L));
+        assertEquals("DIRT", history.blockStateAt("world", 34, 64, 2, 30L));
+    }
+
 }
