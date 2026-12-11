@@ -12,7 +12,7 @@ database:
 
 # VPN networks are sourced from X4BNet/lists_vpn (MIT project; generated data may
 # incorporate upstream ASN data under CC BY-SA 4.0). Attribution is documented
-# in docs/IP_INTELLIGENCE.md. Hosting ranges are informational only.
+# in docs/IP_INTELLIGENCE.md. Non-residential/datacenter ranges are informational only;
 # Tor exit addresses are sourced from the Tor Project bulk exit list.
 # Feed downloads happen asynchronously, with HTTPS, bounded size/time and
 # atomic local replacement. If an update fails, the previous local database stays active.
