@@ -79,13 +79,8 @@ public final class WorldReplicationHistory {
     public synchronized boolean recordChunkBoundary(String world, int chunkX, int chunkZ, long timestampNanos) {
         if (world == null || world.isBlank()) throw new IllegalArgumentException("Invalid chunk boundary");
         boolean recorded = append(new ChunkBoundaryChange(world, chunkX, chunkZ, timestampNanos));
-        if (recorded) {
-            // A fresh chunk packet establishes a new baseline for this chunk,
-            // superseding ambiguity from transitions that predate the packet.
-            truncatedChunks.remove(new ChunkCoordinate(world, chunkX, chunkZ));
-            truncatedBlockCoordinates.removeIf(block -> block.world.equals(world)
-                    && (block.x >> 4) == chunkX && (block.z >> 4) == chunkZ);
-        }
+        // This is only a chunk-send lifecycle marker, not a decoded snapshot.
+        // It must never erase truncation or coverage gaps.
         return recorded;
     }
 
@@ -188,14 +183,19 @@ public final class WorldReplicationHistory {
         }
     }
 
-    private boolean hasTruncatedBlockHistory(String world, int x, int y, int z,
-            long timestampNanos, long chunkBoundaryNanos) {
-        // A full chunk snapshot sent after a global coverage gap restores the
-        // baseline for that chunk only; it must not restore neighboring chunks.
-        boolean globalGapApplies = globalBlockHistoryGapAt != Long.MIN_VALUE
-                && chunkBoundaryNanos < globalBlockHistoryGapAt;
-        return globalGapApplies || truncatedBlockCoordinates.contains(
-                new BlockCoordinate(world, x, y, z));
+    private boolean hasTruncatedBlockHistory(String world, int x, int y, int z) {
+        return truncatedBlockCoordinates.contains(new BlockCoordinate(world, x, y, z));
+    }
+
+    /**
+     * A chunk-send marker is not a state snapshot. A coverage gap can only be
+     * crossed by an observed transition for this exact block: its before-state
+     * is not usable across the gap, while its after-state is authoritative.
+     */
+    private boolean crossesGlobalGap(long queryTimestamp, long sourceTimestamp) {
+        return globalBlockHistoryGapAt != Long.MIN_VALUE
+                && Math.min(queryTimestamp, sourceTimestamp) < globalBlockHistoryGapAt
+                && Math.max(queryTimestamp, sourceTimestamp) >= globalBlockHistoryGapAt;
     }
 
     public synchronized BlockChange blockAtOrBefore(String world, int x, int y, int z, long timestampNanos) {
@@ -232,11 +232,14 @@ public final class WorldReplicationHistory {
         }
         long unload = latestChunkUnloadAtOrBefore(world, x >> 4, z >> 4, timestampNanos);
         if (unload > boundary && (previous == null || previous.timestampNanos < unload)) return null;
-        if (previous != null) return previous.after;
-        if (hasTruncatedBlockHistory(world, x, y, z, timestampNanos, boundary)) return null;
-        if (boundary != Long.MIN_VALUE) return next == null ? null : next.before;
+        if (previous != null) {
+            return crossesGlobalGap(timestampNanos, previous.timestampNanos)
+                    ? null : previous.after;
+        }
+        if (hasTruncatedBlockHistory(world, x, y, z)) return null;
         if (hasTruncatedChunk(world, x >> 4, z >> 4)) return null;
-        return !hasTruncatedBlockHistory(world, x, y, z, timestampNanos, boundary) && next != null ? next.before : null;
+        if (next == null || crossesGlobalGap(timestampNanos, next.timestampNanos)) return null;
+        return next.before;
     }
 
     /** Returns the complete serialized BlockData visible at a historical server timestamp. */
@@ -256,11 +259,14 @@ public final class WorldReplicationHistory {
         }
         long unload = latestChunkUnloadAtOrBefore(world, x >> 4, z >> 4, timestampNanos);
         if (unload > boundary && (previous == null || previous.timestampNanos < unload)) return null;
-        if (previous != null) return previous.afterState;
-        if (hasTruncatedBlockHistory(world, x, y, z, timestampNanos, boundary)) return null;
-        if (boundary != Long.MIN_VALUE) return next == null ? null : next.beforeState;
+        if (previous != null) {
+            return crossesGlobalGap(timestampNanos, previous.timestampNanos)
+                    ? null : previous.afterState;
+        }
+        if (hasTruncatedBlockHistory(world, x, y, z)) return null;
         if (hasTruncatedChunk(world, x >> 4, z >> 4)) return null;
-        return !hasTruncatedBlockHistory(world, x, y, z, timestampNanos, boundary) && next != null ? next.beforeState : null;
+        if (next == null || crossesGlobalGap(timestampNanos, next.timestampNanos)) return null;
+        return next.beforeState;
     }
 
     public synchronized EntityChange entityAtOrBefore(String world, int entityId, long timestampNanos) {
