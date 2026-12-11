@@ -31,7 +31,7 @@ class TinyVerticalDeltaWindowTest {
     void resetsAcrossWorldChangesAndCapsTheStreak() {
         TinyVerticalDeltaWindow window = new TinyVerticalDeltaWindow();
         window.record(0.00001D, false, "world-a");
-        assertEquals(1, window.record(0.00001D, false, "world-a"));
+        assertEquals(2, window.record(0.00001D, false, "world-a"));
         assertEquals(1, window.record(0.00001D, false, "world-b"));
         int streak = 1;
         for (int i = 0; i < 100; i++) {
