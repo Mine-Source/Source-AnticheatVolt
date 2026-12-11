@@ -38,7 +38,7 @@ public class PingSpoofCheckProcessor implements CheckProcessor {
 	}
 	
 	@Override
-	public void handlePacketSent(PacketSendEvent e) {
+	public synchronized void handlePacketSent(PacketSendEvent e) {
 		if(!np.hasDetectionActive(c) || !c.checkActive("packet"))
 			return;
 		NPacket packet = e.getPacket();
@@ -58,7 +58,7 @@ public class PingSpoofCheckProcessor implements CheckProcessor {
 	}
 	
 	@Override
-	public void handlePacketReceived(PacketReceiveEvent e) {
+	public synchronized void handlePacketReceived(PacketReceiveEvent e) {
 		if(!np.hasDetectionActive(c) || !c.checkActive("packet"))
 			return;
 		Player p = e.getPlayer();
@@ -127,7 +127,7 @@ public class PingSpoofCheckProcessor implements CheckProcessor {
 	}
 
 	@Override
-	public void stop() {
+	public synchronized void stop() {
 		pendingPings.clear();
 		suspiciousWindow.reset();
 	}
