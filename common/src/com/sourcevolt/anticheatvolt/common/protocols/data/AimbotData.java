@@ -17,4 +17,13 @@ public class AimbotData extends CheckData {
 	public AimbotData(VoltPlayer np) {
 		super(np);
 	}
+
+	public void resetAttackSamples() {
+		allPitchs.clear();
+		allInvalidChanges.clear();
+		for (int i = 0; i < 7; i++) {
+			allPitchs.add(0.0D);
+			allInvalidChanges.add(0);
+		}
+	}
 }
