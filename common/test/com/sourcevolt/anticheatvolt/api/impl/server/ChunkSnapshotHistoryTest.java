@@ -108,4 +108,19 @@ class ChunkSnapshotHistoryTest {
         assertTrue(history.stateIdAt(0, 0, 0, 300L).isEmpty());
     }
 
+    @Test
+    void inspectionGapInvalidatesEveryViewerBaselineAtItsTimestamp() {
+        ChunkSnapshotHistory history = new ChunkSnapshotHistory();
+        history.record(ChunkSnapshot.builder(0, 0, 0, 16)
+                .setBlockStateId(0, 0, 0, 5).build(), 100L);
+        history.record(ChunkSnapshot.builder(2, 0, 0, 16)
+                .setBlockStateId(32, 0, 0, 9).build(), 100L);
+
+        history.invalidateAll(200L);
+
+        assertEquals(OptionalInt.of(5), history.stateIdAt(0, 0, 0, 199L));
+        assertTrue(history.stateIdAt(0, 0, 0, 200L).isEmpty());
+        assertTrue(history.stateIdAt(32, 0, 0, 200L).isEmpty());
+    }
+
 }
