@@ -190,7 +190,7 @@ public class VpnChecker extends Special implements Listeners {
         try {
             String checksum = Base64.getEncoder().encodeToString(
                     MessageDigest.getInstance("SHA-256").digest(data.getBytes(StandardCharsets.UTF_8)));
-            String content = SNAPSHOT_HEADER + "\\n" + checksum + "\\n" + data;
+            String content = SNAPSHOT_HEADER + "\n" + checksum + "\n" + data;
             Path temporary = databaseFolder.resolve("ip-intelligence.snapshot.tmp");
             Files.writeString(temporary, content, StandardCharsets.UTF_8);
             try {
