@@ -93,16 +93,26 @@ public class CompensatedWorld extends World {
      */
     public Optional<Block> getBlockAtAtTime(int x, int y, int z, long timestampNanos) {
         if (!replicationHistory.isWithinRetention(timestampNanos)) return Optional.empty();
-        String materialId = replicationHistory.blockStateAt(getName(), x, y, z, timestampNanos);
-        Material material = materialId == null ? null : ItemRegistrar.getInstance().get(materialId);
-        if (material == null) {
-            OptionalInt stateId = chunkSnapshots.stateIdAt(x, y, z, timestampNanos);
-            if (stateId.isEmpty()) return Optional.empty();
+
+        // Modern client-view snapshots are authoritative because their updates
+        // are timestamped when the outbound packet is observed. Prefer them
+        // over Bukkit mutation events, which may occur before the client receives
+        // the corresponding block update.
+        OptionalInt stateId = chunkSnapshots.stateIdAt(x, y, z, timestampNanos);
+        if (stateId.isPresent()) {
             com.sourcevolt.anticheatvolt.api.packets.nms.NamedVersion registry =
                     Adapter.getAdapter().getServerVersion().getNamedVersion();
             if (!registry.hasMaterialStateId(stateId.getAsInt())) return Optional.empty();
-            material = registry.getMaterial(stateId.getAsInt());
+            Material material = registry.getMaterial(stateId.getAsInt());
+            return material == null ? Optional.empty()
+                    : Optional.of(new CompensatedBlock(new Location(this, x, y, z), material));
         }
+
+        // Legacy block-event history remains a conservative fallback only when
+        // no modern per-viewer chunk baseline is available.
+        String materialId = replicationHistory.blockStateAt(getName(), x, y, z, timestampNanos);
+        if (materialId == null) return Optional.empty();
+        Material material = ItemRegistrar.getInstance().get(materialId);
         return material == null ? Optional.empty()
                 : Optional.of(new CompensatedBlock(new Location(this, x, y, z), material));
     }
