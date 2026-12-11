@@ -4,6 +4,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.OptionalInt;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 import org.junit.jupiter.api.Test;
 
@@ -139,6 +143,41 @@ class ChunkSnapshotHistoryTest {
         history.record(ChunkSnapshot.builder(0, 0, 0, 16)
                 .setBlockStateId(0, 0, 0, 13).build(), 100L);
         assertEquals(OptionalInt.of(13), history.stateIdAt(0, 0, 0, 101L));
+    }
+
+    @Test
+    void concurrentViewerSnapshotUpdatesRemainBoundedAndConsistent() throws Exception {
+        ChunkSnapshotHistory history = new ChunkSnapshotHistory();
+        ExecutorService pool = Executors.newFixedThreadPool(4);
+        CountDownLatch start = new CountDownLatch(1);
+        Future<?>[] writers = new Future<?>[4];
+
+        for (int worker = 0; worker < writers.length; worker++) {
+            final int chunkX = worker;
+            writers[worker] = pool.submit(() -> {
+                try {
+                    start.await();
+                } catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
+                    throw new AssertionError(interrupted);
+                }
+                int x = chunkX * 16;
+                history.record(ChunkSnapshot.builder(chunkX, 0, 0, 16)
+                        .setBlockStateId(x, 0, 0, 1).build(), 100L);
+                for (int i = 1; i <= 300; i++) {
+                    long timestamp = 100L + i;
+                    history.recordStateChange(x, 0, 0, i + 1, timestamp);
+                    history.stateIdAt(x, 0, 0, timestamp);
+                }
+            });
+        }
+
+        start.countDown();
+        for (Future<?> writer : writers) writer.get();
+        pool.shutdownNow();
+
+        assertTrue(history.size() <= 64);
+        assertTrue(history.storageBytes() <= 8L * 1024L * 1024L);
     }
 
 }
