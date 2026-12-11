@@ -65,6 +65,7 @@ public class NettyDecoderHandler extends ChannelInboundHandlerAdapter {
 		// Do not duplicate or parse unexpectedly large payloads. The server's
 		// own decoder remains responsible for accepting/rejecting the packet.
 		if (incoming.readableBytes() > MAX_INSPECTED_PACKET_SIZE) {
+			np.markPacketInspectionGap();
 			super.channelRead(ctx, obj);
 			return;
 		}
@@ -75,6 +76,7 @@ public class NettyDecoderHandler extends ChannelInboundHandlerAdapter {
 			// advancing this buffer's reader index. Avoid a second full ByteBuf copy.
 			packet = NettyHandlerCommon.readPacketFromByteBuf(p, version, direction, incoming, "decode");
 		} catch (Exception parserFailure) {
+			np.markPacketInspectionGap();
 			// Inspection is best-effort: an unsupported or malformed packet must
 			// not be dropped merely because this anticheat cannot decode it.
 			Adapter.getAdapter().debug(com.sourcevolt.anticheatvolt.universal.logger.Debug.BEHAVIOR,
@@ -102,6 +104,7 @@ public class NettyDecoderHandler extends ChannelInboundHandlerAdapter {
 			int pending = pendingInspections.incrementAndGet();
 			if (pending > MAX_PENDING_INSPECTIONS) {
 				pendingInspections.decrementAndGet();
+				np.markPacketInspectionGap();
 				return;
 			}
 
@@ -130,6 +133,7 @@ public class NettyDecoderHandler extends ChannelInboundHandlerAdapter {
 				}, complete);
 			} catch (Throwable schedulingFailure) {
 				complete.run();
+				np.markPacketInspectionGap();
 				Adapter.getAdapter().debug(com.sourcevolt.anticheatvolt.universal.logger.Debug.BEHAVIOR,
 						"Skipped packet inspection because entity scheduling failed: "
 								+ schedulingFailure.getClass().getSimpleName());
