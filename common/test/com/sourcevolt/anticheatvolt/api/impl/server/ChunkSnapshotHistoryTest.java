@@ -173,8 +173,11 @@ class ChunkSnapshotHistoryTest {
         }
 
         start.countDown();
-        for (Future<?> writer : writers) writer.get();
-        pool.shutdownNow();
+        try {
+            for (Future<?> writer : writers) writer.get();
+        } finally {
+            pool.shutdownNow();
+        }
 
         assertTrue(history.size() <= 64);
         assertTrue(history.storageBytes() <= 8L * 1024L * 1024L);
