@@ -3,7 +3,7 @@ package com.sourcevolt.anticheatvolt.api.impl.server;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
+import java.util.Optional;\nimport java.util.OptionalInt;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -38,6 +38,7 @@ public class CompensatedWorld extends World {
     private final Map<String, BlockTransition> transitions = new ConcurrentHashMap<>();
     private final AtomicInteger operationsSinceCleanup = new AtomicInteger();
     private final WorldReplicationHistory replicationHistory = new WorldReplicationHistory();
+    private final ChunkSnapshotHistory chunkSnapshots = new ChunkSnapshotHistory();
 
     public CompensatedWorld(Player p) {
         this.p = p;
@@ -56,6 +57,24 @@ public class CompensatedWorld extends World {
     public WorldReplicationHistory getReplicationHistory() {
         return replicationHistory;
     }
+
+    /** Records a decoded chunk baseline delivered to this player only. */
+    public void recordChunkSnapshot(com.sourcevolt.anticheatvolt.api.block.data.ChunkSnapshot snapshot, long timestampNanos) {
+        chunkSnapshots.record(snapshot, timestampNanos);
+    }
+
+    /** Invalidates this player's chunk baseline after an observed world update or unload. */
+    public void invalidateChunkSnapshot(int chunkX, int chunkZ, long timestampNanos) {
+        chunkSnapshots.invalidate(chunkX, chunkZ, timestampNanos);
+    }
+
+    /** Exact protocol state ID from this player's delivered chunk view; empty means unknown. */
+    public OptionalInt getBlockStateIdAtTime(int x, int y, int z, long timestampNanos) {
+        return chunkSnapshots.stateIdAt(x, y, z, timestampNanos);
+    }
+
+    public int getTrackedChunkSnapshotCount() { return chunkSnapshots.size(); }
+    public long getChunkSnapshotStorageBytes() { return chunkSnapshots.storageBytes(); }
 
     /**
      * Returns the known block state for this player's view at a server timestamp.
@@ -228,6 +247,7 @@ public class CompensatedWorld extends World {
         transitions.clear();
         content.clear();
         replicationHistory.clear();
+        chunkSnapshots.clear();
         operationsSinceCleanup.set(0);
     }
 
