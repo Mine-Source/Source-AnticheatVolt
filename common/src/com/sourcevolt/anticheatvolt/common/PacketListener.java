@@ -101,7 +101,7 @@ public class PacketListener implements Listeners {
 		} else
 			np.packets.put(type, np.packets.getOrDefault(type, 0) + 1);
 		if (type == PacketType.Client.KEEP_ALIVE || type == PacketType.Client.POSITION) {
-			np.isAttacking = false;
+			np.isAttacking(); // refresh compatibility field from the monotonic attack window
 			p.applyTheoricVelocity();
 		} else if (type == PacketType.Client.PONG) {
 			NPacketPlayInPong pong = (NPacketPlayInPong) packet;
