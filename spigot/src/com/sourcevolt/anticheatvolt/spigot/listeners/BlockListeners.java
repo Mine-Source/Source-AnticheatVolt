@@ -18,6 +18,7 @@ import org.bukkit.event.block.BlockFadeEvent;
 import org.bukkit.event.block.BlockFormEvent;
 import org.bukkit.event.block.BlockSpreadEvent;
 import org.bukkit.event.block.BlockGrowEvent;
+import org.bukkit.event.block.CauldronLevelChangeEvent;
 import org.bukkit.event.block.BlockFertilizeEvent;
 import org.bukkit.event.block.FluidLevelChangeEvent;
 import org.bukkit.event.block.MoistureChangeEvent;
@@ -30,7 +31,9 @@ import org.bukkit.event.block.BlockPistonRetractEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.event.entity.EntityChangeBlockEvent;
 
+import io.papermc.paper.event.block.BlockBreakBlockEvent;
 import io.papermc.paper.event.packet.PlayerChunkLoadEvent;
+import com.destroystokyo.paper.event.block.BlockDestroyEvent;
 import io.papermc.paper.event.packet.PlayerChunkUnloadEvent;
 
 import com.sourcevolt.anticheatvolt.api.entity.Player;
@@ -152,6 +155,28 @@ public class BlockListeners implements Listener {
         org.bukkit.block.data.BlockData next = e.getBlockData();
         recordNearbyBlockChange(block, block.getType().name(), e.getTo().name(),
                 block.getBlockData().getAsString(), next.getAsString());
+    }
+
+    /** Paper reports blocks destroyed by piston or liquid interactions separately. */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void recordBlockBreakByBlock(BlockBreakBlockEvent e) {
+        Block block = e.getBlock();
+        recordNearbyBlockChange(block, block.getType().name(), "AIR",
+                block.getBlockData().getAsString(), "minecraft:air");
+    }
+
+    /** Covers direct destroy operations initiated by physics, pistons, entities or commands. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void recordBlockDestroy(BlockDestroyEvent e) {
+        Block block = e.getBlock();
+        recordNearbyBlockChange(block, block.getType().name(), e.getNewState().getMaterial().name(),
+                block.getBlockData().getAsString(), e.getNewState().getAsString());
+    }
+
+    /** Cauldron type and level are both collision/query-relevant BlockData. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void recordCauldronLevelChange(CauldronLevelChangeEvent e) {
+        recordBlockTransition(e.getBlock(), e.getNewState());
     }
 
     /** Bonemeal can mutate many blocks outside the normal grow event path. */
