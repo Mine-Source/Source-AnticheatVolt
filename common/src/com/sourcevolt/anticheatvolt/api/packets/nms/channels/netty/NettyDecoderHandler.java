@@ -82,6 +82,9 @@ public class NettyDecoderHandler extends ChannelInboundHandlerAdapter {
 			Adapter.getAdapter().debug(com.sourcevolt.anticheatvolt.universal.logger.Debug.BEHAVIOR,
 					"Skipped packet inspection: " + parserFailure.getClass().getSimpleName());
 		}
+		if (packet == null) {
+			np.markPacketInspectionGap();
+		}
 
 		// Only immutable packet fields are inspected here. Never call Bukkit,
 		// query world/player state or schedule work from this Netty thread.
