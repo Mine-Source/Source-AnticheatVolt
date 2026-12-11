@@ -184,7 +184,7 @@ public class BlockListeners implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onPlayerChunkUnload(PlayerChunkUnloadEvent e) {
-        recordChunkBoundary(e.getPlayer(), e.getChunk());
+        recordChunkUnload(e.getPlayer(), e.getChunk());
     }
 
     private static void recordChunkBoundary(org.bukkit.entity.Player player, org.bukkit.Chunk chunk) {
@@ -192,6 +192,14 @@ public class BlockListeners implements Listener {
         com.sourcevolt.anticheatvolt.api.entity.Player wrapped = SpigotEntityManager.getPlayer(player);
         if (wrapped == null || wrapped.getWorld() == null) return;
         wrapped.getWorld().getReplicationHistory().recordChunkBoundary(
+                chunk.getWorld().getName(), chunk.getX(), chunk.getZ(), System.nanoTime());
+    }
+
+    private static void recordChunkUnload(org.bukkit.entity.Player player, org.bukkit.Chunk chunk) {
+        if (player == null || chunk == null || player.hasMetadata("NPC")) return;
+        com.sourcevolt.anticheatvolt.api.entity.Player wrapped = SpigotEntityManager.getPlayer(player);
+        if (wrapped == null || wrapped.getWorld() == null) return;
+        wrapped.getWorld().getReplicationHistory().recordChunkUnload(
                 chunk.getWorld().getName(), chunk.getX(), chunk.getZ(), System.nanoTime());
     }
 
