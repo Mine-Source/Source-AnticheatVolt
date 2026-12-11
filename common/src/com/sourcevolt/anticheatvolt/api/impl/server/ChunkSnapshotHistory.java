@@ -21,18 +21,26 @@ final class ChunkSnapshotHistory {
     private static final int MAX_CHUNKS = 64;
     private static final int MAX_UPDATES_PER_CHUNK = 256;
     private static final int MAX_TRUNCATED_CHUNKS = 128;
+    private static final int MAX_INVALIDATED_CHUNKS = 256;
     private static final long APPROXIMATE_UPDATE_BYTES = 32L;
     private static final long MAX_BYTES = 8L * 1024L * 1024L;
     private static final long MAX_AGE_NANOS = 2_000_000_000L;
 
     private final LinkedHashMap<Long, Entry> snapshots = new LinkedHashMap<>(16, 0.75f, true);
     private final Set<Long> truncatedChunks = new LinkedHashSet<>();
+    // Keep invalidation watermarks even when no baseline exists yet. Outbound
+    // packets can be processed later on the entity scheduler than their capture
+    // time; a delayed older snapshot must not resurrect an invalidated chunk.
+    private final LinkedHashMap<Long, Long> invalidatedChunks = new LinkedHashMap<>();
     private long storageBytes;
     private long globalCoverageGapAt = Long.MIN_VALUE;
 
     synchronized void record(ChunkSnapshot snapshot, long timestampNanos) {
         if (snapshot == null) return;
         long key = key(snapshot.getChunkX(), snapshot.getChunkZ());
+        Long invalidatedAt = invalidatedChunks.get(key);
+        if ((invalidatedAt != null && timestampNanos < invalidatedAt)
+                || timestampNanos < globalCoverageGapAt) return;
         Entry previous = snapshots.get(key);
         if (previous != null && timestampNanos < previous.timestampNanos) return;
         long bytes = snapshot.estimatedStorageBytes();
@@ -40,6 +48,7 @@ final class ChunkSnapshotHistory {
         previous = snapshots.remove(key);
         if (previous != null) storageBytes -= previous.bytes + previous.updateBytes;
         truncatedChunks.remove(key);
+        invalidatedChunks.remove(key);
         snapshots.put(key, new Entry(snapshot, timestampNanos, bytes));
         storageBytes += bytes;
         trim(timestampNanos);
@@ -69,9 +78,18 @@ final class ChunkSnapshotHistory {
     }
 
     synchronized void invalidate(int chunkX, int chunkZ, long timestampNanos) {
-        Entry entry = snapshots.get(key(chunkX, chunkZ));
-        if (entry != null && timestampNanos >= entry.timestampNanos) {
-            invalidateEntry(entry, timestampNanos);
+        long key = key(chunkX, chunkZ);
+        Entry entry = snapshots.get(key);
+        if (entry != null && timestampNanos < entry.timestampNanos) return;
+        invalidatedChunks.merge(key, timestampNanos, Math::max);
+        if (entry != null) invalidateEntry(entry, timestampNanos);
+        if (invalidatedChunks.size() > MAX_INVALIDATED_CHUNKS) {
+            // The bounded ambiguity index overflowed. Invalidate every older
+            // baseline rather than forgetting which chunks had a newer boundary.
+            invalidateAll(timestampNanos);
+            globalCoverageGapAt = Math.max(globalCoverageGapAt, timestampNanos);
+            invalidatedChunks.clear();
+            truncatedChunks.clear();
         }
     }
 
@@ -79,8 +97,12 @@ final class ChunkSnapshotHistory {
         int chunkX = Math.floorDiv(x, 16);
         int chunkZ = Math.floorDiv(z, 16);
         Entry entry = snapshots.get(key(chunkX, chunkZ));
+        Long invalidatedAt = invalidatedChunks.get(key);
         if (entry == null || timestampNanos < entry.timestampNanos
                 || timestampNanos - entry.timestampNanos > MAX_AGE_NANOS
+                || (globalCoverageGapAt != Long.MIN_VALUE && timestampNanos >= globalCoverageGapAt
+                        && entry.timestampNanos < globalCoverageGapAt)
+                || (invalidatedAt != null && timestampNanos >= invalidatedAt)
                 || (entry.invalidatedAt != Long.MIN_VALUE && timestampNanos >= entry.invalidatedAt)) {
             return OptionalInt.empty();
         }
@@ -104,7 +126,7 @@ final class ChunkSnapshotHistory {
     synchronized boolean hasBaselineOrCoverageGap(int x, int z) {
         long key = key(Math.floorDiv(x, 16), Math.floorDiv(z, 16));
         return snapshots.containsKey(key) || truncatedChunks.contains(key)
-                || globalCoverageGapAt != Long.MIN_VALUE;
+                || invalidatedChunks.containsKey(key) || globalCoverageGapAt != Long.MIN_VALUE;
     }
 
     synchronized int size() { return snapshots.size(); }
@@ -113,6 +135,7 @@ final class ChunkSnapshotHistory {
     synchronized void clear() {
         snapshots.clear();
         truncatedChunks.clear();
+        invalidatedChunks.clear();
         storageBytes = 0L;
         globalCoverageGapAt = Long.MIN_VALUE;
     }
