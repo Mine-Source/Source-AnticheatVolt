@@ -137,11 +137,11 @@ public class ChunkData {
 				|| Math.floorMod(maxHeight, 16) != 0) {
 			throw new IllegalArgumentException("Dimension height must be a positive multiple of 16");
 		}
-		int count = (maxHeight - minHeight) / 16;
-		if (count < 1 || count > 256) {
+		long count = ((long) maxHeight - minHeight) / 16L;
+		if (count < 1L || count > 256L) {
 			throw new IllegalArgumentException("Unsupported dimension section count: " + count);
 		}
-		return count;
+		return (int) count;
 	}
 
 	private void read1_16() {
