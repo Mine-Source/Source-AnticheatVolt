@@ -38,13 +38,18 @@ public final class ChunkSnapshot {
 
     /** Returns a global protocol block-state ID, or throws outside this chunk. */
     public int getBlockStateId(int worldX, int worldY, int worldZ) {
-        int localX = worldX - (chunkX << 4);
-        int localZ = worldZ - (chunkZ << 4);
+        long localXLong = (long) worldX - ((long) chunkX * 16L);
+        long localZLong = (long) worldZ - ((long) chunkZ * 16L);
+        if (localXLong < 0L || localXLong > 15L || localZLong < 0L || localZLong > 15L) {
+            throw new IndexOutOfBoundsException("Block coordinate is outside this chunk snapshot");
+        }
+        int localX = (int) localXLong;
+        int localZ = (int) localZLong;
         if (localX < 0 || localX > 15 || localZ < 0 || localZ > 15
                 || worldY < minHeight || worldY >= maxHeight) {
             throw new IndexOutOfBoundsException("Block coordinate is outside this chunk snapshot");
         }
-        int sectionIndex = Math.floorDiv(worldY - minHeight, 16);
+        int sectionIndex = (int) (((long) worldY - minHeight) / 16L);
         int localY = Math.floorMod(worldY, 16);
         int packed = (localY << 8) | (localZ << 4) | localX;
         return sections[sectionIndex].stateIdAt(packed);
@@ -87,31 +92,35 @@ public final class ChunkSnapshot {
         private boolean built;
 
         private Builder(int chunkX, int chunkZ, int minHeight, int maxHeight) {
+            long height = (long) maxHeight - minHeight;
             if (minHeight >= maxHeight || Math.floorMod(minHeight, 16) != 0
                     || Math.floorMod(maxHeight, 16) != 0) {
                 throw new IllegalArgumentException("Chunk snapshot height must align to 16-block sections");
             }
-            int count = (maxHeight - minHeight) / 16;
-            if (count < 1 || count > MAX_SECTIONS) {
+            long sectionCount = height / 16L;
+            if (sectionCount < 1L || sectionCount > MAX_SECTIONS) {
                 throw new IllegalArgumentException("Unsupported chunk snapshot section count: " + count);
             }
             this.chunkX = chunkX;
             this.chunkZ = chunkZ;
             this.minHeight = minHeight;
             this.maxHeight = maxHeight;
+            int count = (int) sectionCount;
             this.stateIds = new int[count][];
             for (int i = 0; i < count; i++) stateIds[i] = new int[SECTION_BLOCKS];
         }
 
         public Builder setBlockStateId(int worldX, int worldY, int worldZ, int stateId) {
             ensureMutable();
-            int localX = worldX - (chunkX << 4);
-            int localZ = worldZ - (chunkZ << 4);
-            if (localX < 0 || localX > 15 || localZ < 0 || localZ > 15
+            long localXLong = (long) worldX - ((long) chunkX * 16L);
+            long localZLong = (long) worldZ - ((long) chunkZ * 16L);
+            if (localXLong < 0L || localXLong > 15L || localZLong < 0L || localZLong > 15L
                     || worldY < minHeight || worldY >= maxHeight || stateId < 0) {
                 throw new IllegalArgumentException("Invalid block coordinate or state ID");
             }
-            int section = Math.floorDiv(worldY - minHeight, 16);
+            int localX = (int) localXLong;
+            int localZ = (int) localZLong;
+            int section = (int) (((long) worldY - minHeight) / 16L);
             int packed = (Math.floorMod(worldY, 16) << 8) | (localZ << 4) | localX;
             stateIds[section][packed] = stateId;
             return this;
