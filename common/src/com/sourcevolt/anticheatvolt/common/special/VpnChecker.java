@@ -28,6 +28,7 @@ import com.sourcevolt.anticheatvolt.api.item.Materials;
 import com.sourcevolt.anticheatvolt.universal.Adapter;
 import com.sourcevolt.anticheatvolt.universal.SanctionnerType;
 import com.sourcevolt.anticheatvolt.universal.Scheduler;
+import com.sourcevolt.anticheatvolt.universal.ScheduledTask;
 import com.sourcevolt.anticheatvolt.universal.ban.Ban;
 import com.sourcevolt.anticheatvolt.universal.ban.BanManager;
 import com.sourcevolt.anticheatvolt.universal.detections.Special;
@@ -43,7 +44,7 @@ public class VpnChecker extends Special implements Listeners {
     private static final int MAX_FEED_BYTES = 8 * 1024 * 1024;
     private static final int MAX_FEED_LINES = 250_000;
     private static final AtomicBoolean REFRESH_IN_PROGRESS = new AtomicBoolean();
-    private static final AtomicBoolean REFRESH_TASK_REGISTERED = new AtomicBoolean();
+    private static volatile ScheduledTask refreshTask;
 
     private final Path databaseFolder = Adapter.getAdapter().getDataFolder().toPath().resolve("vpn-intelligence");
     private volatile Snapshot snapshot = Snapshot.empty();
@@ -54,16 +55,15 @@ public class VpnChecker extends Special implements Listeners {
         // from the GUI does not require a restart.
         boolean databaseEnabled = getConfig().getBoolean("database.enabled", true);
         if (databaseEnabled) loadLocalDatabase();
+        ScheduledTask previousRefreshTask = refreshTask;
+        if (previousRefreshTask != null) previousRefreshTask.cancel();
+        refreshTask = null;
         if (databaseEnabled && getConfig().getBoolean("database.auto-update", true)) {
-            if (shouldRefresh()) {
-                refreshAsync();
-            }
-            if (REFRESH_TASK_REGISTERED.compareAndSet(false, true)) {
-                long refreshHours = Math.max(1L, Math.min(720L,
-                        getConfig().getLong("database.refresh-hours", 24L)));
-                Scheduler.getInstance().runRepeatingAsync(this::refreshIfDue,
-                        Duration.ofMinutes(1), Duration.ofHours(refreshHours), "source-ip-intelligence");
-            }
+            if (shouldRefresh()) refreshAsync();
+            long refreshHours = Math.max(1L, Math.min(720L,
+                    getConfig().getLong("database.refresh-hours", 24L)));
+            refreshTask = Scheduler.getInstance().runRepeatingAsync(this::refreshIfDue,
+                    Duration.ofMinutes(1), Duration.ofHours(refreshHours), "source-ip-intelligence");
         }
     }
 
