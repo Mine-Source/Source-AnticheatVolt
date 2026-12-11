@@ -39,8 +39,8 @@ final class ChunkSnapshotHistory {
         if (snapshot == null) return;
         long key = key(snapshot.getChunkX(), snapshot.getChunkZ());
         Long invalidatedAt = invalidatedChunks.get(key);
-        if ((invalidatedAt != null && timestampNanos < invalidatedAt)
-                || timestampNanos < globalCoverageGapAt) return;
+        if ((invalidatedAt != null && timestampNanos <= invalidatedAt)
+                || timestampNanos <= globalCoverageGapAt) return;
         Entry previous = snapshots.get(key);
         if (previous != null && timestampNanos < previous.timestampNanos) return;
         long bytes = snapshot.estimatedStorageBytes();
@@ -58,7 +58,7 @@ final class ChunkSnapshotHistory {
         Entry entry = snapshots.get(key(Math.floorDiv(x, 16), Math.floorDiv(z, 16)));
         if (entry == null || timestampNanos < entry.timestampNanos) return;
         if (stateId < 0) {
-            invalidateEntry(entry, timestampNanos);
+            invalidate(chunkX, chunkZ, timestampNanos);
             return;
         }
         if (entry.invalidatedAt != Long.MIN_VALUE && timestampNanos >= entry.invalidatedAt) return;
@@ -144,6 +144,9 @@ final class ChunkSnapshotHistory {
         for (Entry entry : snapshots.values()) {
             if (timestampNanos >= entry.timestampNanos) invalidateEntry(entry, timestampNanos);
         }
+        // Also fence snapshots captured before this gap but still waiting in
+        // the entity-scheduler queue, including chunks with no current entry.
+        globalCoverageGapAt = Math.max(globalCoverageGapAt, timestampNanos);
     }
 
     private static void invalidateEntry(Entry entry, long timestampNanos) {
