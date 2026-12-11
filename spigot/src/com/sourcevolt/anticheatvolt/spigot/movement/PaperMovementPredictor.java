@@ -47,17 +47,17 @@ public final class PaperMovementPredictor {
         int supportX = floor(from.getX());
         int supportY = floor(from.getY() - 0.01D);
         int supportZ = floor(from.getZ());
-        Material supportMaterial = Material.AIR;
-        double friction = 0.6D;
-        if (player.getWorld().isChunkLoaded(supportX >> 4, supportZ >> 4)
-                && supportY >= player.getWorld().getMinHeight()
-                && supportY < player.getWorld().getMaxHeight()) {
-            Block support = player.getWorld().getBlockAt(supportX, supportY, supportZ);
-            supportMaterial = support.getType();
-            friction = Math.max(0.0D, Math.min(1.2D, supportMaterial.getSlipperiness()));
+        if (!player.getWorld().isChunkLoaded(supportX >> 4, supportZ >> 4)
+                || supportY < player.getWorld().getMinHeight()
+                || supportY >= player.getWorld().getMaxHeight()) {
+            return false;
         }
+        Block support = player.getWorld().getBlockAt(supportX, supportY, supportZ);
+        Material supportMaterial = support.getType();
+        double friction = Math.max(0.0D, Math.min(1.2D, supportMaterial.getSlipperiness()));
 
         boolean onGround = player.isOnGround();
+        if (onGround && supportMaterial.isAir()) return false;
         // Water travel has additional vanilla inputs (swim state, depth
         // strider, dolphins grace and fluid flow) not represented by this
         // model. Such frames are excluded above rather than calibrated as air. 
