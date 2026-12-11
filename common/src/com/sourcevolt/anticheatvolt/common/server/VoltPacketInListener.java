@@ -10,6 +10,7 @@ import com.sourcevolt.anticheatvolt.api.item.Materials;
 import com.sourcevolt.anticheatvolt.api.packets.PacketType;
 import com.sourcevolt.anticheatvolt.api.packets.packet.NPacket;
 import com.sourcevolt.anticheatvolt.api.packets.packet.playin.NPacketPlayInFlying;
+import com.sourcevolt.anticheatvolt.api.packets.packet.playin.NPacketPlayInUseEntity;
 
 /**
  * Updates the anticheat's packet-derived player state.
@@ -29,7 +30,9 @@ public class VoltPacketInListener implements Listeners {
 		VoltPlayer np = VoltPlayer.getVoltPlayer(p);
 		PacketType type = packet.getPacketType();
 
-		if (type == PacketType.Client.USE_ENTITY) {
+		if (type == PacketType.Client.USE_ENTITY
+				&& packet instanceof NPacketPlayInUseEntity
+				&& ((NPacketPlayInUseEntity) packet).action == NPacketPlayInUseEntity.EnumEntityUseAction.ATTACK) {
 			np.markAttacking();
 		}
 
