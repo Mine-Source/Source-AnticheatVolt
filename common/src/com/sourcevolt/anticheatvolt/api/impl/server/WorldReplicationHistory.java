@@ -325,7 +325,12 @@ public final class WorldReplicationHistory {
      * a partial journal as a complete client view.
      */
     public synchronized void invalidateBlockHistory() {
-        globalBlockHistoryGapAt = Math.max(globalBlockHistoryGapAt, System.nanoTime());
+        invalidateBlockHistory(System.nanoTime());
+    }
+
+    /** Deterministic timestamp overload for ordered replication sources and tests. */
+    public synchronized void invalidateBlockHistory(long timestampNanos) {
+        globalBlockHistoryGapAt = Math.max(globalBlockHistoryGapAt, timestampNanos);
     }
 
     public synchronized void clear() {
