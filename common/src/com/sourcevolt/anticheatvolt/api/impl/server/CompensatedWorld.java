@@ -69,6 +69,11 @@ public class CompensatedWorld extends World {
         chunkSnapshots.invalidate(chunkX, chunkZ, timestampNanos);
     }
 
+    /** Replays an exact outbound protocol block-state update for this viewer. */
+    public void recordBlockStateChange(int x, int y, int z, int stateId, long timestampNanos) {
+        chunkSnapshots.recordStateChange(x, y, z, stateId, timestampNanos);
+    }
+
     /** Exact protocol state ID from this player's delivered chunk view; empty means unknown. */
     public OptionalInt getBlockStateIdAtTime(int x, int y, int z, long timestampNanos) {
         return chunkSnapshots.stateIdAt(x, y, z, timestampNanos);
