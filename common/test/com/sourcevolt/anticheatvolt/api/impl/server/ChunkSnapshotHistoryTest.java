@@ -123,4 +123,20 @@ class ChunkSnapshotHistoryTest {
         assertTrue(history.stateIdAt(32, 0, 0, 200L).isEmpty());
     }
 
+    @Test
+    void evictedBaselinesLeaveAChunkCoverageGapUntilThatChunkIsResnapshotted() {
+        ChunkSnapshotHistory history = new ChunkSnapshotHistory();
+        history.record(ChunkSnapshot.builder(0, 0, 0, 16).build(), 1L);
+        for (int chunkX = 1; chunkX <= 64; chunkX++) {
+            history.record(ChunkSnapshot.builder(chunkX, 0, 0, 16).build(), chunkX + 1L);
+        }
+
+        assertTrue(history.hasBaselineOrCoverageGap(0, 0));
+        assertTrue(history.stateIdAt(0, 0, 0, 100L).isEmpty());
+
+        history.record(ChunkSnapshot.builder(0, 0, 0, 16)
+                .setBlockStateId(0, 0, 0, 13).build(), 100L);
+        assertEquals(OptionalInt.of(13), history.stateIdAt(0, 0, 0, 101L));
+    }
+
 }
