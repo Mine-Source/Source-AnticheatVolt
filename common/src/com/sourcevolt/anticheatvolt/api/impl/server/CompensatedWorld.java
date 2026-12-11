@@ -3,7 +3,8 @@ package com.sourcevolt.anticheatvolt.api.impl.server;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;\nimport java.util.OptionalInt;
+import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 
