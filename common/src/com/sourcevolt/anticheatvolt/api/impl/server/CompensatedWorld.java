@@ -84,6 +84,11 @@ public class CompensatedWorld extends World {
         return chunkSnapshots.stateIdAt(x, y, z, timestampNanos);
     }
 
+    /** True when a viewer baseline existed or coverage was evicted/invalidated for this chunk. */
+    public boolean hasChunkSnapshotCoverageOrGap(int x, int z) {
+        return chunkSnapshots.hasBaselineOrCoverageGap(x, z);
+    }
+
     public int getTrackedChunkSnapshotCount() { return chunkSnapshots.size(); }
     public long getChunkSnapshotStorageBytes() { return chunkSnapshots.storageBytes(); }
 
@@ -108,8 +113,12 @@ public class CompensatedWorld extends World {
                     : Optional.of(new CompensatedBlock(new Location(this, x, y, z), material));
         }
 
+        // Never fall back to server mutation events when a modern viewer
+        // baseline existed but is currently invalid or has been evicted.
+        if (chunkSnapshots.hasBaselineOrCoverageGap(x, z)) return Optional.empty();
+
         // Legacy block-event history remains a conservative fallback only when
-        // no modern per-viewer chunk baseline is available.
+        // no modern per-viewer chunk baseline or known coverage gap exists.
         String materialId = replicationHistory.blockStateAt(getName(), x, y, z, timestampNanos);
         if (materialId == null) return Optional.empty();
         Material material = ItemRegistrar.getInstance().get(materialId);
