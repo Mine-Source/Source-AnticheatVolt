@@ -1,0 +1,65 @@
+package com.sourcevolt.anticheatvolt.api.impl.server;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.OptionalInt;
+
+import org.junit.jupiter.api.Test;
+
+import com.sourcevolt.anticheatvolt.api.block.data.ChunkSnapshot;
+
+class ChunkSnapshotHistoryTest {
+
+    @Test
+    void resolvesOnlyTheSnapshotDeliveredToThisViewerAndHonorsNegativeClockOrigins() {
+        ChunkSnapshotHistory history = new ChunkSnapshotHistory();
+        ChunkSnapshot snapshot = ChunkSnapshot.builder(-2, 3, -64, 320)
+                .setBlockStateId(-31, -1, 49, 19_842)
+                .build();
+
+        history.record(snapshot, -500L);
+
+        assertEquals(OptionalInt.of(19_842), history.stateIdAt(-31, -1, 49, -400L));
+        assertTrue(history.stateIdAt(-31, -1, 49, -600L).isEmpty());
+        assertEquals(1, history.size());
+        assertTrue(history.storageBytes() > 0L);
+    }
+
+    @Test
+    void invalidationPreservesQueriesBeforeTheObservedClientUpdateAndFailsClosedAfterIt() {
+        ChunkSnapshotHistory history = new ChunkSnapshotHistory();
+        ChunkSnapshot snapshot = ChunkSnapshot.builder(0, 0, 0, 16)
+                .setBlockStateId(1, 2, 3, 42)
+                .build();
+
+        history.record(snapshot, 100L);
+        history.invalidate(0, 0, 200L);
+
+        assertEquals(OptionalInt.of(42), history.stateIdAt(1, 2, 3, 199L));
+        assertTrue(history.stateIdAt(1, 2, 3, 200L).isEmpty());
+    }
+
+    @Test
+    void aNewlyDeliveredSnapshotRestoresCoverageAfterAnOlderInvalidation() {
+        ChunkSnapshotHistory history = new ChunkSnapshotHistory();
+        history.record(ChunkSnapshot.builder(1, -1, 0, 16).build(), 100L);
+        history.invalidate(1, -1, 200L);
+        history.record(ChunkSnapshot.builder(1, -1, 0, 16)
+                .setBlockStateId(16, 0, -16, 7).build(), 300L);
+
+        assertEquals(OptionalInt.of(7), history.stateIdAt(16, 0, -16, 301L));
+        assertTrue(history.stateIdAt(16, 0, -16, 250L).isEmpty());
+    }
+
+    @Test
+    void clearReleasesAllRetainedSnapshotAccounting() {
+        ChunkSnapshotHistory history = new ChunkSnapshotHistory();
+        history.record(ChunkSnapshot.builder(0, 0, 0, 16).build(), 1L);
+        history.clear();
+
+        assertEquals(0, history.size());
+        assertEquals(0L, history.storageBytes());
+        assertTrue(history.stateIdAt(0, 0, 0, 2L).isEmpty());
+    }
+}
