@@ -24,6 +24,22 @@ class MovementCalibrationHistoryTest {
     }
 
     @Test
+    void rejectsOverflowedResidualsAndKeepsLargeFiniteMeanStable() {
+        assertThrows(IllegalArgumentException.class, () -> new MovementCalibrationHistory.Sample(
+                1, "world", "STONE", Double.MAX_VALUE, 0, 0, -Double.MAX_VALUE, 0, 0,
+                0.6, 1, 0, true, false, false, false, false, false));
+
+        MovementCalibrationHistory history = new MovementCalibrationHistory(8);
+        for (int i = 0; i < 8; i++) {
+            history.add(new MovementCalibrationHistory.Sample(1, "world", "STONE",
+                    Double.MAX_VALUE, 0, 0, 0, 0, 0, 0.6, 1, 0,
+                    true, false, false, false, false, false));
+        }
+        assertEquals(Double.MAX_VALUE, history.meanResidual(), 0.0D);
+        assertTrue(Double.isFinite(history.percentileResidual(0.95D)));
+    }
+
+    @Test
     void validatesSampleAndPercentileBounds() {
         MovementCalibrationHistory history = new MovementCalibrationHistory();
         assertEquals(0.0D, history.meanResidual());
