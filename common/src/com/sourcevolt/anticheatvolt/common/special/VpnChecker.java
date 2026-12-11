@@ -46,6 +46,7 @@ public class VpnChecker extends Special implements Listeners {
     private static final String TOR_EXITS = "https://check.torproject.org/torbulkexitlist";
     private static final int MAX_FEED_BYTES = 8 * 1024 * 1024;
     private static final int MAX_FEED_LINES = 250_000;
+    private static final long MAX_SNAPSHOT_BYTES = 5L * MAX_FEED_BYTES + 1024L * 1024L;
     private static final int MIN_VPN_RANGES = 1_000;
     private static final int MIN_HOSTING_RANGES = 1_000;
     private static final int MIN_TOR_ADDRESSES = 100;
@@ -141,6 +142,9 @@ public class VpnChecker extends Special implements Listeners {
     }
 
     private Snapshot readSnapshot() throws IOException, NoSuchAlgorithmException {
+        if (Files.size(snapshotFile) > MAX_SNAPSHOT_BYTES) {
+            throw new IOException("IP intelligence snapshot exceeds the configured size limit");
+        }
         String content = Files.readString(snapshotFile, StandardCharsets.UTF_8);
         int firstBreak = content.indexOf('\n');
         int secondBreak = firstBreak < 0 ? -1 : content.indexOf('\n', firstBreak + 1);
