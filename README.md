@@ -77,7 +77,7 @@ Additional per-feature permissions are documented in the generated `config.yml`.
 - Main configuration: `plugins/SourceAnticheatVolt/config.yml`
 - Ban configuration: `plugins/SourceAnticheatVolt/bans.yml`
 - Warning configuration: `plugins/SourceAnticheatVolt/warns.yml`
-- Detection modules: `plugins/SourceAnticheatVolt/modules/`
+- Detection modules: `plugins/SourceAnticheatVolt/modules/`\n- Local IP intelligence: `plugins/SourceAnticheatVolt/vpn-intelligence/`
 - Language files: `plugins/SourceAnticheatVolt/lang/`
 
 Back up the complete plugin data folder before updating. The bundled configuration resources live in `common/resources/assets/sourceanticheatvolt`; detection-specific settings live in `common/resources/modules`.
@@ -127,7 +127,7 @@ Automatic kick, auto-ban and setback actions require the opt-in setting `punishm
 
 ## Privacy and network behavior
 
-The project does not include telemetry. Webhooks, database connections and optional integrations perform network operations only when configured by the administrator. The McLeaks check is disabled by default and contacts its external service only when enabled. VPN/IP reputation lookup is currently unavailable and fails open; no external provider is contacted. MySQL driver retrieval is conditional on MySQL storage being enabled and is size-bounded to 16 MiB before checksum verification.
+The project does not include telemetry. Webhooks, database connections and optional integrations perform network operations only when configured by the administrator. The McLeaks check is disabled by default and contacts its external service only when enabled. VPN, Tor-exit and hosting reputation is matched locally; an optional background updater downloads public IP-range feeds without transmitting player addresses. Hosting membership alone never triggers sanctions. The VPN Checker special is disabled by default. See [IP Intelligence sources, licensing and configuration](docs/IP_INTELLIGENCE.md). MySQL driver retrieval is conditional on MySQL storage being enabled and is size-bounded to 16 MiB before checksum verification.
 
 ## Credits and licensing
 
