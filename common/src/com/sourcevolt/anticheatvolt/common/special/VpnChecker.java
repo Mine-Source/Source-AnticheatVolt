@@ -9,6 +9,7 @@ import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -26,6 +27,7 @@ import com.sourcevolt.anticheatvolt.api.events.player.LoginEvent.Result;
 import com.sourcevolt.anticheatvolt.api.item.Materials;
 import com.sourcevolt.anticheatvolt.universal.Adapter;
 import com.sourcevolt.anticheatvolt.universal.SanctionnerType;
+import com.sourcevolt.anticheatvolt.universal.Scheduler;
 import com.sourcevolt.anticheatvolt.universal.ban.Ban;
 import com.sourcevolt.anticheatvolt.universal.ban.BanManager;
 import com.sourcevolt.anticheatvolt.universal.detections.Special;
@@ -41,6 +43,7 @@ public class VpnChecker extends Special implements Listeners {
     private static final int MAX_FEED_BYTES = 8 * 1024 * 1024;
     private static final int MAX_FEED_LINES = 250_000;
     private static final AtomicBoolean REFRESH_IN_PROGRESS = new AtomicBoolean();
+    private static final AtomicBoolean REFRESH_TASK_REGISTERED = new AtomicBoolean();
 
     private final Path databaseFolder = Adapter.getAdapter().getDataFolder().toPath().resolve("vpn-intelligence");
     private volatile Snapshot snapshot = Snapshot.empty();
@@ -51,15 +54,16 @@ public class VpnChecker extends Special implements Listeners {
         // so enabling it from the GUI does not require a restart.
         loadLocalDatabase();
         if (getConfig().getBoolean("database.enabled", true)
-                && getConfig().getBoolean("database.auto-update", true) && shouldRefresh()
-                && REFRESH_IN_PROGRESS.compareAndSet(false, true)) {
-            CompletableFuture.runAsync(() -> {
-                try {
-                    refreshDatabase();
-                } finally {
-                    REFRESH_IN_PROGRESS.set(false);
-                }
-            });
+                && getConfig().getBoolean("database.auto-update", true)) {
+            if (shouldRefresh()) {
+                refreshAsync();
+            }
+            if (REFRESH_TASK_REGISTERED.compareAndSet(false, true)) {
+                long refreshHours = Math.max(1L, Math.min(720L,
+                        getConfig().getLong("database.refresh-hours", 24L)));
+                Scheduler.getInstance().runRepeatingAsync(this::refreshIfDue,
+                        Duration.ofMinutes(1), Duration.ofHours(refreshHours), "source-ip-intelligence");
+            }
         }
     }
 
@@ -75,6 +79,21 @@ public class VpnChecker extends Special implements Listeners {
         if (result.isVPN() || result.isProxy()) {
             manageVpn(event, result);
         }
+    }
+
+    private void refreshAsync() {
+        if (!REFRESH_IN_PROGRESS.compareAndSet(false, true)) return;
+        CompletableFuture.runAsync(() -> {
+            try {
+                refreshDatabase();
+            } finally {
+                REFRESH_IN_PROGRESS.set(false);
+            }
+        });
+    }
+
+    private void refreshIfDue() {
+        if (shouldRefresh()) refreshAsync();
     }
 
     private void loadLocalDatabase() {
