@@ -55,7 +55,9 @@ final class ChunkSnapshotHistory {
     }
 
     synchronized void recordStateChange(int x, int y, int z, int stateId, long timestampNanos) {
-        Entry entry = snapshots.get(key(Math.floorDiv(x, 16), Math.floorDiv(z, 16)));
+        int chunkX = Math.floorDiv(x, 16);
+        int chunkZ = Math.floorDiv(z, 16);
+        Entry entry = snapshots.get(key(chunkX, chunkZ));
         if (entry == null || timestampNanos < entry.timestampNanos) return;
         if (stateId < 0) {
             invalidate(chunkX, chunkZ, timestampNanos);
@@ -64,12 +66,12 @@ final class ChunkSnapshotHistory {
         if (entry.invalidatedAt != Long.MIN_VALUE && timestampNanos >= entry.invalidatedAt) return;
         if (!entry.updates.isEmpty()
                 && timestampNanos < entry.updates.get(entry.updates.size() - 1).timestampNanos) {
-            invalidateEntry(entry, timestampNanos);
+            invalidate(chunkX, chunkZ, timestampNanos);
             return;
         }
         if (entry.updates.size() >= MAX_UPDATES_PER_CHUNK
                 || storageBytes > MAX_BYTES - APPROXIMATE_UPDATE_BYTES) {
-            invalidateEntry(entry, timestampNanos);
+            invalidate(chunkX, chunkZ, timestampNanos);
             return;
         }
         entry.updates.add(new StateUpdate(x, y, z, stateId, timestampNanos));
