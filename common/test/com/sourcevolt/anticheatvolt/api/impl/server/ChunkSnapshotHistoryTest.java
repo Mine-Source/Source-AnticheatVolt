@@ -146,6 +146,31 @@ class ChunkSnapshotHistoryTest {
     }
 
     @Test
+    void delayedOlderSnapshotCannotResurrectAChunkAfterItsInvalidation() {
+        ChunkSnapshotHistory history = new ChunkSnapshotHistory();
+        history.invalidate(5, -3, 200L);
+        history.record(ChunkSnapshot.builder(5, -3, 0, 16)
+                .setBlockStateId(80, 0, -48, 11).build(), 100L);
+
+        assertTrue(history.stateIdAt(80, 0, -48, 250L).isEmpty());
+        assertTrue(history.hasBaselineOrCoverageGap(80, -48));
+
+        history.record(ChunkSnapshot.builder(5, -3, 0, 16)
+                .setBlockStateId(80, 0, -48, 17).build(), 300L);
+        assertEquals(OptionalInt.of(17), history.stateIdAt(80, 0, -48, 301L));
+    }
+
+    @Test
+    void olderInvalidationCannotInvalidateANewerDeliveredSnapshot() {
+        ChunkSnapshotHistory history = new ChunkSnapshotHistory();
+        history.record(ChunkSnapshot.builder(2, 4, 0, 16)
+                .setBlockStateId(32, 0, 64, 23).build(), 300L);
+        history.invalidate(2, 4, 200L);
+
+        assertEquals(OptionalInt.of(23), history.stateIdAt(32, 0, 64, 301L));
+    }
+
+    @Test
     void concurrentViewerSnapshotUpdatesRemainBoundedAndConsistent() throws Exception {
         ChunkSnapshotHistory history = new ChunkSnapshotHistory();
         ExecutorService pool = Executors.newFixedThreadPool(4);
