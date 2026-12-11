@@ -12,6 +12,7 @@ import com.sourcevolt.anticheatvolt.api.packets.packet.playout.NPacketPlayOutBlo
 import com.sourcevolt.anticheatvolt.api.packets.packet.playout.NPacketPlayOutCustomPayload;
 import com.sourcevolt.anticheatvolt.api.packets.packet.playout.NPacketPlayOutEntityTeleport;
 import com.sourcevolt.anticheatvolt.api.packets.packet.playout.NPacketPlayOutMultiBlockChange;
+import com.sourcevolt.anticheatvolt.api.packets.packet.playout.NPacketPlayOutUnloadChunk;
 import com.sourcevolt.anticheatvolt.universal.Adapter;
 import com.sourcevolt.anticheatvolt.universal.logger.Debug;
 
