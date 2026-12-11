@@ -47,13 +47,13 @@ public class VoltPacketOutListener implements Listeners {
 				}
 			} else {
 				// Bulk/legacy chunk packets do not expose a complete modern baseline.
-				w.getReplicationHistory().invalidateBlockHistory();
+				w.getReplicationHistory().invalidateBlockHistory(e.getTimestampNanos());
 			}
 		} else if(type.equals(PacketType.Server.BLOCK_CHANGE)) {
 			NPacketPlayOutBlockChange change = (NPacketPlayOutBlockChange) packet;
 			CompensatedWorld w = p.getWorld();
 			if (w == null) return;
-			long now = System.nanoTime();
+			long now = e.getTimestampNanos();
 			if (change.stateId >= 0L && change.stateId <= Integer.MAX_VALUE) {
 				w.recordBlockStateChange(change.pos.getX(), change.pos.getY(), change.pos.getZ(),
 						(int) change.stateId, now);
@@ -77,7 +77,7 @@ public class VoltPacketOutListener implements Listeners {
 			if (w == null) return;
 			long compensationWindow = Math.max(1L, p.getPing());
 			boolean incomplete = false;
-			long now = System.nanoTime();
+			long now = e.getTimestampNanos();
 			for (java.util.Map.Entry<com.sourcevolt.anticheatvolt.api.block.BlockPosition, Integer> state
 					: change.blockStateIds.entrySet()) {
 				com.sourcevolt.anticheatvolt.api.block.BlockPosition pos = state.getKey();
@@ -97,12 +97,12 @@ public class VoltPacketOutListener implements Listeners {
 				com.sourcevolt.anticheatvolt.api.block.BlockPosition pos = entry.getKey();
 				w.addTimingBlock(compensationWindow, material, pos.getX(), pos.getY(), pos.getZ());
 			}
-			if (incomplete) w.getReplicationHistory().invalidateBlockHistory();
+			if (incomplete) w.getReplicationHistory().invalidateBlockHistory(e.getTimestampNanos());
 		} else if(type.equals(PacketType.Server.UNLOAD_CHUNK)) {
 			NPacketPlayOutUnloadChunk unload = (NPacketPlayOutUnloadChunk) packet;
 			CompensatedWorld w = p.getWorld();
 			if (w != null) {
-				long now = System.nanoTime();
+				long now = e.getTimestampNanos();
 				w.invalidateChunkSnapshot(unload.x, unload.y, now);
 				w.getReplicationHistory().recordChunkUnload(w.getName(), unload.x, unload.y, now);
 			}
