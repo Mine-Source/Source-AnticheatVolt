@@ -205,7 +205,7 @@ public class VpnChecker extends Special implements Listeners {
     }
 
     private void appendRecords(StringBuilder target, String category, List<String> records) {
-        for (String record : records) target.append(category).append('|').append(record).append('\\n');
+        for (String record : records) target.append(category).append('|').append(record).append('\n');
     }
 
     private boolean shouldRefresh() {
