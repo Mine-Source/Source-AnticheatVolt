@@ -37,13 +37,13 @@ public class VoltPacketOutListener implements Listeners {
 				com.sourcevolt.anticheatvolt.api.block.data.ChunkSnapshot snapshot =
 						chunk == null ? null : chunk.getChunkSnapshot();
 				if (snapshot != null) {
-					long now = System.nanoTime();
+					long now = e.getTimestampNanos();
 					w.recordChunkSnapshot(snapshot, now);
 					w.getReplicationHistory().recordChunkBoundary(w.getName(),
 							chunk.chunkX, chunk.chunkZ, now);
 				} else {
-					w.getReplicationHistory().invalidateBlockHistory();
-					if (chunk != null) w.invalidateChunkSnapshot(chunk.chunkX, chunk.chunkZ, System.nanoTime());
+					w.getReplicationHistory().invalidateBlockHistory(e.getTimestampNanos());
+					if (chunk != null) w.invalidateChunkSnapshot(chunk.chunkX, chunk.chunkZ, e.getTimestampNanos());
 				}
 			} else {
 				// Bulk/legacy chunk packets do not expose a complete modern baseline.
