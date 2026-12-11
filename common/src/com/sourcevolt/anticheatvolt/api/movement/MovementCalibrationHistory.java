@@ -34,9 +34,15 @@ public final class MovementCalibrationHistory {
 
     public synchronized double meanResidual() {
         if (size == 0) return 0.0D;
-        double sum = 0.0D;
-        for (Sample sample : snapshot()) sum += sample.residual;
-        return sum / size;
+        // Incremental mean avoids overflowing an otherwise valid bounded
+        // residual window when several large, finite samples are present.
+        double mean = 0.0D;
+        int count = 0;
+        for (Sample sample : snapshot()) {
+            count++;
+            mean += (sample.residual - mean) / count;
+        }
+        return mean;
     }
 
     public synchronized double percentileResidual(double percentile) {
@@ -84,7 +90,10 @@ public final class MovementCalibrationHistory {
             this.predictedX = predictedX; this.predictedY = predictedY; this.predictedZ = predictedZ;
             this.observedX = observedX; this.observedY = observedY; this.observedZ = observedZ;
             double dx = predictedX - observedX, dy = predictedY - observedY, dz = predictedZ - observedZ;
-            this.residual = Math.sqrt(dx * dx + dy * dy + dz * dz);
+            this.residual = Math.hypot(dx, dy, dz);
+            if (!Double.isFinite(this.residual)) {
+                throw new IllegalArgumentException("Movement calibration residual exceeds the finite numeric range");
+            }
             this.surfaceFriction = surfaceFriction; this.forwardInput = forwardInput; this.strafeInput = strafeInput;
             this.onGround = onGround; this.inWater = inWater; this.climbing = climbing;
             this.sprinting = sprinting; this.sneaking = sneaking; this.jumping = jumping;
