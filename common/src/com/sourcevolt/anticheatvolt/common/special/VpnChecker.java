@@ -187,11 +187,11 @@ public class VpnChecker extends Special implements Listeners {
         appendRecords(payload, "hosting6", hosting6);
         appendRecords(payload, "tor", tor);
         String data = payload.toString();
+        Path temporary = databaseFolder.resolve("ip-intelligence.snapshot.tmp");
         try {
             String checksum = Base64.getEncoder().encodeToString(
                     MessageDigest.getInstance("SHA-256").digest(data.getBytes(StandardCharsets.UTF_8)));
-            String content = SNAPSHOT_HEADER + "\n" + checksum + "\n" + data;
-            Path temporary = databaseFolder.resolve("ip-intelligence.snapshot.tmp");
+            String content = SNAPSHOT_HEADER + "\\n" + checksum + "\\n" + data;
             Files.writeString(temporary, content, StandardCharsets.UTF_8);
             try {
                 Files.move(temporary, snapshotFile, StandardCopyOption.REPLACE_EXISTING,
@@ -201,6 +201,8 @@ public class VpnChecker extends Special implements Listeners {
             }
         } catch (NoSuchAlgorithmException impossible) {
             throw new IllegalStateException("SHA-256 is unavailable", impossible);
+        } finally {
+            Files.deleteIfExists(temporary);
         }
     }
 
@@ -230,6 +232,9 @@ public class VpnChecker extends Special implements Listeners {
             List<String> hosting6 = downloadOptional(HOSTING_IPV6, snapshot.hosting6, 10);
             List<String> tor = downloadOptional(TOR_EXITS, snapshot.torAddresses, MIN_TOR_ADDRESSES);
 
+            if (buildIndex(vpn4).size() < MIN_VPN_RANGES || buildIndex(vpn6).size() < 10) {
+                throw new IOException("VPN IPv4/IPv6 feeds contained too few valid network ranges");
+            }
             Snapshot candidate = createSnapshot(vpn4, vpn6, hosting4, hosting6, tor);
             if (candidate.vpn.size() < MIN_VPN_RANGES) {
                 throw new IOException("VPN feeds contained too few valid network ranges");
@@ -260,7 +265,7 @@ public class VpnChecker extends Special implements Listeners {
                 throw new IOException("Optional feed contains too few valid ranges");
             }
             return downloaded;
-        } catch (IOException failure) {
+        } catch (IOException | RuntimeException failure) {
             Adapter.getAdapter().getLogger().warn("Optional IP feed unavailable or invalid; retaining last known-good data.");
             return previous;
         }
@@ -308,7 +313,16 @@ public class VpnChecker extends Special implements Listeners {
     @SafeVarargs
     private final IpRangeIndex buildIndex(List<String>... feeds) {
         IpRangeIndex index = new IpRangeIndex();
-        for (List<String> feed : feeds) index.addAll(feed);
+        for (List<String> feed : feeds) {
+            for (String line : feed) {
+                if (line == null || line.isBlank() || line.trim().startsWith("#")) continue;
+                try {
+                    index.add(line);
+                } catch (RuntimeException malformed) {
+                    throw new IllegalArgumentException("IP intelligence feed contains an invalid CIDR entry", malformed);
+                }
+            }
+        }
         index.seal();
         return index;
     }
