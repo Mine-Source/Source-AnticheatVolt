@@ -69,6 +69,11 @@ public class CompensatedWorld extends World {
         chunkSnapshots.invalidate(chunkX, chunkZ, timestampNanos);
     }
 
+    /** Invalidates all delivered chunk baselines after an uninspected outbound packet. */
+    public void invalidateAllChunkSnapshots(long timestampNanos) {
+        chunkSnapshots.invalidateAll(timestampNanos);
+    }
+
     /** Replays an exact outbound protocol block-state update for this viewer. */
     public void recordBlockStateChange(int x, int y, int z, int stateId, long timestampNanos) {
         chunkSnapshots.recordStateChange(x, y, z, stateId, timestampNanos);
