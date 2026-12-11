@@ -48,12 +48,17 @@ public class NettyEncoderHandler extends ChannelOutboundHandlerAdapter {
 	@Override
 	public void write(ChannelHandlerContext ctx, Object obj, ChannelPromise promise) throws Exception {
 		try {
-			if (obj instanceof ByteBuf && ((ByteBuf) obj).readableBytes() <= MAX_INSPECTED_PACKET_SIZE) {
+			if (obj instanceof ByteBuf) {
+				int packetSize = ((ByteBuf) obj).readableBytes();
+				if (packetSize > MAX_INSPECTED_PACKET_SIZE) {
+					invalidateReplicationCoverage();
+				} else {
 				ByteBuf msg = ((ByteBuf) obj).copy();
 				int pending = pendingInspections.incrementAndGet();
 				if (pending > MAX_PENDING_INSPECTIONS) {
 					pendingInspections.decrementAndGet();
 					msg.release();
+					invalidateReplicationCoverage();
 				} else {
 					AtomicBoolean completed = new AtomicBoolean();
 					Runnable release = () -> {
@@ -74,6 +79,7 @@ public class NettyEncoderHandler extends ChannelOutboundHandlerAdapter {
 								}
 							} catch (Exception e) {
 								Adapter.getAdapter().getLogger().printError("Failed to read packet and call event", e);
+								invalidateReplicationCoverage();
 							} finally {
 								release.run();
 							}
@@ -83,10 +89,32 @@ public class NettyEncoderHandler extends ChannelOutboundHandlerAdapter {
 						throw schedulingError;
 					}
 				}
+				}
 			}
 		} catch (Throwable e) { // manage error myself to let everything continue
+			invalidateReplicationCoverage();
 			NettyHandlerCommon.manageError(ctx, e, "internal sending");
 		}
 		super.write(ctx, obj, promise); // let server manage it
+	}
+
+	/**
+	 * Packet inspection is intentionally bounded. If a packet is skipped or
+	 * cannot be decoded, invalidate historical world coverage on the player's
+	 * entity scheduler rather than letting a stale chunk baseline survive.
+	 */
+	private void invalidateReplicationCoverage() {
+		try {
+			Adapter.getAdapter().getScheduler().runEntity(p, () -> {
+				if (np.isDisconnecting()) return;
+				com.sourcevolt.anticheatvolt.api.impl.server.CompensatedWorld world = p.getWorld();
+				if (world == null) return;
+				long now = System.nanoTime();
+				world.getReplicationHistory().invalidateBlockHistory(now);
+				world.invalidateAllChunkSnapshots(now);
+			}, () -> {});
+		} catch (Throwable ignored) {
+			// The normal packet path must never be blocked by a failed diagnostic task.
+		}
 	}
 }
