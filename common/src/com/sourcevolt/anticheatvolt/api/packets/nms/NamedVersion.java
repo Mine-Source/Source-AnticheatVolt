@@ -196,6 +196,11 @@ public abstract class NamedVersion {
 	 * @param id the ID of the material
 	 * @return the material of the given id
 	 */
+	/** Returns whether the bundled protocol table contains this exact block-state ID. */
+	public boolean hasMaterialStateId(int id) {
+		return materials.containsKey(id);
+	}
+
 	public Material getMaterial(int id) {
 		Material material = materials.get(id);
 		if (material != null) return material;
