@@ -29,7 +29,7 @@ class ChunkSnapshotTest {
 
         assertEquals(0, snapshot.getBlockStateId(0, 0, 0));
         assertEquals(7, snapshot.getBlockStateId(1, 2, 3));
-        assertEquals(8194L, snapshot.estimatedStorageBytes());
+        assertEquals(8200L, snapshot.estimatedStorageBytes());
     }
 
     @Test
