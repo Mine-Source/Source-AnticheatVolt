@@ -24,6 +24,12 @@ public class VoltPacketOutListener implements Listeners {
 		if(!e.hasPlayer())
 			return;
 		Player p = e.getPlayer();
+		CompensatedWorld currentWorld = p.getWorld();
+		if (currentWorld != null && e.getTimestampNanos() < currentWorld.getWorldSessionStartedAtNanos()) {
+			// A delayed inspection from the previous world session must never
+			// contaminate the newly created per-viewer world history.
+			return;
+		}
 		NPacket packet = (NPacket) e.getPacket();
 		PacketType type = packet.getPacketType();
 		if (type.equals(PacketType.Server.MAP_CHUNK)
