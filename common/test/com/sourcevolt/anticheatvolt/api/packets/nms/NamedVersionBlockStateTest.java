@@ -24,6 +24,9 @@ class NamedVersionBlockStateTest {
         Material last = version.material(13);
         assertEquals("oak_stairs", first.getId());
         assertEquals("oak_stairs", last.getId());
+        assertTrue(version.hasMaterialStateId(10));
+        assertTrue(version.hasMaterialStateId(13));
+        assertTrue(!version.hasMaterialStateId(14));
         assertTrue(first.isSolid());
         assertTrue(!first.isTransparent());
         assertEquals("air", version.material(0).getId());
