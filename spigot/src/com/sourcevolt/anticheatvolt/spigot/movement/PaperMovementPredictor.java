@@ -30,6 +30,7 @@ public final class PaperMovementPredictor {
                 || player.isDead() || player.isFlying() || player.isGliding()
                 || player.isRiptiding() || player.isInsideVehicle()
                 || player.isSwimming() || player.isInWater() || player.isInLava()
+                || player.isInPowderedSnow() || player.isFrozen()
                 || player.isClimbing()
                 || (player.getGameMode() != GameMode.SURVIVAL
                     && player.getGameMode() != GameMode.ADVENTURE)
