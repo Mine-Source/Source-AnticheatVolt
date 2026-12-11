@@ -7,6 +7,7 @@ import com.sourcevolt.anticheatvolt.api.block.chunks.ChunkSection;
 import com.sourcevolt.anticheatvolt.api.block.data.reader.ChunkSectionReader1_16;
 import com.sourcevolt.anticheatvolt.api.block.data.reader.ChunkSectionReader1_18;
 import com.sourcevolt.anticheatvolt.api.block.data.reader.ChunkSectionReader1_8;
+import com.sourcevolt.anticheatvolt.api.block.palette.Palette;
 import com.sourcevolt.anticheatvolt.api.block.palette.PaletteType;
 import com.sourcevolt.anticheatvolt.api.item.Material;
 import com.sourcevolt.anticheatvolt.api.packets.nms.NamedVersion;
@@ -95,7 +96,7 @@ public class ChunkData {
 				throw new io.netty.handler.codec.DecoderException("Truncated modern chunk section payload");
 			}
 			ChunkSection section = ChunkSectionReader1_18.read(sectionsBuf, version);
-			com.sourcevolt.anticheatvolt.api.block.palette.Palette palette = section.getPalette(PaletteType.BLOCKS);
+			Palette palette = section.getPalette(PaletteType.BLOCKS);
 			if (palette == null || palette.getValues().length != ChunkSection.SIZE) {
 				throw new io.netty.handler.codec.DecoderException("Invalid modern chunk block palette");
 			}
@@ -107,6 +108,10 @@ public class ChunkData {
 				// getValues() contains palette indices, not global block-state IDs.
 				// Resolve through idAt so local and global palettes both work.
 				int blockStateId = palette.idAt(index);
+				if (!nv.hasMaterialStateId(blockStateId)) {
+					throw new io.netty.handler.codec.DecoderException(
+							"Unknown block-state ID in modern chunk palette: " + blockStateId);
+				}
 				blocks.put(new BlockPosition(x + (chunkX * 16), y, z + (chunkZ * 16)),
 						nv.getMaterial(blockStateId));
 			}
