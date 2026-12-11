@@ -35,6 +35,7 @@ public class CompensatedWorld extends World {
     private static final int CLEANUP_INTERVAL = 64;
 
     protected final Player p;
+    private final long worldSessionStartedAtNanos = System.nanoTime();
     protected volatile World serverWorld;
     private final Map<String, BlockTransition> transitions = new ConcurrentHashMap<>();
     private final AtomicInteger operationsSinceCleanup = new AtomicInteger();
@@ -53,6 +54,9 @@ public class CompensatedWorld extends World {
     public Player getPlayer() {
         return p;
     }
+
+    /** Monotonic start of this player's current compensated-world session. */
+    public long getWorldSessionStartedAtNanos() { return worldSessionStartedAtNanos; }
 
     /** Returns this player's bounded, latency-queryable world change journal. */
     public WorldReplicationHistory getReplicationHistory() {
