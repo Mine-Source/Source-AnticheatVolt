@@ -56,7 +56,7 @@ public class AimBot extends Cheat {
 				data.lastDeltaPitchStreak = np.delta.getPitch();
 				return;
 			}
-			if (!np.isAttacking) {
+			if (!np.isAttacking()) {
 				data.ratioStreak = 0;
 				data.lastDeltaPitchStreak = np.delta.getPitch();
 				return;
