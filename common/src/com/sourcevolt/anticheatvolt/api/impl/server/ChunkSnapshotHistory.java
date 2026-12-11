@@ -99,6 +99,12 @@ final class ChunkSnapshotHistory {
         storageBytes = 0L;
     }
 
+    synchronized void invalidateAll(long timestampNanos) {
+        for (Entry entry : snapshots.values()) {
+            if (timestampNanos >= entry.timestampNanos) invalidateEntry(entry, timestampNanos);
+        }
+    }
+
     private static void invalidateEntry(Entry entry, long timestampNanos) {
         if (entry.invalidatedAt == Long.MIN_VALUE || timestampNanos < entry.invalidatedAt) {
             entry.invalidatedAt = timestampNanos;
