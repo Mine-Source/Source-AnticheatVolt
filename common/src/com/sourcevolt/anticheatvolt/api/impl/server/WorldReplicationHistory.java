@@ -65,6 +65,18 @@ public final class WorldReplicationHistory {
         return append(new BlockChange(world, x, y, z, before, after, beforeState, afterState, timestampNanos));
     }
 
+    /**
+     * Records that the client discarded a chunk. Its prior block baseline is
+     * retained for rewinds before this timestamp but is unknown afterwards
+     * until a fresh chunk snapshot establishes a new baseline.
+     */
+    public synchronized boolean recordChunkUnload(String world, int chunkX, int chunkZ, long timestampNanos) {
+        if (world == null || world.isBlank()) throw new IllegalArgumentException("Invalid chunk unload");
+        boolean recorded = append(new ChunkUnloadChange(world, chunkX, chunkZ, timestampNanos));
+        if (recorded) truncatedChunks.add(new ChunkCoordinate(world, chunkX, chunkZ));
+        return recorded;
+    }
+
     public synchronized boolean recordChunkBoundary(String world, int chunkX, int chunkZ, long timestampNanos) {
         if (world == null || world.isBlank()) throw new IllegalArgumentException("Invalid chunk boundary");
         boolean recorded = append(new ChunkBoundaryChange(world, chunkX, chunkZ, timestampNanos));
@@ -375,6 +387,13 @@ public final class WorldReplicationHistory {
     public static final class ChunkBoundaryChange extends Change {
         public final int chunkX, chunkZ;
         private ChunkBoundaryChange(String world, int chunkX, int chunkZ, long timestamp) {
+            super(world, timestamp); this.chunkX = chunkX; this.chunkZ = chunkZ;
+        }
+    }
+
+    public static final class ChunkUnloadChange extends Change {
+        public final int chunkX, chunkZ;
+        private ChunkUnloadChange(String world, int chunkX, int chunkZ, long timestamp) {
             super(world, timestamp); this.chunkX = chunkX; this.chunkZ = chunkZ;
         }
     }
