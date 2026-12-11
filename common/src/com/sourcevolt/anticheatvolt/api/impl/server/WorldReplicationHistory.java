@@ -41,6 +41,7 @@ public final class WorldReplicationHistory {
     private final Set<ChunkCoordinate> outOfOrderChunks = new LinkedHashSet<>();
     private final Set<Integer> outOfOrderEntities = new LinkedHashSet<>();
     private boolean globalEntityHistoryGap;
+    private boolean globalBlockHistoryInvalid;
 
     public WorldReplicationHistory() {
         this(DEFAULT_CAPACITY, DEFAULT_RETENTION_NANOS);
@@ -173,7 +174,7 @@ public final class WorldReplicationHistory {
             outOfOrderBlocks.add(new BlockCoordinate(block.world, block.x, block.y, block.z));
             if (outOfOrderBlocks.size() > capacity) {
                 outOfOrderBlocks.clear();
-                globalBlockHistoryGapAt = Math.max(globalBlockHistoryGapAt, latestTimestamp);
+                globalBlockHistoryInvalid = true;
             }
         } else if (change instanceof ChunkUnloadChange || change instanceof ChunkBoundaryChange) {
             ChunkCoordinate chunk = change instanceof ChunkUnloadChange
@@ -184,7 +185,7 @@ public final class WorldReplicationHistory {
             outOfOrderChunks.add(chunk);
             if (outOfOrderChunks.size() > capacity) {
                 outOfOrderChunks.clear();
-                globalBlockHistoryGapAt = Math.max(globalBlockHistoryGapAt, latestTimestamp);
+                globalBlockHistoryInvalid = true;
             }
         } else if (change instanceof EntityChange) {
             outOfOrderEntities.add(((EntityChange) change).entityId);
@@ -201,7 +202,7 @@ public final class WorldReplicationHistory {
             truncatedChunks.add(new ChunkCoordinate(marker.world, marker.chunkX, marker.chunkZ));
             if (truncatedChunks.size() > capacity) {
                 truncatedChunks.clear();
-                globalBlockHistoryGapAt = Math.max(globalBlockHistoryGapAt, change.timestampNanos);
+                globalBlockHistoryInvalid = true;
             }
         }
         if (change instanceof ChunkBoundaryChange) {
@@ -209,7 +210,7 @@ public final class WorldReplicationHistory {
             truncatedChunks.add(new ChunkCoordinate(marker.world, marker.chunkX, marker.chunkZ));
             if (truncatedChunks.size() > capacity) {
                 truncatedChunks.clear();
-                globalBlockHistoryGapAt = Math.max(globalBlockHistoryGapAt, change.timestampNanos);
+                globalBlockHistoryInvalid = true;
             }
         }
         if (change instanceof BlockChange) {
@@ -219,7 +220,7 @@ public final class WorldReplicationHistory {
                 // The ambiguity index is itself bounded. If it overflows,
                 // conservatively invalidate all older block baselines.
                 truncatedBlockCoordinates.clear();
-                globalBlockHistoryGapAt = Math.max(globalBlockHistoryGapAt, change.timestampNanos);
+                globalBlockHistoryInvalid = true;
             }
         }
     }
@@ -266,6 +267,7 @@ public final class WorldReplicationHistory {
      */
     public synchronized String blockStateAt(String world, int x, int y, int z, long timestampNanos) {
         prune(timestampNanos);
+        if (globalBlockHistoryInvalid) return null;
         if (outOfOrderBlocks.contains(new BlockCoordinate(world, x, y, z))
                 || outOfOrderChunks.contains(new ChunkCoordinate(world, x >> 4, z >> 4))) return null;
         long boundary = latestChunkBoundaryAtOrBefore(world, x >> 4, z >> 4, timestampNanos);
@@ -296,6 +298,7 @@ public final class WorldReplicationHistory {
     /** Returns the complete serialized BlockData visible at a historical server timestamp. */
     public synchronized String blockDataAt(String world, int x, int y, int z, long timestampNanos) {
         prune(timestampNanos);
+        if (globalBlockHistoryInvalid) return null;
         if (outOfOrderBlocks.contains(new BlockCoordinate(world, x, y, z))
                 || outOfOrderChunks.contains(new ChunkCoordinate(world, x >> 4, z >> 4))) return null;
         long boundary = latestChunkBoundaryAtOrBefore(world, x >> 4, z >> 4, timestampNanos);
@@ -396,6 +399,7 @@ public final class WorldReplicationHistory {
         outOfOrderChunks.clear();
         outOfOrderEntities.clear();
         globalEntityHistoryGap = false;
+        globalBlockHistoryInvalid = false;
         latestTimestamp = Long.MIN_VALUE;
         world = null;
         globalBlockHistoryGapAt = Long.MIN_VALUE;
