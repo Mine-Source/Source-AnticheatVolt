@@ -50,12 +50,19 @@ public class VoltPacketOutListener implements Listeners {
 							chunk.chunkX, chunk.chunkZ, now);
 				} else {
 					w.getReplicationHistory().invalidateBlockHistory(e.getTimestampNanos());
-					if (chunk != null) w.invalidateChunkSnapshot(chunk.chunkX, chunk.chunkZ, e.getTimestampNanos());
+					if (chunk != null) {
+						w.invalidateChunkSnapshot(chunk.chunkX, chunk.chunkZ, e.getTimestampNanos());
+					} else {
+						// Without chunk coordinates the affected viewer coverage is unknown.
+						w.invalidateAllChunkSnapshots(e.getTimestampNanos());
+					}
 				}
 			} else {
-				// Bulk/legacy chunk packets do not expose a complete modern baseline.
+				// Bulk/legacy chunk packets may replace arbitrary client chunks;
+				// none of the previously decoded modern baselines remain provable.
 				w.getReplicationHistory().invalidateBlockHistory(e.getTimestampNanos());
-			}
+				w.invalidateAllChunkSnapshots(e.getTimestampNanos());
+		}
 		} else if(type.equals(PacketType.Server.BLOCK_CHANGE)) {
 			NPacketPlayOutBlockChange change = (NPacketPlayOutBlockChange) packet;
 			CompensatedWorld w = p.getWorld();
