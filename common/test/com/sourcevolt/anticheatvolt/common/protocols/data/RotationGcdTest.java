@@ -16,7 +16,7 @@ class RotationGcdTest {
     @Test
     void zeroAndNonFiniteInputsDoNotProduceInvalidResults() {
         assertEquals(0L, RotationGcd.gcdMilliDegrees(0.0D, 0.0D));
-        assertEquals(250L, RotationGcd.gcdMilliDegrees(Double.NaN, 0.25D));
+        assertEquals(0L, RotationGcd.gcdMilliDegrees(Double.NaN, 0.25D));
         assertEquals(0L, RotationGcd.gcdMilliDegrees(Double.POSITIVE_INFINITY, Double.NaN));
     }
 
