@@ -87,7 +87,10 @@ class WorldReplicationHistoryTruncationTest {
         for (int i = 0; i < 16; i++) history.recordBlock("world", 100 + i, 64, 2, "AIR", "STONE", 101L + i);
         history.recordChunkBoundary("world", 0, 0, 117L);
         history.recordBlock("world", 2, 64, 2, "DIRT", "GOLD_BLOCK", 118L);
-        assertEquals("DIRT", history.blockStateAt("world", 2, 64, 2, 117L));
+        // A chunk-send boundary is not a complete snapshot and cannot clear
+        // the ambiguity created by eviction. The later transition recovers
+        // only this block from its authoritative after-state.
+        assertNull(history.blockStateAt("world", 2, 64, 2, 117L));
         assertEquals("GOLD_BLOCK", history.blockStateAt("world", 2, 64, 2, 119L));
     }
 
@@ -97,10 +100,12 @@ class WorldReplicationHistoryTruncationTest {
         history.recordBlock("world", 4, 64, 4, "DIRT", "STONE",
                 "minecraft:dirt", "minecraft:stone", 200L);
 
-        history.invalidateBlockHistory();
+        history.invalidateBlockHistory(150L);
 
+        // The gap lies between the query and the only observed transition.
         assertNull(history.blockStateAt("world", 4, 64, 4, 199L));
         assertNull(history.blockDataAt("world", 4, 64, 4, 199L));
+        // The transition after the gap re-establishes this block's state.
         assertEquals("STONE", history.blockStateAt("world", 4, 64, 4, 200L));
         assertEquals("minecraft:stone", history.blockDataAt("world", 4, 64, 4, 200L));
     }
@@ -154,6 +159,35 @@ class WorldReplicationHistoryTruncationTest {
                 "minecraft:stone", "minecraft:gold_block", 310L);
         assertEquals("GOLD_BLOCK", history.blockStateAt("world", 2, 64, 2, 320L));
         assertEquals("minecraft:gold_block", history.blockDataAt("world", 2, 64, 2, 320L));
+    }
+
+
+    @Test
+    void chunkSendBoundaryCannotRepairGlobalCoverageGap() {
+        WorldReplicationHistory history = new WorldReplicationHistory(32, 10_000L);
+        history.invalidateBlockHistory(100L);
+        history.recordChunkBoundary("world", 0, 0, 150L);
+        assertNull(history.blockStateAt("world", 2, 64, 2, 160L));
+        assertNull(history.blockDataAt("world", 2, 64, 2, 160L));
+        history.recordBlock("world", 2, 64, 2, "DIRT", "STONE",
+                "minecraft:dirt", "minecraft:stone", 170L);
+        assertEquals("STONE", history.blockStateAt("world", 2, 64, 2, 180L));
+        assertEquals("minecraft:stone", history.blockDataAt("world", 2, 64, 2, 180L));
+    }
+
+    @Test
+    void laterCoverageGapInvalidatesPreviouslyObservedStateUntilNextTransition() {
+        WorldReplicationHistory history = new WorldReplicationHistory(32, 10_000L);
+        history.recordBlock("world", 2, 64, 2, "DIRT", "STONE",
+                "minecraft:dirt", "minecraft:stone", 100L);
+        history.invalidateBlockHistory(150L);
+        assertEquals("STONE", history.blockStateAt("world", 2, 64, 2, 140L));
+        assertNull(history.blockStateAt("world", 2, 64, 2, 160L));
+        assertNull(history.blockDataAt("world", 2, 64, 2, 160L));
+        history.recordBlock("world", 2, 64, 2, "GOLD_BLOCK", "DIAMOND_BLOCK",
+                "minecraft:gold_block", "minecraft:diamond_block", 170L);
+        assertEquals("DIAMOND_BLOCK", history.blockStateAt("world", 2, 64, 2, 180L));
+        assertEquals("minecraft:diamond_block", history.blockDataAt("world", 2, 64, 2, 180L));
     }
 
     @Test
