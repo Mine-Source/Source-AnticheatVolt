@@ -1,5 +1,6 @@
 package com.sourcevolt.anticheatvolt.api.impl.server;
 
+import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -10,12 +11,13 @@ import com.sourcevolt.anticheatvolt.api.block.data.ChunkSnapshot;
 /**
  * Bounded snapshots of chunks actually delivered to one player.
  *
- * <p>Any subsequent block mutation or unload invalidates that chunk baseline.
- * This intentionally sacrifices coverage instead of returning stale protocol
- * state IDs when the journal cannot yet replay every mutation exactly.</p>
+ * <p>Exact outbound block-state updates are replayed over the delivered
+ * baseline. Unknown updates, out-of-order events, overflow and unloads create
+ * a fail-closed boundary instead of returning stale state.</p>
  */
 final class ChunkSnapshotHistory {
     private static final int MAX_CHUNKS = 64;
+    private static final int MAX_UPDATES_PER_CHUNK = 256;
     private static final long MAX_BYTES = 8L * 1024L * 1024L;
     private static final long MAX_AGE_NANOS = 2_000_000_000L;
 
@@ -36,11 +38,30 @@ final class ChunkSnapshotHistory {
         trim();
     }
 
+    synchronized void recordStateChange(int x, int y, int z, int stateId, long timestampNanos) {
+        Entry entry = snapshots.get(key(Math.floorDiv(x, 16), Math.floorDiv(z, 16)));
+        if (entry == null || timestampNanos < entry.timestampNanos) return;
+        if (stateId < 0) {
+            invalidateEntry(entry, timestampNanos);
+            return;
+        }
+        if (entry.invalidatedAt != Long.MIN_VALUE && timestampNanos >= entry.invalidatedAt) return;
+        if (!entry.updates.isEmpty()
+                && timestampNanos < entry.updates.get(entry.updates.size() - 1).timestampNanos) {
+            invalidateEntry(entry, timestampNanos);
+            return;
+        }
+        if (entry.updates.size() >= MAX_UPDATES_PER_CHUNK) {
+            invalidateEntry(entry, timestampNanos);
+            return;
+        }
+        entry.updates.add(new StateUpdate(x, y, z, stateId, timestampNanos));
+    }
+
     synchronized void invalidate(int chunkX, int chunkZ, long timestampNanos) {
         Entry entry = snapshots.get(key(chunkX, chunkZ));
-        if (entry != null && timestampNanos >= entry.timestampNanos
-                && (entry.invalidatedAt == Long.MIN_VALUE || timestampNanos < entry.invalidatedAt)) {
-            entry.invalidatedAt = timestampNanos;
+        if (entry != null && timestampNanos >= entry.timestampNanos) {
+            invalidateEntry(entry, timestampNanos);
         }
     }
 
@@ -54,7 +75,17 @@ final class ChunkSnapshotHistory {
             return OptionalInt.empty();
         }
         try {
-            return OptionalInt.of(entry.snapshot.getBlockStateId(x, y, z));
+            int stateId = entry.snapshot.getBlockStateId(x, y, z);
+            long latestUpdate = Long.MIN_VALUE;
+            for (StateUpdate update : entry.updates) {
+                if (update.x == x && update.y == y && update.z == z
+                        && update.timestampNanos <= timestampNanos
+                        && update.timestampNanos >= latestUpdate) {
+                    stateId = update.stateId;
+                    latestUpdate = update.timestampNanos;
+                }
+            }
+            return OptionalInt.of(stateId);
         } catch (IndexOutOfBoundsException outsideDimension) {
             return OptionalInt.empty();
         }
@@ -66,6 +97,12 @@ final class ChunkSnapshotHistory {
     synchronized void clear() {
         snapshots.clear();
         storageBytes = 0L;
+    }
+
+    private static void invalidateEntry(Entry entry, long timestampNanos) {
+        if (entry.invalidatedAt == Long.MIN_VALUE || timestampNanos < entry.invalidatedAt) {
+            entry.invalidatedAt = timestampNanos;
+        }
     }
 
     private void trim() {
@@ -85,11 +122,19 @@ final class ChunkSnapshotHistory {
         private final ChunkSnapshot snapshot;
         private final long timestampNanos;
         private final long bytes;
+        private final ArrayList<StateUpdate> updates = new ArrayList<>();
         private long invalidatedAt = Long.MIN_VALUE;
         private Entry(ChunkSnapshot snapshot, long timestampNanos, long bytes) {
-            this.snapshot = snapshot;
+            this.snapshot = snapshot; this.timestampNanos = timestampNanos; this.bytes = bytes;
+        }
+    }
+
+    private static final class StateUpdate {
+        private final int x, y, z, stateId;
+        private final long timestampNanos;
+        private StateUpdate(int x, int y, int z, int stateId, long timestampNanos) {
+            this.x = x; this.y = y; this.z = z; this.stateId = stateId;
             this.timestampNanos = timestampNanos;
-            this.bytes = bytes;
         }
     }
 }
