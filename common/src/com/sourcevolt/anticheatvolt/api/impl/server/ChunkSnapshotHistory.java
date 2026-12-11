@@ -27,10 +27,10 @@ final class ChunkSnapshotHistory {
         long key = key(snapshot.getChunkX(), snapshot.getChunkZ());
         Entry previous = snapshots.get(key);
         if (previous != null && timestampNanos < previous.timestampNanos) return;
-        previous = snapshots.remove(key);
-        if (previous != null) storageBytes -= previous.bytes;
         long bytes = snapshot.estimatedStorageBytes();
         if (bytes <= 0L || bytes > MAX_BYTES) return;
+        previous = snapshots.remove(key);
+        if (previous != null) storageBytes -= previous.bytes;
         snapshots.put(key, new Entry(snapshot, timestampNanos, bytes));
         storageBytes += bytes;
         trim();
