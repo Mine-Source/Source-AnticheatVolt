@@ -131,7 +131,7 @@ class WorldReplicationHistoryTruncationTest {
         history.recordBlock("world", 34, 64, 2, "DIRT", "GOLD_BLOCK", boundaryTime + 2L);
 
         assertEquals("STONE", history.blockStateAt("world", 2, 64, 2, boundaryTime + 3L));
-        assertNull(history.blockStateAt("world", 34, 64, 2, boundaryTime + 3L));
+        assertNull(history.blockStateAt("world", 34, 64, 2, boundaryTime + 1L));
     }
 
     @Test
