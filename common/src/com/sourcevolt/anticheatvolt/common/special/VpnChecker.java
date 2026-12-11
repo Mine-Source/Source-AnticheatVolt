@@ -137,17 +137,18 @@ public class VpnChecker extends Special implements Listeners {
     private void refreshDatabase() {
         try {
             Adapter.getAdapter().getLogger().info("Updating public IP intelligence feeds (player addresses are not transmitted).");
+            // VPN feeds are primary. Optional feeds retain their last known-good
+            // local copy if an upstream endpoint is temporarily unavailable.
             List<String> vpn4 = download(VPN_IPV4);
             List<String> vpn6 = download(VPN_IPV6);
-            List<String> hosting4 = download(HOSTING_IPV4);
-            List<String> hosting6 = download(HOSTING_IPV6);
-            List<String> tor = download(TOR_EXITS);
+            List<String> hosting4 = downloadOptional(HOSTING_IPV4, "hosting-ipv4.txt");
+            List<String> hosting6 = downloadOptional(HOSTING_IPV6, "hosting-ipv6.txt");
+            List<String> tor = downloadOptional(TOR_EXITS, "tor-exits.txt");
 
             IpRangeIndex vpnIndex = buildIndex(vpn4, vpn6);
             IpRangeIndex hostingIndex = buildIndex(hosting4, hosting6);
             IpRangeIndex torIndex = buildIndex(tor);
             if (vpnIndex.size() == 0) throw new IOException("VPN feeds contained no valid networks");
-            if (torIndex.size() == 0) throw new IOException("Tor feed contained no valid addresses");
 
             writeFeed("vpn-ipv4.txt", vpn4);
             writeFeed("vpn-ipv6.txt", vpn6);
@@ -162,6 +163,23 @@ public class VpnChecker extends Special implements Listeners {
         } catch (Exception failure) {
             Adapter.getAdapter().getLogger().warn("IP intelligence update failed; retaining the last known local database: "
                     + failure.getClass().getSimpleName());
+        }
+    }
+
+    private List<String> downloadOptional(String source, String localName) {
+        try {
+            return download(source);
+        } catch (IOException failure) {
+            Adapter.getAdapter().getLogger().warn("Optional IP feed unavailable; retaining " + localName + ".");
+            try {
+                Path cached = databaseFolder.resolve(localName);
+                if (Files.isRegularFile(cached) && Files.size(cached) <= MAX_FEED_BYTES) {
+                    return Files.readAllLines(cached, StandardCharsets.UTF_8);
+                }
+            } catch (IOException ignored) {
+                // An unavailable optional source with no usable cache stays unknown.
+            }
+            return Collections.emptyList();
         }
     }
 
