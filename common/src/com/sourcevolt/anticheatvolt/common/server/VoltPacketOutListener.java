@@ -25,7 +25,14 @@ public class VoltPacketOutListener implements Listeners {
 		Player p = e.getPlayer();
 		NPacket packet = (NPacket) e.getPacket();
 		PacketType type = packet.getPacketType();
-		if(type.equals(PacketType.Server.BLOCK_CHANGE)) {
+		if (type.equals(PacketType.Server.MAP_CHUNK)
+				|| type.equals(PacketType.Server.MAP_CHUNK_BULK)) {
+			// The current legacy chunk decoders do not provide a trustworthy,
+			// complete 1.18+ section baseline. Invalidate rewind coverage rather
+			// than silently treating the pre-load journal as the client's view.
+			CompensatedWorld w = p.getWorld();
+			if (w != null) w.getReplicationHistory().invalidateBlockHistory();
+		} else if(type.equals(PacketType.Server.BLOCK_CHANGE)) {
 			NPacketPlayOutBlockChange change = (NPacketPlayOutBlockChange) packet;
 			CompensatedWorld w = p.getWorld();
 			if (w == null) return;
