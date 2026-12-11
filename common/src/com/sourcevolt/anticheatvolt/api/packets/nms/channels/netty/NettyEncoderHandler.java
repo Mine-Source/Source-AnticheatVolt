@@ -83,7 +83,7 @@ public class NettyEncoderHandler extends ChannelOutboundHandlerAdapter {
 								}
 							} catch (Exception e) {
 								Adapter.getAdapter().getLogger().printError("Failed to read packet and call event", e);
-								invalidateReplicationCoverage(packetTimestampNanos);
+								invalidateReplicationCoverageOnEntityThread(packetTimestampNanos);
 							} finally {
 								release.run();
 							}
