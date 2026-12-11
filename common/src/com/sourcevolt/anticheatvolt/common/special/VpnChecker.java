@@ -47,10 +47,11 @@ public class VpnChecker extends Special implements Listeners {
 
     public VpnChecker() {
         super(SpecialKeys.VPN_CHECKER, Materials.EYE_OF_ENDER);
-        if (!isActive() || !getConfig().getBoolean("database.enabled", true)) return;
-
+        // Load any previously downloaded data even while the special is disabled,
+        // so enabling it from the GUI does not require a restart.
         loadLocalDatabase();
-        if (getConfig().getBoolean("database.auto-update", true) && shouldRefresh()) {
+        if (getConfig().getBoolean("database.enabled", true)
+                && getConfig().getBoolean("database.auto-update", true) && shouldRefresh()) {
             CompletableFuture.runAsync(this::refreshDatabase);
         }
     }
