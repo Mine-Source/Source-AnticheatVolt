@@ -98,6 +98,9 @@ public class NettyDecoderHandler extends ChannelInboundHandlerAdapter {
 		// on the entity scheduler and must not block the Netty event loop.
 		super.channelRead(ctx, obj);
 		if (packet != null) {
+			// Consume on the ordered Netty stream so a delayed task cannot attach
+			// the gap to a packet that preceded the dropped observation.
+			boolean packetGapBefore = np.consumePacketInspectionGap();
 			// Packet inspection is secondary to vanilla packet processing. Keep
 			// the per-connection scheduler queue bounded so packet floods cannot
 			// turn this observer into an unbounded memory/task backlog.
@@ -121,7 +124,10 @@ public class NettyDecoderHandler extends ChannelInboundHandlerAdapter {
 						if (np.isDisconnecting()) {
 							return;
 						}
-					PacketPreReceiveEvent event = new PacketPreReceiveEvent(inspectedPacket, p);
+						if (packetGapBefore) {
+							np.addInvincibilityTicks(2, "Packet inspection gap");
+						}
+						PacketPreReceiveEvent event = new PacketPreReceiveEvent(inspectedPacket, p);
 					EventManager.callEvent(event);
 					// Cancellation is retained only as a legacy notification flag. This
 					// observer runs after the original packet was forwarded, so it must
