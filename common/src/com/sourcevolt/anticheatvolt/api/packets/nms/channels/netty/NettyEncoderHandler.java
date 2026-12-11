@@ -77,6 +77,9 @@ public class NettyEncoderHandler extends ChannelOutboundHandlerAdapter {
 							NPacket packet = NettyHandlerCommon.readPacketFromByteBuf(p, version, direction, msg, "encode");
 								if (packet != null) {
 									EventManager.callEvent(new PacketSendEvent(packet, p, packetTimestampNanos));
+								} else {
+									// An unknown outbound packet may mutate the client world.
+									invalidateReplicationCoverage(packetTimestampNanos);
 								}
 							} catch (Exception e) {
 								Adapter.getAdapter().getLogger().printError("Failed to read packet and call event", e);
