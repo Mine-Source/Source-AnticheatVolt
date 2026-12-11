@@ -248,4 +248,34 @@ class WorldReplicationHistoryTest {
         assertThrows(IllegalArgumentException.class, () -> hitbox.distanceTo(Double.NaN, 0, 0));
     }
 
+    @Test
+    void outOfOrderBlockObservationInvalidatesOnlyItsCoordinate() {
+        WorldReplicationHistory history = new WorldReplicationHistory(32, 1_000L);
+        assertTrue(history.recordBlock("world", 1, 64, 1, "AIR", "STONE", 10L));
+        assertTrue(history.recordBlock("world", 2, 64, 2, "AIR", "DIRT", 20L));
+        assertFalse(history.recordBlock("world", 1, 64, 1, "STONE", "GOLD_BLOCK", 15L));
+
+        assertNull(history.blockStateAt("world", 1, 64, 1, 30L));
+        assertEquals("DIRT", history.blockStateAt("world", 2, 64, 2, 30L));
+    }
+
+    @Test
+    void outOfOrderEntityObservationInvalidatesThatEntityInsteadOfReturningStalePose() {
+        WorldReplicationHistory history = new WorldReplicationHistory(32, 1_000L);
+        UUID first = UUID.randomUUID();
+        UUID second = UUID.randomUUID();
+        assertTrue(history.recordEntity(7, first, "world", "PLAYER",
+                1, 64, 1, 0, 0, 0.7, 64, 0.7, 1.3, 65.8, 1.3,
+                false, 10L));
+        assertTrue(history.recordEntity(8, second, "world", "ZOMBIE",
+                2, 64, 2, 0, 0, 1.7, 64, 1.7, 2.3, 65.8, 2.3,
+                false, 20L));
+        assertFalse(history.recordEntity(7, first, "world", "PLAYER",
+                3, 64, 1, 0, 0, 2.7, 64, 0.7, 3.3, 65.8, 1.3,
+                false, 15L));
+
+        assertNull(history.entityAtOrBefore("world", 7, 30L));
+        assertNotNull(history.entityAtOrBefore("world", 8, 30L));
+    }
+
 }
