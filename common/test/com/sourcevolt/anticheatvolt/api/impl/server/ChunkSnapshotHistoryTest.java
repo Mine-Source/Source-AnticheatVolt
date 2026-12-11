@@ -200,6 +200,20 @@ class ChunkSnapshotHistoryTest {
     }
 
     @Test
+    void blockUpdateWithoutBaselineFencesAnOlderDelayedChunkSnapshot() {
+        ChunkSnapshotHistory history = new ChunkSnapshotHistory();
+        history.recordStateChange(4, 0, 4, 31, 200L);
+        history.record(ChunkSnapshot.builder(0, 0, 0, 16)
+                .setBlockStateId(4, 0, 4, 7).build(), 100L);
+
+        assertTrue(history.stateIdAt(4, 0, 4, 250L).isEmpty());
+
+        history.record(ChunkSnapshot.builder(0, 0, 0, 16)
+                .setBlockStateId(4, 0, 4, 12).build(), 300L);
+        assertEquals(OptionalInt.of(12), history.stateIdAt(4, 0, 4, 301L));
+    }
+
+    @Test
     void concurrentViewerSnapshotUpdatesRemainBoundedAndConsistent() throws Exception {
         ChunkSnapshotHistory history = new ChunkSnapshotHistory();
         ExecutorService pool = Executors.newFixedThreadPool(4);
