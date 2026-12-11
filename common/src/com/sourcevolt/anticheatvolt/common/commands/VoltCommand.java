@@ -762,8 +762,8 @@ public class VoltCommand implements CommandListeners, TabListeners {
 		}
 		return suggestions;
 	}
-}
-	private static String csvField(String value) {
-		return "\"" + value.replace("\"", "\"\"") + "\"";
-	}
 
+		private static String csvField(String value) {
+			return "\"" + value.replace("\"", "\"\"") + "\"";
+		}
+}
