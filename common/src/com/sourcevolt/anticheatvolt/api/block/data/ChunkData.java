@@ -24,6 +24,12 @@ public class ChunkData {
 	 */
 	public Object heightmaps;
 	public HashMap<BlockPosition, Material> blocks = new HashMap<>();
+	/** Complete protocol block-state IDs decoded from modern chunk payloads. */
+	private ChunkSnapshot chunkSnapshot;
+
+	public ChunkSnapshot getChunkSnapshot() {
+		return chunkSnapshot;
+	}
 	/**
 	 * This field seems to don't be present for 1.8
 	 */
@@ -83,6 +89,7 @@ public class ChunkData {
 		int minHeight = player.getWorld().getMinHeight();
 		int maxHeight = player.getWorld().getMaxHeight();
 		int sectionCount = sectionCount(minHeight, maxHeight);
+		ChunkSnapshot.Builder snapshot = ChunkSnapshot.builder(chunkX, chunkZ, minHeight, maxHeight);
 		int sectionDataLength = serializer.readVarInt();
 		if (sectionDataLength < 0 || sectionDataLength > 2_097_152
 				|| sectionDataLength > serializer.readableBytes()) {
@@ -112,13 +119,16 @@ public class ChunkData {
 					throw new io.netty.handler.codec.DecoderException(
 							"Unknown block-state ID in modern chunk palette: " + blockStateId);
 				}
-				blocks.put(new BlockPosition(x + (chunkX * 16), y, z + (chunkZ * 16)),
-						nv.getMaterial(blockStateId));
+				int worldX = x + (chunkX * 16);
+				int worldZ = z + (chunkZ * 16);
+				snapshot.setBlockStateId(worldX, y, worldZ, blockStateId);
+				blocks.put(new BlockPosition(worldX, y, worldZ), nv.getMaterial(blockStateId));
 			}
 		}
 		if (sectionsBuf.isReadable()) {
 			throw new io.netty.handler.codec.DecoderException("Unexpected bytes after modern chunk sections");
 		}
+		chunkSnapshot = snapshot.build();
 		readBlockEntities();
 	}
 
