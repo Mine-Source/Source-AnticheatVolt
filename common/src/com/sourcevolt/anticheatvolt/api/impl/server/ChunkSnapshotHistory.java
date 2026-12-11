@@ -21,6 +21,7 @@ final class ChunkSnapshotHistory {
     private static final int MAX_CHUNKS = 64;
     private static final int MAX_UPDATES_PER_CHUNK = 256;
     private static final int MAX_TRUNCATED_CHUNKS = 128;
+    private static final long APPROXIMATE_UPDATE_BYTES = 32L;
     private static final long MAX_BYTES = 8L * 1024L * 1024L;
     private static final long MAX_AGE_NANOS = 2_000_000_000L;
 
@@ -37,7 +38,7 @@ final class ChunkSnapshotHistory {
         long bytes = snapshot.estimatedStorageBytes();
         if (bytes <= 0L || bytes > MAX_BYTES) return;
         previous = snapshots.remove(key);
-        if (previous != null) storageBytes -= previous.bytes;
+        if (previous != null) storageBytes -= previous.bytes + previous.updateBytes;
         truncatedChunks.remove(key);
         snapshots.put(key, new Entry(snapshot, timestampNanos, bytes));
         storageBytes += bytes;
@@ -57,11 +58,14 @@ final class ChunkSnapshotHistory {
             invalidateEntry(entry, timestampNanos);
             return;
         }
-        if (entry.updates.size() >= MAX_UPDATES_PER_CHUNK) {
+        if (entry.updates.size() >= MAX_UPDATES_PER_CHUNK
+                || storageBytes > MAX_BYTES - APPROXIMATE_UPDATE_BYTES) {
             invalidateEntry(entry, timestampNanos);
             return;
         }
         entry.updates.add(new StateUpdate(x, y, z, stateId, timestampNanos));
+        entry.updateBytes += APPROXIMATE_UPDATE_BYTES;
+        storageBytes += APPROXIMATE_UPDATE_BYTES;
     }
 
     synchronized void invalidate(int chunkX, int chunkZ, long timestampNanos) {
@@ -129,7 +133,7 @@ final class ChunkSnapshotHistory {
         Iterator<Map.Entry<Long, Entry>> iterator = snapshots.entrySet().iterator();
         while ((snapshots.size() > MAX_CHUNKS || storageBytes > MAX_BYTES) && iterator.hasNext()) {
             Map.Entry<Long, Entry> eldest = iterator.next();
-            storageBytes -= eldest.getValue().bytes;
+            storageBytes -= eldest.getValue().bytes + eldest.getValue().updateBytes;
             truncatedChunks.add(eldest.getKey());
             iterator.remove();
             if (truncatedChunks.size() > MAX_TRUNCATED_CHUNKS) {
@@ -148,6 +152,7 @@ final class ChunkSnapshotHistory {
         private final long timestampNanos;
         private final long bytes;
         private final ArrayList<StateUpdate> updates = new ArrayList<>();
+        private long updateBytes;
         private long invalidatedAt = Long.MIN_VALUE;
         private Entry(ChunkSnapshot snapshot, long timestampNanos, long bytes) {
             this.snapshot = snapshot; this.timestampNanos = timestampNanos; this.bytes = bytes;
