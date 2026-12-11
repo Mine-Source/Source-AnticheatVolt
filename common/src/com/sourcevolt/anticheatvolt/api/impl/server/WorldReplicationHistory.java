@@ -68,7 +68,7 @@ public final class WorldReplicationHistory {
     /**
      * Records that the client discarded a chunk. Its prior block baseline is
      * retained for rewinds before this timestamp but is unknown afterwards
-     * until a fresh chunk snapshot establishes a new baseline.
+     * until an observed transition for the queried block re-establishes its state.
      */
     public synchronized boolean recordChunkUnload(String world, int chunkX, int chunkZ, long timestampNanos) {
         if (world == null || world.isBlank()) throw new IllegalArgumentException("Invalid chunk unload");
@@ -76,6 +76,10 @@ public final class WorldReplicationHistory {
         return recorded;
     }
 
+    /**
+     * Records a chunk-send boundary only. This marker is not decoded block
+     * data and therefore cannot establish or restore a block-state baseline.
+     */
     public synchronized boolean recordChunkBoundary(String world, int chunkX, int chunkZ, long timestampNanos) {
         if (world == null || world.isBlank()) throw new IllegalArgumentException("Invalid chunk boundary");
         boolean recorded = append(new ChunkBoundaryChange(world, chunkX, chunkZ, timestampNanos));
@@ -218,10 +222,10 @@ public final class WorldReplicationHistory {
     }
 
     /**
-     * Resolves material visible at a historical timestamp. A before-state from
-     * the first retained event is usable only while no block event has been
-     * evicted; after truncation, an older query with no retained predecessor is
-     * unknown and returns null.
+     * Resolves material visible at a historical timestamp. A future transition
+     * can supply its before-state only when no coverage gap lies between the
+     * query and that transition. After a gap, only a later observed transition
+     * for this exact block can establish a new after-state.
      */
     public synchronized String blockStateAt(String world, int x, int y, int z, long timestampNanos) {
         prune(timestampNanos);
