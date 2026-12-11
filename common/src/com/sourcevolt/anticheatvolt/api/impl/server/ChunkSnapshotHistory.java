@@ -3,6 +3,8 @@ package com.sourcevolt.anticheatvolt.api.impl.server;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.Set;
 import java.util.Map;
 import java.util.OptionalInt;
 
@@ -18,11 +20,14 @@ import com.sourcevolt.anticheatvolt.api.block.data.ChunkSnapshot;
 final class ChunkSnapshotHistory {
     private static final int MAX_CHUNKS = 64;
     private static final int MAX_UPDATES_PER_CHUNK = 256;
+    private static final int MAX_TRUNCATED_CHUNKS = 128;
     private static final long MAX_BYTES = 8L * 1024L * 1024L;
     private static final long MAX_AGE_NANOS = 2_000_000_000L;
 
     private final LinkedHashMap<Long, Entry> snapshots = new LinkedHashMap<>(16, 0.75f, true);
+    private final Set<Long> truncatedChunks = new LinkedHashSet<>();
     private long storageBytes;
+    private long globalCoverageGapAt = Long.MIN_VALUE;
 
     synchronized void record(ChunkSnapshot snapshot, long timestampNanos) {
         if (snapshot == null) return;
@@ -33,9 +38,10 @@ final class ChunkSnapshotHistory {
         if (bytes <= 0L || bytes > MAX_BYTES) return;
         previous = snapshots.remove(key);
         if (previous != null) storageBytes -= previous.bytes;
+        truncatedChunks.remove(key);
         snapshots.put(key, new Entry(snapshot, timestampNanos, bytes));
         storageBytes += bytes;
-        trim();
+        trim(timestampNanos);
     }
 
     synchronized void recordStateChange(int x, int y, int z, int stateId, long timestampNanos) {
@@ -91,12 +97,20 @@ final class ChunkSnapshotHistory {
         }
     }
 
+    synchronized boolean hasBaselineOrCoverageGap(int x, int z) {
+        long key = key(Math.floorDiv(x, 16), Math.floorDiv(z, 16));
+        return snapshots.containsKey(key) || truncatedChunks.contains(key)
+                || globalCoverageGapAt != Long.MIN_VALUE;
+    }
+
     synchronized int size() { return snapshots.size(); }
     synchronized long storageBytes() { return storageBytes; }
 
     synchronized void clear() {
         snapshots.clear();
+        truncatedChunks.clear();
         storageBytes = 0L;
+        globalCoverageGapAt = Long.MIN_VALUE;
     }
 
     synchronized void invalidateAll(long timestampNanos) {
@@ -111,12 +125,17 @@ final class ChunkSnapshotHistory {
         }
     }
 
-    private void trim() {
+    private void trim(long timestampNanos) {
         Iterator<Map.Entry<Long, Entry>> iterator = snapshots.entrySet().iterator();
         while ((snapshots.size() > MAX_CHUNKS || storageBytes > MAX_BYTES) && iterator.hasNext()) {
-            Entry eldest = iterator.next().getValue();
-            storageBytes -= eldest.bytes;
+            Map.Entry<Long, Entry> eldest = iterator.next();
+            storageBytes -= eldest.getValue().bytes;
+            truncatedChunks.add(eldest.getKey());
             iterator.remove();
+            if (truncatedChunks.size() > MAX_TRUNCATED_CHUNKS) {
+                truncatedChunks.clear();
+                globalCoverageGapAt = Math.max(globalCoverageGapAt, timestampNanos);
+            }
         }
     }
 
