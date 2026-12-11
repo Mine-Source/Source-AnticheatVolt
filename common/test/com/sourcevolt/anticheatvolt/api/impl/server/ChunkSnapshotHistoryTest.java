@@ -62,4 +62,16 @@ class ChunkSnapshotHistoryTest {
         assertEquals(0L, history.storageBytes());
         assertTrue(history.stateIdAt(0, 0, 0, 2L).isEmpty());
     }
+    @Test
+    void expiresBaselinesOutsideTheRewindWindowAndRejectsOutOfOrderReplacement() {
+        ChunkSnapshotHistory history = new ChunkSnapshotHistory();
+        history.record(ChunkSnapshot.builder(0, 0, 0, 16)
+                .setBlockStateId(0, 0, 0, 5).build(), 100L);
+        history.record(ChunkSnapshot.builder(0, 0, 0, 16)
+                .setBlockStateId(0, 0, 0, 9).build(), 90L);
+
+        assertEquals(OptionalInt.of(5), history.stateIdAt(0, 0, 0, 101L));
+        assertTrue(history.stateIdAt(0, 0, 0, 2_000_000_101L).isEmpty());
+    }
+
 }
