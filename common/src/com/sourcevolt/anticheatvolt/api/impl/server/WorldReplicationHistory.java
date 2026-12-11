@@ -198,6 +198,13 @@ public final class WorldReplicationHistory {
                 && Math.max(queryTimestamp, sourceTimestamp) >= globalBlockHistoryGapAt;
     }
 
+    /** A future transition's before-state cannot bridge a gap that predates it. */
+    private boolean nextStateIsAmbiguous(long queryTimestamp, long nextTimestamp) {
+        return globalBlockHistoryGapAt != Long.MIN_VALUE
+                && globalBlockHistoryGapAt <= nextTimestamp
+                && queryTimestamp < nextTimestamp;
+    }
+
     public synchronized BlockChange blockAtOrBefore(String world, int x, int y, int z, long timestampNanos) {
         prune(timestampNanos);
         Change[] snapshot = changes.toArray(new Change[0]);
@@ -238,7 +245,8 @@ public final class WorldReplicationHistory {
         }
         if (hasTruncatedBlockHistory(world, x, y, z)) return null;
         if (hasTruncatedChunk(world, x >> 4, z >> 4)) return null;
-        if (next == null || crossesGlobalGap(timestampNanos, next.timestampNanos)) return null;
+        if (next == null || nextStateIsAmbiguous(timestampNanos, next.timestampNanos)
+                || crossesGlobalGap(timestampNanos, next.timestampNanos)) return null;
         return next.before;
     }
 
