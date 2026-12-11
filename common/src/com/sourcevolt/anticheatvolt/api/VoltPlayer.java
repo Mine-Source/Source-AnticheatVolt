@@ -109,8 +109,9 @@ public class VoltPlayer {
 	public Content<Long> longs = new Content<>();
 
 	// general values
-	public boolean isInFight = false, isFreeze = false, isUsingSlimeBlock = false, isUsingJumpBoost = false, isInvisible = false, isAttacking = false, shouldCheckSensitivity = true,
+	public boolean isInFight = false, isFreeze = false, isUsingSlimeBlock = false, isUsingJumpBoost = false, isInvisible = false, shouldCheckSensitivity = true,
 			buggedVersion = false, hadValidPing = false;
+	public volatile boolean isAttacking = false;
 	private boolean isBedrockPlayer = false;
 	private volatile boolean disconnecting = false;
 	/** Set when inbound packet observation is dropped so checks can skip contaminated samples. */
