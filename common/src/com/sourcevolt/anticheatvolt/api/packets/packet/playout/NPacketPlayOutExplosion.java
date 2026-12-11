@@ -15,7 +15,7 @@ public class NPacketPlayOutExplosion implements NPacketPlayOut, LocatedPacket {
 
 	public double x, y, z, strength;
 	public Vector vec;
-	public final List<BlockPosition> affectedBlocks = new ArrayList<>();
+	public final ArrayList<BlockPosition> affectedBlocks = new ArrayList<>();
 	private static final int MAX_AFFECTED_BLOCKS = 4096;
 
 	public NPacketPlayOutExplosion() {
