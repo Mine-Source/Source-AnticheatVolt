@@ -29,7 +29,6 @@ import com.sourcevolt.anticheatvolt.universal.detections.Cheat;
 import com.sourcevolt.anticheatvolt.universal.detections.keys.CheatKeys;
 import com.sourcevolt.anticheatvolt.universal.report.ReportType;
 import com.sourcevolt.anticheatvolt.universal.utils.Maths;
-import com.sourcevolt.anticheatvolt.universal.utils.UniversalUtils;
 
 public class Fly extends Cheat implements Listeners {
 
@@ -162,21 +161,27 @@ public class Fly extends Cheat implements Listeners {
 		}
 	}
 
-	@Check(name = "suspicious-y", description = "Suspicious Y move", conditions = { CheckConditions.SURVIVAL, CheckConditions.NO_ELYTRA, CheckConditions.NO_FIGHT, CheckConditions.NO_MID_ENTITY_AROUND,
-			CheckConditions.NO_INSIDE_VEHICLE })
-	public void onSuspiciousY(PlayerMoveEvent e, VoltPlayer np) {
+	@Check(name = "suspicious-y", description = "Sustained tiny airborne Y movement", conditions = {
+			CheckConditions.SURVIVAL, CheckConditions.NO_ELYTRA, CheckConditions.NO_FIGHT,
+			CheckConditions.NO_MID_ENTITY_AROUND, CheckConditions.NO_INSIDE_VEHICLE,
+			CheckConditions.NO_LIQUID_AROUND, CheckConditions.NO_CLIMB_BLOCK,
+			CheckConditions.NO_USE_ELEVATOR, CheckConditions.NO_ALLOW_FLY })
+	public void onSuspiciousY(PlayerMoveEvent e, VoltPlayer np, FlyData data) {
 		Player p = e.getPlayer();
+		if (e.isCancelled()) {
+			data.suspiciousYWindow.reset();
+			return;
+		}
 		Location from = e.getFrom(), to = e.getTo();
 		double y = from.getY() - to.getY();
-		Location loc = p.getLocation().clone(), locUnder = p.getLocation().clone().sub(0, 1, 0);
-		String strY = String.valueOf(y);
-		if (strY.contains("E") && !strY.equalsIgnoreCase("2.9430145066276694E-4") && !loc.getBlockCheckerXZ(1).has("SCAFFOLD", "LAVA", "WATER")
-				&& !(np.isBedrockPlayer() && locUnder.getBlockCheckerXZ(1).has("SLAB", "FENCE", "STAIRS", "BED"))) {
-			int eY = (int) Math.abs(Double.parseDouble(String.valueOf(y).split("E")[0]));
-			boolean mayCancel = SourceAnticheatVolt.alertMod(np.getWarn(this) > 5 ? ReportType.VIOLATION : ReportType.WARNING, p, this, UniversalUtils.parseInPorcent(120 - (eY * eY * eY)),
-					"suspicious-y", "Suspicious Y: " + y);
-			if (mayCancel && isSetBack())
-				LocationUtils.teleportPlayerOnGround(p);
+		int streak = data.suspiciousYWindow.record(y, p.isOnGround(), p.getWorld().getName());
+		if (streak >= 5) {
+			boolean mayCancel = SourceAnticheatVolt.alertMod(
+					np.getWarn(this) > 5 ? ReportType.VIOLATION : ReportType.WARNING,
+					p, this, Math.min(100, 90 + streak), "suspicious-y",
+					"Sustained tiny airborne Y movement: " + y + ", streak: " + streak);
+			if (mayCancel && isSetBack()) LocationUtils.teleportPlayerOnGround(p);
+			data.suspiciousYWindow.reset();
 		}
 	}
 
