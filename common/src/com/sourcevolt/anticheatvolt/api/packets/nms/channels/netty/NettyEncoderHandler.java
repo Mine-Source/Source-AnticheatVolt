@@ -79,7 +79,7 @@ public class NettyEncoderHandler extends ChannelOutboundHandlerAdapter {
 									EventManager.callEvent(new PacketSendEvent(packet, p, packetTimestampNanos));
 								} else {
 									// An unknown outbound packet may mutate the client world.
-									invalidateReplicationCoverage(packetTimestampNanos);
+									invalidateReplicationCoverageOnEntityThread(packetTimestampNanos);
 								}
 							} catch (Exception e) {
 								Adapter.getAdapter().getLogger().printError("Failed to read packet and call event", e);
@@ -109,15 +109,18 @@ public class NettyEncoderHandler extends ChannelOutboundHandlerAdapter {
 	 */
 	private void invalidateReplicationCoverage(long timestampNanos) {
 		try {
-			Adapter.getAdapter().getScheduler().runEntity(p, () -> {
-				if (np.isDisconnecting()) return;
-				com.sourcevolt.anticheatvolt.api.impl.server.CompensatedWorld world = p.getWorld();
-				if (world == null) return;
-				world.getReplicationHistory().invalidateBlockHistory(timestampNanos);
-				world.invalidateAllChunkSnapshots(timestampNanos);
-			}, () -> {});
+			Adapter.getAdapter().getScheduler().runEntity(p,
+					() -> invalidateReplicationCoverageOnEntityThread(timestampNanos), () -> {});
 		} catch (Throwable ignored) {
 			// The normal packet path must never be blocked by a failed diagnostic task.
 		}
+	}
+
+	private void invalidateReplicationCoverageOnEntityThread(long timestampNanos) {
+		if (np.isDisconnecting()) return;
+		com.sourcevolt.anticheatvolt.api.impl.server.CompensatedWorld world = p.getWorld();
+		if (world == null) return;
+		world.getReplicationHistory().invalidateBlockHistory(timestampNanos);
+		world.invalidateAllChunkSnapshots(timestampNanos);
 	}
 }
