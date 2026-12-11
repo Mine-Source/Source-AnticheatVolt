@@ -13,6 +13,7 @@ import com.sourcevolt.anticheatvolt.universal.Version;
 
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 
 import io.netty.buffer.ByteBuf;
 import io.netty.util.ReferenceCountUtil;
@@ -24,12 +25,14 @@ public class NettyDecoderHandler extends ChannelInboundHandlerAdapter {
 	private static final int MAX_INSPECTED_PACKET_SIZE = 262_144;
 	// Bound scheduler work when a client floods packets faster than Paper can inspect them.
 	private static final int MAX_PENDING_INSPECTIONS = 512;
+	private static final long MAX_PENDING_INSPECTION_BYTES = 1L * 1024L * 1024L;
 
 	private final Player p;
 	private final PacketDirection direction;
 	private final Version version;
 	private final VoltPlayer np;
 	private final AtomicInteger pendingInspections = new AtomicInteger();
+	private final AtomicLong pendingInspectionBytes = new AtomicLong();
 
 	public NettyDecoderHandler(Player p, PacketDirection direction, Version version) {
 		this.p = p;
@@ -62,9 +65,10 @@ public class NettyDecoderHandler extends ChannelInboundHandlerAdapter {
 		}
 
 		ByteBuf incoming = (ByteBuf) obj;
+		int packetSize = incoming.readableBytes();
 		// Do not duplicate or parse unexpectedly large payloads. The server's
 		// own decoder remains responsible for accepting/rejecting the packet.
-		if (incoming.readableBytes() > MAX_INSPECTED_PACKET_SIZE) {
+		if (packetSize > MAX_INSPECTED_PACKET_SIZE) {
 			np.markPacketInspectionGap();
 			super.channelRead(ctx, obj);
 			return;
@@ -108,8 +112,10 @@ public class NettyDecoderHandler extends ChannelInboundHandlerAdapter {
 			// the per-connection scheduler queue bounded so packet floods cannot
 			// turn this observer into an unbounded memory/task backlog.
 			int pending = pendingInspections.incrementAndGet();
-			if (pending > MAX_PENDING_INSPECTIONS) {
+			long pendingBytes = pendingInspectionBytes.addAndGet(packetSize);
+			if (pending > MAX_PENDING_INSPECTIONS || pendingBytes > MAX_PENDING_INSPECTION_BYTES) {
 				pendingInspections.decrementAndGet();
+				pendingInspectionBytes.addAndGet(-packetSize);
 				np.markPacketInspectionGap();
 				return;
 			}
@@ -119,6 +125,7 @@ public class NettyDecoderHandler extends ChannelInboundHandlerAdapter {
 			Runnable complete = () -> {
 				if (completed.compareAndSet(false, true)) {
 					pendingInspections.decrementAndGet();
+					pendingInspectionBytes.addAndGet(-packetSize);
 				}
 			};
 			try {
