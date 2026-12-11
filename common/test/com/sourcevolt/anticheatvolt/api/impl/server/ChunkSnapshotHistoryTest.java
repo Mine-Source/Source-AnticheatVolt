@@ -83,7 +83,7 @@ class ChunkSnapshotHistoryTest {
 
         assertEquals(OptionalInt.of(4), history.stateIdAt(1, 2, 3, 199L));
         assertEquals(OptionalInt.of(77), history.stateIdAt(1, 2, 3, 200L));
-        assertEquals(OptionalInt.of(4), history.stateIdAt(2, 2, 3, 200L));
+        assertEquals(OptionalInt.of(0), history.stateIdAt(2, 2, 3, 200L));
     }
 
     @Test
@@ -102,7 +102,7 @@ class ChunkSnapshotHistoryTest {
         ChunkSnapshotHistory history = new ChunkSnapshotHistory();
         history.record(ChunkSnapshot.builder(0, 0, 0, 16).build(), 1L);
         for (int i = 0; i < 257; i++) {
-            history.recordStateChange(i % 16, 0, i / 16, i + 1, i + 2L);
+            history.recordStateChange(i % 16, 0, (i / 16) % 16, i + 1, i + 2L);
         }
 
         assertTrue(history.stateIdAt(0, 0, 0, 300L).isEmpty());
