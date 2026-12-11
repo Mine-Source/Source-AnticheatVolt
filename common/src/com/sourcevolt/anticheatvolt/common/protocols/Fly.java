@@ -29,6 +29,7 @@ import com.sourcevolt.anticheatvolt.universal.detections.Cheat;
 import com.sourcevolt.anticheatvolt.universal.detections.keys.CheatKeys;
 import com.sourcevolt.anticheatvolt.universal.report.ReportType;
 import com.sourcevolt.anticheatvolt.universal.utils.Maths;
+import com.sourcevolt.anticheatvolt.universal.utils.UniversalUtils;
 
 public class Fly extends Cheat implements Listeners {
 
