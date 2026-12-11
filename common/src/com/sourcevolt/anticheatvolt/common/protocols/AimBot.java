@@ -53,6 +53,7 @@ public class AimBot extends Cheat {
 			NPacketPlayInFlying flying = (NPacketPlayInFlying) e.getPacket();
 			if (!flying.hasLook) {
 				data.ratioStreak = 0;
+				data.lastDeltaPitchStreak = np.delta.getPitch();
 				return;
 			}
 			if (!np.isAttacking) {
