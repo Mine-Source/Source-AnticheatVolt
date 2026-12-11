@@ -37,3 +37,8 @@ Automated regression includes a 100,000-change journal burst and concurrent read
 - Latency rewind is world-scoped: timestamped and legacy movement samples from another world are rejected; when no same-world sample exists, the resolver falls back to the current authoritative location.
 
 - Per-viewer entity baselines refresh recency on updates, preventing active entities from being evicted before inactive ones during tracking churn.
+
+
+## Current replication coverage boundaries
+
+The packet observer now records per-viewer `UNLOAD_CHUNK` events using server monotonic timestamps. Historical block queries remain valid before an unload, become unknown after it, and can be re-established by a later chunk baseline. Capacity overflow and explicit coverage gaps are bounded and fail closed; a fresh baseline is scoped to its own chunk. This does **not** mean full chunk replication is complete: modern `MAP_CHUNK` decoding and complete world-change coverage (including explosions, pistons, fluids, growth and other indirect mutations) still require implementation and live validation. Unknown or unparsed packet families must not be treated as a complete client-world snapshot.
