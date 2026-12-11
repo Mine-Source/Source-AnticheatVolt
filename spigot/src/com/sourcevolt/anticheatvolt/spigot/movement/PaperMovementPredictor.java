@@ -1,5 +1,6 @@
 package com.sourcevolt.anticheatvolt.spigot.movement;
 
+import org.bukkit.GameMode;
 import org.bukkit.Input;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -28,8 +29,10 @@ public final class PaperMovementPredictor {
                 || from.getWorld() == null || to.getWorld() != from.getWorld()
                 || player.isDead() || player.isFlying() || player.isGliding()
                 || player.isRiptiding() || player.isInsideVehicle()
-                || player.isSwimming() || player.isInLava()
+                || player.isSwimming() || player.isInWater() || player.isInLava()
                 || player.isClimbing()
+                || (player.getGameMode() != GameMode.SURVIVAL
+                    && player.getGameMode() != GameMode.ADVENTURE)
                 || player.hasPotionEffect(PotionEffectType.LEVITATION)
                 || player.hasPotionEffect(PotionEffectType.SLOW_FALLING)) return false;
 
@@ -54,7 +57,10 @@ public final class PaperMovementPredictor {
         }
 
         boolean onGround = player.isOnGround();
-        boolean inWater = player.isInWater();
+        // Water travel has additional vanilla inputs (swim state, depth
+        // strider, dolphins grace and fluid flow) not represented by this
+        // model. Such frames are excluded above rather than calibrated as air. 
+        boolean inWater = false;
         double forward = (input.isForward() ? 1.0D : 0.0D) - (input.isBackward() ? 1.0D : 0.0D);
         double strafe = (input.isRight() ? 1.0D : 0.0D) - (input.isLeft() ? 1.0D : 0.0D);
         boolean sprinting = player.isSprinting();
