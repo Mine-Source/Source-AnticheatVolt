@@ -171,6 +171,35 @@ class ChunkSnapshotHistoryTest {
     }
 
     @Test
+    void globalInspectionGapRejectsDelayedSnapshotsCapturedBeforeTheGap() {
+        ChunkSnapshotHistory history = new ChunkSnapshotHistory();
+        history.invalidateAll(200L);
+        history.record(ChunkSnapshot.builder(3, 2, 0, 16)
+                .setBlockStateId(48, 0, 32, 6).build(), 100L);
+
+        assertTrue(history.stateIdAt(48, 0, 32, 250L).isEmpty());
+
+        history.record(ChunkSnapshot.builder(3, 2, 0, 16)
+                .setBlockStateId(48, 0, 32, 12).build(), 300L);
+        assertEquals(OptionalInt.of(12), history.stateIdAt(48, 0, 32, 301L));
+    }
+
+    @Test
+    void outOfOrderUpdateWatermarkSurvivesEvictionOfItsBaseline() {
+        ChunkSnapshotHistory history = new ChunkSnapshotHistory();
+        history.record(ChunkSnapshot.builder(0, 0, 0, 16).build(), 100L);
+        history.recordStateChange(0, 0, 0, 10, 300L);
+        history.recordStateChange(0, 0, 0, 11, 250L);
+        for (int chunkX = 1; chunkX <= 64; chunkX++) {
+            history.record(ChunkSnapshot.builder(chunkX, 0, 0, 16).build(), 400L + chunkX);
+        }
+
+        history.record(ChunkSnapshot.builder(0, 0, 0, 16)
+                .setBlockStateId(0, 0, 0, 99).build(), 200L);
+        assertTrue(history.stateIdAt(0, 0, 0, 500L).isEmpty());
+    }
+
+    @Test
     void concurrentViewerSnapshotUpdatesRemainBoundedAndConsistent() throws Exception {
         ChunkSnapshotHistory history = new ChunkSnapshotHistory();
         ExecutorService pool = Executors.newFixedThreadPool(4);
