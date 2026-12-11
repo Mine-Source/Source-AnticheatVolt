@@ -51,18 +51,28 @@ public class Speed extends Cheat implements Listeners {
 			data.reduceDistanceJumpingBuffer(0.3);
 	}
 
-	@Check(name = "same-diff", description = "Check for same Y movement", conditions = { CheckConditions.NO_ELYTRA, CheckConditions.NO_USE_TRIDENT, CheckConditions.SURVIVAL,
-			CheckConditions.NO_USE_ELEVATOR })
+	@Check(name = "same-diff", description = "Check for sustained identical airborne Y deltas", conditions = {
+			CheckConditions.NO_ELYTRA, CheckConditions.NO_USE_TRIDENT, CheckConditions.SURVIVAL,
+			CheckConditions.NO_USE_ELEVATOR, CheckConditions.NO_INSIDE_VEHICLE,
+			CheckConditions.NO_LIQUID_AROUND, CheckConditions.NO_CLIMB_BLOCK, CheckConditions.NO_ALLOW_FLY })
 	public void onMove(PlayerMoveEvent e, VoltPlayer np, SpeedData data) {
 		Player p = e.getPlayer();
+		if (e.isCancelled()) {
+			data.sameDiffWindow.reset();
+			return;
+		}
 		Location from = e.getFrom(), to = e.getTo();
-		double dif = to.getY() - from.getY();
-		if (dif != 0.0 && data.sameDiffY != 0.0) {
-			if (Math.abs(dif) == Math.abs(data.sameDiffY)) {
-				if (SourceAnticheatVolt.alertMod(ReportType.WARNING, p, this, 95, "same-diff", "Differences : " + dif + " / " + data.sameDiffY) && isSetBack())
-					e.setCancelled(true);
-			}
-			data.sameDiffY = dif;
+		double difference = to.getY() - from.getY();
+		int streak = data.sameDiffWindow.record(difference, p.isOnGround(), p.getWorld().getName());
+		data.sameDiffY = difference;
+		// One repeated quantized delta is common in legitimate movement. Require
+		// five consecutive airborne samples with the same magnitude before alerting.
+		if (streak >= 4) {
+			boolean mayCancel = SourceAnticheatVolt.alertMod(ReportType.WARNING, p, this,
+					Math.min(100, 90 + streak), "same-diff",
+					"Repeated airborne Y delta: " + difference + ", streak: " + streak);
+			if (mayCancel && isSetBack()) e.setCancelled(true);
+			data.sameDiffWindow.reset();
 		}
 	}
 
