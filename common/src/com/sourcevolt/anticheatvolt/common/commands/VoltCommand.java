@@ -3,6 +3,8 @@ package com.sourcevolt.anticheatvolt.common.commands;
 import static com.sourcevolt.anticheatvolt.universal.verif.VerificationManager.CONSOLE;
 
 import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -424,6 +426,34 @@ public class VoltCommand implements CommandListeners, TabListeners {
 				}
 				com.sourcevolt.anticheatvolt.api.movement.MovementCalibrationHistory history = np.movementCalibrationHistory;
 				List<com.sourcevolt.anticheatvolt.api.movement.MovementCalibrationHistory.Sample> samples = history.snapshot();
+				int movementOptionIndex = arg.length > 1 && arg[1].equalsIgnoreCase("movement") ? 2 : 3;
+				if (arg.length > movementOptionIndex && arg[movementOptionIndex].equalsIgnoreCase("export")) {
+					try {
+						File folder = new File(ada.getDataFolder(), "movement-traces");
+						if (!folder.exists() && !folder.mkdirs()) {
+							throw new java.io.IOException("Could not create movement-traces directory");
+						}
+						String safeName = target.getName().replaceAll("[^A-Za-z0-9._-]", "_");
+						File trace = new File(folder, safeName + "-" + System.currentTimeMillis() + ".csv");
+						List<String> rows = new ArrayList<>();
+						rows.add("timestamp_nanos,world,support_material,predicted_dx,predicted_dy,predicted_dz,observed_dx,observed_dy,observed_dz,residual,surface_friction,forward_input,strafe_input,on_ground,in_water,climbing,sprinting,sneaking,jumping");
+						for (com.sourcevolt.anticheatvolt.api.movement.MovementCalibrationHistory.Sample sample : samples) {
+							rows.add(sample.timestampNanos + "," + csvField(sample.world) + "," + csvField(sample.supportMaterial)
+									+ "," + sample.predictedX + "," + sample.predictedY + "," + sample.predictedZ
+									+ "," + sample.observedX + "," + sample.observedY + "," + sample.observedZ
+									+ "," + sample.residual + "," + sample.surfaceFriction + "," + sample.forwardInput
+									+ "," + sample.strafeInput + "," + sample.onGround + "," + sample.inWater
+									+ "," + sample.climbing + "," + sample.sprinting + "," + sample.sneaking + "," + sample.jumping);
+						}
+						Files.writeString(trace.toPath(), String.join(System.lineSeparator(), rows) + System.lineSeparator(),
+								StandardCharsets.UTF_8);
+						p.sendMessage(ChatColor.GREEN + "Movement trace exported: movement-traces/" + trace.getName()
+								+ " (" + samples.size() + " samples)");
+					} catch (Exception failure) {
+						p.sendMessage(ChatColor.RED + "Could not export movement trace: " + failure.getMessage());
+					}
+					return true;
+				}
 				p.sendMessage(ChatColor.YELLOW + "--- Shadow movement calibration: " + target.getName() + " ---");
 				p.sendMessage(ChatColor.GOLD + "Samples: " + samples.size() + "/" + history.capacity());
 				p.sendMessage(ChatColor.GRAY + "Ping RTT: " + target.getPing() + " ms | estimated one-way rewind: "
@@ -733,3 +763,7 @@ public class VoltCommand implements CommandListeners, TabListeners {
 		return suggestions;
 	}
 }
+	private static String csvField(String value) {
+		return "\"" + value.replace("\"", "\"\"") + "\"";
+	}
+
