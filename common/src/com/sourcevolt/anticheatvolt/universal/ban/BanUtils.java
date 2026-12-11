@@ -45,7 +45,11 @@ public class BanUtils {
 	 * @param oldWarnAmount old warn of warn before adding some of them
 	 * @return the result of the ban
 	 */
-	public static BanResult shouldBan(Cheat cheat, VoltPlayer np, int relia, long oldWarnAmount) {
+	static boolean meetsReliabilityThreshold(int required, int actual) {
+        return actual >= required;
+    }
+
+    public static BanResult shouldBan(Cheat cheat, VoltPlayer np, int relia, long oldWarnAmount) {
 		if(!BanManager.banActive || !cheat.getConfig().getBoolean("ban.active", true))
 			return new BanResult(BanResultType.NOT_ENABLED);
 		if(np.getAccount().isInBanning())
