@@ -42,7 +42,7 @@ public class NPacketPlayOutMultiBlockChange implements NPacketPlayOut {
 				int z = (int) ((chunkZ << 4) + (val >>> 4 & 0xF));
 				BlockPosition blockPosition = new BlockPosition(x, y, z);
 				blockStateIds.put(blockPosition, (int) blockStateId);
-				blockStates.put(blockPosition, version.getNamedVersion().getMaterial((int) blockStateId));
+				blockStates.put(blockPosition, resolveMaterial(version, (int) blockStateId));
 			}
 		} else {
 			this.chunkX = serializer.readInt();
@@ -52,9 +52,17 @@ public class NPacketPlayOutMultiBlockChange implements NPacketPlayOut {
 				BlockPosition blockPosition = serializer.readBlockPositionShort();
 				int stateId = serializer.readVarInt();
 				blockStateIds.put(blockPosition, stateId);
-				blockStates.put(blockPosition, version.getNamedVersion().getMaterial(stateId));
+				blockStates.put(blockPosition, resolveMaterial(version, stateId));
 			}
 		}
+	}
+
+	private static Material resolveMaterial(Version version, int stateId) {
+		com.sourcevolt.anticheatvolt.api.packets.nms.NamedVersion registry = version.getNamedVersion();
+		if (version.isNewerOrEquals(Version.V1_13) && !registry.hasMaterialStateId(stateId)) {
+			return null;
+		}
+		return registry.getMaterial(stateId);
 	}
 
 	@Override
