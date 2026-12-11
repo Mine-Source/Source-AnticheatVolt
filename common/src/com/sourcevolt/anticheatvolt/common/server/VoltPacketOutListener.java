@@ -62,6 +62,7 @@ public class VoltPacketOutListener implements Listeners {
 				// none of the previously decoded modern baselines remain provable.
 				w.getReplicationHistory().invalidateBlockHistory(e.getTimestampNanos());
 				w.invalidateAllChunkSnapshots(e.getTimestampNanos());
+			}
 		} else if(type.equals(PacketType.Server.BLOCK_CHANGE)) {
 			NPacketPlayOutBlockChange change = (NPacketPlayOutBlockChange) packet;
 			CompensatedWorld w = p.getWorld();
