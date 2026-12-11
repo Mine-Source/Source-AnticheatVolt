@@ -73,7 +73,13 @@ public final class WorldReplicationHistory {
     public synchronized boolean recordChunkUnload(String world, int chunkX, int chunkZ, long timestampNanos) {
         if (world == null || world.isBlank()) throw new IllegalArgumentException("Invalid chunk unload");
         boolean recorded = append(new ChunkUnloadChange(world, chunkX, chunkZ, timestampNanos));
-        if (recorded) truncatedChunks.add(new ChunkCoordinate(world, chunkX, chunkZ));
+        if (recorded) {
+            truncatedChunks.add(new ChunkCoordinate(world, chunkX, chunkZ));
+            if (truncatedChunks.size() > capacity) {
+                truncatedChunks.clear();
+                globalBlockHistoryGapAt = Math.max(globalBlockHistoryGapAt, timestampNanos);
+            }
+        }
         return recorded;
     }
 
