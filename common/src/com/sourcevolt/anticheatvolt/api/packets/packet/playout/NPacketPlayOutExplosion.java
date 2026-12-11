@@ -15,6 +15,8 @@ public class NPacketPlayOutExplosion implements NPacketPlayOut, LocatedPacket {
 
 	public double x, y, z, strength;
 	public Vector vec;
+	public final List<BlockPosition> affectedBlocks = new ArrayList<>();
+	private static final int MAX_AFFECTED_BLOCKS = 4096;
 
 	public NPacketPlayOutExplosion() {
 
@@ -39,12 +41,15 @@ public class NPacketPlayOutExplosion implements NPacketPlayOut, LocatedPacket {
 		} else {
 			this.strength = serializer.readFloat();
 			int i = serializer.readVarInt();
-			List<BlockPosition> positions = new ArrayList<>(i); // positions of explosions
+			if (i < 0 || i > MAX_AFFECTED_BLOCKS) {
+				throw new IllegalArgumentException("Invalid explosion affected-block count: " + i);
+			}
+			affectedBlocks.ensureCapacity(i);
 			for (int b = 0; b < i; b++) {
 				int posX = (int) (serializer.readByte() + x);
 				int posY = (int) (serializer.readByte() + y);
 				int posZ = (int) (serializer.readByte() + z);
-				positions.add(new BlockPosition(posX, posY, posZ));
+				affectedBlocks.add(new BlockPosition(posX, posY, posZ));
 			}
 			this.vec = serializer.readVector();
 		}
