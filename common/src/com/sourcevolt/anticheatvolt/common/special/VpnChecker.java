@@ -124,6 +124,17 @@ public class VpnChecker extends Special implements Listeners {
         } catch (Exception failure) {
             Adapter.getAdapter().getLogger().warn("Could not load local IP intelligence; VPN checks will fail open: "
                     + failure.getClass().getSimpleName());
+            quarantineCorruptSnapshot();
+        }
+    }
+
+    private void quarantineCorruptSnapshot() {
+        if (!Files.exists(snapshotFile)) return;
+        try {
+            Path quarantined = databaseFolder.resolve("ip-intelligence.snapshot.corrupt");
+            Files.move(snapshotFile, quarantined, StandardCopyOption.REPLACE_EXISTING);
+        } catch (IOException ignored) {
+            // Keep the original file for manual recovery if it cannot be quarantined.
         }
     }
 
