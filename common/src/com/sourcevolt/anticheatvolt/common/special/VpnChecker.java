@@ -178,7 +178,10 @@ public class VpnChecker extends Special implements Listeners {
             }
         }
         Snapshot loaded = createSnapshot(vpn4, vpn6, hosting4, hosting6, tor);
-        if (loaded.vpn.size() < MIN_VPN_RANGES) throw new IOException("Snapshot has too few VPN ranges");
+        if (loaded.vpn.size() < MIN_VPN_RANGES
+                || buildIndex(vpn4).size() < MIN_VPN_RANGES || buildIndex(vpn6).size() < 10) {
+            throw new IOException("Snapshot has too few valid VPN IPv4/IPv6 ranges");
+        }
         return loaded;
     }
 
