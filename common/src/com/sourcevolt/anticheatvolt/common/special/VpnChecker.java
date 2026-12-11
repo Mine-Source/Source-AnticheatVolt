@@ -1,13 +1,22 @@
 package com.sourcevolt.anticheatvolt.common.special;
 
 import java.io.BufferedReader;
+import java.io.IOException;
 import java.io.InputStreamReader;
-import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
-import java.util.Map.Entry;
-import java.util.concurrent.ConcurrentHashMap;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
+
+import javax.net.ssl.HttpsURLConnection;
 
 import com.sourcevolt.anticheatvolt.api.entity.Player;
 import com.sourcevolt.anticheatvolt.api.events.EventListener;
@@ -15,155 +24,251 @@ import com.sourcevolt.anticheatvolt.api.events.Listeners;
 import com.sourcevolt.anticheatvolt.api.events.player.LoginEvent;
 import com.sourcevolt.anticheatvolt.api.events.player.LoginEvent.Result;
 import com.sourcevolt.anticheatvolt.api.item.Materials;
-import com.sourcevolt.anticheatvolt.api.json.JSONObject;
-import com.sourcevolt.anticheatvolt.api.json.parser.JSONParser;
-import com.sourcevolt.anticheatvolt.api.json.parser.ParseException;
 import com.sourcevolt.anticheatvolt.universal.Adapter;
 import com.sourcevolt.anticheatvolt.universal.SanctionnerType;
 import com.sourcevolt.anticheatvolt.universal.ban.Ban;
 import com.sourcevolt.anticheatvolt.universal.ban.BanManager;
 import com.sourcevolt.anticheatvolt.universal.detections.Special;
 import com.sourcevolt.anticheatvolt.universal.detections.keys.SpecialKeys;
-import com.sourcevolt.anticheatvolt.universal.utils.IpAddressMatcher;
-import com.sourcevolt.anticheatvolt.universal.utils.UniversalUtils;
+import com.sourcevolt.anticheatvolt.universal.utils.IpRangeIndex;
 
 public class VpnChecker extends Special implements Listeners {
+    private static final String VPN_IPV4 = "https://raw.githubusercontent.com/X4BNet/lists_vpn/main/output/vpn/ipv4.txt";
+    private static final String VPN_IPV6 = "https://raw.githubusercontent.com/X4BNet/lists_vpn/main/output/vpn/ipv6.txt";
+    private static final String HOSTING_IPV4 = "https://raw.githubusercontent.com/X4BNet/lists_vpn/main/output/datacenter/ipv4.txt";
+    private static final String HOSTING_IPV6 = "https://raw.githubusercontent.com/X4BNet/lists_vpn/main/output/datacenter/ipv6.txt";
+    private static final String TOR_EXITS = "https://check.torproject.org/torbulkexitlist";
+    private static final int MAX_FEED_BYTES = 8 * 1024 * 1024;
+    private static final int MAX_FEED_LINES = 250_000;
+    private static final long DEFAULT_REFRESH_MILLIS = Duration.ofHours(24).toMillis();
 
-	private static final long CACHE_TTL_MILLIS = TimeUnit.HOURS.toMillis(6);
-	private static final int MAX_RESPONSE_CHARS = 16_384;
-	private final ConcurrentHashMap<IpAddressMatcher, VpnResult> subnets = new ConcurrentHashMap<>();
+    private final Path databaseFolder = Adapter.getAdapter().getDataFolder().toPath().resolve("vpn-intelligence");
+    private volatile Snapshot snapshot = Snapshot.empty();
 
-	public VpnChecker() {
-		super(SpecialKeys.VPN_CHECKER, Materials.EYE_OF_ENDER);
-	}
+    public VpnChecker() {
+        super(SpecialKeys.VPN_CHECKER, Materials.EYE_OF_ENDER);
+        if (!isActive() || !getConfig().getBoolean("database.enabled", true)) return;
 
-	@EventListener
-	public void onLogin(LoginEvent e) {
-		if (e.getLoginResult() != Result.ALLOWED || !isActive() || e.getAddress() == null) return;
-		String ip = e.getAddress().getHostAddress();
-		if (ip == null || ip.isBlank()) return;
+        loadLocalDatabase();
+        if (getConfig().getBoolean("database.auto-update", true) && shouldRefresh()) {
+            CompletableFuture.runAsync(this::refreshDatabase);
+        }
+    }
 
-		long now = System.currentTimeMillis();
-		for (Entry<IpAddressMatcher, VpnResult> entry : subnets.entrySet()) {
-			VpnResult cached = entry.getValue();
-			if (cached.isExpired(now)) {
-				subnets.remove(entry.getKey(), cached);
-				continue;
-			}
-			if (entry.getKey().matches(ip)) {
-				manageVpn(e, ip, cached);
-				return;
-			}
-		}
+    @EventListener
+    public void onLogin(LoginEvent event) {
+        if (event.getLoginResult() != Result.ALLOWED || !isActive() || event.getAddress() == null) return;
+        String ip = event.getAddress().getHostAddress();
+        if (ip == null || ip.isBlank()) return;
 
-		// This provider receives the connecting player's IP. It is configurable and
-		// can be disabled; no address is sent when it is disabled or misconfigured.
-		if (!getConfig().getBoolean("provider.enabled", true)) return;
-		String endpoint = getConfig().getString("provider.endpoint", "https://api.negativity.fr/ip/");
-		if (endpoint == null || !endpoint.startsWith("https://")) {
-			Adapter.getAdapter().getLogger().warn("VPN checker provider endpoint must use HTTPS; lookup skipped.");
-			return;
-		}
-		VpnResult result = requestResult(endpoint, ip);
-		if (result == null) return;
-		subnets.put(result.getMatcher(), result);
-		manageVpn(e, ip, result);
-	}
+        Snapshot current = snapshot;
+        VpnResult result = new VpnResult(ip, current.vpn.contains(ip),
+                current.tor.contains(ip), current.hosting.contains(ip));
+        if (result.isVPN() || result.isProxy()) {
+            manageVpn(event, result);
+        }
+    }
 
-	private VpnResult requestResult(String endpoint, String ip) {
-		HttpURLConnection connection = null;
-		try {
-			String separator = endpoint.endsWith("/") ? "" : "/";
-			URL url = new URL(endpoint + separator + ip);
-			connection = (HttpURLConnection) url.openConnection();
-			connection.setRequestMethod("GET");
-			connection.setConnectTimeout(2000);
-			connection.setReadTimeout(2500);
-			connection.setUseCaches(false);
-			connection.setInstanceFollowRedirects(false);
-			connection.setRequestProperty("Accept", "application/json");
-			connection.setRequestProperty("User-Agent", "Source-AnticheatVolt/" + Adapter.getAdapter().getVersion());
-			if (connection.getResponseCode() != HttpURLConnection.HTTP_OK) return null;
-			StringBuilder body = new StringBuilder();
-			try (BufferedReader reader = new BufferedReader(new InputStreamReader(connection.getInputStream(), StandardCharsets.UTF_8))) {
-				String line;
-				while ((line = reader.readLine()) != null) {
-					if (body.length() + line.length() > MAX_RESPONSE_CHARS) return null;
-					body.append(line);
-				}
-			}
-			Object parsed = new JSONParser().parse(body.toString());
-			if (!(parsed instanceof JSONObject)) return null;
-			JSONObject json = (JSONObject) parsed;
-			if ("500".equals(String.valueOf(json.get("status")))) return null;
-			VpnResult result = new VpnResult(json);
-			return result.isValidFor(ip) ? result : null;
-		} catch (Exception failure) {
-			// Reputation providers are best-effort: an outage must never block login.
-			Adapter.getAdapter().getLogger().debug("VPN reputation lookup failed: " + failure.getClass().getSimpleName());
-			return null;
-		} finally {
-			if (connection != null) connection.disconnect();
-		}
-	}
+    private void loadLocalDatabase() {
+        try {
+            Files.createDirectories(databaseFolder);
+            IpRangeIndex vpn = indexFromFile("vpn-ipv4.txt", "vpn-ipv6.txt");
+            IpRangeIndex hosting = indexFromFile("hosting-ipv4.txt", "hosting-ipv6.txt");
+            IpRangeIndex tor = indexFromFile("tor-exits.txt");
+            snapshot = new Snapshot(vpn, tor, hosting);
+            Adapter.getAdapter().getLogger().info("Loaded local IP intelligence: VPN=" + vpn.size()
+                    + ", Tor exits=" + tor.size() + ", hosting=" + hosting.size() + " network ranges.");
+        } catch (Exception failure) {
+            Adapter.getAdapter().getLogger().warn("Could not load local IP intelligence; VPN checks will fail open: "
+                    + failure.getClass().getSimpleName());
+        }
+    }
 
-	private void manageVpn(LoginEvent e, String ip, VpnResult result) {
-		boolean shouldKick = false, shouldBan = false;
-		if (result.isVPN()) {
-			shouldKick = getConfig().getBoolean("vpn.kick", true);
-			shouldBan = getConfig().getBoolean("vpn.ban", false);
-		}
-		if (result.isProxy()) {
-			shouldKick = getConfig().getBoolean("proxy.kick", true) || shouldKick;
-			shouldBan = getConfig().getBoolean("proxy.ban", false) || shouldBan;
-		}
-		if (!shouldKick && !shouldBan) return;
-		String reason = getConfig().getString("message-reason", "Using VPN/Proxy is NOT allowed.");
-		if (shouldBan) {
-			String banTime = getConfig().getString("vpn.time", "3600");
-			long duration = -1L;
-			if (banTime != null && !banTime.isBlank()) {
-				try {
-					duration = Math.multiplyExact(Long.parseLong(banTime.trim()), 1000L);
-					if (duration < 0) duration = -1L;
-				} catch (NumberFormatException | ArithmeticException invalidDuration) {
-					Adapter.getAdapter().getLogger().warn("Invalid VPN sanction duration; using a permanent sanction.");
-				}
-			}
-			BanManager.executeBan(Ban.active(e.getUUID(), reason, "Source AnticheatVolt", SanctionnerType.CONSOLE, duration, "VPN/Proxy", ip));
-		} else {
-			e.setKickMessage(reason);
-			e.setLoginResult(Result.KICK_OTHER);
-			Player player = Adapter.getAdapter().getPlayer(e.getUUID());
-			if (player != null) player.kick(reason);
-		}
-	}
+    private IpRangeIndex indexFromFile(String... names) throws IOException {
+        IpRangeIndex index = new IpRangeIndex();
+        for (String name : names) {
+            Path file = databaseFolder.resolve(name);
+            if (!Files.isRegularFile(file) || Files.size(file) > MAX_FEED_BYTES) continue;
+            index.addAll(Files.readAllLines(file, StandardCharsets.UTF_8));
+        }
+        index.seal();
+        return index;
+    }
 
-	public class VpnResult {
-		private final boolean proxy, vpn, hosting;
-		private final String ip, code, name;
-		private final long fetchedAt;
+    private boolean shouldRefresh() {
+        try {
+            Path marker = databaseFolder.resolve("last-successful-update");
+            if (!Files.isRegularFile(marker)) return true;
+            long refreshHours = Math.max(1L, getConfig().getLong("database.refresh-hours", 24L));
+            long age = System.currentTimeMillis() - Files.getLastModifiedTime(marker).toMillis();
+            return age >= Math.min(TimeUnit.DAYS.toMillis(30), TimeUnit.HOURS.toMillis(refreshHours));
+        } catch (Exception ignored) {
+            return true;
+        }
+    }
 
-		public VpnResult(JSONObject data) {
-			this.proxy = UniversalUtils.getBoolean(data.get("proxy"));
-			this.hosting = UniversalUtils.getBoolean(data.get("hosting"));
-			this.vpn = UniversalUtils.getBoolean(data.get("vpn"));
-			this.ip = data.get("ip") == null ? "" : data.get("ip").toString();
-			this.code = data.get("code") == null ? "" : data.get("code").toString();
-			this.name = data.get("name") == null ? "" : data.get("name").toString();
-			this.fetchedAt = System.currentTimeMillis();
-		}
+    private void refreshDatabase() {
+        try {
+            Adapter.getAdapter().getLogger().info("Updating public IP intelligence feeds (player addresses are not transmitted).");
+            List<String> vpn4 = download(VPN_IPV4);
+            List<String> vpn6 = download(VPN_IPV6);
+            List<String> hosting4 = download(HOSTING_IPV4);
+            List<String> hosting6 = download(HOSTING_IPV6);
+            List<String> tor = download(TOR_EXITS);
 
-		public boolean isHosting() { return hosting; }
-		public boolean isProxy() { return proxy; }
-		public boolean isVPN() { return vpn; }
-		public String getIp() { return ip; }
-		public String getCode() { return code; }
-		public String getName() { return name; }
-		public IpAddressMatcher getMatcher() { return new IpAddressMatcher(ip); }
-		private boolean isExpired(long now) { return now - fetchedAt > CACHE_TTL_MILLIS; }
-		private boolean isValidFor(String requestedIp) {
-			return !ip.isBlank() && ip.equalsIgnoreCase(requestedIp) && !code.isBlank() && !name.isBlank();
-		}
-	}
+            IpRangeIndex vpnIndex = buildIndex(vpn4, vpn6);
+            IpRangeIndex hostingIndex = buildIndex(hosting4, hosting6);
+            IpRangeIndex torIndex = buildIndex(tor);
+            if (vpnIndex.size() == 0) throw new IOException("VPN feeds contained no valid networks");
+            if (torIndex.size() == 0) throw new IOException("Tor feed contained no valid addresses");
+
+            writeFeed("vpn-ipv4.txt", vpn4);
+            writeFeed("vpn-ipv6.txt", vpn6);
+            writeFeed("hosting-ipv4.txt", hosting4);
+            writeFeed("hosting-ipv6.txt", hosting6);
+            writeFeed("tor-exits.txt", tor);
+            Files.write(databaseFolder.resolve("last-successful-update"), Collections.singletonList(
+                    "Updated from public community feeds; see IP_INTELLIGENCE.md"), StandardCharsets.UTF_8);
+            snapshot = new Snapshot(vpnIndex, torIndex, hostingIndex);
+            Adapter.getAdapter().getLogger().info("Updated local IP intelligence: VPN=" + vpnIndex.size()
+                    + ", Tor exits=" + torIndex.size() + ", hosting=" + hostingIndex.size() + " network ranges.");
+        } catch (Exception failure) {
+            Adapter.getAdapter().getLogger().warn("IP intelligence update failed; retaining the last known local database: "
+                    + failure.getClass().getSimpleName());
+        }
+    }
+
+    private List<String> download(String source) throws IOException {
+        HttpsURLConnection connection = null;
+        try {
+            URL url = new URL(source);
+            if (!"https".equalsIgnoreCase(url.getProtocol())) throw new IOException("HTTPS is required");
+            connection = (HttpsURLConnection) url.openConnection();
+            connection.setRequestMethod("GET");
+            connection.setConnectTimeout(5000);
+            connection.setReadTimeout(10000);
+            connection.setUseCaches(false);
+            connection.setInstanceFollowRedirects(false);
+            connection.setRequestProperty("Accept", "text/plain");
+            connection.setRequestProperty("User-Agent", "SourceAnticheatVolt-IP-Intelligence");
+            if (connection.getResponseCode() != HttpsURLConnection.HTTP_OK) {
+                throw new IOException("Feed returned HTTP " + connection.getResponseCode());
+            }
+            int length = connection.getContentLength();
+            if (length > MAX_FEED_BYTES) throw new IOException("Feed exceeds size limit");
+            List<String> lines = new ArrayList<>();
+            int bytes = 0;
+            try (BufferedReader reader = new BufferedReader(
+                    new InputStreamReader(connection.getInputStream(), StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    bytes += line.getBytes(StandardCharsets.UTF_8).length + 1;
+                    if (bytes > MAX_FEED_BYTES || lines.size() >= MAX_FEED_LINES) {
+                        throw new IOException("Feed exceeds configured bounds");
+                    }
+                    String value = line.trim();
+                    if (!value.isEmpty() && !value.startsWith("#")) lines.add(value);
+                }
+            }
+            if (lines.isEmpty()) throw new IOException("Feed is empty");
+            return lines;
+        } finally {
+            if (connection != null) connection.disconnect();
+        }
+    }
+
+    @SafeVarargs
+    private final IpRangeIndex buildIndex(List<String>... feeds) {
+        IpRangeIndex index = new IpRangeIndex();
+        for (List<String> feed : feeds) index.addAll(feed);
+        index.seal();
+        return index;
+    }
+
+    private void writeFeed(String name, List<String> lines) throws IOException {
+        Path target = databaseFolder.resolve(name);
+        Path temporary = databaseFolder.resolve(name + ".tmp");
+        Files.write(temporary, lines, StandardCharsets.UTF_8);
+        try {
+            Files.move(temporary, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+        } catch (AtomicMoveNotSupportedException unsupported) {
+            Files.move(temporary, target, StandardCopyOption.REPLACE_EXISTING);
+        }
+    }
+
+    private void manageVpn(LoginEvent event, VpnResult result) {
+        boolean shouldKick = false, shouldBan = false;
+        if (result.isVPN()) {
+            shouldKick = getConfig().getBoolean("vpn.kick", true);
+            shouldBan = getConfig().getBoolean("vpn.ban", false);
+        }
+        if (result.isProxy()) {
+            shouldKick = getConfig().getBoolean("proxy.kick", true) || shouldKick;
+            shouldBan = getConfig().getBoolean("proxy.ban", false) || shouldBan;
+        }
+        if (!shouldKick && !shouldBan) return;
+
+        String reason = getConfig().getString("message-reason", "Using VPN/Proxy is NOT allowed.");
+        if (shouldBan) {
+            String banTime = getConfig().getString("vpn.time", "3600");
+            long duration = -1L;
+            if (banTime != null && !banTime.isBlank()) {
+                try {
+                    duration = Math.multiplyExact(Long.parseLong(banTime.trim()), 1000L);
+                    if (duration < 0) duration = -1L;
+                } catch (NumberFormatException | ArithmeticException invalidDuration) {
+                    Adapter.getAdapter().getLogger().warn("Invalid VPN sanction duration; using a permanent sanction.");
+                }
+            }
+            BanManager.executeBan(Ban.active(event.getUUID(), reason, "Source AnticheatVolt",
+                    SanctionnerType.CONSOLE, duration, result.isVPN() ? "VPN" : "Tor exit", result.getIp()));
+        } else {
+            event.setKickMessage(reason);
+            event.setLoginResult(Result.KICK_OTHER);
+            Player player = Adapter.getAdapter().getPlayer(event.getUUID());
+            if (player != null) player.kick(reason);
+        }
+    }
+
+    private static final class Snapshot {
+        private final IpRangeIndex vpn;
+        private final IpRangeIndex tor;
+        private final IpRangeIndex hosting;
+
+        private Snapshot(IpRangeIndex vpn, IpRangeIndex tor, IpRangeIndex hosting) {
+            this.vpn = vpn;
+            this.tor = tor;
+            this.hosting = hosting;
+        }
+
+        private static Snapshot empty() {
+            IpRangeIndex emptyVpn = new IpRangeIndex();
+            IpRangeIndex emptyTor = new IpRangeIndex();
+            IpRangeIndex emptyHosting = new IpRangeIndex();
+            emptyVpn.seal();
+            emptyTor.seal();
+            emptyHosting.seal();
+            return new Snapshot(emptyVpn, emptyTor, emptyHosting);
+        }
+    }
+
+    private static final class VpnResult {
+        private final String ip;
+        private final boolean vpn;
+        private final boolean proxy;
+        private final boolean hosting;
+
+        private VpnResult(String ip, boolean vpn, boolean proxy, boolean hosting) {
+            this.ip = ip;
+            this.vpn = vpn;
+            this.proxy = proxy;
+            this.hosting = hosting;
+        }
+
+        private String getIp() { return ip; }
+        private boolean isVPN() { return vpn; }
+        private boolean isProxy() { return proxy; }
+        @SuppressWarnings("unused")
+        private boolean isHosting() { return hosting; }
+    }
 }
