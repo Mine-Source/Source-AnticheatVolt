@@ -4,6 +4,9 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.net.URL;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.Base64;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
@@ -43,10 +46,15 @@ public class VpnChecker extends Special implements Listeners {
     private static final String TOR_EXITS = "https://check.torproject.org/torbulkexitlist";
     private static final int MAX_FEED_BYTES = 8 * 1024 * 1024;
     private static final int MAX_FEED_LINES = 250_000;
+    private static final int MIN_VPN_RANGES = 1_000;
+    private static final int MIN_HOSTING_RANGES = 1_000;
+    private static final int MIN_TOR_ADDRESSES = 100;
+    private static final String SNAPSHOT_HEADER = "SOURCE-IP-INTELLIGENCE-V1";
     private static final AtomicBoolean REFRESH_IN_PROGRESS = new AtomicBoolean();
     private static volatile ScheduledTask refreshTask;
 
     private final Path databaseFolder = Adapter.getAdapter().getDataFolder().toPath().resolve("vpn-intelligence");
+    private final Path snapshotFile = databaseFolder.resolve("ip-intelligence.snapshot");
     private volatile Snapshot snapshot = Snapshot.empty();
 
     public VpnChecker() {
@@ -100,10 +108,16 @@ public class VpnChecker extends Special implements Listeners {
     private void loadLocalDatabase() {
         try {
             Files.createDirectories(databaseFolder);
-            IpRangeIndex vpn = indexFromFile("vpn-ipv4.txt", "vpn-ipv6.txt");
-            IpRangeIndex hosting = indexFromFile("hosting-ipv4.txt", "hosting-ipv6.txt");
-            IpRangeIndex tor = indexFromFile("tor-exits.txt");
-            snapshot = new Snapshot(vpn, tor, hosting);
+            if (Files.isRegularFile(snapshotFile)) {
+                snapshot = readSnapshot();
+            } else {
+                List<String> vpn4 = readLegacyFeed("vpn-ipv4.txt");
+                List<String> vpn6 = readLegacyFeed("vpn-ipv6.txt");
+                List<String> hosting4 = readLegacyFeed("hosting-ipv4.txt");
+                List<String> hosting6 = readLegacyFeed("hosting-ipv6.txt");
+                List<String> tor = readLegacyFeed("tor-exits.txt");
+                snapshot = createSnapshot(vpn4, vpn6, hosting4, hosting6, tor);
+            }
             Adapter.getAdapter().getLogger().info("Loaded local IP intelligence: VPN=" + vpn.size()
                     + ", Tor exits=" + tor.size() + ", hosting=" + hosting.size() + " network ranges.");
         } catch (Exception failure) {
@@ -112,23 +126,93 @@ public class VpnChecker extends Special implements Listeners {
         }
     }
 
-    private IpRangeIndex indexFromFile(String... names) throws IOException {
-        IpRangeIndex index = new IpRangeIndex();
-        for (String name : names) {
-            Path file = databaseFolder.resolve(name);
-            if (!Files.isRegularFile(file) || Files.size(file) > MAX_FEED_BYTES) continue;
-            index.addAll(Files.readAllLines(file, StandardCharsets.UTF_8));
+    private List<String> readLegacyFeed(String name) throws IOException {
+        Path file = databaseFolder.resolve(name);
+        if (!Files.isRegularFile(file) || Files.size(file) > MAX_FEED_BYTES) return Collections.emptyList();
+        return Files.readAllLines(file, StandardCharsets.UTF_8);
+    }
+
+    private Snapshot createSnapshot(List<String> vpn4, List<String> vpn6,
+            List<String> hosting4, List<String> hosting6, List<String> tor) {
+        IpRangeIndex vpn = buildIndex(vpn4, vpn6);
+        IpRangeIndex hosting = buildIndex(hosting4, hosting6);
+        IpRangeIndex torIndex = buildIndex(tor);
+        return new Snapshot(vpn, torIndex, hosting, vpn4, vpn6, hosting4, hosting6, tor);
+    }
+
+    private Snapshot readSnapshot() throws IOException, NoSuchAlgorithmException {
+        String content = Files.readString(snapshotFile, StandardCharsets.UTF_8);
+        int firstBreak = content.indexOf('\n');
+        int secondBreak = firstBreak < 0 ? -1 : content.indexOf('\n', firstBreak + 1);
+        if (firstBreak < 0 || secondBreak < 0
+                || !SNAPSHOT_HEADER.equals(content.substring(0, firstBreak))) {
+            throw new IOException("Invalid IP intelligence snapshot header");
         }
-        index.seal();
-        return index;
+        String expectedHash = content.substring(firstBreak + 1, secondBreak);
+        String payload = content.substring(secondBreak + 1);
+        String actualHash = Base64.getEncoder().encodeToString(
+                MessageDigest.getInstance("SHA-256").digest(payload.getBytes(StandardCharsets.UTF_8)));
+        if (!actualHash.equals(expectedHash)) throw new IOException("IP intelligence snapshot checksum mismatch");
+
+        List<String> vpn4 = new ArrayList<>(), vpn6 = new ArrayList<>();
+        List<String> hosting4 = new ArrayList<>(), hosting6 = new ArrayList<>(), tor = new ArrayList<>();
+        for (String line : payload.split("\\R")) {
+            if (line.isEmpty()) continue;
+            int separator = line.indexOf('|');
+            if (separator <= 0 || separator == line.length() - 1) {
+                throw new IOException("Malformed IP intelligence snapshot record");
+            }
+            String category = line.substring(0, separator);
+            String cidr = line.substring(separator + 1);
+            switch (category) {
+                case "vpn4": vpn4.add(cidr); break;
+                case "vpn6": vpn6.add(cidr); break;
+                case "hosting4": hosting4.add(cidr); break;
+                case "hosting6": hosting6.add(cidr); break;
+                case "tor": tor.add(cidr); break;
+                default: throw new IOException("Unknown IP intelligence snapshot category");
+            }
+        }
+        Snapshot loaded = createSnapshot(vpn4, vpn6, hosting4, hosting6, tor);
+        if (loaded.vpn.size() < MIN_VPN_RANGES) throw new IOException("Snapshot has too few VPN ranges");
+        return loaded;
+    }
+
+    private void writeSnapshot(List<String> vpn4, List<String> vpn6,
+            List<String> hosting4, List<String> hosting6, List<String> tor) throws IOException {
+        StringBuilder payload = new StringBuilder();
+        appendRecords(payload, "vpn4", vpn4);
+        appendRecords(payload, "vpn6", vpn6);
+        appendRecords(payload, "hosting4", hosting4);
+        appendRecords(payload, "hosting6", hosting6);
+        appendRecords(payload, "tor", tor);
+        String data = payload.toString();
+        try {
+            String checksum = Base64.getEncoder().encodeToString(
+                    MessageDigest.getInstance("SHA-256").digest(data.getBytes(StandardCharsets.UTF_8)));
+            String content = SNAPSHOT_HEADER + "\\n" + checksum + "\\n" + data;
+            Path temporary = databaseFolder.resolve("ip-intelligence.snapshot.tmp");
+            Files.writeString(temporary, content, StandardCharsets.UTF_8);
+            try {
+                Files.move(temporary, snapshotFile, StandardCopyOption.REPLACE_EXISTING,
+                        StandardCopyOption.ATOMIC_MOVE);
+            } catch (AtomicMoveNotSupportedException unsupported) {
+                Files.move(temporary, snapshotFile, StandardCopyOption.REPLACE_EXISTING);
+            }
+        } catch (NoSuchAlgorithmException impossible) {
+            throw new IllegalStateException("SHA-256 is unavailable", impossible);
+        }
+    }
+
+    private void appendRecords(StringBuilder target, String category, List<String> records) {
+        for (String record : records) target.append(category).append('|').append(record).append('\\n');
     }
 
     private boolean shouldRefresh() {
         try {
-            Path marker = databaseFolder.resolve("last-successful-update");
-            if (!Files.isRegularFile(marker)) return true;
+            if (!Files.isRegularFile(snapshotFile)) return true;
             long refreshHours = Math.max(1L, getConfig().getLong("database.refresh-hours", 24L));
-            long age = System.currentTimeMillis() - Files.getLastModifiedTime(marker).toMillis();
+            long age = System.currentTimeMillis() - Files.getLastModifiedTime(snapshotFile).toMillis();
             return age >= Math.min(TimeUnit.DAYS.toMillis(30), TimeUnit.HOURS.toMillis(refreshHours));
         } catch (Exception ignored) {
             return true;
@@ -142,45 +226,43 @@ public class VpnChecker extends Special implements Listeners {
             // local copy if an upstream endpoint is temporarily unavailable.
             List<String> vpn4 = download(VPN_IPV4);
             List<String> vpn6 = download(VPN_IPV6);
-            List<String> hosting4 = downloadOptional(HOSTING_IPV4, "hosting-ipv4.txt");
-            List<String> hosting6 = downloadOptional(HOSTING_IPV6, "hosting-ipv6.txt");
-            List<String> tor = downloadOptional(TOR_EXITS, "tor-exits.txt");
+            List<String> hosting4 = downloadOptional(HOSTING_IPV4, snapshot.hosting4, MIN_HOSTING_RANGES);
+            List<String> hosting6 = downloadOptional(HOSTING_IPV6, snapshot.hosting6, 10);
+            List<String> tor = downloadOptional(TOR_EXITS, snapshot.torAddresses, MIN_TOR_ADDRESSES);
 
-            IpRangeIndex vpnIndex = buildIndex(vpn4, vpn6);
-            IpRangeIndex hostingIndex = buildIndex(hosting4, hosting6);
-            IpRangeIndex torIndex = buildIndex(tor);
-            if (vpnIndex.size() == 0) throw new IOException("VPN feeds contained no valid networks");
+            Snapshot candidate = createSnapshot(vpn4, vpn6, hosting4, hosting6, tor);
+            if (candidate.vpn.size() < MIN_VPN_RANGES) {
+                throw new IOException("VPN feeds contained too few valid network ranges");
+            }
+            if (candidate.hosting.size() < MIN_HOSTING_RANGES && !snapshot.hosting4.isEmpty()) {
+                throw new IOException("Hosting feeds contained too few valid network ranges");
+            }
+            if (candidate.tor.size() < MIN_TOR_ADDRESSES && !snapshot.torAddresses.isEmpty()) {
+                throw new IOException("Tor feed contained too few valid addresses");
+            }
 
-            writeFeed("vpn-ipv4.txt", vpn4);
-            writeFeed("vpn-ipv6.txt", vpn6);
-            writeFeed("hosting-ipv4.txt", hosting4);
-            writeFeed("hosting-ipv6.txt", hosting6);
-            writeFeed("tor-exits.txt", tor);
-            Files.write(databaseFolder.resolve("last-successful-update"), Collections.singletonList(
-                    "Updated from public community feeds; see IP_INTELLIGENCE.md"), StandardCharsets.UTF_8);
-            snapshot = new Snapshot(vpnIndex, torIndex, hostingIndex);
-            Adapter.getAdapter().getLogger().info("Updated local IP intelligence: VPN=" + vpnIndex.size()
-                    + ", Tor exits=" + torIndex.size() + ", hosting=" + hostingIndex.size() + " network ranges.");
+            // One checksummed file and one atomic rename prevent mixed generations
+            // if the process stops while writing the database.
+            writeSnapshot(vpn4, vpn6, hosting4, hosting6, tor);
+            snapshot = candidate;
+            Adapter.getAdapter().getLogger().info("Updated local IP intelligence: VPN=" + candidate.vpn.size()
+                    + ", Tor exits=" + candidate.tor.size() + ", hosting=" + candidate.hosting.size() + " network ranges.");
         } catch (Exception failure) {
             Adapter.getAdapter().getLogger().warn("IP intelligence update failed; retaining the last known local database: "
                     + failure.getClass().getSimpleName());
         }
     }
 
-    private List<String> downloadOptional(String source, String localName) {
+    private List<String> downloadOptional(String source, List<String> previous, int minimumRanges) {
         try {
-            return download(source);
-        } catch (IOException failure) {
-            Adapter.getAdapter().getLogger().warn("Optional IP feed unavailable; retaining " + localName + ".");
-            try {
-                Path cached = databaseFolder.resolve(localName);
-                if (Files.isRegularFile(cached) && Files.size(cached) <= MAX_FEED_BYTES) {
-                    return Files.readAllLines(cached, StandardCharsets.UTF_8);
-                }
-            } catch (IOException ignored) {
-                // An unavailable optional source with no usable cache stays unknown.
+            List<String> downloaded = download(source);
+            if (buildIndex(downloaded).size() < minimumRanges) {
+                throw new IOException("Optional feed contains too few valid ranges");
             }
-            return Collections.emptyList();
+            return downloaded;
+        } catch (IOException failure) {
+            Adapter.getAdapter().getLogger().warn("Optional IP feed unavailable or invalid; retaining last known-good data.");
+            return previous;
         }
     }
 
@@ -231,17 +313,6 @@ public class VpnChecker extends Special implements Listeners {
         return index;
     }
 
-    private void writeFeed(String name, List<String> lines) throws IOException {
-        Path target = databaseFolder.resolve(name);
-        Path temporary = databaseFolder.resolve(name + ".tmp");
-        Files.write(temporary, lines, StandardCharsets.UTF_8);
-        try {
-            Files.move(temporary, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-        } catch (AtomicMoveNotSupportedException unsupported) {
-            Files.move(temporary, target, StandardCopyOption.REPLACE_EXISTING);
-        }
-    }
-
     private void manageVpn(LoginEvent event, VpnResult result) {
         boolean shouldKick = false, shouldBan = false;
         if (result.isVPN()) {
@@ -280,11 +351,23 @@ public class VpnChecker extends Special implements Listeners {
         private final IpRangeIndex vpn;
         private final IpRangeIndex tor;
         private final IpRangeIndex hosting;
+        private final List<String> vpn4;
+        private final List<String> vpn6;
+        private final List<String> hosting4;
+        private final List<String> hosting6;
+        private final List<String> torAddresses;
 
-        private Snapshot(IpRangeIndex vpn, IpRangeIndex tor, IpRangeIndex hosting) {
+        private Snapshot(IpRangeIndex vpn, IpRangeIndex tor, IpRangeIndex hosting,
+                List<String> vpn4, List<String> vpn6, List<String> hosting4,
+                List<String> hosting6, List<String> torAddresses) {
             this.vpn = vpn;
             this.tor = tor;
             this.hosting = hosting;
+            this.vpn4 = List.copyOf(vpn4);
+            this.vpn6 = List.copyOf(vpn6);
+            this.hosting4 = List.copyOf(hosting4);
+            this.hosting6 = List.copyOf(hosting6);
+            this.torAddresses = List.copyOf(torAddresses);
         }
 
         private static Snapshot empty() {
@@ -294,7 +377,9 @@ public class VpnChecker extends Special implements Listeners {
             emptyVpn.seal();
             emptyTor.seal();
             emptyHosting.seal();
-            return new Snapshot(emptyVpn, emptyTor, emptyHosting);
+            return new Snapshot(emptyVpn, emptyTor, emptyHosting,
+                    Collections.emptyList(), Collections.emptyList(), Collections.emptyList(),
+                    Collections.emptyList(), Collections.emptyList());
         }
     }
 
