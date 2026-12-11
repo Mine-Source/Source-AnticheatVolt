@@ -1,12 +1,16 @@
-# Special detection. Disabled by default; no third-party IP reputation provider is bundled.
+# VPN/proxy reputation detection.
+# Enable this special in the in-game detection manager or set active: true.
+# Provider lookups transmit the connecting player's IP address to the configured HTTPS service.
+# Disable provider.enabled to keep all player IP addresses local.
+active: false
+name: "VPN Checker"
+message-reason: "Using VPN/Proxy is NOT allowed."
+
+provider:
+  enabled: true
+  endpoint: "https://api.negativity.fr/ip/"
 
 # Limit player for each IP (dynamically)
-active: false
-
-# The display name
-name: "VPN Checker"
-
-message-reason: "Using VPN/Proxy is NOT allowed."
 proxy:
   kick: true
   ban: false
