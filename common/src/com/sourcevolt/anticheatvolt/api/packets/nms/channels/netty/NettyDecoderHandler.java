@@ -96,6 +96,7 @@ public class NettyDecoderHandler extends ChannelInboundHandlerAdapter {
 				&& !PacketPreflightPolicy.isAllowed(packet)) {
 			Adapter.getAdapter().debug(com.sourcevolt.anticheatvolt.universal.logger.Debug.BEHAVIOR,
 					"Rejected malformed inbound packet");
+			np.markPacketInspectionGap();
 			ReferenceCountUtil.release(obj);
 			return;
 		}
