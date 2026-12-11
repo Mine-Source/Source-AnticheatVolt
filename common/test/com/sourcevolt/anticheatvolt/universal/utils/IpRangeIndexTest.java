@@ -58,6 +58,35 @@ class IpRangeIndexTest {
     }
 
     @Test
+    void supportsDefaultRoutesAndMaximumPrefixLengths() {
+        IpRangeIndex ipv4 = new IpRangeIndex();
+        ipv4.add("0.0.0.0/0");
+        ipv4.seal();
+        assertTrue(ipv4.contains("192.0.2.1"));
+        assertTrue(ipv4.contains("255.255.255.255"));
+
+        IpRangeIndex ipv6 = new IpRangeIndex();
+        ipv6.add("::/0");
+        ipv6.seal();
+        assertTrue(ipv6.contains("2001:db8::1"));
+
+        IpRangeIndex single = new IpRangeIndex();
+        single.add("2001:db8::1/128");
+        single.seal();
+        assertTrue(single.contains("2001:db8::1"));
+        assertFalse(single.contains("2001:db8::2"));
+    }
+
+    @Test
+    void rejectsMalformedNumericAddressesAndPrefixesWithoutDnsLookup() {
+        IpRangeIndex index = new IpRangeIndex();
+        assertThrows(IllegalArgumentException.class, () -> index.add("999.1.1.1/24"));
+        assertThrows(IllegalArgumentException.class, () -> index.add("2001:db8:::1/64"));
+        assertThrows(NumberFormatException.class, () -> index.add("192.0.2.1/not-a-prefix"));
+        assertThrows(IllegalArgumentException.class, () -> index.add("example.invalid/32"));
+    }
+
+    @Test
     void rejectsMutationAfterSeal() {
         IpRangeIndex index = new IpRangeIndex();
         index.add("192.0.2.0/24");
