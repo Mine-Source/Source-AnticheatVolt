@@ -165,6 +165,356 @@ jobs:
             runtime/plugins/SourceAnticheatVolt/movement-traces/*.csv
           if-no-files-found: warn
 
+  paper-velocity-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Set up Node.js for proxy clients
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+
+      - name: Install scripted protocol client
+        working-directory: validation/client-harness
+        run: npm install --no-audit --no-fund
+
+      - name: Build Paper and Velocity plugins
+        run: |
+          chmod +x gradlew
+          ./gradlew :spigot:shadowJar :velocity:shadowJar
+
+      - name: Download Paper 1.21.11 and Velocity 3.4.0-SNAPSHOT
+        shell: bash
+        run: |
+          set -euo pipefail
+          user_agent="SourceAnticheatVolt-CI/1.0 (https://github.com/Mine-Source/Source-AnticheatVolt)"
+          paper_response="$(curl -fsSL -H "User-Agent: $user_agent" "https://fill.papermc.io/v3/projects/paper/versions/1.21.11/builds?channel=STABLE&limit=1")"
+          paper_file="$(echo "$paper_response" | jq -r 'first(.[] | select(.channel == "STABLE") | .downloads."server:default".name) // empty')"
+          paper_url="$(echo "$paper_response" | jq -r 'first(.[] | select(.channel == "STABLE") | .downloads."server:default".url) // empty')"
+          paper_sha="$(echo "$paper_response" | jq -r 'first(.[] | select(.channel == "STABLE") | .downloads."server:default".checksums.sha256) // empty')"
+          velocity_response="$(curl -fsSL -H "User-Agent: $user_agent" "https://fill.papermc.io/v3/projects/velocity/versions/3.4.0-SNAPSHOT/builds?channel=STABLE&limit=1")"
+          velocity_file="$(echo "$velocity_response" | jq -r 'first(.[] | select(.channel == "STABLE") | .downloads."server:default".name) // empty')"
+          velocity_url="$(echo "$velocity_response" | jq -r 'first(.[] | select(.channel == "STABLE") | .downloads."server:default".url) // empty')"
+          velocity_sha="$(echo "$velocity_response" | jq -r 'first(.[] | select(.channel == "STABLE") | .downloads."server:default".checksums.sha256) // empty')"
+          test -n "$paper_file" && test -n "$paper_url" && test -n "$paper_sha"
+          test -n "$velocity_file" && test -n "$velocity_url" && test -n "$velocity_sha"
+          curl -fL --retry 3 --retry-delay 2 -H "User-Agent: $user_agent" "$paper_url" -o "$paper_file"
+          echo "$paper_sha  $paper_file" | sha256sum -c -
+          curl -fL --retry 3 --retry-delay 2 -H "User-Agent: $user_agent" "$velocity_url" -o "$velocity_file"
+          echo "$velocity_sha  $velocity_file" | sha256sum -c -
+          echo "PAPER_SERVER_JAR=$paper_file" >> "$GITHUB_ENV"
+          echo "VELOCITY_SERVER_JAR=$velocity_file" >> "$GITHUB_ENV"
+
+      - name: Run scripted clients through Velocity into Paper
+        shell: bash
+        env:
+          LOAD_STAGES: ${{ github.event.inputs.load_stages || '1,20' }}
+          MC_PORT: 25565
+          RCON_PORT: 25575
+          RCON_PASSWORD: volt-ci-only
+          MOVEMENT_TRACE_DIR: ${{ github.workspace }}/paper-runtime/plugins/SourceAnticheatVolt/movement-traces
+        run: |
+          set -euo pipefail
+          secret="sourceanticheatvolt-ci-shared-secret-32-bytes"
+          mkdir -p paper-runtime/plugins/SourceAnticheatVolt paper-runtime/config velocity-runtime/plugins/SourceAnticheatVolt
+          cp "$PAPER_SERVER_JAR" paper-runtime/paper.jar
+          cp "$VELOCITY_SERVER_JAR" velocity-runtime/velocity.jar
+          cp spigot/build/libs/SourceAnticheatVoltPaper*.jar paper-runtime/plugins/SourceAnticheatVolt.jar
+          cp velocity/build/libs/SourceAnticheatVoltVelocity*.jar velocity-runtime/plugins/SourceAnticheatVolt.jar
+          cp common/resources/assets/sourceanticheatvolt/config.yml paper-runtime/plugins/SourceAnticheatVolt/config.yml
+          cp common/resources/assets/sourceanticheatvolt/config_velocity.yml velocity-runtime/plugins/SourceAnticheatVolt/config.yml
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          secret = "sourceanticheatvolt-ci-shared-secret-32-bytes"
+          for name in (
+              "paper-runtime/plugins/SourceAnticheatVolt/config.yml",
+              "velocity-runtime/plugins/SourceAnticheatVolt/config.yml",
+          ):
+              path = Path(name)
+              text = path.read_text(encoding="utf-8-sig")
+              text, count = re.subn(r'(?m)^  secret: ""    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Set up Node.js for control clients
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+
+      - name: Install scripted protocol client
+        working-directory: validation/client-harness
+        run: npm install --no-audit --no-fund
+
+      - name: Download Paper 1.21.11
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="1.21.11"
+          user_agent="SourceAnticheatVolt-CI/1.0 (https://github.com/Mine-Source/Source-AnticheatVolt)"
+          response="$(curl -fsSL -H "User-Agent: $user_agent" \
+            "https://fill.papermc.io/v3/projects/paper/versions/$version/builds?channel=STABLE&limit=1")"
+          file="$(echo "$response" | jq -r 'first(.[] | select(.channel == "STABLE") | .downloads."server:default".name) // empty')"
+          url="$(echo "$response" | jq -r 'first(.[] | select(.channel == "STABLE") | .downloads."server:default".url) // empty')"
+          checksum="$(echo "$response" | jq -r 'first(.[] | select(.channel == "STABLE") | .downloads."server:default".checksums.sha256) // empty')"
+          test -n "$file" && test -n "$url" && test -n "$checksum"
+          curl -fL --retry 3 --retry-delay 2 -H "User-Agent: $user_agent" "$url" -o "$file"
+          echo "$checksum  $file" | sha256sum -c -
+          echo "PAPER_SERVER_JAR=$file" >> "$GITHUB_ENV"
+
+      - name: Run Paper load control without SourceAnticheatVolt
+        shell: bash
+        env:
+          LOAD_STAGES: ${{ github.event.inputs.load_stages || '1,20' }}
+          RCON_PORT: 25575
+          RCON_PASSWORD: volt-ci-only
+        run: |
+          set -euo pipefail
+          mkdir -p control-runtime
+          cp "$PAPER_SERVER_JAR" control-runtime/paper.jar
+          printf 'eula=true\n' > control-runtime/eula.txt
+          cat > control-runtime/server.properties <<'EOF'
+          online-mode=false
+          server-port=25577
+          server-ip=127.0.0.1
+          max-players=100
+          view-distance=3
+          simulation-distance=3
+          spawn-protection=0
+          enable-rcon=true
+          rcon.port=25575
+          rcon.ip=127.0.0.1
+          rcon.password=volt-ci-only
+          EOF
+          cd control-runtime
+          java -Xms1G -Xmx2G -jar paper.jar --nogui > server.log 2>&1 &
+          server_pid=$!
+          metrics_pid=""
+          cleanup() {
+            if [ -n "$metrics_pid" ]; then
+              kill "$metrics_pid" 2>/dev/null || true
+              wait "$metrics_pid" 2>/dev/null || true
+            fi
+            kill -TERM "$server_pid" 2>/dev/null || true
+            wait "$server_pid" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+          echo "timestamp_utc,cpu_percent,rss_kb" > server-process-metrics.csv
+          (
+            while kill -0 "$server_pid" 2>/dev/null; do
+              sample="$(ps -p "$server_pid" -o %cpu=,rss= 2>/dev/null || true)"
+              if [ -n "$sample" ]; then
+                read -r cpu rss <<< "$sample"
+                printf '%s,%s,%s\n' "$(date -u +%FT%TZ)" "$cpu" "$rss" >> server-process-metrics.csv
+              fi
+              sleep 1
+            done
+          ) &
+          metrics_pid=$!
+          ready=false
+          for attempt in $(seq 1 120); do
+            if grep -q 'Done (' server.log; then ready=true; break; fi
+            if ! kill -0 "$server_pid" 2>/dev/null; then
+              cat server.log
+              exit 1
+            fi
+            sleep 1
+          done
+          cat server.log
+          test "$ready" = true
+          npm --prefix ../validation/client-harness run control
+
+      - name: Upload plugin-disabled control evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: paper-plugin-disabled-control
+          path: |
+            validation/client-harness/control-results.json
+            control-runtime/server.log
+            control-runtime/server-process-metrics.csv
+          if-no-files-found: warn
+
+  velocity-runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Build Velocity plugin
+        run: |
+          chmod +x gradlew
+          ./gradlew :velocity:shadowJar
+
+      - name: Download Velocity 3.4.0-SNAPSHOT
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="3.4.0-SNAPSHOT"
+          user_agent="SourceAnticheatVolt-CI/1.0 (https://github.com/Mine-Source/Source-AnticheatVolt)"
+          response="$(curl -fsSL -H "User-Agent: $user_agent" \
+            "https://fill.papermc.io/v3/projects/velocity/versions/$version/builds?channel=STABLE&limit=1")"
+          file="$(echo "$response" | jq -r 'first(.[] | select(.channel == "STABLE") | .downloads."server:default".name) // empty')"
+          url="$(echo "$response" | jq -r 'first(.[] | select(.channel == "STABLE") | .downloads."server:default".url) // empty')"
+          checksum="$(echo "$response" | jq -r 'first(.[] | select(.channel == "STABLE") | .downloads."server:default".checksums.sha256) // empty')"
+          test -n "$file" && test -n "$url" && test -n "$checksum"
+          curl -fL --retry 3 --retry-delay 2 -H "User-Agent: $user_agent" "$url" -o "$file"
+          echo "$checksum  $file" | sha256sum -c -
+          echo "VELOCITY_SERVER_JAR=$file" >> "$GITHUB_ENV"
+
+      - name: Start Velocity and verify plugin enablement
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p velocity-runtime/plugins
+          cp "$VELOCITY_SERVER_JAR" velocity-runtime/velocity.jar
+          cp velocity/build/libs/SourceAnticheatVoltVelocity*.jar velocity-runtime/plugins/SourceAnticheatVolt.jar
+          cd velocity-runtime
+          java -Xms512M -Xmx1G -jar velocity.jar > proxy.log 2>&1 &
+          proxy_pid=$!
+          cleanup() {
+            kill -TERM "$proxy_pid" 2>/dev/null || true
+            wait "$proxy_pid" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+          ready=false
+          for attempt in $(seq 1 90); do
+            if grep -q 'Source AnticheatVolt enabled for server version' proxy.log; then ready=true; break; fi
+            if ! kill -0 "$proxy_pid" 2>/dev/null; then
+              cat proxy.log
+              exit 1
+            fi
+            sleep 1
+          done
+          cat proxy.log
+          test "$ready" = true
+          test -f plugins/SourceAnticheatVolt/config.yml
+          grep -q 'plugin-messaging:' plugins/SourceAnticheatVolt/config.yml
+, '  secret: "' + secret + '"', text, count=1)
+              if count != 1:
+                  raise SystemExit("Could not configure shared plugin-messaging.secret in " + name)
+              path.write_text(text, encoding="utf-8")
+          PY
+          printf 'eula=true\n' > paper-runtime/eula.txt
+          cat > paper-runtime/server.properties <<'EOF'
+          online-mode=false
+          server-port=25577
+          server-ip=127.0.0.1
+          max-players=100
+          view-distance=3
+          simulation-distance=3
+          spawn-protection=0
+          enable-rcon=true
+          rcon.port=25575
+          rcon.ip=127.0.0.1
+          rcon.password=volt-ci-only
+          EOF
+          cat > paper-runtime/config/paper-global.yml <<EOF
+          proxies:
+            velocity:
+              enabled: true
+              online-mode: false
+              secret: "$secret"
+          EOF
+          cat > velocity-runtime/velocity.toml <<EOF
+          config-version = "2.7"
+          bind = "127.0.0.1:25565"
+          motd = "SourceAnticheatVolt CI proxy"
+          show-max-players = 100
+          online-mode = false
+          player-info-forwarding-mode = "modern"
+          forwarding-secret = "$secret"
+          announce-forge = false
+          kick-existing-players = false
+
+          [servers]
+          lobby = "127.0.0.1:25577"
+          try = ["lobby"]
+          EOF
+          java -Xms1G -Xmx2G -jar paper-runtime/paper.jar --nogui > paper-runtime/server.log 2>&1 &
+          paper_pid=$!
+          proxy_pid=""
+          metrics_pid=""
+          cleanup() {
+            if [ -n "$metrics_pid" ]; then kill "$metrics_pid" 2>/dev/null || true; wait "$metrics_pid" 2>/dev/null || true; fi
+            if [ -n "$proxy_pid" ]; then kill -TERM "$proxy_pid" 2>/dev/null || true; wait "$proxy_pid" 2>/dev/null || true; fi
+            kill -TERM "$paper_pid" 2>/dev/null || true
+            wait "$paper_pid" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+          ready=false
+          for attempt in $(seq 1 120); do
+            if grep -q 'Done (' paper-runtime/server.log; then ready=true; break; fi
+            if ! kill -0 "$paper_pid" 2>/dev/null; then cat paper-runtime/server.log; exit 1; fi
+            sleep 1
+          done
+          cat paper-runtime/server.log
+          test "$ready" = true
+          java -Xms512M -Xmx1G -jar velocity-runtime/velocity.jar > velocity-runtime/proxy.log 2>&1 &
+          proxy_pid=$!
+          proxy_ready=false
+          for attempt in $(seq 1 90); do
+            if grep -q 'Source AnticheatVolt enabled for server version' velocity-runtime/proxy.log; then proxy_ready=true; break; fi
+            if ! kill -0 "$proxy_pid" 2>/dev/null; then cat velocity-runtime/proxy.log; exit 1; fi
+            sleep 1
+          done
+          cat velocity-runtime/proxy.log
+          test "$proxy_ready" = true
+          echo "timestamp_utc,paper_cpu_percent,paper_rss_kb,velocity_cpu_percent,velocity_rss_kb" > paper-runtime/server-process-metrics.csv
+          (
+            while kill -0 "$paper_pid" 2>/dev/null && kill -0 "$proxy_pid" 2>/dev/null; do
+              paper_sample="$(ps -p "$paper_pid" -o %cpu=,rss= 2>/dev/null || true)"
+              velocity_sample="$(ps -p "$proxy_pid" -o %cpu=,rss= 2>/dev/null || true)"
+              if [ -n "$paper_sample" ] && [ -n "$velocity_sample" ]; then
+                read -r paper_cpu paper_rss <<< "$paper_sample"
+                read -r velocity_cpu velocity_rss <<< "$velocity_sample"
+                printf '%s,%s,%s,%s,%s\n' "$(date -u +%FT%TZ)" "$paper_cpu" "$paper_rss" "$velocity_cpu" "$velocity_rss" >> paper-runtime/server-process-metrics.csv
+              fi
+              sleep 1
+            done
+          ) &
+          metrics_pid=$!
+          npm --prefix validation/client-harness run test
+
+      - name: Upload Paper plus Velocity integration evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: paper-velocity-integration-evidence
+          path: |
+            validation/client-harness/client-harness-results.json
+            paper-runtime/server.log
+            paper-runtime/server-process-metrics.csv
+            paper-runtime/plugins/SourceAnticheatVolt/movement-traces/*.csv
+            velocity-runtime/proxy.log
+          if-no-files-found: warn
+
   paper-control:
     runs-on: ubuntu-latest
     timeout-minutes: 12
