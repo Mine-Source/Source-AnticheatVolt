@@ -16,6 +16,7 @@ const results = {
   clients: [],
   loadStages: [],
   serverMetrics: [],
+  movementTraceExports: [],
   failures: []
 };
 
@@ -27,7 +28,7 @@ function connect(username, label) {
       host, port, username, auth: "offline", version: false,
       hideErrors: false
     });
-    const record = { username, label, connected: false, spawned: false, packetsSent: 0, disconnectReason: null };
+    const record = { username, label, connected: false, spawned: false, packetsSent: 0, disconnectReason: null, messages: [] };
     const timer = setTimeout(() => {
       bot.quit("validation timeout");
       reject(new Error(label + " did not spawn within " + timeoutMs + "ms"));
@@ -40,6 +41,7 @@ function connect(username, label) {
     });
     bot.on("kicked", reason => { record.disconnectReason = String(reason); });
     bot.on("end", reason => { record.disconnectReason ??= String(reason ?? "connection ended"); });
+    bot.on("messagestr", message => { record.messages.push(String(message)); });
     bot.on("error", error => { record.error = String(error); });
   });
 }
@@ -65,6 +67,20 @@ async function sendServerCommand(command) {
     return await rcon.send(command);
   } finally {
     rcon.end();
+  }
+}
+
+async function exportMovementTrace(client) {
+  client.bot.chat("/volt debug movement export");
+  await sleep(750);
+  const message = client.record.messages.find(value => value.includes("Movement trace exported"));
+  results.movementTraceExports.push({
+    username: client.record.username,
+    exported: Boolean(message),
+    message: message ?? null
+  });
+  if (!message) {
+    throw new Error("Movement trace export command did not confirm success for " + client.record.username);
   }
 }
 
@@ -113,6 +129,8 @@ let legit;
 let adversarial;
 try {
   await sampleServerMetrics("baseline-no-clients");
+  await sendServerCommand("op VoltLegitBot");
+  await sendServerCommand("op VoltModifiedBot");
 
   legit = await connect("VoltLegitBot", "legitimate");
   results.clients.push(legit.record);
@@ -155,6 +173,7 @@ try {
   await sleep(500);
   legit.bot.clearControlStates();
   await sleep(500);
+  await exportMovementTrace(legit);
 
   adversarial = await connect("VoltModifiedBot", "adversarial");
   results.clients.push(adversarial.record);
@@ -174,6 +193,7 @@ try {
     await sleep(50);
   }
   await sleep(1_000);
+  await exportMovementTrace(adversarial);
   await sampleServerMetrics("after-adversarial-sequence");
 
   // Free the two scenario slots before testing the full configured capacity.
