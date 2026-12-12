@@ -69,3 +69,5 @@ When a Paper connection has no resolved remote socket address, account loading n
 A decoded chunk-send event whose snapshot has an invalid or over-budget storage estimate invalidates that chunk's prior per-viewer baseline at the event timestamp. An unusable replacement must not leave an older snapshot available to rewind queries as if the client still had complete coverage.
 
 Paper movement capture now rejects non-finite position or rotation values before they enter the custom movement event/state pipeline. The monitor-stage capture also drops and clears its one-shot native outcome if a later plugin supplies an invalid or cross-world destination, preventing malformed telemetry from throwing during history-frame construction or contaminating subsequent packet reconciliation.
+
+Packet handlers that decode movement, block-place, entity-action, held-slot or entity-velocity payloads now verify the concrete decoded wrapper in addition to the packet type before casting. A mismatched or malformed wrapper is ignored by that check rather than causing a `ClassCastException` in the packet event dispatch path.
