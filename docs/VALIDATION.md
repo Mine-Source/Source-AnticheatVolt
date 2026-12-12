@@ -56,3 +56,6 @@ For 1.18+ worlds, the Paper adapter obtains the minimum build height from the ac
 
 
 The local CIDR parser treats IPv4-mapped IPv6 hexadecimal prefixes case-insensitively, as required for IPv6 literals. An uppercase `::FFFF:` prefix must not be rejected solely because of letter casing.
+
+
+The PingSpoof processor only decodes a response after confirming the concrete packet wrapper is `NPacketPlayInPong`. A packet enum/type label without the expected decoded payload is ignored rather than blindly cast, so malformed or mismatched wrappers cannot abort packet processing.
