@@ -4,20 +4,24 @@ import java.util.concurrent.TimeUnit;
 
 import com.sourcevolt.anticheatvolt.api.item.Material;
 
-/**
- * Short-lived block compensation interval.
- *
- * <p>Begin/end values are monotonic nanosecond deadlines. Callers should use
- * {@link #expired()} or pass a {@link System#nanoTime()} value to
- * {@link #expiredAt(long)} rather than interpreting these values as wall time.</p>
- */
+/** Short-lived block compensation interval. */
 public class BlockTransition {
 
     private final long begin, end;
     private final Material old, next;
     private final int x, y, z;
+    private final boolean monotonic;
 
+    /**
+     * Creates a wall-clock interval, preserving the historical public API
+     * semantics for external callers.
+     */
     public BlockTransition(long begin, long end, Material old, Material next, int x, int y, int z) {
+        this(begin, end, old, next, x, y, z, false);
+    }
+
+    private BlockTransition(long begin, long end, Material old, Material next,
+            int x, int y, int z, boolean monotonic) {
         this.begin = begin;
         this.end = end;
         this.old = old;
@@ -25,6 +29,16 @@ public class BlockTransition {
         this.x = x;
         this.y = y;
         this.z = z;
+        this.monotonic = monotonic;
+    }
+
+    /**
+     * Creates an internal monotonic interval. Its timestamps must be derived
+     * from System.nanoTime(); public legacy construction remains wall-clock based.
+     */
+    public static BlockTransition monotonic(long beginNanos, long endNanos,
+            Material old, Material next, int x, int y, int z) {
+        return new BlockTransition(beginNanos, endNanos, old, next, x, y, z, true);
     }
 
     public long getBegin() { return begin; }
@@ -33,12 +47,12 @@ public class BlockTransition {
     public Material getOld() { return old; }
 
     public boolean expired() {
-        return expiredAt(System.nanoTime());
+        return expiredAt(monotonic ? System.nanoTime() : System.currentTimeMillis());
     }
 
-    /** End is exclusive; subtraction keeps comparisons safe across nanoTime's signed origin. */
-    public boolean expiredAt(long currentTimeNanos) {
-        return currentTimeNanos - end >= 0L;
+    /** End is exclusive. The clock domain matches the constructor/factory used. */
+    public boolean expiredAt(long currentTime) {
+        return monotonic ? currentTime - end >= 0L : currentTime >= end;
     }
 
     public int getX() { return x; }
