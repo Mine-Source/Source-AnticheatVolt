@@ -1,0 +1,91 @@
+import mineflayer from "mineflayer";
+import { Rcon } from "rcon-client";
+import { writeFile } from "node:fs/promises";
+
+const host = process.env.MC_HOST ?? "127.0.0.1";
+const port = Number(process.env.MC_PORT ?? "25577");
+const rconPort = Number(process.env.RCON_PORT ?? "25575");
+const rconPassword = process.env.RCON_PASSWORD ?? "volt-ci-only";
+const stages = (process.env.LOAD_STAGES ?? "1,20").split(",").map(Number).filter(n => Number.isInteger(n) && n > 0 && n <= 100);
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+const results = {
+  schema: "source-anticheatvolt-control-run/v1",
+  kind: "paper-without-anticheat",
+  startedAt: new Date().toISOString(),
+  stages: [],
+  metrics: [],
+  failures: []
+};
+
+function connect(username) {
+  return new Promise((resolve, reject) => {
+    const bot = mineflayer.createBot({ host, port, username, auth: "offline", version: false });
+    const timer = setTimeout(() => {
+      bot.quit("control timeout");
+      reject(new Error(username + " did not spawn within 30 seconds"));
+    }, 30_000);
+    bot.once("spawn", () => {
+      clearTimeout(timer);
+      resolve(bot);
+    });
+    bot.once("error", reject);
+    bot.once("kicked", reason => reject(new Error(username + " kicked: " + String(reason))));
+  });
+}
+
+async function sampleMetrics(stage) {
+  let rcon;
+  const sample = { stage, capturedAt: new Date().toISOString(), tps: null, mspt: null, error: null };
+  try {
+    rcon = await Rcon.connect({ host: "127.0.0.1", port: rconPort, password: rconPassword });
+    sample.tps = await rcon.send("tps");
+    sample.mspt = await rcon.send("mspt");
+  } catch (error) {
+    sample.error = String(error?.message ?? error);
+  } finally {
+    try { rcon?.end(); } catch {}
+  }
+  results.metrics.push(sample);
+}
+
+try {
+  await sampleMetrics("baseline-no-clients");
+  for (const count of stages) {
+    const startedAt = Date.now();
+    const settled = await Promise.allSettled(Array.from({ length: count }, (_, index) =>
+      connect("VoltControl" + String(index).padStart(3, "0"))));
+    const clients = settled.filter(item => item.status === "fulfilled").map(item => item.value);
+    const failures = settled.filter(item => item.status === "rejected").map(item => String(item.reason));
+    for (let index = 0; index < clients.length; index++) {
+      const bot = clients[index];
+      bot.setControlState("forward", true);
+      if (index % 2 === 0) bot.setControlState("sprint", true);
+      if (index % 3 === 0) bot.setControlState("jump", true);
+    }
+    await sleep(5_000);
+    for (const bot of clients) bot.clearControlStates();
+    await sampleMetrics("load-" + count);
+    results.stages.push({
+      requestedClients: count,
+      spawnedClients: clients.length,
+      failedClients: failures.length,
+      failures,
+      durationMs: Date.now() - startedAt,
+      sampledPositions: clients.slice(0, 10).map(bot => ({
+        position: bot.entity?.position?.toArray?.() ?? null
+      }))
+    });
+    for (const bot of clients) {
+      try { bot.quit("control stage complete"); } catch {}
+    }
+    await sleep(750);
+    if (clients.length !== count) throw new Error("Control stage " + count + " spawned " + clients.length + "/" + count);
+  }
+} catch (error) {
+  results.failures.push(String(error?.stack ?? error));
+} finally {
+  results.finishedAt = new Date().toISOString();
+  results.completed = results.failures.length === 0;
+  await writeFile("control-results.json", JSON.stringify(results, null, 2));
+  if (!results.completed) process.exitCode = 1;
+}
