@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node run.mjs"
+    "test": "node run.mjs",
+    "control": "node run-control.mjs"
   },
   "dependencies": {
     "mineflayer": "latest",
