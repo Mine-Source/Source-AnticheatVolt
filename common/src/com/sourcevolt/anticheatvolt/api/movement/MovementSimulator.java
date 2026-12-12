@@ -45,7 +45,8 @@ public final class MovementSimulator {
                 strafe /= magnitude;
             }
 
-            double radians = Math.toRadians(input.yaw);
+            // Reduce protocol rotations before trig; huge but finite yaw values otherwise lose precision.
+            double radians = Math.toRadians(Math.IEEEremainder(input.yaw, 360.0D));
             double sin = Math.sin(radians);
             double cos = Math.cos(radians);
             double moveX = strafe * cos - forward * sin;
