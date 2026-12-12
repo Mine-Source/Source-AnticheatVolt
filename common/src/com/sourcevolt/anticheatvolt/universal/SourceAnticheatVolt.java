@@ -8,6 +8,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.ServiceLoader;
 import java.util.Set;
+import java.nio.charset.StandardCharsets;
+import java.util.UUID;
 import java.util.function.Predicate;
 
 import com.sourcevolt.anticheatvolt.api.VoltPlayer;
@@ -133,6 +135,11 @@ public class SourceAnticheatVolt {
 		// is below the alert threshold. The timestamp is server-owned.
 		String evidenceCheck = c.getKey().getLowerKey() + ":"
 				+ (checkName == null || checkName.isBlank() ? "unspecified" : checkName);
+		if (evidenceCheck.length() > 96) {
+			String suffix = UUID.nameUUIDFromBytes(evidenceCheck.getBytes(StandardCharsets.UTF_8))
+					.toString().replace("-", "");
+			evidenceCheck = evidenceCheck.substring(0, 95 - suffix.length()) + ":" + suffix;
+		}
 		np.violationLedger.record(evidenceCheck, Math.max(0, Math.min(100, reliability)),
 				Math.max(1L, Math.min(100L, amount)), proof == null ? "" : proof, System.nanoTime());
 		PlayerCheatAlertEvent alert = new PlayerCheatAlertEvent(type, p, c, reliability, c.getReliabilityAlert() < reliability, ping, checkName, proof, hover, amount);
