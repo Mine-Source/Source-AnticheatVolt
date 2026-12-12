@@ -19,6 +19,7 @@ const results = {
   serverMetrics: [],
   movementTraceExports: [],
   movementResiduals: [],
+  violationReviews: [],
   failures: []
 };
 
@@ -87,6 +88,19 @@ async function exportMovementTrace(client, requireSamples = false) {
   if (!message || (requireSamples && sampleCount === 0)) {
     throw new Error("Movement trace export did not contain usable samples for " + client.record.username);
   }
+}
+
+async function captureViolationReview(client) {
+  const firstMessage = client.record.messages.length;
+  client.bot.chat("/volt debug violations");
+  await sleep(750);
+  const messages = client.record.messages.slice(firstMessage);
+  results.violationReviews.push({
+    username: client.record.username,
+    hasEvidence: messages.some(message => /\\bVL\\s+[0-9]/.test(message)),
+    noRetainedEvidence: messages.some(message => message.includes("No retained evidence")),
+    messages
+  });
 }
 
 async function collectMovementResiduals() {
@@ -191,6 +205,7 @@ try {
   legit.bot.clearControlStates();
   await sleep(500);
   await exportMovementTrace(legit, true);
+  await captureViolationReview(legit);
 
   adversarial = await connect("VoltModifiedBot", "adversarial");
   results.clients.push(adversarial.record);
@@ -211,6 +226,7 @@ try {
   }
   await sleep(1_000);
   await exportMovementTrace(adversarial);
+  await captureViolationReview(adversarial);
   await collectMovementResiduals();
   await sampleServerMetrics("after-adversarial-sequence");
 
