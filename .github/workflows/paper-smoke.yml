@@ -243,7 +243,8 @@ jobs:
           ):
               path = Path(name)
               text = path.read_text(encoding="utf-8-sig")
-              text, count = re.subn(r"(?m)^  secret: \"\"$", f'  secret: "{secret}"', text, count=1)
+              secret_pattern = re.compile(r"(?m)^([ \\t]*)secret:[ \\t]*\\"\\"[ \\t\\r]*$")
+              text, count = secret_pattern.subn(lambda match: match.group(1) + 'secret: "' + secret + '"', text, count=1)
               if count != 1:
                   raise SystemExit("Could not configure shared plugin-messaging.secret in " + name)
               if name.startswith("paper-runtime/"):
