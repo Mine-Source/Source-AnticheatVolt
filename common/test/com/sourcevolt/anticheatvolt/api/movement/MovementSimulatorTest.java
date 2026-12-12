@@ -80,8 +80,16 @@ class MovementSimulatorTest {
 
         MovementSimulator.State lastTick = new MovementSimulator.State(
                 initial.position, initial.velocity, false, Long.MAX_VALUE);
+        java.util.concurrent.atomic.AtomicBoolean collisionResolverCalled =
+                new java.util.concurrent.atomic.AtomicBoolean(false);
+        MovementSimulator.CollisionResolver resolver = (position, delta, environment) -> {
+            collisionResolverCalled.set(true);
+            return new MovementSimulator.CollisionResult(delta, false, false, false, false);
+        };
         assertThrows(IllegalArgumentException.class, () -> MovementSimulator.step(lastTick,
                 MovementSimulator.Input.idle(0.0F), MovementSimulator.Environment.air(),
-                MovementSimulator.Config.baseline(), MovementSimulator.NO_COLLISION));
+                MovementSimulator.Config.baseline(), resolver));
+        assertEquals(false, collisionResolverCalled.get(),
+                "An exhausted tick counter must be rejected before platform collision queries.");
     }
 }
