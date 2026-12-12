@@ -10,6 +10,8 @@ import com.sourcevolt.anticheatvolt.api.packets.packet.playin.NPacketPlayInFlyin
 import com.sourcevolt.anticheatvolt.api.block.BlockFace;
 import com.sourcevolt.anticheatvolt.api.location.Vector;
 import com.sourcevolt.anticheatvolt.api.packets.packet.playin.NPacketPlayInHeldItemSlot;
+import com.sourcevolt.anticheatvolt.api.packets.packet.playin.NPacketPlayInEntityAction;
+import com.sourcevolt.anticheatvolt.api.packets.packet.playin.NPacketPlayInBlockDig;
 import com.sourcevolt.anticheatvolt.api.packets.packet.playin.NPacketPlayInUseEntity;
 import com.sourcevolt.anticheatvolt.api.packets.packet.playin.NPacketPlayInPositionLook;
 
@@ -131,6 +133,31 @@ class PacketPreflightPolicyTest {
 
         assertFalse(PacketPreflightPolicy.isAllowed(packet));
         assertFalse(PacketPreflightPolicy.isAllowed(null));
+    }
+
+    @Test
+    void rejectsEntityActionPacketsWithoutAnActionOrWithNegativeEntityIds() {
+        NPacketPlayInEntityAction missingAction = new NPacketPlayInEntityAction();
+        missingAction.entityId = 42;
+        assertFalse(PacketPreflightPolicy.isAllowed(missingAction));
+
+        NPacketPlayInEntityAction negativeEntity = new NPacketPlayInEntityAction();
+        negativeEntity.entityId = -1;
+        negativeEntity.action = NPacketPlayInEntityAction.EnumPlayerAction.START_SPRINTING;
+        assertFalse(PacketPreflightPolicy.isAllowed(negativeEntity));
+    }
+
+    @Test
+    void rejectsBlockDigPacketsWithMissingActionPositionOrFace() {
+        NPacketPlayInBlockDig missingAction = new NPacketPlayInBlockDig();
+        missingAction.pos = new com.sourcevolt.anticheatvolt.api.block.BlockPosition(0, 64, 0);
+        missingAction.face = BlockFace.UP;
+        assertFalse(PacketPreflightPolicy.isAllowed(missingAction));
+
+        NPacketPlayInBlockDig missingFace = new NPacketPlayInBlockDig();
+        missingFace.action = NPacketPlayInBlockDig.DigAction.START_DIGGING;
+        missingFace.pos = new com.sourcevolt.anticheatvolt.api.block.BlockPosition(0, 64, 0);
+        assertFalse(PacketPreflightPolicy.isAllowed(missingFace));
     }
 
     @Test
