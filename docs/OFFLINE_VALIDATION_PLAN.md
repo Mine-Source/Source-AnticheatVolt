@@ -32,7 +32,7 @@ This plan keeps validation inside GitHub Actions. CI provisions disposable Paper
 - Added 20,000 seeded movement inputs with finite-state and deterministic-output assertions in MovementSimulatorPropertyTest.
 - Added 10,000 seeded malformed payload samples across four packet primitive readers in PacketSerializerFuzzTest.
 - Added Paper redstone power BlockData transition capture, including numeric redstone-wire levels and binary powered states.
-- The Paper job runs a labelled legitimate movement sequence and an adversarial position-packet sequence against disposable Paper with shadow-only movement sampling enabled. It supports configurable 1/20/50/100-client stages, captures TPS/MSPT through loopback RCON and samples JVM process CPU/RSS, then uploads JSON/CSV evidence and server logs.
+- The Paper job runs real scripted player block-break and block-place actions, a labelled legitimate movement sequence and an adversarial position-packet sequence against disposable Paper with shadow-only movement sampling enabled. It supports configurable 1/20/50/100-client stages, captures TPS/MSPT through loopback RCON and samples JVM process CPU/RSS, then uploads JSON/CSV evidence and server logs.
 - Still to implement: full-observer packet fuzzing, wider event-family integration fixtures, movement-vs-server golden-trace residual analysis, heap/GC/allocation and packet-queue metrics, and a plugin-disabled performance control run. CI is not yet full false-positive calibration or a production capacity benchmark.
 
 ## Safety and interpretation
