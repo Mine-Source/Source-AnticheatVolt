@@ -24,6 +24,7 @@ import org.bukkit.event.block.FluidLevelChangeEvent;
 import org.bukkit.event.block.MoistureChangeEvent;
 import org.bukkit.event.block.BlockRedstoneEvent;
 import org.bukkit.block.data.Powerable;
+import org.bukkit.block.data.type.RedstoneWire;
 import org.bukkit.event.block.LeavesDecayEvent;
 import org.bukkit.event.block.SpongeAbsorbEvent;
 import org.bukkit.event.block.BlockMultiPlaceEvent;
@@ -217,9 +218,14 @@ public class BlockListeners implements Listener {
     public void recordRedstonePowerChange(BlockRedstoneEvent e) {
         Block block = e.getBlock();
         org.bukkit.block.data.BlockData before = block.getBlockData();
-        if (!(before instanceof Powerable)) return;
-        Powerable after = (Powerable) before.clone();
-        after.setPower(Math.max(0, Math.min(15, e.getNewCurrent())));
+        org.bukkit.block.data.BlockData after = before.clone();
+        if (after instanceof RedstoneWire wire) {
+            wire.setPower(Math.max(0, Math.min(15, e.getNewCurrent())));
+        } else if (after instanceof Powerable powerable) {
+            powerable.setPowered(e.getNewCurrent() > 0);
+        } else {
+            return;
+        }
         recordNearbyBlockChange(block, block.getType().name(), block.getType().name(),
                 before.getAsString(), after.getAsString());
     }
