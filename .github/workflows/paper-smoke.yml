@@ -160,6 +160,7 @@ jobs:
             validation/client-harness/client-harness-results.json
             runtime/server.log
             runtime/server-process-metrics.csv
+            runtime/plugins/SourceAnticheatVolt/movement-traces/*.csv
           if-no-files-found: warn
 
   velocity-runtime:
