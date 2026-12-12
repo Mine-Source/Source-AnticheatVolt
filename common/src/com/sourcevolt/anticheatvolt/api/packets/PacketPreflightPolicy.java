@@ -27,7 +27,7 @@ public final class PacketPreflightPolicy {
     }
 
     /**
-     * Returns false for malformed movement, block-use, entity-use or held-slot
+     * Returns false for malformed movement, block-use/dig, entity-use/action or held-slot
      * values. Context-dependent decisions are deliberately not made here.
      */
     public static boolean isAllowed(NPacket packet) {
