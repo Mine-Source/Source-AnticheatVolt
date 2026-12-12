@@ -89,3 +89,5 @@ Each loaded block-state table records its source Minecraft version. Historical m
 Version-name resolution now selects the longest matching supported version token. This prevents a broad prefix such as `1.21` or `1.20` from shadowing more specific releases such as `1.21.11` or `1.20.6`; null/blank names resolve to the unknown-version sentinel.
 
 `JsonMaterial.isSolid()` now uses the registry's collision-shape classification instead of the `diggable` flag. Diggability describes mining behavior (for example, water is diggable and bedrock is not), so it is not a valid proxy for whether a block has a collision shape.
+
+Version-name matching also requires a token boundary after the candidate version (end of string, release suffix, build suffix or whitespace), avoiding false prefix matches such as interpreting `1.21.110` as `1.21.11`.
