@@ -145,6 +145,11 @@ public class VoltPacketOutListener implements Listeners {
 			// Older explosion packets carry the exact affected block list; the
 			// 1.21.8+ packet no longer does and relies on ordinary block updates.
 			for (com.sourcevolt.anticheatvolt.api.block.BlockPosition pos : explosion.affectedBlocks) {
+				if (pos == null) {
+					w.invalidateAllChunkSnapshots(now);
+					w.getReplicationHistory().invalidateBlockHistory(now);
+					return;
+				}
 				w.recordBlockStateChange(pos.getX(), pos.getY(), pos.getZ(), 0, now);
 			}
 		} else if(type.equals(PacketType.Server.UNLOAD_CHUNK)) {
@@ -153,6 +158,10 @@ public class VoltPacketOutListener implements Listeners {
 				long now = e.getTimestampNanos();
 				w.invalidateChunkSnapshot(unload.x, unload.y, now);
 				w.getReplicationHistory().recordChunkUnload(w.getName(), unload.x, unload.y, now);
+			} else if (w != null) {
+				long now = e.getTimestampNanos();
+				w.invalidateAllChunkSnapshots(now);
+				w.getReplicationHistory().invalidateBlockHistory(now);
 			}
 		} else if(type.equals(PacketType.Server.CUSTOM_PAYLOAD)) {
 			if (packet instanceof NPacketPlayOutCustomPayload a) {
