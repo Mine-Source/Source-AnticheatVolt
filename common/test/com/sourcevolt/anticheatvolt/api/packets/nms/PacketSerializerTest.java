@@ -61,6 +61,34 @@ class PacketSerializerTest {
         }
     }
 
+
+    @Test
+    void decodesCompactLpVec3VelocityValues() {
+        PacketSerializer serializer = new PacketSerializer(null,
+                new byte[] {(byte) 0xF1, (byte) 0xFF, (byte) 0xFF, (byte) 0xFC, (byte) 0xBF, (byte) 0xFE});
+        try {
+            com.sourcevolt.anticheatvolt.api.location.Vector vector = serializer.readLpVector();
+            assertEquals(0.5D, vector.getX(), 0.0001D);
+            assertEquals(-0.25D, vector.getY(), 0.0001D);
+            assertEquals(1.0D, vector.getZ(), 0.0001D);
+        } finally {
+            serializer.release();
+        }
+    }
+
+    @Test
+    void decodesZeroLpVec3FromItsSingleByteRepresentation() {
+        PacketSerializer serializer = new PacketSerializer(null, new byte[] {0});
+        try {
+            com.sourcevolt.anticheatvolt.api.location.Vector vector = serializer.readLpVector();
+            assertEquals(0.0D, vector.getX(), 0.0D);
+            assertEquals(0.0D, vector.getY(), 0.0D);
+            assertEquals(0.0D, vector.getZ(), 0.0D);
+        } finally {
+            serializer.release();
+        }
+    }
+
     @Test
     void readsVarIntsWithinTheProtocolLimit() {
         PacketSerializer serializer = new PacketSerializer(null, new byte[] {(byte) 0xAC, 0x02});
