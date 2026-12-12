@@ -62,3 +62,6 @@ The PingSpoof processor only decodes a response after confirming the concrete pa
 
 
 The reflective check dispatcher now protects argument preparation as well as method invocation. If a `CheckData` factory or handler throws, the failure is logged with the check/event/player context instead of escaping before the dispatcher’s exception boundary.
+
+
+When a Paper connection has no resolved remote socket address, account loading now preserves the previously stored IP instead of overwriting it with `null`. The runtime adapter still reports the address as unknown; the persistence layer does not fabricate or erase a last-known value.
