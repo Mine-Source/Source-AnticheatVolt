@@ -231,15 +231,15 @@ public class CompensatedWorld extends World {
      * compensation window. Call on the owning entity scheduler before the
      * authoritative world mutation.
      *
-     * @param expireTime compensation window in milliseconds; must be positive
+     * @param expireTime compensation window in milliseconds; must be positive (stored using a monotonic clock)
      */
     public void addTimingBlock(long expireTime, Material next, int x, int y, int z) {
         if (expireTime <= 0 || next == null) {
             throw new IllegalArgumentException("A positive expiry and next material are required");
         }
 
-        long now = System.currentTimeMillis();
-        long end = expireTime > Long.MAX_VALUE - now ? Long.MAX_VALUE : now + expireTime;
+        long now = System.nanoTime();
+        long end = BlockTransition.deadlineAfterMillis(now, expireTime);
         String blockKey = key(x, y, z);
         Material currentType = getServerWorld().getBlockAt0(x, y, z).getType();
 
@@ -264,7 +264,7 @@ public class CompensatedWorld extends World {
                 && transitions.size() < MAX_TRANSITIONS) {
             return;
         }
-        cleanupExpiredTransitions(System.currentTimeMillis());
+        cleanupExpiredTransitions(System.nanoTime());
 
         // A malicious or buggy caller must not grow the overlay without bound.
         int excess = transitions.size() - MAX_TRANSITIONS;
@@ -305,7 +305,7 @@ public class CompensatedWorld extends World {
     }
 
     public int getTrackedBlockTransitionCount() {
-        return getTrackedBlockTransitionCount(System.currentTimeMillis());
+        return getTrackedBlockTransitionCount(System.nanoTime());
     }
 
     int getTrackedBlockTransitionCount(long now) {
