@@ -1,6 +1,7 @@
 import mineflayer from "mineflayer";
 import { Rcon } from "rcon-client";
-import { writeFile } from "node:fs/promises";
+import { readFile, readdir, writeFile } from "node:fs/promises";
+import { resolve } from "node:path";
 
 const host = process.env.MC_HOST ?? "127.0.0.1";
 const port = Number(process.env.MC_PORT ?? "25577");
@@ -17,6 +18,7 @@ const results = {
   loadStages: [],
   serverMetrics: [],
   movementTraceExports: [],
+  movementResiduals: [],
   failures: []
 };
 
@@ -70,17 +72,32 @@ async function sendServerCommand(command) {
   }
 }
 
-async function exportMovementTrace(client) {
+async function exportMovementTrace(client, requireSamples = false) {
   client.bot.chat("/volt debug movement export");
   await sleep(750);
   const message = client.record.messages.find(value => value.includes("Movement trace exported"));
+  const sampleMatch = message?.match(/\\((\\d+) samples\\)/);
+  const sampleCount = sampleMatch ? Number(sampleMatch[1]) : 0;
   results.movementTraceExports.push({
     username: client.record.username,
     exported: Boolean(message),
+    sampleCount,
     message: message ?? null
   });
-  if (!message) {
-    throw new Error("Movement trace export command did not confirm success for " + client.record.username);
+  if (!message || (requireSamples && sampleCount === 0)) {
+    throw new Error("Movement trace export did not contain usable samples for " + client.record.username);
+  }
+}
+
+async function collectMovementResiduals() {
+  const traceDirectory = resolve(process.cwd(), "../../runtime/plugins/SourceAnticheatVolt/movement-traces");
+  const files = await readdir(traceDirectory);
+  for (const file of files.filter(name => name.endsWith(".csv"))) {
+    const rows = (await readFile(resolve(traceDirectory, file), "utf8")).trim().split(/\\r?\\n/);
+    const residuals = rows.slice(1).map(row => Number(row.split(",")[9])).filter(Number.isFinite).sort((a, b) => a - b);
+    const mean = residuals.length ? residuals.reduce((sum, value) => sum + value, 0) / residuals.length : null;
+    const p95 = residuals.length ? residuals[Math.min(residuals.length - 1, Math.ceil(residuals.length * 0.95) - 1)] : null;
+    results.movementResiduals.push({ file, sampleCount: residuals.length, mean, p95 });
   }
 }
 
@@ -173,7 +190,7 @@ try {
   await sleep(500);
   legit.bot.clearControlStates();
   await sleep(500);
-  await exportMovementTrace(legit);
+  await exportMovementTrace(legit, true);
 
   adversarial = await connect("VoltModifiedBot", "adversarial");
   results.clients.push(adversarial.record);
@@ -194,6 +211,7 @@ try {
   }
   await sleep(1_000);
   await exportMovementTrace(adversarial);
+  await collectMovementResiduals();
   await sampleServerMetrics("after-adversarial-sequence");
 
   // Free the two scenario slots before testing the full configured capacity.
