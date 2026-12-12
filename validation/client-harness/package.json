@@ -1,0 +1,11 @@
+{
+  "name": "source-anticheatvolt-client-harness",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node run.mjs"
+  },
+  "dependencies": {
+    "mineflayer": "latest"
+  }
+}
