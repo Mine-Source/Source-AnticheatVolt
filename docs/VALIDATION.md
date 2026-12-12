@@ -47,3 +47,6 @@ The isolated 1.18+ chunk-section decoder now derives section count from the rece
 
 
 Temporary per-player block compensation overlays accept durations in milliseconds but use `System.nanoTime()` deadlines internally, so wall-clock corrections cannot extend or prematurely expire a rollback window. The public legacy `BlockTransition` constructor retains its existing wall-clock semantics; the compensated-world implementation uses the explicit monotonic factory.
+
+
+The Paper player adapter returns `null` when Bukkit cannot expose a remote socket address (for example, before address resolution or on an address-less proxied connection). It must not synthesize `127.0.0.1`, because that value is a real loopback address and would conflate unrelated players in IP-based checks. Callers must treat an unavailable address as unknown.
