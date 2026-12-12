@@ -260,6 +260,43 @@ try {
   }
   results.worldActions.pistonExtend = true;
 
+  // Exercise sticky-piston retraction, which reverses a prior multi-block move.
+  const stickyX = base.x + 4;
+  const stickyY = base.y - 1;
+  const stickyZ = base.z - 2;
+  await sendServerCommand("setblock " + stickyX + " " + stickyY + " " + stickyZ + " minecraft:sticky_piston[facing=east]");
+  await sendServerCommand("setblock " + (stickyX + 1) + " " + stickyY + " " + stickyZ + " minecraft:stone");
+  await sendServerCommand("setblock " + (stickyX + 2) + " " + stickyY + " " + stickyZ + " minecraft:air");
+  await sendServerCommand("setblock " + stickyX + " " + stickyY + " " + (stickyZ - 1) + " minecraft:redstone_block");
+  await sleep(1_000);
+  const stickyExtendedBlock = legit.bot.blockAt(new Vec3(stickyX + 2, stickyY, stickyZ));
+  if (!stickyExtendedBlock || stickyExtendedBlock.name !== "stone") {
+    throw new Error("Sticky piston did not extend its payload block");
+  }
+  await sendServerCommand("setblock " + stickyX + " " + stickyY + " " + (stickyZ - 1) + " minecraft:air");
+  await sleep(1_000);
+  const stickyRetractedBlock = legit.bot.blockAt(new Vec3(stickyX + 1, stickyY, stickyZ));
+  const stickyDestination = legit.bot.blockAt(new Vec3(stickyX + 2, stickyY, stickyZ));
+  if (!stickyRetractedBlock || stickyRetractedBlock.name !== "stone"
+      || !stickyDestination || stickyDestination.name !== "air") {
+    throw new Error("Sticky piston did not retract its payload block");
+  }
+  results.worldActions.pistonRetract = true;
+
+  // Exercise sponge absorption and its multi-coordinate world mutations.
+  const spongeWaterX = base.x + 6;
+  const spongeWaterY = base.y;
+  const spongeWaterZ = base.z - 4;
+  await sendServerCommand("setblock " + spongeWaterX + " " + spongeWaterY + " " + spongeWaterZ + " minecraft:water");
+  await sendServerCommand("setblock " + (spongeWaterX + 1) + " " + spongeWaterY + " " + spongeWaterZ + " minecraft:sponge");
+  await sleep(750);
+  const wetSponge = legit.bot.blockAt(new Vec3(spongeWaterX + 1, spongeWaterY, spongeWaterZ));
+  const absorbedWater = legit.bot.blockAt(new Vec3(spongeWaterX, spongeWaterY, spongeWaterZ));
+  if (!wetSponge || wetSponge.name !== "wet_sponge" || !absorbedWater || absorbedWater.name !== "air") {
+    throw new Error("Sponge absorption fixture did not complete");
+  }
+  results.worldActions.spongeAbsorption = true;
+
   // Exercise redstone wire power propagation and its indirect BlockRedstoneEvent.
   const redstoneX = base.x + 4;
   const redstoneY = base.y;
