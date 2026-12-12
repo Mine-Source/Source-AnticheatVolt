@@ -504,6 +504,7 @@ public interface PacketType {
 		WORLD_BORDER,
 		WORLD_EVENT,
 		WORLD_PARTICLES,
+		GAME_TEST_HIGHLIGHT_POS,
 		UNSET;
 		
 		private final Callable<NPacket> fun;
