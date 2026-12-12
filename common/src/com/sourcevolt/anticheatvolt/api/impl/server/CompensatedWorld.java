@@ -111,7 +111,11 @@ public class CompensatedWorld extends World {
         if (stateId.isPresent()) {
             com.sourcevolt.anticheatvolt.api.packets.nms.NamedVersion registry =
                     Adapter.getAdapter().getServerVersion().getNamedVersion();
-            if (!registry.hasMaterialStateId(stateId.getAsInt())) return Optional.empty();
+            if (registry == null || !Adapter.getAdapter().getServerVersion().getName()
+                    .equals(registry.getBlockRegistryVersion())
+                    || !registry.hasMaterialStateId(stateId.getAsInt())) {
+                return Optional.empty();
+            }
             Material material = registry.getMaterial(stateId.getAsInt());
             return material == null ? Optional.empty()
                     : Optional.of(new CompensatedBlock(new Location(this, x, y, z), material));
@@ -149,6 +153,10 @@ public class CompensatedWorld extends World {
         if (stateId.isPresent()) {
             com.sourcevolt.anticheatvolt.api.packets.nms.NamedVersion registry =
                     Adapter.getAdapter().getServerVersion().getNamedVersion();
+            if (registry == null || !Adapter.getAdapter().getServerVersion().getName()
+                    .equals(registry.getBlockRegistryVersion())) {
+                return Optional.empty();
+            }
             return Optional.ofNullable(registry.getBlockData(stateId.getAsInt()));
         }
 
