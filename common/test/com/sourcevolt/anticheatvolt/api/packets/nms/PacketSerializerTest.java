@@ -9,6 +9,25 @@ import io.netty.handler.codec.DecoderException;
 
 class PacketSerializerTest {
 
+
+    @Test
+    void decodesPackedModernBlockPositionWithSignedCoordinates() {
+        long packed = ((-22L & 0x3FFFFFFL) << 38)
+                | ((-52L & 0x3FFFFFFL) << 12)
+                | (73L & 0xFFFL);
+        byte[] payload = java.nio.ByteBuffer.allocate(Long.BYTES).putLong(packed).array();
+        PacketSerializer serializer = new PacketSerializer(null, payload);
+        try {
+            com.sourcevolt.anticheatvolt.api.block.BlockPosition position =
+                    serializer.readBlockPosition(com.sourcevolt.anticheatvolt.universal.Version.V1_17);
+            assertEquals(-22, position.getX());
+            assertEquals(73, position.getY());
+            assertEquals(-52, position.getZ());
+        } finally {
+            serializer.release();
+        }
+    }
+
     @Test
     void readsVarIntsWithinTheProtocolLimit() {
         PacketSerializer serializer = new PacketSerializer(null, new byte[] {(byte) 0xAC, 0x02});
