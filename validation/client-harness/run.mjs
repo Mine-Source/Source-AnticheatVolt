@@ -208,6 +208,24 @@ try {
   await withTimeout(legit.bot.placeBlock(placementReference, new Vec3(0, 1, 0)), 10_000, "legitimate block place");
   results.worldActions.blockPlace = true;
 
+  // Trigger a server-side piston mutation, which must be observed as a
+  // multi-coordinate indirect world change rather than a player placement.
+  const pistonX = base.x + 4;
+  const pistonY = base.y - 1;
+  const pistonZ = base.z + 2;
+  await sendServerCommand("setblock " + pistonX + " " + pistonY + " " + pistonZ + " minecraft:piston[facing=east]");
+  await sendServerCommand("setblock " + (pistonX + 1) + " " + pistonY + " " + pistonZ + " minecraft:stone");
+  await sendServerCommand("setblock " + pistonX + " " + pistonY + " " + (pistonZ - 1) + " minecraft:redstone_block");
+  await sleep(1_500);
+  const pistonMovedBlock = legit.bot.blockAt(new Vec3(pistonX + 2, pistonY, pistonZ));
+  const pistonSourceBlock = legit.bot.blockAt(new Vec3(pistonX + 1, pistonY, pistonZ));
+  if (!pistonMovedBlock || pistonMovedBlock.name !== "stone"
+      || !pistonSourceBlock || pistonSourceBlock.name !== "air") {
+    throw new Error("Piston fixture did not complete: moved="
+      + (pistonMovedBlock?.name ?? "missing") + ", source=" + (pistonSourceBlock?.name ?? "missing"));
+  }
+  results.worldActions.pistonExtend = true;
+
   // A small, repeatable survival movement sequence with pauses and direction changes.
   legit.bot.setControlState("forward", true);
   await sleep(1_500);
