@@ -134,33 +134,39 @@ public class CheckManager implements Listeners {
         Map<CheckConditions, Boolean> conditionResults = new HashMap<>();
         CpuMonitor cpu = MonitorType.CPU.getMonitor();
         for (CheckMethod check : eventChecks) {
-            if (!check.getCheat().isActive()
-                    || !sourceanticheatvoltPlayer.hasDetectionActive(check.getCheat())
-                    || !check.getCheat().checkActive(check.getCheck().name())) {
-                continue;
-            }
-
-            long beginTime = System.nanoTime();
-            if (!check.getCheck().ignoreCancel()) {
-                boolean conditionsPassed = true;
-                for (CheckConditions condition : check.getCheck().conditions()) {
-                    boolean passed = condition.shouldBeCached()
-                            ? conditionResults.computeIfAbsent(condition, ignored -> condition.check(player))
-                            : condition.check(player);
-                    if (!passed) {
-                        conditionsPassed = false;
-                        break;
-                    }
-                }
-                if (!conditionsPassed) {
+            try {
+                if (!check.getCheat().isActive()
+                        || !sourceanticheatvoltPlayer.hasDetectionActive(check.getCheat())
+                        || !check.getCheat().checkActive(check.getCheck().name())) {
                     continue;
                 }
-            }
 
-            check.invoke(event, sourceanticheatvoltPlayer);
-            if (cpu.isEnabled()) {
-                cpu.getMeasureForDetection(check.getCheat().getKey())
-                        .add(check.getCheck().name(), (System.nanoTime() - beginTime) / 1_000);
+                long beginTime = System.nanoTime();
+                if (!check.getCheck().ignoreCancel()) {
+                    boolean conditionsPassed = true;
+                    for (CheckConditions condition : check.getCheck().conditions()) {
+                        boolean passed = condition.shouldBeCached()
+                                ? conditionResults.computeIfAbsent(condition, ignored -> condition.check(player))
+                                : condition.check(player);
+                        if (!passed) {
+                            conditionsPassed = false;
+                            break;
+                        }
+                    }
+                    if (!conditionsPassed) {
+                        continue;
+                    }
+                }
+
+                check.invoke(event, sourceanticheatvoltPlayer);
+                if (cpu.isEnabled()) {
+                    cpu.getMeasureForDetection(check.getCheat().getKey())
+                            .add(check.getCheck().name(), (System.nanoTime() - beginTime) / 1_000);
+                }
+            } catch (RuntimeException failure) {
+                Adapter.getAdapter().getLogger().printError("Check dispatch preconditions failed for check "
+                        + check.getCheck().name() + " (" + check.getCheat().getKey() + "), event "
+                        + event.getClass().getSimpleName() + " and player " + player.getName(), failure);
             }
         }
     }
