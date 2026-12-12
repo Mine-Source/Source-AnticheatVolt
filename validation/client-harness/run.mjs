@@ -111,6 +111,27 @@ async function captureViolationReview(client) {
   });
 }
 
+async function driveWithInput(bot, flags, durationMs) {
+  const ticks = Math.max(1, Math.ceil(durationMs / 50));
+  for (let tick = 0; tick < ticks; tick++) {
+    // 1.21.11 carries player controls in ServerboundPlayerInputPacket.
+    // Explicitly send it because protocol bots may simulate position locally
+    // without emitting the same input stream as the vanilla client.
+    bot._client.write("player_input", {
+      inputs: {
+        forward: Boolean(flags.forward),
+        backward: Boolean(flags.backward),
+        left: Boolean(flags.left),
+        right: Boolean(flags.right),
+        jump: Boolean(flags.jump),
+        shift: Boolean(flags.shift),
+        sprint: Boolean(flags.sprint)
+      }
+    });
+    await sleep(50);
+  }
+}
+
 async function collectMovementResiduals() {
   const traceDirectory = process.env.MOVEMENT_TRACE_DIR ?? resolve(process.cwd(), "../../runtime/plugins/SourceAnticheatVolt/movement-traces");
   const files = await readdir(traceDirectory);
@@ -237,20 +258,21 @@ try {
 
   // A small, repeatable survival movement sequence with pauses and direction changes.
   legit.bot.setControlState("forward", true);
-  await sleep(1_500);
+  await driveWithInput(legit.bot, { forward: true }, 1_500);
   legit.bot.setControlState("sprint", true);
-  await sleep(1_000);
+  await driveWithInput(legit.bot, { forward: true, sprint: true }, 1_000);
   legit.bot.setControlState("jump", true);
-  await sleep(250);
+  await driveWithInput(legit.bot, { forward: true, sprint: true, jump: true }, 250);
   legit.bot.setControlState("jump", false);
-  await sleep(750);
+  await driveWithInput(legit.bot, { forward: true, sprint: true }, 750);
   legit.bot.setControlState("forward", false);
   legit.bot.setControlState("sprint", false);
   legit.bot.look(Math.PI / 2, 0, true);
   await sleep(500);
   legit.bot.setControlState("back", true);
-  await sleep(500);
+  await driveWithInput(legit.bot, { backward: true }, 500);
   legit.bot.clearControlStates();
+  await driveWithInput(legit.bot, {}, 250);
   await sleep(500);
   console.log("[harness] exporting legitimate movement trace");
   await exportMovementTrace(legit, true);
