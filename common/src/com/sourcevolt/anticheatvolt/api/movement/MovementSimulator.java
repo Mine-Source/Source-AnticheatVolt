@@ -97,7 +97,8 @@ public final class MovementSimulator {
         if (state == null || input == null || environment == null || config == null) {
             throw new IllegalArgumentException("Movement inputs cannot be null");
         }
-        if (state.tick < 0 || !state.position.isFinite() || !state.velocity.isFinite()
+        if (state.tick < 0 || state.tick == Long.MAX_VALUE
+                || !state.position.isFinite() || !state.velocity.isFinite()
                 || !Double.isFinite(input.forward) || !Double.isFinite(input.strafe)
                 || !Double.isFinite(input.yaw) || !Double.isFinite(environment.surfaceFriction)
                 || environment.surfaceFriction < 0.0D || environment.surfaceFriction > 1.2D
