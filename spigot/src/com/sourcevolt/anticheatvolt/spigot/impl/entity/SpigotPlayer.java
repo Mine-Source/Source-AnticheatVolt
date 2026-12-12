@@ -246,11 +246,12 @@ public class SpigotPlayer extends AbstractPlayer implements Player {
 
 	@Override
 	public String getIP() {
-		try {
-			return entity.getAddress().getAddress().getHostAddress();
-		} catch (NullPointerException e) {
-			return "127.0.0.1";
-		}
+		// Proxied / not-yet-addressed connections may not expose a socket
+		// address. Never substitute loopback: doing so makes unrelated players
+		// appear to share 127.0.0.1 and can corrupt IP-based security decisions.
+		InetSocketAddress address = entity.getAddress();
+		return address == null || address.getAddress() == null
+				? null : address.getAddress().getHostAddress();
 	}
 
 	@Override
