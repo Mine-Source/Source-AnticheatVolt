@@ -83,7 +83,8 @@ public class Speed extends Cheat implements Listeners {
 	 * CheckConditions.NO_FLY, CheckConditions.NO_USE_TRIDENT })
 	 */
 	public void onWalkSpeed(PacketReceiveEvent e, VoltPlayer np, SpeedData data) {
-		if (!e.getPacket().getPacketType().isFlyingPacket())
+		if (!e.getPacket().getPacketType().isFlyingPacket()
+				|| !(e.getPacket() instanceof NPacketPlayInFlying))
 			return;
 		NPacketPlayInFlying flying = (NPacketPlayInFlying) e.getPacket();
 		if (!flying.hasPos)
