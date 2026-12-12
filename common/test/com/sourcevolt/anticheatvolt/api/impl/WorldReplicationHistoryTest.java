@@ -110,6 +110,20 @@ class WorldReplicationHistoryTest {
                 1, 2, 3, 0, 0, 4, 2, 2, 1, 3, 3, false, 22L));
     }
     @Test
+    void invalidEntitySnapshotCannotReuseTheLastKnownHitbox() {
+        WorldReplicationHistory history = new WorldReplicationHistory(32, 1_000L);
+        UUID id = UUID.randomUUID();
+        history.recordEntity(7, id, "world", "ZOMBIE",
+                1, 2, 3, 90, 0, 0.7, 2, 2.7, 1.3, 3.9, 3.3,
+                false, 20L);
+
+        assertNotNull(history.entityAtOrBefore("world", 7, 20L));
+        history.invalidateEntityHistory(7);
+
+        assertNull(history.entityAtOrBefore("world", 7, 21L));
+    }
+
+    @Test
     void remainsBoundedUnderLargeChangeBursts() {
         WorldReplicationHistory history = new WorldReplicationHistory(2_048, 2_000_000_000L);
         for (int i = 0; i < 100_000; i++) {
