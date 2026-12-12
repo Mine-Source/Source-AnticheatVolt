@@ -35,7 +35,8 @@ public class NPacketPlayOutMultiBlockChange implements NPacketPlayOut {
 				this.suppressLightUpdate = serializer.readBoolean();
 			int amount = serializer.readVarInt();
 			for (int i = 0; i < amount; i++) {
-				long val = serializer.readVarLong();
+				long val = version.isNewerOrEquals(Version.V1_21_11)
+						? Integer.toUnsignedLong(serializer.readVarInt()) : serializer.readVarLong();
 				long blockStateId = val >> 12;
 				int x = (int) ((chunkX << 4) + (val >>> 8 & 0xF));
 				int y = (int) ((chunkY << 4) + (val >>> 0 & 0xF));
