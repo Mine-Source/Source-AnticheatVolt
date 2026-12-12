@@ -63,7 +63,10 @@ public class PingSpoofCheckProcessor implements CheckProcessor {
 			return;
 		Player p = e.getPlayer();
 		NPacket packet = e.getPacket();
-		if (packet instanceof NPacketPlayInPong || packet.getPacketType().equals(PacketType.Client.PONG)) {
+		// A packet type label alone is not enough to safely cast a decoded
+		// packet. Unknown/mismatched wrappers must be ignored, not crash the
+		// player's packet-check pipeline.
+		if (packet instanceof NPacketPlayInPong) {
 			NPacketPlayInPong pong = (NPacketPlayInPong) packet;
 			pruneExpired(System.nanoTime());
 			Long sentAt = pendingPings.remove(pong.id);
