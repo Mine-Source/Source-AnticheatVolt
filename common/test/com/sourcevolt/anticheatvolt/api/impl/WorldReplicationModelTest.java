@@ -3,7 +3,9 @@ package com.sourcevolt.anticheatvolt.api.impl;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Random;
 
@@ -23,7 +25,7 @@ class WorldReplicationModelTest {
         Random random = new Random(seed);
         WorldReplicationHistory history = new WorldReplicationHistory(8192, 20_000_000_000L);
         Map<String, String> current = new HashMap<>();
-        Map<Long, Map<String, String>> expectedAtTime = new HashMap<>();
+        List<Mutation> mutations = new ArrayList<>();
 
         for (int tick = 1; tick <= 5000; tick++) {
             int x = random.nextInt(32) - 16;
@@ -46,7 +48,7 @@ class WorldReplicationModelTest {
             assertTrue(history.recordBlock("world", x, y, z, before, after,
                     before, after, timestamp), "seed=" + seed + " tick=" + tick);
             current.put(key, after);
-            expectedAtTime.put(timestamp, new HashMap<>(current));
+            mutations.add(new Mutation(key, after, timestamp));
 
             // Check the exact state at the current event timestamp for the
             // coordinate just mutated, including property-bearing BlockData.
@@ -60,7 +62,11 @@ class WorldReplicationModelTest {
         for (int sample = 0; sample < 250; sample++) {
             int tick = 1 + random.nextInt(5000);
             long timestamp = tick * 10L;
-            Map<String, String> expected = expectedAtTime.get(timestamp);
+            Map<String, String> expected = new HashMap<>();
+            for (Mutation mutation : mutations) {
+                if (mutation.timestamp > timestamp) break;
+                expected.put(mutation.coordinate, mutation.state);
+            }
             for (int probe = 0; probe < 8; probe++) {
                 int x = random.nextInt(32) - 16;
                 int y = random.nextInt(96) - 32;
@@ -71,6 +77,18 @@ class WorldReplicationModelTest {
                 assertEquals(expected.get(key), state,
                         "seed=" + seed + " tick=" + tick + " coordinate=" + key);
             }
+        }
+    }
+
+    private static final class Mutation {
+        private final String coordinate;
+        private final String state;
+        private final long timestamp;
+
+        private Mutation(String coordinate, String state, long timestamp) {
+            this.coordinate = coordinate;
+            this.state = state;
+            this.timestamp = timestamp;
         }
     }
 }
