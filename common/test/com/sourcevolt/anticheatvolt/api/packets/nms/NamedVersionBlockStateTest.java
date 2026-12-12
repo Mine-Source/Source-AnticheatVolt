@@ -68,6 +68,36 @@ class NamedVersionBlockStateTest {
         assertNull(packet.type);
     }
 
+    @Test
+    void reconstructsEnumAndBooleanBlockPropertiesFromProtocolStateIds() throws ParseException {
+        TestNamedVersion version = new TestNamedVersion();
+        version.load("["
+                + "{\"name\":\"oak_log\",\"diggable\":true,\"transparent\":false,"
+                + "\"minStateId\":130,\"maxStateId\":132,\"states\":["
+                + "{\"name\":\"axis\",\"type\":\"enum\",\"num_values\":3,\"values\":[\"x\",\"y\",\"z\"]}]},"
+                + "{\"name\":\"oak_stairs\",\"diggable\":true,\"transparent\":false,"
+                + "\"minStateId\":2874,\"maxStateId\":2953,\"states\":["
+                + "{\"name\":\"facing\",\"type\":\"enum\",\"num_values\":4,\"values\":[\"north\",\"south\",\"west\",\"east\"]},"
+                + "{\"name\":\"half\",\"type\":\"enum\",\"num_values\":2,\"values\":[\"top\",\"bottom\"]},"
+                + "{\"name\":\"shape\",\"type\":\"enum\",\"num_values\":5,\"values\":[\"straight\",\"inner_left\",\"inner_right\",\"outer_left\",\"outer_right\"]},"
+                + "{\"name\":\"waterlogged\",\"type\":\"bool\",\"num_values\":2}]}]");
+
+        assertEquals("minecraft:oak_log[axis=x]", version.getBlockData(130));
+        assertEquals("minecraft:oak_log[axis=y]", version.getBlockData(131));
+        assertEquals("minecraft:oak_log[axis=z]", version.getBlockData(132));
+        assertEquals("minecraft:oak_stairs[facing=north,half=bottom,shape=straight,waterlogged=false]",
+                version.getBlockData(2885));
+        assertNull(version.getBlockData(4000));
+    }
+
+    @Test
+    void resolvesPacketIdsFromTheMapContainingTheRequestedPacketType() {
+        TestNamedVersion version = new TestNamedVersion();
+        version.registerClientPacket(23, com.sourcevolt.anticheatvolt.api.packets.PacketType.Client.POSITION);
+
+        assertEquals(23, version.getPacketId(com.sourcevolt.anticheatvolt.api.packets.PacketType.Client.POSITION));
+    }
+
     private static final class TestNamedVersion extends NamedVersion {
         private TestNamedVersion() {
             super("test");
@@ -75,6 +105,10 @@ class NamedVersionBlockStateTest {
 
         private void load(String json) throws ParseException {
             loadBlocks(json);
+        }
+
+        private void registerClientPacket(int packetId, com.sourcevolt.anticheatvolt.api.packets.PacketType.Client type) {
+            playIn.put(packetId, type);
         }
 
         private Material material(int stateId) {
