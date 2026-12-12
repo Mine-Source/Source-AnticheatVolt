@@ -148,7 +148,12 @@ public class VoltPlayer {
 					return;
 				}
 				account.setPlayerName(p.getName());
-				account.setIp(p.getIP());
+				String remoteIp = p.getIP();
+				// An unavailable socket address is unknown, not a replacement value.
+				// Preserve the last known account address instead of persisting null.
+				if (remoteIp != null && !remoteIp.isBlank()) {
+					account.setIp(remoteIp);
+				}
 				accManager.save(playerId);
 			});
 		});
