@@ -48,7 +48,7 @@ class WorldReplicationModelTest {
             assertTrue(history.recordBlock("world", x, y, z, before, after,
                     before, after, timestamp), "seed=" + seed + " tick=" + tick);
             current.put(key, after);
-            mutations.add(new Mutation(key, after, timestamp));
+            mutations.add(new Mutation(key, before, after, timestamp));
 
             // Check the exact state at the current event timestamp for the
             // coordinate just mutated, including property-bearing BlockData.
@@ -62,19 +62,23 @@ class WorldReplicationModelTest {
         for (int sample = 0; sample < 250; sample++) {
             int tick = 1 + random.nextInt(5000);
             long timestamp = tick * 10L;
-            Map<String, String> expected = new HashMap<>();
-            for (Mutation mutation : mutations) {
-                if (mutation.timestamp > timestamp) break;
-                expected.put(mutation.coordinate, mutation.state);
-            }
             for (int probe = 0; probe < 8; probe++) {
                 int x = random.nextInt(32) - 16;
                 int y = random.nextInt(96) - 32;
                 int z = random.nextInt(32) - 16;
                 String key = x + ":" + y + ":" + z;
+                String expected = null;
+                for (Mutation mutation : mutations) {
+                    if (!mutation.coordinate.equals(key)) continue;
+                    if (mutation.timestamp <= timestamp) {
+                        expected = mutation.after;
+                    } else {
+                        if (expected == null) expected = mutation.before;
+                        break;
+                    }
+                }
                 String state = history.blockDataAt("world", x, y, z, timestamp);
-                // A coordinate never changed by this time is unknown, not air.
-                assertEquals(expected.get(key), state,
+                assertEquals(expected, state,
                         "seed=" + seed + " tick=" + tick + " coordinate=" + key);
             }
         }
@@ -82,12 +86,14 @@ class WorldReplicationModelTest {
 
     private static final class Mutation {
         private final String coordinate;
-        private final String state;
+        private final String before;
+        private final String after;
         private final long timestamp;
 
-        private Mutation(String coordinate, String state, long timestamp) {
+        private Mutation(String coordinate, String before, String after, long timestamp) {
             this.coordinate = coordinate;
-            this.state = state;
+            this.before = before;
+            this.after = after;
             this.timestamp = timestamp;
         }
     }
