@@ -79,11 +79,16 @@ public class BlockListeners implements Listener {
         if (state != null) {
             org.bukkit.Location location = player.getLocation();
             Block placed = e.getBlockPlaced();
-            state.blockPlacementHistory.add(new BlockPlacementHistory.Frame(System.nanoTime(),
-                    location.getWorld().getName(), placed.getType().name(),
-                    placed.getX(), placed.getY(), placed.getZ(),
-                    location.getX(), location.getY(), location.getZ(),
-                    location.getYaw(), location.getPitch(), player.isOnGround()));
+            if (location.getWorld() != null
+                    && Double.isFinite(location.getX()) && Double.isFinite(location.getY())
+                    && Double.isFinite(location.getZ()) && Float.isFinite(location.getYaw())
+                    && Float.isFinite(location.getPitch())) {
+                state.blockPlacementHistory.add(new BlockPlacementHistory.Frame(System.nanoTime(),
+                        location.getWorld().getName(), placed.getType().name(),
+                        placed.getX(), placed.getY(), placed.getZ(),
+                        location.getX(), location.getY(), location.getZ(),
+                        location.getYaw(), location.getPitch(), player.isOnGround()));
+            }
         }
         if (e instanceof BlockMultiPlaceEvent multi) {
             Map<BlockKey, PendingBlockChange> changes = new LinkedHashMap<>();
