@@ -73,8 +73,8 @@ jobs:
           from pathlib import Path
           config = Path("runtime/plugins/SourceAnticheatVolt/config.yml")
           text = config.read_text()
-          old = "movement:\\n  prediction:\\n    shadow:\\n      enabled: false"
-          new = "movement:\\n  prediction:\\n    shadow:\\n      enabled: true"
+          old = "movement:\n  prediction:\n    shadow:\n      enabled: false"
+          new = "movement:\n  prediction:\n    shadow:\n      enabled: true"
           if old not in text:
               raise SystemExit("Could not enable shadow-only movement sampling in test config")
           config.write_text(text.replace(old, new, 1))
