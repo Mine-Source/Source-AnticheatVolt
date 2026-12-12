@@ -162,11 +162,23 @@ public enum Version {
 	 * @return the founded version or {@link #HIGHER}
 	 */
 	public static Version getVersionByName(String name) {
-		name = name.toLowerCase(Locale.ROOT).replace("R", "");
-		for (Version v : Version.values())
-			if (name.startsWith(v.getName().toLowerCase(Locale.ROOT)) || name.startsWith(v.name().toLowerCase(Locale.ROOT)))
-				return v;
-		return HIGHER;
+		if (name == null || name.isBlank()) return HIGHER;
+		String normalized = name.toLowerCase(Locale.ROOT).replace("r", "");
+		Version bestMatch = HIGHER;
+		int bestMatchLength = -1;
+		for (Version version : Version.values()) {
+			String versionName = version.getName().toLowerCase(Locale.ROOT);
+			String enumName = version.name().toLowerCase(Locale.ROOT);
+			if (normalized.startsWith(versionName) && versionName.length() > bestMatchLength) {
+				bestMatch = version;
+				bestMatchLength = versionName.length();
+			}
+			if (normalized.startsWith(enumName) && enumName.length() > bestMatchLength) {
+				bestMatch = version;
+				bestMatchLength = enumName.length();
+			}
+		}
+		return bestMatch;
 	}
 	
 	/**
