@@ -125,13 +125,19 @@ public class VoltPacketOutListener implements Listeners {
 						|| Math.floorDiv(pos.getX(), 16) != (int) change.chunkX
 						|| Math.floorDiv(pos.getZ(), 16) != (int) change.chunkZ) {
 					incomplete = true;
-					continue;
 				}
-				w.addTimingBlock(compensationWindow, material, pos.getX(), pos.getY(), pos.getZ());
 			}
 			if (incomplete) {
 				w.invalidateChunkSnapshot((int) change.chunkX, (int) change.chunkZ, now);
 				w.getReplicationHistory().invalidateBlockHistory(now);
+				return;
+			}
+			// Apply temporary material compensation only after the entire packet
+			// has passed validation; a partial packet must not create partial overlays.
+			for (java.util.Map.Entry<com.sourcevolt.anticheatvolt.api.block.BlockPosition,
+					com.sourcevolt.anticheatvolt.api.item.Material> entry : change.blockStates.entrySet()) {
+				com.sourcevolt.anticheatvolt.api.block.BlockPosition pos = entry.getKey();
+				w.addTimingBlock(compensationWindow, entry.getValue(), pos.getX(), pos.getY(), pos.getZ());
 			}
 		} else if(type.equals(PacketType.Server.EXPLOSION)) {
 			CompensatedWorld w = p.getWorld();
