@@ -25,6 +25,7 @@ import com.sourcevolt.anticheatvolt.api.packets.packet.playin.NPacketPlayInLook;
 import com.sourcevolt.anticheatvolt.api.packets.packet.playin.NPacketPlayInPong;
 import com.sourcevolt.anticheatvolt.api.packets.packet.playin.NPacketPlayInPosition;
 import com.sourcevolt.anticheatvolt.api.packets.packet.playin.NPacketPlayInPositionLook;
+import com.sourcevolt.anticheatvolt.api.packets.packet.playin.NPacketPlayInPlayerInput;
 import com.sourcevolt.anticheatvolt.api.packets.packet.playin.NPacketPlayInSetCreativeSlot;
 import com.sourcevolt.anticheatvolt.api.packets.packet.playin.NPacketPlayInSettings;
 import com.sourcevolt.anticheatvolt.api.packets.packet.playin.NPacketPlayInSteerVehicle;
@@ -232,6 +233,7 @@ public interface PacketType {
 		 * Since 1.21.4
 		 */
 		PLAYER_LOADED,
+		PLAYER_INPUT(NPacketPlayInPlayerInput::new),
 		POSITION(NPacketPlayInPosition::new),
 		POSITION_LOOK(NPacketPlayInPositionLook::new),
 		RECIPE_SETTINGS,
