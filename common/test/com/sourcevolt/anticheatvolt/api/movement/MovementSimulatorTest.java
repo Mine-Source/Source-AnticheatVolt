@@ -68,6 +68,33 @@ class MovementSimulatorTest {
     }
 
     @Test
+    void movementPredictionIsPeriodicForEquivalentYawAngles() {
+        MovementSimulator.State initial = new MovementSimulator.State(
+                new MovementSimulator.Vec3(0.0D, 64.0D, 0.0D),
+                new MovementSimulator.Vec3(0.0D, 0.0D, 0.0D), false, 0L);
+        MovementSimulator.Config config = new MovementSimulator.Config(
+                0.0D, 1.0D, 1.0D, 1.0D,
+                1.0D, 0.0D, 1.0D,
+                1.0D, 1.0D, 0.42D, 0.1D,
+                0.2D, 0.8D, 0.04D, 0.15D, 0.2D);
+
+        MovementSimulator.StepResult zero = MovementSimulator.step(initial,
+                new MovementSimulator.Input(1.0D, 0.0D, 0.0D, false, false, false, -1),
+                MovementSimulator.Environment.air(), config, MovementSimulator.NO_COLLISION);
+        MovementSimulator.StepResult fullTurn = MovementSimulator.step(initial,
+                new MovementSimulator.Input(1.0D, 0.0D, 360.0D, false, false, false, -1),
+                MovementSimulator.Environment.air(), config, MovementSimulator.NO_COLLISION);
+        MovementSimulator.StepResult largeRotation = MovementSimulator.step(initial,
+                new MovementSimulator.Input(1.0D, 0.0D, 360000.0D, false, false, false, -1),
+                MovementSimulator.Environment.air(), config, MovementSimulator.NO_COLLISION);
+
+        assertEquals(zero.requestedDelta.x, fullTurn.requestedDelta.x, 1.0E-12D);
+        assertEquals(zero.requestedDelta.z, fullTurn.requestedDelta.z, 1.0E-12D);
+        assertEquals(zero.requestedDelta.x, largeRotation.requestedDelta.x, 1.0E-12D);
+        assertEquals(zero.requestedDelta.z, largeRotation.requestedDelta.z, 1.0E-12D);
+    }
+
+    @Test
     void rejectsInvalidEnvironmentAndTickOverflowInsteadOfProducingCorruptState() {
         MovementSimulator.State initial = new MovementSimulator.State(
                 new MovementSimulator.Vec3(0.0D, 64.0D, 0.0D),
