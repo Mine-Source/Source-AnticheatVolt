@@ -40,6 +40,7 @@ import com.sourcevolt.anticheatvolt.api.packets.packet.playout.NPacketPlayOutEnt
 import com.sourcevolt.anticheatvolt.api.packets.packet.playout.NPacketPlayOutEntityEffect;
 import com.sourcevolt.anticheatvolt.api.packets.packet.playout.NPacketPlayOutEntityHeadRotation;
 import com.sourcevolt.anticheatvolt.api.packets.packet.playout.NPacketPlayOutEntityTeleport;
+import com.sourcevolt.anticheatvolt.api.packets.packet.playout.NPacketPlayOutEntityPositionSync;
 import com.sourcevolt.anticheatvolt.api.packets.packet.playout.NPacketPlayOutEntityVelocity;
 import com.sourcevolt.anticheatvolt.api.packets.packet.playout.NPacketPlayOutExplosion;
 import com.sourcevolt.anticheatvolt.api.packets.packet.playout.NPacketPlayOutKeepAlive;
@@ -376,7 +377,7 @@ public interface PacketType {
 		ENTITY_EQUIPMENT,
 		ENTITY_HEAD_ROTATION(NPacketPlayOutEntityHeadRotation::new),
 		ENTITY_METADATA,
-		ENTITY_POSITION_SYNC,
+		ENTITY_POSITION_SYNC(NPacketPlayOutEntityPositionSync::new),
 		ENTITY_STATUS,
 		ENTITY_SOUND,
 		ENTITY_TELEPORT(NPacketPlayOutEntityTeleport::new),
