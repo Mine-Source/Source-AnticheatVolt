@@ -23,7 +23,11 @@ public class JsonMaterial extends Material {
         // water and torches are diggable while bedrock is not. Use the
         // registry's collision-shape classification instead.
         Object boundingBox = json.get("boundingBox");
-        return boundingBox != null && !"empty".equalsIgnoreCase(boundingBox.toString());
+        if (boundingBox == null) {
+            // Older/custom registry fixtures may not expose collision metadata.
+            return Boolean.TRUE.equals(json.get("diggable"));
+        }
+        return !"empty".equalsIgnoreCase(boundingBox.toString());
     }
 
     @Override
