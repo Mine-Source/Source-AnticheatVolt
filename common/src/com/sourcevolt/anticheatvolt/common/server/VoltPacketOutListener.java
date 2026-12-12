@@ -11,6 +11,7 @@ import com.sourcevolt.anticheatvolt.api.packets.packet.NPacket;
 import com.sourcevolt.anticheatvolt.api.packets.packet.playout.NPacketPlayOutBlockChange;
 import com.sourcevolt.anticheatvolt.api.packets.packet.playout.NPacketPlayOutCustomPayload;
 import com.sourcevolt.anticheatvolt.api.packets.packet.playout.NPacketPlayOutEntityTeleport;
+import com.sourcevolt.anticheatvolt.api.packets.packet.playout.NPacketPlayOutEntityPositionSync;
 import com.sourcevolt.anticheatvolt.api.packets.packet.playout.NPacketPlayOutExplosion;
 import com.sourcevolt.anticheatvolt.api.packets.packet.playout.NPacketPlayOutMultiBlockChange;
 import com.sourcevolt.anticheatvolt.api.packets.packet.playout.NPacketPlayOutUnloadChunk;
@@ -177,6 +178,10 @@ public class VoltPacketOutListener implements Listeners {
 			if (packet instanceof NPacketPlayOutEntityTeleport teleport
 					&& teleport.entityId == p.getEntityId())
 				VoltPlayer.getVoltPlayer(p).addInvincibilityTicks(5, "Teleport Accept"); // when in unloaded chunk
+		} else if(type.equals(PacketType.Server.ENTITY_POSITION_SYNC)) {
+			if (packet instanceof NPacketPlayOutEntityPositionSync sync
+					&& sync.entityId == p.getEntityId())
+				VoltPlayer.getVoltPlayer(p).addInvincibilityTicks(5, "Entity Position Sync");
 		} else if(type.equals(PacketType.Server.RESPAWN)) {
 			VoltPlayer.getVoltPlayer(p).addInvincibilityTicks(5, "Respawn");
 		}
