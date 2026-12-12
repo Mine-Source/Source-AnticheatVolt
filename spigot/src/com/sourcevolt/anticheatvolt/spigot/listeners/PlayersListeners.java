@@ -100,10 +100,17 @@ public class PlayersListeners implements Listener {
 	@EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
 	public void onPlayerMove(org.bukkit.event.player.PlayerMoveEvent e) {
 		if (e.getTo() == null || e instanceof org.bukkit.event.player.PlayerTeleportEvent
-				|| e.getFrom().getWorld() != e.getTo().getWorld() || e.getPlayer().hasMetadata("NPC")
-				|| (e.getFrom().getX() == e.getTo().getX()
+				|| e.getFrom().getWorld() != e.getTo().getWorld() || e.getPlayer().hasMetadata("NPC")) {
+			return;
+		}
+		if (!isFiniteMoveLocation(e.getFrom()) || !isFiniteMoveLocation(e.getTo())) {
+			// Never feed NaN/infinite coordinates or rotations into movement state.
+			e.setCancelled(true);
+			return;
+		}
+		if (e.getFrom().getX() == e.getTo().getX()
 				&& e.getFrom().getY() == e.getTo().getY()
-				&& e.getFrom().getZ() == e.getTo().getZ())) {
+				&& e.getFrom().getZ() == e.getTo().getZ()) {
 			return;
 		}
 		VoltPlayer np = VoltPlayer.getCached(e.getPlayer().getUniqueId());
@@ -145,7 +152,8 @@ public class PlayersListeners implements Listener {
 			if (destination == null || destination.getWorld() == null
 					|| !destination.getWorld().equals(from.getWorld())
 					|| !Double.isFinite(destination.getX()) || !Double.isFinite(destination.getY())
-					|| !Double.isFinite(destination.getZ())) {
+					|| !Double.isFinite(destination.getZ()) || !Float.isFinite(destination.getYaw())
+					|| !Float.isFinite(destination.getPitch())) {
 				e.setCancelled(true);
 				return;
 			}
@@ -160,10 +168,27 @@ public class PlayersListeners implements Listener {
 			return;
 		}
 		VoltPlayer np = VoltPlayer.getCached(e.getPlayer().getUniqueId());
-		if (np == null || (!np.nativeMovePreprocessed
+		if (np == null) {
+			return;
+		}
+		if (e.getFrom().getWorld() == null || e.getTo().getWorld() == null
+				|| e.getFrom().getWorld() != e.getTo().getWorld()
+				|| !isFiniteMoveLocation(e.getFrom()) || !isFiniteMoveLocation(e.getTo())) {
+			// A third-party event listener may still have supplied an invalid
+			// destination. Drop this sample and clear the one-shot native bridge.
+			np.nativeMoveFrom = null;
+			np.nativeMoveTo = null;
+			np.nativeMoveCancelled = false;
+			np.nativeMoveAtNanos = 0L;
+			np.nativeMovePreprocessed = false;
+			np.nativeMoveTickPreIncremented = false;
+			np.nativeMoveTickAtNanos = 0L;
+			return;
+		}
+		if (!np.nativeMovePreprocessed
 				&& e.getFrom().getX() == e.getTo().getX()
 				&& e.getFrom().getY() == e.getTo().getY()
-				&& e.getFrom().getZ() == e.getTo().getZ())) {
+				&& e.getFrom().getZ() == e.getTo().getZ()) {
 			return;
 		}
 		com.sourcevolt.anticheatvolt.api.entity.Player wrapped = SpigotEntityManager.getPlayer(e.getPlayer());
@@ -357,6 +382,13 @@ public class PlayersListeners implements Listener {
 		EventManager.callEvent(new PlayerTeleportEvent(p, SpigotLocation.toCommon(e.getFrom(), p), SpigotLocation.toCommon(e.getTo(), p)));
 	}
 	
+	private static boolean isFiniteMoveLocation(org.bukkit.Location location) {
+		return location != null && location.getWorld() != null
+				&& Double.isFinite(location.getX()) && Double.isFinite(location.getY())
+				&& Double.isFinite(location.getZ()) && Float.isFinite(location.getYaw())
+				&& Float.isFinite(location.getPitch());
+	}
+
 	private static void recordMovementBaseline(Player player, VoltPlayer state, org.bukkit.Location location) {
 		if (player == null || state == null || location == null || location.getWorld() == null) return;
 		state.movementHistory.add(new com.sourcevolt.anticheatvolt.api.movement.MovementHistory.Frame(
