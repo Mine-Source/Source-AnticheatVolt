@@ -73,3 +73,5 @@ Paper movement capture now rejects non-finite position or rotation values before
 Packet handlers that decode movement, block-place, entity-action, held-slot or entity-velocity payloads now verify the concrete decoded wrapper in addition to the packet type before casting. A mismatched or malformed wrapper is ignored by that check rather than causing a `ClassCastException` in the packet event dispatch path.
 
 Entity-use and entity-action enum checks use null-safe identity comparisons. A decoded packet with a missing action value is ignored by those checks instead of throwing a `NullPointerException` while processing the packet.
+
+The packet-wrapper audit also covers the remaining movement and combat handlers: motion, sprint/entity-action and entity-use checks now require their concrete decoded packet class before casting. Nullable entity-use, sprint-action and block-dig enum values are compared safely, so malformed decoded payloads are skipped instead of throwing during combat checks.
