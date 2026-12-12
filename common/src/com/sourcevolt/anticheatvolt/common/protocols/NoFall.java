@@ -167,7 +167,7 @@ public class NoFall extends Cheat {
 		Player p = e.getPlayer();
 		NPacket packet = e.getPacket();
 		PacketType type = packet.getPacketType();
-		if (!type.isFlyingPacket())
+		if (!type.isFlyingPacket() || !(packet instanceof NPacketPlayInFlying))
 			return;
 		NPacketPlayInFlying flying = (NPacketPlayInFlying) packet;
 		if (flying.isGround) {
