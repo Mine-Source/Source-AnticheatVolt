@@ -176,6 +176,15 @@ try {
   legit = await connect("VoltLegitBot", "legitimate");
   results.clients.push(legit.record);
 
+  // Use a deterministic flat test pad instead of the randomly generated
+  // spawn tree/terrain. This prevents leaf-edge falls from contaminating the
+  // legitimate movement and false-positive sample.
+  await sendServerCommand("fill -8 98 -8 8 98 8 minecraft:stone");
+  await sendServerCommand("fill -8 99 -8 8 99 8 minecraft:stone");
+  await sendServerCommand("fill -8 100 -8 8 105 8 minecraft:air");
+  await sendServerCommand("tp VoltLegitBot 0.5 100 0.5");
+  await sleep(750);
+
   // Exercise real Bukkit block break/place event paths on the disposable world.
   const base = legit.bot.entity.position.floored();
   const Vec3 = legit.bot.entity.position.constructor;
