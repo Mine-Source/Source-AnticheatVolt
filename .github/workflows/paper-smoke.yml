@@ -3,6 +3,11 @@ name: Paper 1.21.11 and Velocity 3.4.0-SNAPSHOT runtime smoke
 on:
   pull_request:
   workflow_dispatch:
+    inputs:
+      load_stages:
+        description: "Comma-separated synthetic client stages (for example 1,20,50,100)"
+        required: false
+        default: "1,20"
 
 permissions:
   contents: read
@@ -10,7 +15,7 @@ permissions:
 jobs:
   paper-runtime:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 15
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -54,6 +59,10 @@ jobs:
 
       - name: Start Paper and verify plugin enablement
         shell: bash
+        env:
+          LOAD_STAGES: ${{ github.event.inputs.load_stages || '1,20' }}
+          RCON_PORT: 25575
+          RCON_PASSWORD: volt-ci-only
         run: |
           set -euo pipefail
           mkdir -p runtime/plugins/SourceAnticheatVolt
@@ -75,20 +84,40 @@ jobs:
           online-mode=false
           server-port=25577
           server-ip=127.0.0.1
-          max-players=4
+          max-players=100
           view-distance=3
           simulation-distance=3
           spawn-protection=0
-          enable-rcon=false
+          enable-rcon=true
+          rcon.port=25575
+          rcon.ip=127.0.0.1
+          rcon.password=volt-ci-only
           EOF
           cd runtime
           java -Xms1G -Xmx2G -jar paper.jar --nogui > server.log 2>&1 &
           server_pid=$!
+          metrics_pid=""
           cleanup() {
+            if [ -n "$metrics_pid" ]; then
+              kill "$metrics_pid" 2>/dev/null || true
+              wait "$metrics_pid" 2>/dev/null || true
+            fi
             kill -TERM "$server_pid" 2>/dev/null || true
             wait "$server_pid" 2>/dev/null || true
           }
           trap cleanup EXIT
+          echo "timestamp_utc,cpu_percent,rss_kb" > server-process-metrics.csv
+          (
+            while kill -0 "$server_pid" 2>/dev/null; do
+              sample="$(ps -p "$server_pid" -o %cpu=,rss= 2>/dev/null || true)"
+              if [ -n "$sample" ]; then
+                read -r cpu rss <<< "$sample"
+                printf '%s,%s,%s\\n' "$(date -u +%FT%TZ)" "$cpu" "$rss" >> server-process-metrics.csv
+              fi
+              sleep 1
+            done
+          ) &
+          metrics_pid=$!
           ready=false
           for attempt in $(seq 1 120); do
             if grep -q 'Done (' server.log; then ready=true; break; fi
@@ -130,6 +159,7 @@ jobs:
           path: |
             validation/client-harness/client-harness-results.json
             runtime/server.log
+            runtime/server-process-metrics.csv
           if-no-files-found: warn
 
   velocity-runtime:
