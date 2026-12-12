@@ -93,3 +93,5 @@ Version-name resolution now selects the longest matching supported version token
 Version-name matching also requires a token boundary after the candidate version (end of string, release suffix, build suffix or whitespace), avoiding false prefix matches such as interpreting `1.21.110` as `1.21.11`.
 
 The versioned block-state tables are sourced from the `PrismarineJS/minecraft-data` PC data set (`data/pc/<version>/blocks.json`); each adapter loads only its explicitly selected version directory.
+
+Violation-ledger check identifiers allow up to 160 characters so the anticheat can safely store the combined detection key and check name without rejecting a valid internal identifier; the ledger remains bounded by its fixed maximum number of checks and evidence entries.
