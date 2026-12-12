@@ -71,11 +71,18 @@ public class EntityListeners implements Listener {
             VoltPlayer state = VoltPlayer.getCached(player.getUniqueId());
             if (state != null) {
                 org.bukkit.Location location = player.getLocation();
-                state.movementHistory.add(new com.sourcevolt.anticheatvolt.api.movement.MovementHistory.Frame(
-                        state.getTicks(), System.nanoTime(), location.getWorld().getName(),
-                        location.getX(), location.getY(), location.getZ(),
-                        0.0D, 0.0D, 0.0D, location.getYaw(), location.getPitch(),
-                        player.isOnGround(), false, player.getEyeHeight()));
+                double eyeHeight = player.getEyeHeight();
+                if (location.getWorld() != null
+                        && Double.isFinite(location.getX()) && Double.isFinite(location.getY())
+                        && Double.isFinite(location.getZ()) && Float.isFinite(location.getYaw())
+                        && Float.isFinite(location.getPitch()) && Double.isFinite(eyeHeight)
+                        && eyeHeight >= 0.0D && eyeHeight <= 3.0D) {
+                    state.movementHistory.add(new com.sourcevolt.anticheatvolt.api.movement.MovementHistory.Frame(
+                            state.getTicks(), System.nanoTime(), location.getWorld().getName(),
+                            location.getX(), location.getY(), location.getZ(),
+                            0.0D, 0.0D, 0.0D, location.getYaw(), location.getPitch(),
+                            player.isOnGround(), false, eyeHeight));
+                }
             }
         }
         PaperEntityReplication.record(e.getEntity(), e.getEntity().getLocation(), false);
