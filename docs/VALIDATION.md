@@ -67,3 +67,5 @@ The reflective check dispatcher now protects argument preparation as well as met
 When a Paper connection has no resolved remote socket address, account loading now preserves the previously stored IP instead of overwriting it with `null`. The runtime adapter still reports the address as unknown; the persistence layer does not fabricate or erase a last-known value.
 
 A decoded chunk-send event whose snapshot has an invalid or over-budget storage estimate invalidates that chunk's prior per-viewer baseline at the event timestamp. An unusable replacement must not leave an older snapshot available to rewind queries as if the client still had complete coverage.
+
+Paper movement capture now rejects non-finite position or rotation values before they enter the custom movement event/state pipeline. The monitor-stage capture also drops and clears its one-shot native outcome if a later plugin supplies an invalid or cross-world destination, preventing malformed telemetry from throwing during history-frame construction or contaminating subsequent packet reconciliation.
