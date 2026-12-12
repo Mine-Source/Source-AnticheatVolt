@@ -13,6 +13,7 @@ import com.sourcevolt.anticheatvolt.universal.Version;
 public class NPacketPlayOutExplosion implements NPacketPlayOut, LocatedPacket {
 
 	public double x, y, z, strength;
+	public int blockCount;
 	public Vector vec;
 	public final ArrayList<BlockPosition> affectedBlocks = new ArrayList<>();
 	private static final int MAX_AFFECTED_BLOCKS = 4096;
@@ -32,7 +33,16 @@ public class NPacketPlayOutExplosion implements NPacketPlayOut, LocatedPacket {
 			this.y = serializer.readFloat();
 			this.z = serializer.readFloat();
 		}
-		if(version.isNewerOrEquals(Version.V1_21_8)) {
+		if (version.isNewerOrEquals(Version.V1_21_11)) {
+			this.strength = serializer.readFloat();
+			this.blockCount = serializer.readInt();
+			if (blockCount < 0 || blockCount > MAX_AFFECTED_BLOCKS) {
+				throw new IllegalArgumentException("Invalid modern explosion block count: " + blockCount);
+			}
+			this.vec = serializer.readBoolean() ? serializer.readDoubleVector() : Vector.ZERO.clone();
+			// Modern explosion packets no longer include an explicit affected-block
+			// coordinate list; ordinary block updates remain authoritative.
+		} else if(version.isNewerOrEquals(Version.V1_21_8)) {
 			this.vec = serializer.readDoubleVector();
 			// serializer.readVarInt(); // particle ID
 			// then particle data
