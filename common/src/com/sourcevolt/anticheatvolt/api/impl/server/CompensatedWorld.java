@@ -250,7 +250,7 @@ public class CompensatedWorld extends World {
                     ? previous.getBegin() : now;
             long effectiveEnd = previous != null && !previous.expired()
                     ? Math.max(previous.getEnd(), end) : end;
-            return new BlockTransition(begin, effectiveEnd, originalType, next, x, y, z);
+            return BlockTransition.monotonic(begin, effectiveEnd, originalType, next, x, y, z);
         });
 
         // If this block was read before the transition was registered, the
