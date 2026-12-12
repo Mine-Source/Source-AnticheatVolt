@@ -260,6 +260,48 @@ try {
   }
   results.worldActions.pistonExtend = true;
 
+  // Exercise redstone wire power propagation and its indirect BlockRedstoneEvent.
+  const redstoneX = base.x + 4;
+  const redstoneY = base.y;
+  const redstoneZ = base.z + 6;
+  await sendServerCommand("setblock " + redstoneX + " " + redstoneY + " " + redstoneZ + " minecraft:redstone_wire");
+  await sendServerCommand("setblock " + (redstoneX - 1) + " " + redstoneY + " " + redstoneZ + " minecraft:redstone_block");
+  await sleep(750);
+  const poweredWire = legit.bot.blockAt(new Vec3(redstoneX, redstoneY, redstoneZ));
+  const wirePower = Number(poweredWire?.getProperties?.().power ?? 0);
+  if (!poweredWire || poweredWire.name !== "redstone_wire" || wirePower < 1) {
+    throw new Error("Redstone fixture did not become powered; observed power=" + wirePower);
+  }
+  results.worldActions.redstonePower = true;
+
+  // Exercise fluid spread and the server-side BlockFromToEvent.
+  const waterX = base.x + 6;
+  const waterY = base.y;
+  const waterZ = base.z + 4;
+  await sendServerCommand("setblock " + waterX + " " + waterY + " " + waterZ + " minecraft:water");
+  await sleep(1_500);
+  const flowedWater = legit.bot.blockAt(new Vec3(waterX + 1, waterY, waterZ));
+  if (!flowedWater || flowedWater.name !== "water") {
+    throw new Error("Water flow fixture did not reach its adjacent cell: "
+      + (flowedWater?.name ?? "missing"));
+  }
+  results.worldActions.fluidFlow = true;
+
+  // Trigger a bounded TNT explosion on the disposable pad to cover indirect
+  // multi-block destruction. The player remains outside the blast radius.
+  const blastX = base.x + 7;
+  const blastY = base.y;
+  const blastZ = base.z + 7;
+  await sendServerCommand("setblock " + blastX + " " + blastY + " " + blastZ + " minecraft:stone");
+  await sendServerCommand("summon minecraft:tnt " + (blastX + 0.5) + " " + (blastY + 1) + " " + (blastZ + 0.5));
+  await sleep(5_000);
+  const explodedBlock = legit.bot.blockAt(new Vec3(blastX, blastY, blastZ));
+  if (!explodedBlock || explodedBlock.name !== "air") {
+    throw new Error("Explosion fixture did not destroy its target block: "
+      + (explodedBlock?.name ?? "missing"));
+  }
+  results.worldActions.explosion = true;
+
   // A small, repeatable survival movement sequence with pauses and direction changes.
   legit.bot.setControlState("forward", true);
   await driveWithInput(legit.bot, { forward: true }, 1_500);
