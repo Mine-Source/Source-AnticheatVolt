@@ -95,7 +95,7 @@ class Modern12111PacketDecodeTest {
         ByteBuffer bytes = ByteBuffer.allocate(Long.BYTES + 3).order(ByteOrder.BIG_ENDIAN);
         bytes.putLong(sectionPosition);
         bytes.put((byte) 0x01); // one changed block
-        bytes.put((byte) 0xB4).put((byte) 0x04); // packed local position/state record
+        bytes.put((byte) 0xC3).put((byte) 0x04); // x=2, z=4, y=3, state ID=0
         PacketSerializer serializer = new PacketSerializer(null, bytes.array());
         try {
             NPacketPlayOutMultiBlockChange packet = new NPacketPlayOutMultiBlockChange();
