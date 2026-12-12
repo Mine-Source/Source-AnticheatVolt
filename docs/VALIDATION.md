@@ -77,3 +77,5 @@ Entity-use and entity-action enum checks use null-safe identity comparisons. A d
 The packet-wrapper audit also covers the remaining movement and combat handlers: motion, sprint/entity-action and entity-use checks now require their concrete decoded packet class before casting. Nullable entity-use, sprint-action and block-dig enum values are compared safely, so malformed decoded payloads are skipped instead of throwing during combat checks.
 
 The check dispatcher now isolates runtime failures in activation and condition evaluation per check as well as failures during argument construction and reflective invocation. A faulty condition or platform adapter is logged with check/event/player context and does not abort the remaining checks for that event.
+
+The central inbound packet-state observer applies the same concrete-wrapper check to flying packets before decoding position/look flags. A type-label/payload mismatch therefore cannot throw before individual detection handlers get the chance to skip the malformed sample.
