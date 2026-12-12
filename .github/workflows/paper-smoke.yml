@@ -63,6 +63,7 @@ jobs:
           LOAD_STAGES: ${{ github.event.inputs.load_stages || '1,20' }}
           RCON_PORT: 25575
           RCON_PASSWORD: volt-ci-only
+          MOVEMENT_TRACE_DIR: ${{ github.workspace }}/runtime/plugins/SourceAnticheatVolt/movement-traces
         run: |
           set -euo pipefail
           mkdir -p runtime/plugins/SourceAnticheatVolt
