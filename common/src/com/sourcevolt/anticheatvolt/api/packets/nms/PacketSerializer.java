@@ -330,7 +330,11 @@ public class PacketSerializer extends UnpooledHeapByteBuf {
 		long packed = (high << 16) | ((long) second << 8) | first;
 		int scale = first & 0x03;
 		if ((first & 0x04) != 0) {
-			scale = Math.addExact(Math.multiplyExact(readVarInt(), 4), scale);
+			int continuation = readVarInt();
+			if (continuation < 0 || continuation > 1_000_000) {
+				throw new DecoderException("Invalid lpVec3 scale continuation: " + continuation);
+			}
+			scale = continuation * 4 + scale;
 		}
 		return new Vector(unpackLpComponent(packed, 3) * scale,
 				unpackLpComponent(packed, 18) * scale,
