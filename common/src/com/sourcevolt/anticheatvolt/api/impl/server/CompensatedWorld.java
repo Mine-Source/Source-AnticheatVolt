@@ -138,10 +138,11 @@ public class CompensatedWorld extends World {
      * Complete historical BlockData properties when the source can prove they
      * belong to this player's view.
      *
-     * <p>The modern chunk journal currently retains exact protocol state IDs,
-     * but does not yet decode those IDs into complete BlockData properties.
-     * Do not fall back to the server-side mutation journal in that case: its
-     * before/after states are not proof of what this viewer had received.</p>
+     * <p>Modern per-viewer chunk state IDs are decoded through the exact block
+     * registry for the running server version. Unknown IDs or mismatched
+     * registries remain unavailable. Do not fall back to the server-side
+     * mutation journal when a modern viewer baseline exists: its before/after
+     * states are not proof of what this viewer had received.</p>
      */
     public Optional<String> getBlockDataAtTime(int x, int y, int z, long timestampNanos) {
         if (!replicationHistory.isWithinRetention(timestampNanos)) return Optional.empty();
