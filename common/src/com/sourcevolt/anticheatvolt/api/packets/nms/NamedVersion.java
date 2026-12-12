@@ -209,6 +209,15 @@ public abstract class NamedVersion {
 		return Materials.AIR;
 	}
 
+	/**
+	 * Returns exact block properties for a protocol state ID when the active
+	 * version registry can reconstruct them. Unknown IDs remain unavailable.
+	 */
+	public String getBlockData(int stateId) {
+		Material material = materials.get(stateId);
+		return material instanceof JsonMaterial ? ((JsonMaterial) material).getBlockData(stateId) : null;
+	}
+
 	public Material getMaterialForEntityBlock(int id) {
 		return ItemRegistrar.getInstance().get(materialNameEntities.getOrDefault(id, "air"));
 	}
