@@ -85,6 +85,7 @@ public abstract class NamedVersion {
 					blocks.append(line);
 				}
 			}
+			materials.clear();
 			loadBlocks(blocks.toString());
 			String registryPath = dir.replace('\\', '/');
 			while (registryPath.endsWith("/")) {
