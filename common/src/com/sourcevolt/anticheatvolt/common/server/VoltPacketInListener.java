@@ -36,7 +36,7 @@ public class VoltPacketInListener implements Listeners {
 			np.markAttacking();
 		}
 
-		if (type.isFlyingPacket()) {
+		if (type.isFlyingPacket() && packet instanceof NPacketPlayInFlying) {
 			NPacketPlayInFlying flying = (NPacketPlayInFlying) packet;
 			if (np.cancelNextFlyingPacket) {
 				np.cancelNextFlyingPacket = false;
