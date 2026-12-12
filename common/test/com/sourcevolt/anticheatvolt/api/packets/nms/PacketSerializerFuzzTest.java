@@ -23,7 +23,7 @@ class PacketSerializerFuzzTest {
             byte[] payload = new byte[random.nextInt(33)];
             random.nextBytes(payload);
 
-            for (int operation = 0; operation < 4; operation++) {
+            for (int operation = 0; operation < 5; operation++) {
                 PacketSerializer serializer = new PacketSerializer(null, payload.clone());
                 try {
                     final int selected = operation;
@@ -34,6 +34,7 @@ class PacketSerializerFuzzTest {
                                 case 1 -> serializer.readVarLong();
                                 case 2 -> serializer.readString(64);
                                 case 3 -> serializer.readLongArray(64);
+                                case 4 -> serializer.readLpVector();
                                 default -> throw new AssertionError("Unknown fuzz operation");
                             }
                         } catch (DecoderException | IndexOutOfBoundsException expectedMalformedInput) {
