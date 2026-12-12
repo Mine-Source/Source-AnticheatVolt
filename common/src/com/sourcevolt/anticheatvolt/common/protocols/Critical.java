@@ -71,7 +71,8 @@ public class Critical extends Cheat implements Listeners {
 	
 	@EventListener
 	public void onPacket(PacketReceiveEvent e) {
-		if(e.getPacket().getPacketType().isFlyingPacket()) {
+		if(e.getPacket().getPacketType().isFlyingPacket()
+				&& e.getPacket() instanceof NPacketPlayInFlying) {
 			NPacketPlayInFlying flying = (NPacketPlayInFlying) e.getPacket();
 			if(flying.hasLocation()) {
 				VoltPlayer.getVoltPlayer(e.getPlayer()).<CriticalData>getCheckData(this).add(flying);
