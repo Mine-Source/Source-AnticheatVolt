@@ -75,8 +75,8 @@ jobs:
           import re
           config = Path("runtime/plugins/SourceAnticheatVolt/config.yml")
           text = config.read_text(encoding="utf-8-sig")
-          pattern = re.compile(r"(?m)^movement:\\r?\\n[ \\t]+prediction:\\r?\\n[ \\t]+shadow:\\r?\\n[ \\t]+enabled:\\s*false\\s*$")
-          text, replacements = pattern.subn("movement:\\n  prediction:\\n    shadow:\\n      enabled: true", text, count=1)
+          pattern = re.compile(r"(?m)^movement:\r?\n[ \t]+prediction:\r?\n[ \t]+shadow:\r?\n[ \t]+enabled:\s*false\s*$")
+          text, replacements = pattern.subn("movement:\n  prediction:\n    shadow:\n      enabled: true", text, count=1)
           if replacements != 1:
               raise SystemExit("Could not enable shadow-only movement sampling in test config; movement block not found")
           config.write_text(text, encoding="utf-8")
