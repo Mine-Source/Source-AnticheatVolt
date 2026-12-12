@@ -41,6 +41,7 @@ public abstract class NamedVersion {
 	protected final Int2ObjectMap<Material> materials = new Int2ObjectOpenHashMap<>();
 	protected final Int2ObjectMap<String> materialNameEntities = new Int2ObjectOpenHashMap<>();
 	protected final String name;
+	private String blockRegistryVersion;
 
 	public NamedVersion(String name) {
 		this.name = name;
@@ -57,6 +58,11 @@ public abstract class NamedVersion {
 
 	public String getName() {
 		return name;
+	}
+
+	/** Exact Minecraft version represented by the loaded block-state table, or null for legacy adapters. */
+	public String getBlockRegistryVersion() {
+		return blockRegistryVersion;
 	}
 
 	public void log() {
@@ -80,6 +86,13 @@ public abstract class NamedVersion {
 				}
 			}
 			loadBlocks(blocks.toString());
+			String registryPath = dir.replace('\\', '/');
+			while (registryPath.endsWith("/")) {
+				registryPath = registryPath.substring(0, registryPath.length() - 1);
+			}
+			String registryDirectory = registryPath.substring(registryPath.lastIndexOf('/') + 1);
+			this.blockRegistryVersion = registryDirectory.startsWith("v")
+					? registryDirectory.substring(1).replace('_', '.') : registryDirectory.replace('_', '.');
 			if (materials.isEmpty()) {
 				throw new IllegalStateException("Bundled block-state table is empty: " + dir + "blocks.json");
 			}
