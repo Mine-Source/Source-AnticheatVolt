@@ -86,8 +86,8 @@ public final class ViolationLedger {
     }
 
     private static void validateCheckName(String checkName) {
-        if (checkName == null || checkName.isBlank() || checkName.length() > 96) {
-            throw new IllegalArgumentException("Check name must contain 1 to 96 characters");
+        if (checkName == null || checkName.isBlank() || checkName.length() > 160) {
+            throw new IllegalArgumentException("Check name must contain 1 to 160 characters");
         }
     }
 
