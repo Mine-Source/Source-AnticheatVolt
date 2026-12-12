@@ -74,6 +74,8 @@ public abstract class NamedVersion {
 	}
 
 	public void loadPostFlattening(String dir) {
+		materials.clear();
+		blockRegistryVersion = null;
 		try (InputStream input = UniversalUtils.openBundledFile(dir + "blocks.json")) {
 			if (input == null) {
 				throw new IllegalStateException("Missing bundled block-state table: " + dir + "blocks.json");
@@ -86,7 +88,6 @@ public abstract class NamedVersion {
 					blocks.append(line);
 				}
 			}
-			materials.clear();
 			loadBlocks(blocks.toString());
 			String registryPath = dir.replace('\\', '/');
 			while (registryPath.endsWith("/")) {
