@@ -99,3 +99,5 @@ Violation-ledger check identifiers retain a strict 96-character limit. Composite
 Netty preflight validation also rejects inbound entity-action payloads with a negative entity ID or missing action, and block-dig payloads with a missing action, position or face. These malformed decoded values are rejected before reaching the server's gameplay decoder; unknown packet families remain pass-through.
 
 Entity replication now validates target/current poses, computed hitboxes and velocity before recording. If a tracked entity snapshot is malformed or cannot be constructed, only that entity's rewind history is invalidated for affected viewers; the event callback does not propagate an invalid snapshot exception or reuse a stale hitbox.
+
+Player pose-change samples apply the same finite-coordinate, finite-rotation and bounded-eye-height checks before entering movement history. Invalid third-party pose mutations are omitted rather than throwing from a Paper event callback.
