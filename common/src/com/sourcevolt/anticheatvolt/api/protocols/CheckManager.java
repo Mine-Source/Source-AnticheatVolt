@@ -191,26 +191,26 @@ public class CheckManager implements Listeners {
         }
 
         public void invoke(PlayerEvent event, VoltPlayer player) {
-            Object[] args = new Object[arguments.length];
-            for (int i = 0; i < arguments.length; i++) {
-                switch (arguments[i]) {
-                    case EVENT:
-                        args[i] = event;
-                        break;
-                    case CHECK_DATA:
-                        args[i] = player.getCheckData(cheat);
-                        break;
-                    case SOURCE_ANTICHEAT_VOLT_PLAYER:
-                        args[i] = player;
-                        break;
-                    default:
-                        throw new IllegalStateException("Unhandled check argument " + arguments[i]);
-                }
-            }
-
             try {
+                Object[] args = new Object[arguments.length];
+                for (int i = 0; i < arguments.length; i++) {
+                    switch (arguments[i]) {
+                        case EVENT:
+                            args[i] = event;
+                            break;
+                        case CHECK_DATA:
+                            args[i] = player.getCheckData(cheat);
+                            break;
+                        case SOURCE_ANTICHEAT_VOLT_PLAYER:
+                            args[i] = player;
+                            break;
+                        default:
+                            throw new IllegalStateException("Unhandled check argument " + arguments[i]);
+                    }
+                }
+
                 method.invoke(cheat, args);
-            } catch (IllegalAccessException | InvocationTargetException failure) {
+            } catch (ReflectiveOperationException | RuntimeException failure) {
                 Throwable cause = failure instanceof InvocationTargetException
                         && ((InvocationTargetException) failure).getCause() != null
                         ? ((InvocationTargetException) failure).getCause() : failure;
