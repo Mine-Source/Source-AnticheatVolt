@@ -54,6 +54,7 @@ public class NettyHandlerCommon {
 			return null;
 		}
 		PacketSerializer serializer = new PacketSerializer(p, buf);
+		final int encodedPacketLength = serializer.readableBytes();
 		try {
 			int packetId = serializer.readVarInt();
 			NPacket packet = version.getNamedVersion().getPacket(direction, packetId);
@@ -70,7 +71,9 @@ public class NettyHandlerCommon {
 				}
 				if (sentMessages.add(key)) {
 					ada.printError("Failed to inspect packet with ID " + packetId + " (" + (packet instanceof NPacketUnset ? ((NPacketUnset) packet).getPacketTypeCible() : packet.getPacketType())
-							+ ") (" + direction.name() + " - " + comment + " - " + version.getName() + ")", e);
+							+ ") (" + direction.name() + " - " + comment + " - " + version.getName()
+							+ ", encodedBytes=" + encodedPacketLength + ", readerIndex=" + serializer.readerIndex()
+							+ ", remainingBytes=" + serializer.readableBytes() + ")", e);
 				}
 				return null;
 			}
