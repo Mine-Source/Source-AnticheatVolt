@@ -121,6 +121,21 @@ public final class WorldReplicationHistory {
                 onGround, removed, timestampNanos));
     }
 
+    /** Marks one tracked entity unknown after an invalid or unobservable snapshot. */
+    public synchronized void invalidateEntityHistory(int entityId) {
+        if (entityId < 0) {
+            globalEntityHistoryGap = true;
+            return;
+        }
+        outOfOrderEntities.add(entityId);
+        latestEntities.remove(entityId);
+        previousEntities.remove(entityId);
+        if (outOfOrderEntities.size() > capacity) {
+            outOfOrderEntities.clear();
+            globalEntityHistoryGap = true;
+        }
+    }
+
     private boolean append(Change change) {
         if (change.timestampNanos < latestTimestamp) {
             markOutOfOrder(change);
