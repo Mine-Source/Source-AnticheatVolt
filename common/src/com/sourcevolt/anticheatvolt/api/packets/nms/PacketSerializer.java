@@ -313,6 +313,36 @@ public class PacketSerializer extends UnpooledHeapByteBuf {
 		return new Vector(readShort(), readShort(), readShort());
 	}
 
+	/**
+	 * Reads the compact 48-bit lpVec3 format used by modern clientbound
+	 * velocity packets (Minecraft 1.21.11+).
+	 */
+	public Vector readLpVector() {
+		int first = readUnsignedByte();
+		if (first == 0) {
+			return new Vector(0.0D, 0.0D, 0.0D);
+		}
+		int second = readUnsignedByte();
+		long high = ((long) readUnsignedByte() << 24)
+				| ((long) readUnsignedByte() << 16)
+				| ((long) readUnsignedByte() << 8)
+				| (long) readUnsignedByte();
+		long packed = (high << 16) | ((long) second << 8) | first;
+		int scale = first & 0x03;
+		if ((first & 0x04) != 0) {
+			scale = Math.addExact(Math.multiplyExact(readVarInt(), 4), scale);
+		}
+		return new Vector(unpackLpComponent(packed, 3) * scale,
+				unpackLpComponent(packed, 18) * scale,
+				unpackLpComponent(packed, 33) * scale);
+	}
+
+	private static double unpackLpComponent(long packed, int shift) {
+		long quantized = (packed >>> shift) & 0x7FFFL;
+		quantized = Math.min(quantized, 32_766L);
+		return (quantized * 2.0D) / 32_766.0D - 1.0D;
+	}
+
 	public long[] readLongArray() {
 		return readLongArray(MAX_ARRAY_LENGTH / Long.BYTES);
 	}
