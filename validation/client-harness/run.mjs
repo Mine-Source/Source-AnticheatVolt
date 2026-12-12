@@ -180,8 +180,14 @@ try {
   const base = legit.bot.entity.position.floored();
   const Vec3 = legit.bot.entity.position.constructor;
   await sendServerCommand("setblock " + (base.x + 1) + " " + (base.y - 1) + " " + base.z + " minecraft:dirt");
-  await sendServerCommand("setblock " + (base.x - 1) + " " + (base.y - 1) + " " + base.z + " minecraft:stone");
-  await sleep(500);
+  const supportX = base.x - 1;
+  const supportY = base.y - 1;
+  const supportZ = base.z;
+  // Clear both the support block and its placement cell: spawn may be under
+  // foliage, and Mineflayer correctly refuses to replace occupied leaves.
+  await sendServerCommand("setblock " + supportX + " " + supportY + " " + supportZ + " minecraft:stone");
+  await sendServerCommand("setblock " + supportX + " " + (supportY + 1) + " " + supportZ + " minecraft:air");
+  await sleep(750);
   const digTarget = legit.bot.blockAt(new Vec3(base.x + 1, base.y - 1, base.z));
   if (!digTarget || digTarget.name !== "dirt") throw new Error("Could not prepare block-break fixture");
   console.log("[harness] breaking fixture block");
@@ -190,9 +196,12 @@ try {
   await sendServerCommand("give VoltLegitBot minecraft:stone 16");
   await sleep(500);
   const stoneItem = legit.bot.inventory.items().find(item => item.name === "stone");
-  const placementReference = legit.bot.blockAt(new Vec3(base.x - 1, base.y - 1, base.z));
-  if (!stoneItem || !placementReference || placementReference.name !== "stone") {
-    throw new Error("Could not prepare block-place fixture");
+  const placementReference = legit.bot.blockAt(new Vec3(supportX, supportY, supportZ));
+  const placementCell = legit.bot.blockAt(new Vec3(supportX, supportY + 1, supportZ));
+  if (!stoneItem || !placementReference || placementReference.name !== "stone"
+      || !placementCell || placementCell.name !== "air") {
+    throw new Error("Could not prepare block-place fixture: support="
+      + (placementReference?.name ?? "missing") + ", target=" + (placementCell?.name ?? "missing"));
   }
   await legit.bot.equip(stoneItem, "hand");
   console.log("[harness] placing fixture block");
