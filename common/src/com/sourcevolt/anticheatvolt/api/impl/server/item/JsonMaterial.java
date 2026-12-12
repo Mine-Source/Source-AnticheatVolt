@@ -19,7 +19,11 @@ public class JsonMaterial extends Material {
 
     @Override
     public boolean isSolid() {
-        return (boolean) json.get("diggable");
+        // Diggability is a mining/tool property, not a collision property:
+        // water and torches are diggable while bedrock is not. Use the
+        // registry's collision-shape classification instead.
+        Object boundingBox = json.get("boundingBox");
+        return boundingBox != null && !"empty".equalsIgnoreCase(boundingBox.toString());
     }
 
     @Override
