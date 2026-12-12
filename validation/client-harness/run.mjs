@@ -219,7 +219,7 @@ try {
       x: start.x + i * 3.0,
       y: start.y,
       z: start.z,
-      flags: { onGround: false, horizontalCollision: false }
+      flags: { onGround: false, hasHorizontalCollision: false }
     });
     adversarial.record.packetsSent++;
     await sleep(50);
