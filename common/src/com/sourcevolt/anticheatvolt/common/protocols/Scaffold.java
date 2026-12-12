@@ -129,7 +129,8 @@ public class Scaffold extends Cheat {
 	@Check(name = "packet", description = "Distance of move with packet", conditions = CheckConditions.SURVIVAL)
 	public void onPacket(PacketPreReceiveEvent e) {
 		NPacket pa = e.getPacket();
-		if (pa.getPacketType().equals(PacketType.Client.BLOCK_PLACE)) {
+		if (pa.getPacketType().equals(PacketType.Client.BLOCK_PLACE)
+				&& pa instanceof NPacketPlayInBlockPlace) {
 			Player p = e.getPlayer();
 			NPacketPlayInBlockPlace packet = (NPacketPlayInBlockPlace) pa;
 			if(!packet.hasLocation())
