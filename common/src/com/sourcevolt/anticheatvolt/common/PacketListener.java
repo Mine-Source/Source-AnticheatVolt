@@ -137,7 +137,8 @@ public class PacketListener implements Listeners {
 			NPacketPlayOutEntityEffect packet = (NPacketPlayOutEntityEffect) e.getPacket();
 			if (packet.type.equals(PotionEffectType.JUMP))
 				np.isUsingJumpBoost = true;
-		} else if(type.equals(PacketType.Server.ENTITY_TELEPORT))
+		} else if(type.equals(PacketType.Server.ENTITY_TELEPORT)
+				|| type.equals(PacketType.Server.ENTITY_POSITION_SYNC))
 			np.isTeleporting = true;
 		else if(type.equals(PacketType.Server.ENTITY_VELOCITY)) {
 			NPacketPlayOutEntityVelocity packet = (NPacketPlayOutEntityVelocity) e.getPacket();
