@@ -104,7 +104,7 @@ async function captureViolationReview(client) {
 }
 
 async function collectMovementResiduals() {
-  const traceDirectory = resolve(process.cwd(), "../../runtime/plugins/SourceAnticheatVolt/movement-traces");
+  const traceDirectory = process.env.MOVEMENT_TRACE_DIR ?? resolve(process.cwd(), "../../runtime/plugins/SourceAnticheatVolt/movement-traces");
   const files = await readdir(traceDirectory);
   for (const file of files.filter(name => name.endsWith(".csv"))) {
     const rows = (await readFile(resolve(traceDirectory, file), "utf8")).trim().split(/\r?\n/);
