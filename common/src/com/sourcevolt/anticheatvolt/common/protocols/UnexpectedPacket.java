@@ -39,7 +39,8 @@ public class UnexpectedPacket extends Cheat implements Listeners {
 						"Actual vehicle: " + p.getVehicle() + ", timeLeft: " + timeLeftVehicle, new CheatHover.Literal("Say he's moving with vehicle when not in vehicle"),
 						amount <= 0 ? 1 : (amount > 10000 ? 10000 : amount));
 			}
-		} else if (e.getPacket().getPacketType().equals(Client.ENTITY_ACTION)) {
+		} else if (e.getPacket().getPacketType().equals(Client.ENTITY_ACTION)
+				&& e.getPacket() instanceof NPacketPlayInEntityAction) {
 			NPacketPlayInEntityAction action = (NPacketPlayInEntityAction) e.getPacket();
 			if (action.action.equals(EnumPlayerAction.START_SNEAKING) && p.isInsideVehicle()) {
 				data.waitGround = true;
@@ -72,7 +73,8 @@ public class UnexpectedPacket extends Cheat implements Listeners {
 	@Check(name = "held-change", description = "Change held slot to the same")
 	public void onHeldChange(PacketReceiveEvent e, UnexpectedPacketData data) {
 		Player p = e.getPlayer();
-		if (e.getPacket().getPacketType().equals(Client.HELD_ITEM_SLOT)) {
+		if (e.getPacket().getPacketType().equals(Client.HELD_ITEM_SLOT)
+				&& e.getPacket() instanceof NPacketPlayInHeldItemSlot) {
 			NPacketPlayInHeldItemSlot packet = (NPacketPlayInHeldItemSlot) e.getPacket();
 			if (data.lastSlot == packet.slot) {
 				if(data.timeSlot > 5)
