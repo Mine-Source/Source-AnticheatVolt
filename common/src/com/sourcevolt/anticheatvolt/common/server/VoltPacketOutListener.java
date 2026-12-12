@@ -104,20 +104,29 @@ public class VoltPacketOutListener implements Listeners {
 			for (java.util.Map.Entry<com.sourcevolt.anticheatvolt.api.block.BlockPosition, Integer> state
 					: change.blockStateIds.entrySet()) {
 				com.sourcevolt.anticheatvolt.api.block.BlockPosition pos = state.getKey();
-				int stateId = state.getValue();
+				Integer stateId = state.getValue();
+				if (pos == null || stateId == null || stateId < 0
+						|| Math.floorDiv(pos.getX(), 16) != (int) change.chunkX
+						|| Math.floorDiv(pos.getZ(), 16) != (int) change.chunkZ) {
+					incomplete = true;
+					continue;
+				}
 				w.recordBlockStateChange(pos.getX(), pos.getY(), pos.getZ(), stateId, now);
 			}
 			if (change.blockStateIds.size() != change.blockStates.size()) {
+				incomplete = true;
 				w.invalidateChunkSnapshot((int) change.chunkX, (int) change.chunkZ, now);
 			}
 			for (java.util.Map.Entry<com.sourcevolt.anticheatvolt.api.block.BlockPosition,
 					com.sourcevolt.anticheatvolt.api.item.Material> entry : change.blockStates.entrySet()) {
+				com.sourcevolt.anticheatvolt.api.block.BlockPosition pos = entry.getKey();
 				com.sourcevolt.anticheatvolt.api.item.Material material = entry.getValue();
-				if (material == null) {
+				if (pos == null || material == null
+						|| Math.floorDiv(pos.getX(), 16) != (int) change.chunkX
+						|| Math.floorDiv(pos.getZ(), 16) != (int) change.chunkZ) {
 					incomplete = true;
 					continue;
 				}
-				com.sourcevolt.anticheatvolt.api.block.BlockPosition pos = entry.getKey();
 				w.addTimingBlock(compensationWindow, material, pos.getX(), pos.getY(), pos.getZ());
 			}
 			if (incomplete) w.getReplicationHistory().invalidateBlockHistory(e.getTimestampNanos());
