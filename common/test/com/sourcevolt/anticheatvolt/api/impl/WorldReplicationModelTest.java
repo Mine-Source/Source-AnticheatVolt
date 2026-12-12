@@ -21,7 +21,7 @@ class WorldReplicationModelTest {
     void randomizedBlockMutationsMatchReferenceTimeline() {
         final long seed = 0x5A17C0DEL;
         Random random = new Random(seed);
-        WorldReplicationHistory history = new WorldReplicationHistory(8192, 60_000_000_000L);
+        WorldReplicationHistory history = new WorldReplicationHistory(8192, 20_000_000_000L);
         Map<String, String> current = new HashMap<>();
         Map<Long, Map<String, String>> expectedAtTime = new HashMap<>();
 
