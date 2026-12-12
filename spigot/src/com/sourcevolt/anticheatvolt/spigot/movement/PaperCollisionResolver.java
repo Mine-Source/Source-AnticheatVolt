@@ -101,7 +101,12 @@ public final class PaperCollisionResolver implements MovementSimulator.Collision
             }
         }
 
-        BoundingBox supportProbe = moving.clone().shift(0, -0.01D, 0);
+        // Probe only the thin area immediately below the feet. Testing the
+        // full player box here incorrectly treats side-wall contact as ground.
+        BoundingBox shiftedSupport = moving.clone().shift(0, -0.01D, 0);
+        BoundingBox supportProbe = new BoundingBox(
+                shiftedSupport.getMinX(), shiftedSupport.getMinY(), shiftedSupport.getMinZ(),
+                shiftedSupport.getMaxX(), shiftedSupport.getMinY() + 0.02D, shiftedSupport.getMaxZ());
         boolean grounded = hasSupport.test(supportProbe);
         return new MovementSimulator.CollisionResult(
                 new MovementSimulator.Vec3(dx, dy, dz),
