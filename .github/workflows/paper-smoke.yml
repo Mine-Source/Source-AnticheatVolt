@@ -110,6 +110,17 @@ jobs:
           # Exercise the ephemeral server with labelled, scripted protocol clients.
           npm --prefix ../validation/client-harness test
 
+
+      - name: Upload scripted client evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: scripted-client-evidence
+          path: |
+            validation/client-harness/client-harness-results.json
+            runtime/server.log
+          if-no-files-found: warn
+
   velocity-runtime:
     runs-on: ubuntu-latest
     timeout-minutes: 8
