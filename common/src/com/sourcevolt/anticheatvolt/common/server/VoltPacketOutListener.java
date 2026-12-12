@@ -129,7 +129,10 @@ public class VoltPacketOutListener implements Listeners {
 				}
 				w.addTimingBlock(compensationWindow, material, pos.getX(), pos.getY(), pos.getZ());
 			}
-			if (incomplete) w.getReplicationHistory().invalidateBlockHistory(e.getTimestampNanos());
+			if (incomplete) {
+				w.invalidateChunkSnapshot((int) change.chunkX, (int) change.chunkZ, now);
+				w.getReplicationHistory().invalidateBlockHistory(now);
+			}
 		} else if(type.equals(PacketType.Server.EXPLOSION)) {
 			CompensatedWorld w = p.getWorld();
 			if (w == null) return;
