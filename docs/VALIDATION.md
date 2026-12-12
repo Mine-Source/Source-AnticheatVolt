@@ -91,3 +91,5 @@ Version-name resolution now selects the longest matching supported version token
 `JsonMaterial.isSolid()` now uses the registry's collision-shape classification instead of the `diggable` flag. Diggability describes mining behavior (for example, water is diggable and bedrock is not), so it is not a valid proxy for whether a block has a collision shape.
 
 Version-name matching also requires a token boundary after the candidate version (end of string, release suffix, build suffix or whitespace), avoiding false prefix matches such as interpreting `1.21.110` as `1.21.11`.
+
+The versioned block-state tables are sourced from the `PrismarineJS/minecraft-data` PC data set (`data/pc/<version>/blocks.json`); each adapter loads only its explicitly selected version directory.
