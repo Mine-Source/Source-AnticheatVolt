@@ -97,7 +97,7 @@ async function captureViolationReview(client) {
   const messages = client.record.messages.slice(firstMessage);
   results.violationReviews.push({
     username: client.record.username,
-    hasEvidence: messages.some(message => /\\bVL\\s+[0-9]/.test(message)),
+    hasEvidence: messages.some(message => /\bVL\s+[0-9]/.test(message)),
     noRetainedEvidence: messages.some(message => message.includes("No retained evidence")),
     messages
   });
