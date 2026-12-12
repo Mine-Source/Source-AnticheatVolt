@@ -53,3 +53,6 @@ The Paper player adapter returns `null` when Bukkit cannot expose a remote socke
 
 
 For 1.18+ worlds, the Paper adapter obtains the minimum build height from the actual world instance instead of assuming every dimension starts at Y=-64. This matters for Nether, End and custom dimensions; legacy versions retain their historical zero minimum.
+
+
+The local CIDR parser treats IPv4-mapped IPv6 hexadecimal prefixes case-insensitively, as required for IPv6 literals. An uppercase `::FFFF:` prefix must not be rejected solely because of letter casing.
