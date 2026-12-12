@@ -59,3 +59,6 @@ The local CIDR parser treats IPv4-mapped IPv6 hexadecimal prefixes case-insensit
 
 
 The PingSpoof processor only decodes a response after confirming the concrete packet wrapper is `NPacketPlayInPong`. A packet enum/type label without the expected decoded payload is ignored rather than blindly cast, so malformed or mismatched wrappers cannot abort packet processing.
+
+
+The reflective check dispatcher now protects argument preparation as well as method invocation. If a `CheckData` factory or handler throws, the failure is logged with the check/event/player context instead of escaping before the dispatcher’s exception boundary.
