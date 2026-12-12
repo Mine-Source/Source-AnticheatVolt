@@ -163,7 +163,9 @@ public enum Version {
 	 */
 	public static Version getVersionByName(String name) {
 		if (name == null || name.isBlank()) return HIGHER;
-		String normalized = name.toLowerCase(Locale.ROOT).replace("r", "");
+		String normalized = name.toLowerCase(Locale.ROOT).trim();
+		int releaseSuffix = normalized.indexOf("-r");
+		if (releaseSuffix >= 0) normalized = normalized.substring(0, releaseSuffix);
 		Version bestMatch = HIGHER;
 		int bestMatchLength = -1;
 		for (Version version : Version.values()) {
