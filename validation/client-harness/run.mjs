@@ -330,6 +330,12 @@ try {
   for (const item of [legit, adversarial]) {
     try { item?.bot?.clearControlStates(); item?.bot?.quit("validation complete"); } catch {}
   }
+  results.falsePositiveCandidateCount = results.violationReviews
+    .filter(review => review.label === "legitimate")
+    .reduce((total, review) => total + review.violationCount, 0);
+  results.adversarialViolationCount = results.violationReviews
+    .filter(review => review.label === "adversarial")
+    .reduce((total, review) => total + review.violationCount, 0);
   results.finishedAt = new Date().toISOString();
   await writeFile("client-harness-results.json", JSON.stringify(results, null, 2) + "\n");
 }
