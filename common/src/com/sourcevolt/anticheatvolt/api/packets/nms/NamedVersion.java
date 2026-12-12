@@ -169,8 +169,6 @@ public abstract class NamedVersion {
 	 */
 	public int getPacketId(PacketType type) {
 		for (Int2ObjectMap<? extends PacketType> types : Arrays.asList(playIn, playOut, handshake, login, status)) {
-			if (types.containsValue(type))
-				continue;
 			for (Entry<Integer, ? extends PacketType> entries : types.int2ObjectEntrySet()) {
 				if (entries.getValue() == type) {
 					return entries.getKey();
