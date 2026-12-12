@@ -35,7 +35,7 @@ class PacketSerializerTest {
                 | ((-52L & 0x3FFFFFFL) << 12)
                 | (73L & 0xFFFL);
         byte[] payload = java.nio.ByteBuffer.allocate(1 + 1 + Long.BYTES + 1)
-                .put((byte) 0x04) // clientbound block-break-animation packet ID in 1.21.11
+                .put((byte) 0x05) // clientbound block-break-animation packet ID in 1.21.11
                 .put((byte) 0x23) // entity ID 35
                 .putLong(packed)
                 .put((byte) 0x05)
