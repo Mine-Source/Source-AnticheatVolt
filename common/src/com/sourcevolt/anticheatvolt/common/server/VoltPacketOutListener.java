@@ -64,9 +64,13 @@ public class VoltPacketOutListener implements Listeners {
 				w.invalidateAllChunkSnapshots(e.getTimestampNanos());
 			}
 		} else if(type.equals(PacketType.Server.BLOCK_CHANGE)) {
-			NPacketPlayOutBlockChange change = (NPacketPlayOutBlockChange) packet;
 			CompensatedWorld w = p.getWorld();
 			if (w == null) return;
+			if (!(packet instanceof NPacketPlayOutBlockChange change) || change.pos == null) {
+				w.invalidateAllChunkSnapshots(e.getTimestampNanos());
+				w.getReplicationHistory().invalidateBlockHistory(e.getTimestampNanos());
+				return;
+			}
 			long now = e.getTimestampNanos();
 			if (change.stateId >= 0L && change.stateId <= Integer.MAX_VALUE) {
 				w.recordBlockStateChange(change.pos.getX(), change.pos.getY(), change.pos.getZ(),
@@ -86,9 +90,14 @@ public class VoltPacketOutListener implements Listeners {
 			w.addTimingBlock(compensationWindow, change.type,
 					change.pos.getX(), change.pos.getY(), change.pos.getZ());
 		} else if(type.equals(PacketType.Server.MULTI_BLOCK_CHANGE)) {
-			NPacketPlayOutMultiBlockChange change = (NPacketPlayOutMultiBlockChange) packet;
 			CompensatedWorld w = p.getWorld();
 			if (w == null) return;
+			if (!(packet instanceof NPacketPlayOutMultiBlockChange change)
+					|| change.blockStateIds == null || change.blockStates == null) {
+				w.invalidateAllChunkSnapshots(e.getTimestampNanos());
+				w.getReplicationHistory().invalidateBlockHistory(e.getTimestampNanos());
+				return;
+			}
 			long compensationWindow = Math.max(1L, p.getPing());
 			boolean incomplete = false;
 			long now = e.getTimestampNanos();
@@ -113,9 +122,13 @@ public class VoltPacketOutListener implements Listeners {
 			}
 			if (incomplete) w.getReplicationHistory().invalidateBlockHistory(e.getTimestampNanos());
 		} else if(type.equals(PacketType.Server.EXPLOSION)) {
-			NPacketPlayOutExplosion explosion = (NPacketPlayOutExplosion) packet;
 			CompensatedWorld w = p.getWorld();
 			if (w == null) return;
+			if (!(packet instanceof NPacketPlayOutExplosion explosion) || explosion.affectedBlocks == null) {
+				w.invalidateAllChunkSnapshots(e.getTimestampNanos());
+				w.getReplicationHistory().invalidateBlockHistory(e.getTimestampNanos());
+				return;
+			}
 			long now = e.getTimestampNanos();
 			// Older explosion packets carry the exact affected block list; the
 			// 1.21.8+ packet no longer does and relies on ordinary block updates.
@@ -123,18 +136,19 @@ public class VoltPacketOutListener implements Listeners {
 				w.recordBlockStateChange(pos.getX(), pos.getY(), pos.getZ(), 0, now);
 			}
 		} else if(type.equals(PacketType.Server.UNLOAD_CHUNK)) {
-			NPacketPlayOutUnloadChunk unload = (NPacketPlayOutUnloadChunk) packet;
 			CompensatedWorld w = p.getWorld();
-			if (w != null) {
+			if (w != null && packet instanceof NPacketPlayOutUnloadChunk unload) {
 				long now = e.getTimestampNanos();
 				w.invalidateChunkSnapshot(unload.x, unload.y, now);
 				w.getReplicationHistory().recordChunkUnload(w.getName(), unload.x, unload.y, now);
 			}
 		} else if(type.equals(PacketType.Server.CUSTOM_PAYLOAD)) {
-			NPacketPlayOutCustomPayload a = (NPacketPlayOutCustomPayload) packet;
-			Adapter.getAdapter().debug(Debug.GENERAL, "Channel: " + a.channel);
+			if (packet instanceof NPacketPlayOutCustomPayload a) {
+				Adapter.getAdapter().debug(Debug.GENERAL, "Channel: " + a.channel);
+			}
 		} else if(type.equals(PacketType.Server.ENTITY_TELEPORT)) {
-			if(((NPacketPlayOutEntityTeleport) packet).entityId == p.getEntityId())
+			if (packet instanceof NPacketPlayOutEntityTeleport teleport
+					&& teleport.entityId == p.getEntityId())
 				VoltPlayer.getVoltPlayer(p).addInvincibilityTicks(5, "Teleport Accept"); // when in unloaded chunk
 		} else if(type.equals(PacketType.Server.RESPAWN)) {
 			VoltPlayer.getVoltPlayer(p).addInvincibilityTicks(5, "Respawn");
