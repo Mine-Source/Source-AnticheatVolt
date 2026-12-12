@@ -76,7 +76,7 @@ async function exportMovementTrace(client, requireSamples = false) {
   client.bot.chat("/volt debug movement export");
   await sleep(750);
   const message = client.record.messages.find(value => value.includes("Movement trace exported"));
-  const sampleMatch = message?.match(/\\((\\d+) samples\\)/);
+  const sampleMatch = message?.match(/\((\d+) samples\)/);
   const sampleCount = sampleMatch ? Number(sampleMatch[1]) : 0;
   results.movementTraceExports.push({
     username: client.record.username,
@@ -93,7 +93,7 @@ async function collectMovementResiduals() {
   const traceDirectory = resolve(process.cwd(), "../../runtime/plugins/SourceAnticheatVolt/movement-traces");
   const files = await readdir(traceDirectory);
   for (const file of files.filter(name => name.endsWith(".csv"))) {
-    const rows = (await readFile(resolve(traceDirectory, file), "utf8")).trim().split(/\\r?\\n/);
+    const rows = (await readFile(resolve(traceDirectory, file), "utf8")).trim().split(/\r?\n/);
     const residuals = rows.slice(1).map(row => Number(row.split(",")[9])).filter(Number.isFinite).sort((a, b) => a - b);
     const mean = residuals.length ? residuals.reduce((sum, value) => sum + value, 0) / residuals.length : null;
     const p95 = residuals.length ? residuals[Math.min(residuals.length - 1, Math.ceil(residuals.length * 0.95) - 1)] : null;
