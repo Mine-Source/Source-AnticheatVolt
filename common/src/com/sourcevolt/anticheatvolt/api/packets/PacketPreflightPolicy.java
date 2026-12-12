@@ -3,6 +3,8 @@ package com.sourcevolt.anticheatvolt.api.packets;
 import com.sourcevolt.anticheatvolt.api.packets.packet.NPacket;
 import com.sourcevolt.anticheatvolt.api.packets.packet.playin.NPacketPlayInBlockPlace;
 import com.sourcevolt.anticheatvolt.api.packets.packet.playin.NPacketPlayInFlying;
+import com.sourcevolt.anticheatvolt.api.packets.packet.playin.NPacketPlayInEntityAction;
+import com.sourcevolt.anticheatvolt.api.packets.packet.playin.NPacketPlayInBlockDig;
 import com.sourcevolt.anticheatvolt.api.packets.packet.playin.NPacketPlayInHeldItemSlot;
 import com.sourcevolt.anticheatvolt.api.packets.packet.playin.NPacketPlayInUseEntity;
 
@@ -41,6 +43,14 @@ public final class PacketPreflightPolicy {
         if (packet instanceof NPacketPlayInHeldItemSlot) {
             int slot = ((NPacketPlayInHeldItemSlot) packet).slot;
             return slot >= 0 && slot <= 8;
+        }
+        if (packet instanceof NPacketPlayInEntityAction) {
+            NPacketPlayInEntityAction action = (NPacketPlayInEntityAction) packet;
+            return action.entityId >= 0 && action.action != null;
+        }
+        if (packet instanceof NPacketPlayInBlockDig) {
+            NPacketPlayInBlockDig dig = (NPacketPlayInBlockDig) packet;
+            return dig.action != null && dig.pos != null && dig.face != null;
         }
         if (packet instanceof NPacketPlayInUseEntity) {
             return isValidEntityUse((NPacketPlayInUseEntity) packet);
