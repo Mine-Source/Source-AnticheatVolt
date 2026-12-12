@@ -69,7 +69,8 @@ public abstract class NamedVersion {
 		Adapter adapter = Adapter.getAdapter();
 		if (adapter == null || adapter.getLogger() == null) return;
 		adapter.getLogger().info("Loaded version " + getName() + ". Packets playIn/playOut: " + playIn.size() + "/" + playOut.size() + ", entityTypes: " + entityTypes.size()
-				+ ", materials: " + (materials.isEmpty() ? PreFlattening.size() : materials.size()));
+				+ ", materials: " + (materials.isEmpty() ? PreFlattening.size() : materials.size())
+				+ ", blockRegistry: " + (blockRegistryVersion == null ? "legacy" : blockRegistryVersion));
 	}
 
 	public void loadPostFlattening(String dir) {
