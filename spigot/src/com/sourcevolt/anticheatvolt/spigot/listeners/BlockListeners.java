@@ -163,7 +163,7 @@ public class BlockListeners implements Listener {
     }
 
     /** Paper reports blocks destroyed by piston or liquid interactions separately. */
-    @EventHandler(priority = EventPriority.MONITOR)
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void recordBlockBreakByBlock(BlockBreakBlockEvent e) {
         Block block = e.getBlock();
         recordNearbyBlockChange(block, block.getType().name(), "AIR",
