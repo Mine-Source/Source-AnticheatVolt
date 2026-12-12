@@ -46,20 +46,21 @@ public class SuperKnockback extends Cheat implements Listeners {
 			return;
 		}
 		if (type.equals(PacketType.Client.ENTITY_ACTION)) {
+			if (!(packet instanceof NPacketPlayInEntityAction)) return;
 			NPacketPlayInEntityAction entityAction = (NPacketPlayInEntityAction) packet;
 			if (!p.isSameId(entityAction.entityId))
 				return;
 
-			if (entityAction.action.equals(EnumPlayerAction.START_SPRINTING)
-					|| entityAction.action.equals(EnumPlayerAction.STOP_SPRINTING)) {
-				if (entityAction.action.equals(EnumPlayerAction.START_SPRINTING)) {
+			if (entityAction.action == EnumPlayerAction.START_SPRINTING
+					|| entityAction.action == EnumPlayerAction.STOP_SPRINTING) {
+				if (entityAction.action == EnumPlayerAction.START_SPRINTING) {
 					if (data.waiting == PacketWaiting.FIRST_STOP) {
 						data.waiting = PacketWaiting.SECOND_START;
 					} else {
 						data.waiting = PacketWaiting.FIRST_START;
 						data.timeFirstStart = time;
 					}
-				} else if (entityAction.action.equals(EnumPlayerAction.STOP_SPRINTING)) {
+				} else if (entityAction.action == EnumPlayerAction.STOP_SPRINTING) {
 					if (data.waiting == PacketWaiting.FIRST_START) {
 						data.waiting = PacketWaiting.FIRST_STOP;
 						data.timeStop = time;
@@ -73,8 +74,9 @@ public class SuperKnockback extends Cheat implements Listeners {
 				data.actionSneak = time;
 			}
 		} else {
+			if (!(packet instanceof NPacketPlayInUseEntity)) return;
 			NPacketPlayInUseEntity useEntity = (NPacketPlayInUseEntity) packet;
-			if (!useEntity.action.equals(EnumEntityUseAction.ATTACK)) {
+			if (useEntity.action != EnumEntityUseAction.ATTACK) {
 				data.waiting = PacketWaiting.USE_ENTITY;
 				return;
 			}
