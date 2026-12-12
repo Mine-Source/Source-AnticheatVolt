@@ -44,7 +44,8 @@ public class AntiKnockback extends Cheat {
 
 	@Check(name = "packet", description = "Packet velocity", conditions = { CheckConditions.SURVIVAL })
 	public void onPacket(PacketSendEvent e) {
-		if (!shouldProcessVelocityPacket(e.getPacket().getPacketType(), checkActive("packet")))
+		if (!shouldProcessVelocityPacket(e.getPacket().getPacketType(), checkActive("packet"))
+				|| !(e.getPacket() instanceof NPacketPlayOutEntityVelocity))
 			return;
 		NPacketPlayOutEntityVelocity packet = (NPacketPlayOutEntityVelocity) e.getPacket();
 		int entId = packet.entityId;
