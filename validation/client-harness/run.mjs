@@ -146,6 +146,13 @@ try {
   await sleep(1_000);
   await sampleServerMetrics("after-adversarial-sequence");
 
+  // Free the two scenario slots before testing the full configured capacity.
+  for (const item of [legit, adversarial]) {
+    item.bot.clearControlStates();
+    item.bot.quit("scenario phase complete");
+  }
+  await sleep(750);
+
   const loadStages = (process.env.LOAD_STAGES ?? "1,20")
     .split(",").map(value => Number(value.trim())).filter(value => Number.isInteger(value) && value > 0);
   for (const count of loadStages) await runLoadStage(count);
