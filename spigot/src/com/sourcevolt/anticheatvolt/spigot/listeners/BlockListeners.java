@@ -22,6 +22,8 @@ import org.bukkit.event.block.CauldronLevelChangeEvent;
 import org.bukkit.event.block.BlockFertilizeEvent;
 import org.bukkit.event.block.FluidLevelChangeEvent;
 import org.bukkit.event.block.MoistureChangeEvent;
+import org.bukkit.event.block.BlockRedstoneEvent;
+import org.bukkit.block.data.Powerable;
 import org.bukkit.event.block.LeavesDecayEvent;
 import org.bukkit.event.block.SpongeAbsorbEvent;
 import org.bukkit.event.block.BlockMultiPlaceEvent;
@@ -208,6 +210,18 @@ public class BlockListeners implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void recordMoistureChange(MoistureChangeEvent e) {
         recordBlockTransition(e.getBlock(), e.getNewState());
+    }
+
+    /** Redstone power is a BlockData property on powerable blocks and wires. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void recordRedstonePowerChange(BlockRedstoneEvent e) {
+        Block block = e.getBlock();
+        org.bukkit.block.data.BlockData before = block.getBlockData();
+        if (!(before instanceof Powerable)) return;
+        Powerable after = (Powerable) before.clone();
+        after.setPower(Math.max(0, Math.min(15, e.getNewCurrent())));
+        recordNearbyBlockChange(block, block.getType().name(), block.getType().name(),
+                before.getAsString(), after.getAsString());
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
