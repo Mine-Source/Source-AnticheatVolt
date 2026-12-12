@@ -101,3 +101,8 @@ Netty preflight validation also rejects inbound entity-action payloads with a ne
 Entity replication now validates target/current poses, computed hitboxes and velocity before recording. If a tracked entity snapshot is malformed or cannot be constructed, only that entity's rewind history is invalidated for affected viewers; the event callback does not propagate an invalid snapshot exception or reuse a stale hitbox.
 
 Player pose-change samples apply the same finite-coordinate, finite-rotation and bounded-eye-height checks before entering movement history. Invalid third-party pose mutations are omitted rather than throwing from a Paper event callback.
+
+
+## Offline validation without a user-owned server
+
+The CI-only approach and its evidence limits are documented in [OFFLINE_VALIDATION_PLAN.md](OFFLINE_VALIDATION_PLAN.md). Two additional deterministic suites now extend the offline baseline: a seeded 5,000-transition reference-model test for block rewind and 20,000 seeded movement inputs for numerical stability/determinism. These tests do not establish vanilla movement parity, end-to-end cheat-client detection, or real Paper/Velocity capacity. The disposable Paper/Velocity smoke jobs remain startup checks until the scripted client, fuzz and performance lanes described in that plan are implemented.
