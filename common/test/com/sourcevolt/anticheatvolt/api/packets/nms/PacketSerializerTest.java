@@ -28,6 +28,39 @@ class PacketSerializerTest {
         }
     }
 
+
+    @Test
+    void decodesMinecraft12111BlockBreakAnimationPacketShape() {
+        long packed = ((-22L & 0x3FFFFFFL) << 38)
+                | ((-52L & 0x3FFFFFFL) << 12)
+                | (73L & 0xFFFL);
+        byte[] payload = java.nio.ByteBuffer.allocate(1 + 1 + Long.BYTES + 1)
+                .put((byte) 0x04) // clientbound block-break-animation packet ID in 1.21.11
+                .put((byte) 0x23) // entity ID 35
+                .putLong(packed)
+                .put((byte) 0x05)
+                .array();
+        PacketSerializer serializer = new PacketSerializer(null, payload);
+        try {
+            int packetId = serializer.readVarInt();
+            com.sourcevolt.anticheatvolt.api.packets.packet.NPacket packet =
+                    com.sourcevolt.anticheatvolt.universal.Version.V1_21_11.getNamedVersion()
+                            .getPacket(com.sourcevolt.anticheatvolt.api.packets.PacketDirection.SERVER_TO_CLIENT, packetId);
+            assertEquals(com.sourcevolt.anticheatvolt.api.packets.PacketType.Server.BLOCK_BREAK_ANIMATION,
+                    packet.getPacketType());
+            packet.read(serializer, com.sourcevolt.anticheatvolt.universal.Version.V1_21_11);
+            com.sourcevolt.anticheatvolt.api.packets.packet.playout.NPacketPlayOutBlockBreakAnimation animation =
+                    (com.sourcevolt.anticheatvolt.api.packets.packet.playout.NPacketPlayOutBlockBreakAnimation) packet;
+            assertEquals(35, animation.entityId);
+            assertEquals(-22, animation.pos.getX());
+            assertEquals(73, animation.pos.getY());
+            assertEquals(-52, animation.pos.getZ());
+            assertEquals(5, animation.destroyStage);
+        } finally {
+            serializer.release();
+        }
+    }
+
     @Test
     void readsVarIntsWithinTheProtocolLimit() {
         PacketSerializer serializer = new PacketSerializer(null, new byte[] {(byte) 0xAC, 0x02});
