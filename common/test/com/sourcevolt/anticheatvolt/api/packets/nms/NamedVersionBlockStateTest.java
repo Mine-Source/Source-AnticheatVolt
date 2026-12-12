@@ -2,6 +2,7 @@ package com.sourcevolt.anticheatvolt.api.packets.nms;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
@@ -31,6 +32,19 @@ class NamedVersionBlockStateTest {
         assertTrue(first.isSolid());
         assertTrue(!first.isTransparent());
         assertEquals("air", version.material(0).getId());
+    }
+
+    @Test
+    void usesCollisionMetadataRatherThanDiggabilityForSolidity() throws ParseException {
+        TestNamedVersion version = new TestNamedVersion();
+        version.load("["
+                + "{\"name\":\"water\",\"diggable\":true,\"transparent\":true,"
+                + "\"boundingBox\":\"empty\",\"minStateId\":0,\"maxStateId\":0},"
+                + "{\"name\":\"bedrock\",\"diggable\":false,\"transparent\":false,"
+                + "\"boundingBox\":\"block\",\"minStateId\":1,\"maxStateId\":1}]");
+
+        assertFalse(version.material(0).isSolid());
+        assertTrue(version.material(1).isSolid());
     }
 
     @Test
