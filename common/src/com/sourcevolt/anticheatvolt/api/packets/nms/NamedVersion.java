@@ -41,6 +41,7 @@ public abstract class NamedVersion {
 	protected final Int2ObjectMap<Material> materials = new Int2ObjectOpenHashMap<>();
 	protected final Int2ObjectMap<String> materialNameEntities = new Int2ObjectOpenHashMap<>();
 	protected final String name;
+	private String blockRegistryVersion;
 
 	public NamedVersion(String name) {
 		this.name = name;
@@ -59,17 +60,25 @@ public abstract class NamedVersion {
 		return name;
 	}
 
+	/** Exact Minecraft version represented by the loaded block-state table, or null for legacy adapters. */
+	public String getBlockRegistryVersion() {
+		return blockRegistryVersion;
+	}
+
 	public void log() {
-		Adapter.getAdapter().getLogger().info("Loaded version " + getName() + ". Packets playIn/playOut: " + playIn.size() + "/" + playOut.size() + ", entityTypes: " + entityTypes.size()
-				+ ", materials: " + (materials.isEmpty() ? PreFlattening.size() : materials.size()));
+		Adapter adapter = Adapter.getAdapter();
+		if (adapter == null || adapter.getLogger() == null) return;
+		adapter.getLogger().info("Loaded version " + getName() + ". Packets playIn/playOut: " + playIn.size() + "/" + playOut.size() + ", entityTypes: " + entityTypes.size()
+				+ ", materials: " + (materials.isEmpty() ? PreFlattening.size() : materials.size())
+				+ ", blockRegistry: " + (blockRegistryVersion == null ? "legacy" : blockRegistryVersion));
 	}
 
 	public void loadPostFlattening(String dir) {
-		Adapter ada = Adapter.getAdapter();
+		materials.clear();
+		blockRegistryVersion = null;
 		try (InputStream input = UniversalUtils.openBundledFile(dir + "blocks.json")) {
 			if (input == null) {
-				ada.getLogger().error("Blocks.json file doesn't exist for directory " + dir + ".");
-				return;
+				throw new IllegalStateException("Missing bundled block-state table: " + dir + "blocks.json");
 			}
 
 			StringBuilder blocks = new StringBuilder();
@@ -79,11 +88,19 @@ public abstract class NamedVersion {
 					blocks.append(line);
 				}
 			}
-
-			//loadBlocks(blocks.toString());
+			loadBlocks(blocks.toString());
+			String registryPath = dir.replace('\\', '/');
+			while (registryPath.endsWith("/")) {
+				registryPath = registryPath.substring(0, registryPath.length() - 1);
+			}
+			String registryDirectory = registryPath.substring(registryPath.lastIndexOf('/') + 1);
+			this.blockRegistryVersion = registryDirectory.startsWith("v")
+					? registryDirectory.substring(1).replace('_', '.') : registryDirectory.replace('_', '.');
+			if (materials.isEmpty()) {
+				throw new IllegalStateException("Bundled block-state table is empty: " + dir + "blocks.json");
+			}
 		} catch (Exception e) {
-			ada.getLogger().error("Failed to read blocks.json file.");
-			e.printStackTrace();
+			throw new IllegalStateException("Failed to load bundled block-state table: " + dir + "blocks.json", e);
 		}
 	}
 
@@ -155,8 +172,6 @@ public abstract class NamedVersion {
 	 */
 	public int getPacketId(PacketType type) {
 		for (Int2ObjectMap<? extends PacketType> types : Arrays.asList(playIn, playOut, handshake, login, status)) {
-			if (types.containsValue(type))
-				continue;
 			for (Entry<Integer, ? extends PacketType> entries : types.int2ObjectEntrySet()) {
 				if (entries.getValue() == type) {
 					return entries.getKey();
@@ -195,10 +210,26 @@ public abstract class NamedVersion {
 	 * @param id the ID of the material
 	 * @return the material of the given id
 	 */
+	/** Returns whether the bundled protocol table contains this exact block-state ID. */
+	public boolean hasMaterialStateId(int id) {
+		return materials.containsKey(id);
+	}
+
 	public Material getMaterial(int id) {
-		if (!materials.containsKey(id))
-			Adapter.getAdapter().debug(Debug.BEHAVIOR, "Can't find material with id " + id);
-		return materials.getOrDefault(id, Materials.AIR);
+		Material material = materials.get(id);
+		if (material != null) return material;
+		Adapter adapter = Adapter.getAdapter();
+		if (adapter != null) adapter.debug(Debug.BEHAVIOR, "Can't find material with id " + id);
+		return Materials.AIR;
+	}
+
+	/**
+	 * Returns exact block properties for a protocol state ID when the active
+	 * version registry can reconstruct them. Unknown IDs remain unavailable.
+	 */
+	public String getBlockData(int stateId) {
+		Material material = materials.get(stateId);
+		return material instanceof JsonMaterial ? ((JsonMaterial) material).getBlockData(stateId) : null;
 	}
 
 	public Material getMaterialForEntityBlock(int id) {

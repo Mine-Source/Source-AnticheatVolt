@@ -1,4 +1,4 @@
-name: Build AnticheatVolt
+name: Build Source AnticheatVolt
 
 on:
   push:
@@ -10,10 +10,43 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
+
+      - name: Verify unsupported platforms are absent
+        shell: bash
+        run: |
+          if grep -RniE 'bungee|folia|geyser|floodgate' --exclude-dir=.git --exclude-dir=.github --include='*.java' --include='*.gradle' --include='*.yml' --include='*.yaml' --include='*.json' --include='*.md' .; then
+            echo "Unsupported platform references remain in the source tree."
+            exit 1
+          fi
+
+      - name: Verify legacy branding is absent outside legal attribution
+        shell: bash
+        run: |
+          legacy='Neg''ativity'
+          if git ls-files | grep -Fiq "$legacy"; then
+            echo "A legacy identifier remains in a tracked path."
+            exit 1
+          fi
+          if git grep -n -i -F "$legacy" -- . ':!NOTICE.md'; then
+            echo "A legacy identifier remains in tracked content."
+            exit 1
+          fi
+          legacy_repo='Elikill''58/SourceAnticheatVolt'
+          if git grep -n -F "$legacy_repo" -- . ':!NOTICE.md'; then
+            echo "An obsolete upstream repository link remains in tracked content."
+            exit 1
+          fi
+          legacy_icon='https://www.spigotmc.org/data/resource_icons/86/'
+          legacy_icon+='86874'
+          legacy_icon+='.jpg'
+          if git grep -n -F "$legacy_icon" -- . ':!NOTICE.md'; then
+            echo "An obsolete upstream icon remains in tracked content."
+            exit 1
+          fi
 
       - name: Set up JDK 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 21
@@ -22,20 +55,19 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
-      - name: Build
-        run: ./gradlew build --stacktrace
+      - name: Build and test
+        run: ./gradlew clean build --stacktrace
 
       - name: Package ZIP
         run: |
           mkdir -p dist
-          cp spigot/build/libs/AnticheatVoltPaper*.jar dist/AnticheatVolt-Paper.jar
-          cp bungee/build/libs/AnticheatVoltBungee*.jar dist/AnticheatVolt-Bungee.jar
-          cp velocity/build/libs/AnticheatVoltVelocity*.jar dist/AnticheatVolt-Velocity.jar
+          cp spigot/build/libs/SourceAnticheatVoltPaper*.jar dist/SourceAnticheatVolt-Paper.jar
+          cp velocity/build/libs/SourceAnticheatVoltVelocity*.jar dist/SourceAnticheatVolt-Velocity.jar
           cp README.md NOTICE.md dist/
-          cd dist && zip -r ../AnticheatVolt.zip .
+          cd dist && zip -r ../SourceAnticheatVolt.zip .
 
       - name: Upload ZIP
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
-          name: AnticheatVolt
-          path: AnticheatVolt.zip
+          name: SourceAnticheatVolt
+          path: SourceAnticheatVolt.zip

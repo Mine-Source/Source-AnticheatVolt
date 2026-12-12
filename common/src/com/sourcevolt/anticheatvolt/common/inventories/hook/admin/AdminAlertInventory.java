@@ -17,7 +17,7 @@ import com.sourcevolt.anticheatvolt.universal.alerts.AlertSender;
 public class AdminAlertInventory extends AbstractInventory<AdminAlertHolder> {
 	
 	public AdminAlertInventory() {
-		super(NegativityInventory.ADMIN_ALERT, AdminAlertHolder.class);
+		super(SourceAnticheatVoltInventory.ADMIN_ALERT, AdminAlertHolder.class);
 	}
 	
 	@Override
@@ -52,7 +52,7 @@ public class AdminAlertInventory extends AbstractInventory<AdminAlertHolder> {
 	@Override
 	public void manageInventory(InventoryClickEvent e, Material m, Player p, AdminAlertHolder nh) {
 		if(m.equals(Materials.ARROW)) {
-			InventoryManager.open(NegativityInventory.ADMIN, p);
+			InventoryManager.open(SourceAnticheatVoltInventory.ADMIN, p);
 		} else if(m.equals(Materials.PAPER)) {
 			int slot = e.getSlot();
 			AlertSender.setAlertShower(nh.getAlertSender(slot));

@@ -6,7 +6,7 @@ import com.sourcevolt.anticheatvolt.api.entity.Player;
 import com.sourcevolt.anticheatvolt.api.events.EventManager;
 import com.sourcevolt.anticheatvolt.api.events.plugins.ProxyPluginListEvent;
 import com.sourcevolt.anticheatvolt.universal.logger.Debug;
-import com.sourcevolt.anticheatvolt.universal.pluginMessages.NegativityMessagesManager;
+import com.sourcevolt.anticheatvolt.universal.pluginMessages.VoltMessagesManager;
 import com.sourcevolt.anticheatvolt.universal.pluginMessages.ProxyPingMessage;
 
 public class ProxyCompanionManager {
@@ -22,7 +22,7 @@ public class ProxyCompanionManager {
 		foundCompanion = true;
 		
 		int protocolVersion = message.getProtocol();
-		int ourProtocolVersion = NegativityMessagesManager.PROTOCOL_VERSION;
+		int ourProtocolVersion = VoltMessagesManager.PROTOCOL_VERSION;
 		Adapter ada = Adapter.getAdapter();
 		if (ada.getConfig().getBoolean("disableProxyIntegration", false)) {
 			ada.getLogger().info("Proxy companion plugin found, but is forcibly disabled.");
@@ -30,7 +30,7 @@ public class ProxyCompanionManager {
 			protocolVersionMismatch = true;
 			ada.getLogger().warn("Proxy companion plugin found BUT :");
 			ada.getLogger().warn("Protocol version (" + protocolVersion + ") is not the same a ours (" + ourProtocolVersion + ") so it won't be used.");
-			ada.getLogger().warn("Please upgrade your version of Negativity on proxy !");
+			ada.getLogger().warn("Please upgrade your version of SourceAnticheatVolt on proxy !");
 		} else {
 			ada.getLogger().info("Proxy companion plugin found, it will be used. " + message.getPlugins().size() + " plugins founded on proxy.");
 			EventManager.callEvent(new ProxyPluginListEvent(message.getPlugins()));
@@ -51,8 +51,8 @@ public class ProxyCompanionManager {
 		searchedCompanion = true;
 		try {
 			Adapter.getAdapter().debug(Debug.GENERAL, "Sending ping message...");
-			byte[] pingMessage = NegativityMessagesManager.writeMessage(new ProxyPingMessage(NegativityMessagesManager.PROTOCOL_VERSION));
-			p.sendPluginMessage(NegativityMessagesManager.CHANNEL_ID, pingMessage);
+			byte[] pingMessage = VoltMessagesManager.writeMessage(new ProxyPingMessage(VoltMessagesManager.PROTOCOL_VERSION));
+			p.sendPluginMessage(VoltMessagesManager.CHANNEL_ID, pingMessage);
 		} catch (IOException exc) {
 			exc.printStackTrace();
 		}

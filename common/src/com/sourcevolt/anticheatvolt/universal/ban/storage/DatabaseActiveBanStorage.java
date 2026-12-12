@@ -22,40 +22,44 @@ import com.sourcevolt.anticheatvolt.universal.utils.UniversalUtils;
 public class DatabaseActiveBanStorage implements ActiveBanStorage {
 
 	public DatabaseActiveBanStorage() {
+		 synchronized (Database.class) {
 		try {
 			Connection connection = Database.getConnection();
 			if (connection != null) {
 				DatabaseMigrator.executeRemainingMigrations(connection, "bans/active");
 			}
 		} catch (Exception e) {
-			Adapter.getAdapter().getLogger().error("Failed to execute active bans database migration: " + e.getMessage());
-			e.printStackTrace();
+			Adapter.getAdapter().getLogger().printError("Failed to execute active bans database migration.", e);
 		}
-	}
+	
+		 }}
 
 	@Nullable
 	@Override
 	public Ban load(UUID playerId) {
-		try (PreparedStatement stm = Database.getConnection().prepareStatement("SELECT * FROM negativity_bans_active WHERE id = ?")) {
+		 synchronized (Database.class) {
+		try (PreparedStatement stm = Database.getConnection().prepareStatement("SELECT * FROM sourceanticheatvolt_bans_active WHERE id = ?")) {
 			stm.setString(1, playerId.toString());
 
-			ResultSet rs = stm.executeQuery();
-			if (!rs.next()) {
-				return null;
+			try (ResultSet rs = stm.executeQuery()) {
+				if (!rs.next()) {
+					return null;
+				}
+				return getBan(rs);
 			}
-			return getBan(rs);
 		} catch (Exception e) {
-			e.printStackTrace();
+			Adapter.getAdapter().getLogger().printError("Failed to load active ban for player " + playerId + ".", e);
 		}
 
 		return null;
-	}
+	
+		 }}
 
 	@Override
 	public void save(Ban ban) {
-		remove(ban.getPlayerId());
+		 synchronized (Database.class) {
 		try (PreparedStatement stm = Database.getConnection().prepareStatement(
-				"INSERT INTO negativity_bans_active (id, reason, banned_by, expiration_time, cheat_name, ip, execution_time) VALUES (?,?,?,?,?,?,?)")) {
+				"REPLACE INTO sourceanticheatvolt_bans_active (id, reason, banned_by, expiration_time, cheat_name, ip, execution_time) VALUES (?,?,?,?,?,?,?)")) {
 			stm.setString(1, ban.getPlayerId().toString());
 			stm.setString(2, ban.getReason());
 			stm.setString(3, ban.getBannedBy());
@@ -65,54 +69,61 @@ public class DatabaseActiveBanStorage implements ActiveBanStorage {
 			stm.setTimestamp(7, ban.getExecutionTime() >= 0 ? new Timestamp(ban.getExecutionTime()) : null);
 			stm.executeUpdate();
 		} catch (Exception e) {
-			Adapter.getAdapter().getLogger().error("An error occurred while saving the active ban of player with ID " + ban.getPlayerId());
-			e.printStackTrace();
+			Adapter.getAdapter().getLogger().printError("Failed to save active ban for player " + ban.getPlayerId() + ".", e);
 		}
-	}
+	
+		 }}
 
 	@Override
 	public void remove(UUID playerId) {
+		 synchronized (Database.class) {
 		Adapter ada = Adapter.getAdapter();
-		try (PreparedStatement stm = Database.getConnection().prepareStatement("DELETE FROM negativity_bans_active WHERE id = ?")) {
+		try (PreparedStatement stm = Database.getConnection().prepareStatement("DELETE FROM sourceanticheatvolt_bans_active WHERE id = ?")) {
 			stm.setString(1, playerId.toString());
 			stm.executeUpdate();
 		} catch (SQLException e) {
-			ada.getLogger().error("An error occurred while removing the active ban for player ID " + playerId);
-			e.printStackTrace();
+			ada.getLogger().printError("Failed to remove active ban for player " + playerId + ".", e);
 		}
-	}
+	
+		 }}
 	
 	@Override
 	public List<Ban> loadBanOnIP(String ip) {
+		 synchronized (Database.class) {
 		List<Ban> list = new ArrayList<>();
-		try (PreparedStatement stm = Database.getConnection().prepareStatement("SELECT * FROM negativity_bans_active WHERE ip = ?")) {
+		try (PreparedStatement stm = Database.getConnection().prepareStatement("SELECT * FROM sourceanticheatvolt_bans_active WHERE ip = ?")) {
 			stm.setString(1, ip);
 
-			ResultSet rs = stm.executeQuery();
-			while(rs.next()) {
-				list.add(getBan(rs));
+			try (ResultSet rs = stm.executeQuery()) {
+				while (rs.next()) {
+					list.add(getBan(rs));
+				}
 			}
 		} catch (Exception e) {
-			e.printStackTrace();
+			Adapter.getAdapter().getLogger().printError("Failed to load active bans for IP " + ip + ".", e);
 		}
 		return list;
-	}
+	
+		 }}
 	
 
 	@Override
 	public List<Ban> getAll() {
-		try (PreparedStatement stm = Database.getConnection().prepareStatement("SELECT * FROM negativity_bans_active")) {
-			ResultSet rs = stm.executeQuery();
-			List<Ban> list = new ArrayList<Ban>();
-			while(rs.next()) {
-				list.add(getBan(rs));
+		 synchronized (Database.class) {
+		try (PreparedStatement stm = Database.getConnection().prepareStatement("SELECT * FROM sourceanticheatvolt_bans_active")) {
+			List<Ban> list = new ArrayList<>();
+			try (ResultSet rs = stm.executeQuery()) {
+				while (rs.next()) {
+					list.add(getBan(rs));
+				}
 			}
 			return list;
 		} catch (Exception e) {
-			e.printStackTrace();
+			Adapter.getAdapter().getLogger().printError("Failed to load all active bans.", e);
 		}
 		return new ArrayList<Ban>();
-	}
+	
+		 }}
 
 	private Ban getBan(ResultSet rs) throws SQLException {
 		UUID playerId = UUID.fromString(rs.getString("id"));

@@ -15,7 +15,7 @@ import com.sourcevolt.anticheatvolt.universal.Messages;
 public class AdminInventory extends AbstractInventory<AdminHolder> {
 
 	public AdminInventory() {
-		super(NegativityInventory.ADMIN, AdminHolder.class);
+		super(SourceAnticheatVoltInventory.ADMIN, AdminHolder.class);
 	}
 
 	@Override
@@ -38,16 +38,16 @@ public class AdminInventory extends AbstractInventory<AdminHolder> {
 	@Override
 	public void manageInventory(InventoryClickEvent e, Material m, Player p, AdminHolder nh) {
 		if (m.equals(Materials.TNT))
-			InventoryManager.open(NegativityInventory.ADMIN_CHEAT_MANAGER, p);
+			InventoryManager.open(SourceAnticheatVoltInventory.ADMIN_CHEAT_MANAGER, p);
 		else if(m.equals(Materials.REDSTONE))
-			InventoryManager.open(NegativityInventory.ADMIN_SPECIAL_MANAGER, p);
+			InventoryManager.open(SourceAnticheatVoltInventory.ADMIN_SPECIAL_MANAGER, p);
 		else if(m.equals(Materials.BOOK))
-			InventoryManager.open(NegativityInventory.ADMIN_LANG, p);
+			InventoryManager.open(SourceAnticheatVoltInventory.ADMIN_LANG, p);
 		else if (m.equals(Materials.PAPER))
-			InventoryManager.open(NegativityInventory.ADMIN_ALERT, p);
+			InventoryManager.open(SourceAnticheatVoltInventory.ADMIN_ALERT, p);
 		else if (m.equals(Materials.COMPASS))
-			InventoryManager.open(NegativityInventory.WARN_MANAGER, p);
+			InventoryManager.open(SourceAnticheatVoltInventory.WARN_MANAGER, p);
 		else if (m.equals(Materials.ANVIL))
-			InventoryManager.open(NegativityInventory.BAN_MANAGER, p);
+			InventoryManager.open(SourceAnticheatVoltInventory.BAN_MANAGER, p);
 	}
 }

@@ -18,7 +18,7 @@ import com.sourcevolt.anticheatvolt.universal.utils.UniversalUtils;
 public class CheatChecksInventory extends AbstractInventory<CheatChecksHolder> {
 
 	public CheatChecksInventory() {
-		super(NegativityInventory.CHEAT_CHECKS, CheatChecksHolder.class);
+		super(SourceAnticheatVoltInventory.CHEAT_CHECKS, CheatChecksHolder.class);
 	}
 
 	@Override
@@ -43,7 +43,7 @@ public class CheatChecksInventory extends AbstractInventory<CheatChecksHolder> {
 	public void manageInventory(InventoryClickEvent e, Material m, Player p, CheatChecksHolder nh) {
 		Cheat c = nh.getCheat();
 		if (m.equals(Materials.ARROW)) {
-			InventoryManager.open(NegativityInventory.ONE_CHEAT, p, c);
+			InventoryManager.open(SourceAnticheatVoltInventory.ONE_CHEAT, p, c);
 			return;
 		}
 		Check check = nh.get(e.getSlot());

@@ -18,7 +18,11 @@ import com.sourcevolt.anticheatvolt.universal.webhooks.messages.WebhookMessage.W
 
 public abstract class Webhook {
 
-	protected static final ExecutorService executor = Executors.newSingleThreadExecutor((r) -> new Thread(r, "negativity-webhook"));
+	protected static final ExecutorService executor = Executors.newSingleThreadExecutor((r) -> {
+		Thread thread = new Thread(r, "anticheatvolt-webhook");
+		thread.setDaemon(true);
+		return thread;
+	});
 
 	protected final String name;
 	protected final Configuration config;
@@ -58,7 +62,9 @@ public abstract class Webhook {
 	public void addToQueue(WebhookMessage msg) {
 		if (msg == null || !enabled || !msg.canBeSend(config.getSection("messages." + msg.getMessageType().name().toLowerCase(Locale.ROOT))))
 			return;
-		queue.add(msg); // maybe another that can be combined will come
+		synchronized (queue) {
+			queue.add(msg); // maybe another that can be combined will come
+		}
 	}
 
 	/**
@@ -69,9 +75,15 @@ public abstract class Webhook {
 			return;
 		time = System.currentTimeMillis() + cooldown;
 
-		List<WebhookMessage> messages = new ArrayList<>(queue); // copy list
+		List<WebhookMessage> messages;
+		synchronized (queue) {
+			messages = new ArrayList<>(queue);
+			queue.clear();
+		}
+		if (messages.isEmpty()) {
+			return;
+		}
 		messages.sort(Comparator.naturalOrder());
-		this.queue.clear();
 
 		List<WebhookMessage> combinedMessages = new ArrayList<>();
 		// firstly, combine all
@@ -112,7 +124,8 @@ public abstract class Webhook {
 		try {
 			executor.execute(() -> sendAsync(type, p, msg));
 		} catch (Exception e) {
-			Adapter.getAdapter().getLogger().printError("Error while executing async webhook message about " + p.getName(), e);
+			String playerName = msg.isEmpty() ? "unknown" : msg.get(msg.size() - 1).getConcernedName();
+			Adapter.getAdapter().getLogger().printError("Error while executing async webhook message about " + playerName, e);
 		}
 	}
 
@@ -130,7 +143,12 @@ public abstract class Webhook {
 	 * @param p the player that left
 	 */
 	public void clean(Player p) {
-		queue.clear();
+		if (p == null) {
+			return;
+		}
+		synchronized (queue) {
+			queue.removeIf(message -> p.getUniqueId().equals(message.getConcernedUUID()));
+		}
 	}
 
 	protected abstract void sendAsync(WebhookMessageType type, Player p, List<WebhookMessage> msg);

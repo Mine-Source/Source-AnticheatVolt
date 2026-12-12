@@ -3,10 +3,10 @@ package com.sourcevolt.anticheatvolt.common.inventories.holders.players;
 import java.util.HashMap;
 
 import com.sourcevolt.anticheatvolt.api.entity.OfflinePlayer;
-import com.sourcevolt.anticheatvolt.api.inventory.NegativityHolder;
+import com.sourcevolt.anticheatvolt.api.inventory.VoltHolder;
 import com.sourcevolt.anticheatvolt.universal.warn.Warn;
 
-public class SeeWarnHolder extends NegativityHolder {
+public class SeeWarnHolder extends VoltHolder {
 	
 	private final OfflinePlayer cible;
 	private final int page;

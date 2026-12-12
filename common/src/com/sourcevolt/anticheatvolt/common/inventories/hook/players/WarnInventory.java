@@ -18,7 +18,7 @@ import com.sourcevolt.anticheatvolt.universal.warn.WarnManager;
 public class WarnInventory extends AbstractInventory<WarnHolder> {
 	
 	public WarnInventory() {
-		super(NegativityInventory.WARN, WarnHolder.class);
+		super(SourceAnticheatVoltInventory.WARN, WarnHolder.class);
 	}
 
 	@Override

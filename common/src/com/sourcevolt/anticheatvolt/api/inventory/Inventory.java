@@ -2,7 +2,7 @@ package com.sourcevolt.anticheatvolt.api.inventory;
 
 import org.checkerframework.checker.nullness.qual.Nullable;
 
-import com.sourcevolt.anticheatvolt.api.NegativityObject;
+import com.sourcevolt.anticheatvolt.api.VoltObject;
 import com.sourcevolt.anticheatvolt.api.colors.ChatColor;
 import com.sourcevolt.anticheatvolt.api.colors.DyeColor;
 import com.sourcevolt.anticheatvolt.api.entity.Player;
@@ -13,7 +13,7 @@ import com.sourcevolt.anticheatvolt.api.item.Materials;
 import com.sourcevolt.anticheatvolt.universal.Adapter;
 import com.sourcevolt.anticheatvolt.universal.Messages;
 
-public abstract class Inventory implements NegativityObject {
+public abstract class Inventory implements VoltObject {
 
 	/**
 	 * Get the inventory type
@@ -88,7 +88,7 @@ public abstract class Inventory implements NegativityObject {
 
 	/**
 	 * Get the platform holder. The platform holder can be just correspond to a
-	 * platform one Or can be an {@link NegativityHolder} if it's a Negativity
+	 * platform one Or can be an {@link VoltHolder} if it's a SourceAnticheatVolt
 	 * inventory.
 	 * 
 	 * @return the inventory holder
@@ -103,10 +103,10 @@ public abstract class Inventory implements NegativityObject {
 	 * @param size
 	 *            the size of the inventory
 	 * @param holder
-	 *            the negativity holder that will be applied to the inventory
+	 *            the sourceanticheatvolt holder that will be applied to the inventory
 	 * @return the new inventory
 	 */
-	public static Inventory createInventory(String inventoryName, int size, NegativityHolder holder) {
+	public static Inventory createInventory(String inventoryName, int size, VoltHolder holder) {
 		return Adapter.getAdapter().createInventory(inventoryName, size, holder);
 	}
 	

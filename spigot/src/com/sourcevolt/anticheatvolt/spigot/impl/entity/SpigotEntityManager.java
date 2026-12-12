@@ -6,7 +6,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.entity.ThrownPotion;
 import org.checkerframework.checker.nullness.qual.Nullable;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.commands.CommandSender;
 import com.sourcevolt.anticheatvolt.api.entity.Entity;
 import com.sourcevolt.anticheatvolt.api.entity.EntityType;
@@ -14,7 +14,7 @@ import com.sourcevolt.anticheatvolt.api.entity.EntityType;
 public class SpigotEntityManager {
 
 	public static com.sourcevolt.anticheatvolt.api.entity.@Nullable Player getPlayer(@Nullable Player p){
-		return p == null ? null : NegativityPlayer.getPlayer(p.getUniqueId(), () -> new SpigotPlayer(p));
+		return p == null ? null : VoltPlayer.getPlayer(p.getUniqueId(), () -> new SpigotPlayer(p));
 	}
 	
 	public static @Nullable Entity getEntity(org.bukkit.entity.@Nullable Entity bukkitEntity) {

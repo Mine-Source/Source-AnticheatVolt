@@ -5,13 +5,13 @@ import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 
-import com.sourcevolt.anticheatvolt.api.NegativityObject;
+import com.sourcevolt.anticheatvolt.api.VoltObject;
 import com.sourcevolt.anticheatvolt.api.block.Block;
 import com.sourcevolt.anticheatvolt.api.block.BlockHashMap;
 import com.sourcevolt.anticheatvolt.api.entity.Entity;
 import com.sourcevolt.anticheatvolt.api.impl.server.block.EmptyBlock;
 
-public abstract class World implements NegativityObject {
+public abstract class World implements VoltObject {
 
 	private static final ConcurrentHashMap<String, World> worlds = new ConcurrentHashMap<>();
 	public static ConcurrentHashMap<String, World> getWorlds() {
@@ -74,7 +74,18 @@ public abstract class World implements NegativityObject {
 	 * @return the founded block or empty one
 	 */
 	public Block getBlockAt(double x, double y, double z) {
-		return content.get((int) x, (int) y, (int) z);
+		return content.get(toBlockCoordinate(x), toBlockCoordinate(y), toBlockCoordinate(z));
+	}
+
+	/**
+	 * Converts a world coordinate to its containing block coordinate.
+	 * Minecraft uses floor semantics, including for negative fractional values.
+	 */
+	public static int toBlockCoordinate(double coordinate) {
+		if (!Double.isFinite(coordinate) || coordinate < Integer.MIN_VALUE || coordinate > Integer.MAX_VALUE) {
+			throw new IllegalArgumentException("Block coordinate must be finite and within integer range");
+		}
+		return (int) Math.floor(coordinate);
 	}
 
 	/**
@@ -155,7 +166,16 @@ public abstract class World implements NegativityObject {
 	public abstract List<Entity> getNearEntity(Location loc, double distance);
 	
 	public boolean isChunkLoaded(Location loc) {
-		return isChunkLoaded(loc.getBlockX() / 16, loc.getBlockZ() / 16);
+		return isChunkLoaded(toChunkCoordinate(loc.getBlockX()), toChunkCoordinate(loc.getBlockZ()));
+	}
+
+	/**
+	 * Converts a block coordinate to its chunk coordinate using floor division.
+	 * Java's integer division truncates toward zero and is incorrect west/north
+	 * of the world origin.
+	 */
+	public static int toChunkCoordinate(int blockCoordinate) {
+		return Math.floorDiv(blockCoordinate, 16);
 	}
 
 	public abstract boolean isChunkLoaded(int chunkX, int chunkZ);

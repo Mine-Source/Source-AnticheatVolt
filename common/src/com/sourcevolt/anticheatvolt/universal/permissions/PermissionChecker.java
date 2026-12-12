@@ -1,12 +1,12 @@
 package com.sourcevolt.anticheatvolt.universal.permissions;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 
 /**
- * PermissionCheckers are used by Negativity to determine if a player has the right to do something.
+ * PermissionCheckers are used by SourceAnticheatVolt to determine if a player has the right to do something.
  * Checkers responses are based on their own criteria.
  */
 public interface PermissionChecker {
 
-	boolean hasPermission(NegativityPlayer player, String permission);
+	boolean hasPermission(VoltPlayer player, String permission);
 }

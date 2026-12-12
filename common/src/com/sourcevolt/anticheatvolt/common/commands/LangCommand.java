@@ -3,7 +3,7 @@ package com.sourcevolt.anticheatvolt.common.commands;
 import java.util.Collections;
 import java.util.List;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.commands.CommandListeners;
 import com.sourcevolt.anticheatvolt.api.commands.CommandSender;
 import com.sourcevolt.anticheatvolt.api.commands.TabListeners;
@@ -50,7 +50,7 @@ public class LangCommand implements CommandListeners, TabListeners {
 				return true;
 			}
 
-			NegativityPlayer.getCached(p.getUniqueId()).getAccount().setLang(lang);
+			VoltPlayer.getCached(p.getUniqueId()).getAccount().setLang(lang);
 			Messages.sendMessage(p, "lang.language_set");
 		} else {
 			Messages.sendMessage(p, "lang.help");

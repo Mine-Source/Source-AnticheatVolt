@@ -1,18 +1,30 @@
-# Special detection
-
-# Limit player for each IP (dynamically)
-active: true
-
-# The display name
+# Source IP Intelligence: local VPN, Tor exit and hosting reputation.
+# Player addresses are matched locally and are never sent to these data sources.
+active: false
 name: "VPN Checker"
-
 message-reason: "Using VPN/Proxy is NOT allowed."
+
+database:
+  enabled: true
+  # Downloads public reputation feeds in the background; no player IP is transmitted.
+  auto-update: true
+  refresh-hours: 24
+
+# VPN networks are sourced from X4BNet/lists_vpn (MIT project; generated data may
+# incorporate upstream ASN data under CC BY-SA 4.0). Attribution is documented
+# in docs/IP_INTELLIGENCE.md. Non-residential/datacenter ranges are informational only;
+# Tor exit addresses are sourced from the Tor Project bulk exit list.
+# Feed downloads happen asynchronously, with HTTPS, bounded size/time and
+# atomic local replacement. If an update fails, the previous local database stays active.
+
+# Tor exits are treated as proxy/anonymity exits for these legacy sanction settings.
+# Hosting/datacenter membership alone NEVER kicks or bans a player.
 proxy:
   kick: true
   ban: false
+
 vpn:
-  # Set empty for definitive ban
-  # Else, set the time in seconds
+  # Set empty for definitive ban; otherwise duration in seconds.
   time: "3600"
   kick: true
   ban: false

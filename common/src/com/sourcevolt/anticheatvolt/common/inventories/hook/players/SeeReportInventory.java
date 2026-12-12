@@ -15,20 +15,20 @@ import com.sourcevolt.anticheatvolt.api.item.Materials;
 import com.sourcevolt.anticheatvolt.common.inventories.holders.players.SeeReportHolder;
 import com.sourcevolt.anticheatvolt.universal.Adapter;
 import com.sourcevolt.anticheatvolt.universal.Messages;
-import com.sourcevolt.anticheatvolt.universal.account.NegativityAccount;
+import com.sourcevolt.anticheatvolt.universal.account.VoltAccount;
 import com.sourcevolt.anticheatvolt.universal.report.Report;
 import com.sourcevolt.anticheatvolt.universal.utils.UniversalUtils;
 
 public class SeeReportInventory extends AbstractInventory<SeeReportHolder> {
 	
 	public SeeReportInventory() {
-		super(NegativityInventory.SEE_REPORT, SeeReportHolder.class);
+		super(SourceAnticheatVoltInventory.SEE_REPORT, SeeReportHolder.class);
 	}
 	
 	@Override
 	public void openInventory(Player p, Object... args) {
 		OfflinePlayer cible = (OfflinePlayer) args[0];
-		NegativityAccount na = NegativityAccount.get(cible.getUniqueId());
+		VoltAccount na = VoltAccount.get(cible.getUniqueId());
 		List<Report> reports = na.getReports();
 		int page = (args.length == 1 ? 0 : (int) args[1]);
 		if(page < 0)
@@ -63,9 +63,9 @@ public class SeeReportInventory extends AbstractInventory<SeeReportHolder> {
 			int slot = e.getSlot();
 			if(slot == 7) {
 				if(nh.getCible() instanceof Player)
-					InventoryManager.open(NegativityInventory.GLOBAL_PLAYER, p, nh.getCible());
+					InventoryManager.open(SourceAnticheatVoltInventory.GLOBAL_PLAYER, p, nh.getCible());
 				else
-					InventoryManager.open(NegativityInventory.GLOBAL_PLAYER_OFFLINE, p, nh.getCible());
+					InventoryManager.open(SourceAnticheatVoltInventory.GLOBAL_PLAYER_OFFLINE, p, nh.getCible());
 			} else if(e.getSlot() == 3)
 				openInventory(p, nh.getCible(), nh.getPage() - 1);
 			else

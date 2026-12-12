@@ -2,7 +2,7 @@ package com.sourcevolt.anticheatvolt.common.protocols;
 
 import static com.sourcevolt.anticheatvolt.universal.detections.keys.CheatKeys.SPIDER;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.entity.Player;
 import com.sourcevolt.anticheatvolt.api.events.player.PlayerMoveEvent;
 import com.sourcevolt.anticheatvolt.api.item.Materials;
@@ -12,7 +12,7 @@ import com.sourcevolt.anticheatvolt.api.protocols.Check;
 import com.sourcevolt.anticheatvolt.api.protocols.CheckConditions;
 import com.sourcevolt.anticheatvolt.api.utils.LocationUtils;
 import com.sourcevolt.anticheatvolt.common.protocols.data.SpiderData;
-import com.sourcevolt.anticheatvolt.universal.Negativity;
+import com.sourcevolt.anticheatvolt.universal.SourceAnticheatVolt;
 import com.sourcevolt.anticheatvolt.universal.Version;
 import com.sourcevolt.anticheatvolt.universal.detections.Cheat;
 import com.sourcevolt.anticheatvolt.universal.report.ReportType;
@@ -27,7 +27,7 @@ public class Spider extends Cheat {
 	@Check(name = "nothing-around", description = "Walking with nothing around", conditions = { CheckConditions.NO_ON_BEDROCK, CheckConditions.SURVIVAL, CheckConditions.NO_USE_ELEVATOR, CheckConditions.NO_ELYTRA,
 			CheckConditions.NO_LIQUID_AROUND, CheckConditions.NO_FLY, CheckConditions.NO_FALL_DISTANCE, CheckConditions.NO_SPRINT, CheckConditions.NO_USE_TRIDENT,
 			CheckConditions.NO_USE_SLIME, CheckConditions.NO_STAIRS_AROUND, CheckConditions.NO_CLIMB_BLOCK, CheckConditions.NO_USE_JUMP_BOOST })
-	public void onPlayerMove(PlayerMoveEvent e, NegativityPlayer np) {
+	public void onPlayerMove(PlayerMoveEvent e, VoltPlayer np) {
 		Player p = e.getPlayer();
 		Location loc = p.getLocation();
 		if (Version.getVersion().isNewerOrEquals(Version.V1_9) && p.hasPotionEffect(PotionEffectType.LEVITATION))
@@ -45,7 +45,7 @@ public class Spider extends Cheat {
 		boolean isAris = ((float) y) == p.getWalkSpeed();
 		if (((y > 0.499 && y < 0.7) || isAris) && p.getVelocity().length() < 1.5) {
 			int relia = UniversalUtils.parseInPorcent(y * 160 + (isAris ? 39 : 0));
-			boolean mayCancel = Negativity.alertMod(ReportType.WARNING, p, this, relia, "nothing-around",
+			boolean mayCancel = SourceAnticheatVolt.alertMod(ReportType.WARNING, p, this, relia, "nothing-around",
 					"Nothing around him. To > From: " + y + " isAris: " + isAris + ", has not stab slairs") && isSetBack();
 			if (mayCancel)
 				LocationUtils.teleportPlayerOnGround(p);
@@ -54,7 +54,7 @@ public class Spider extends Cheat {
 
 	@Check(name = "same-y", description = "Player move with same Y", conditions = { CheckConditions.SURVIVAL, CheckConditions.NO_USE_ELEVATOR, CheckConditions.NO_ELYTRA,
 			CheckConditions.NO_FLY, CheckConditions.NO_FALL_DISTANCE, CheckConditions.NO_CLIMB_BLOCK, CheckConditions.NO_USE_JUMP_BOOST })
-	public void onPlayerMoveSameY(PlayerMoveEvent e, NegativityPlayer np, SpiderData data) {
+	public void onPlayerMoveSameY(PlayerMoveEvent e, VoltPlayer np, SpiderData data) {
 		Player p = e.getPlayer();
 		if (Version.getVersion().isNewerOrEquals(Version.V1_9) && p.hasPotionEffect(PotionEffectType.LEVITATION))
 			return;
@@ -86,7 +86,7 @@ public class Spider extends Cheat {
 			}
 		}
 		if (amount > 1) {
-			if (Negativity.alertMod(ReportType.WARNING, p, this, UniversalUtils.parseInPorcent(80 + amount * 3), "same-y",
+			if (SourceAnticheatVolt.alertMod(ReportType.WARNING, p, this, UniversalUtils.parseInPorcent(80 + amount * 3), "same-y",
 					"Y: " + y + ", fall: " + p.getFallDistance() + ", amount: " + amount + ", last: " + data.lastY) && isSetBack())
 				LocationUtils.teleportPlayerOnGround(p);
 		}
@@ -96,7 +96,7 @@ public class Spider extends Cheat {
 	@Check(name = "distance", description = "Distance when going up", conditions = { CheckConditions.SURVIVAL, CheckConditions.NO_INSIDE_VEHICLE, CheckConditions.NO_CLIMB_BLOCK,
 			CheckConditions.NO_USE_ELEVATOR, CheckConditions.NO_LIQUID_AROUND, CheckConditions.NO_STAIRS_AROUND, CheckConditions.NO_USE_TRIDENT, CheckConditions.NO_BLOCK_MID_AROUND,
 			CheckConditions.NO_FLY, CheckConditions.NO_CLIMB_BLOCK })
-	public void onPlayerContinueMove(PlayerMoveEvent e, NegativityPlayer np, SpiderData data) {
+	public void onPlayerContinueMove(PlayerMoveEvent e, VoltPlayer np, SpiderData data) {
 		Player p = e.getPlayer();
 		if (Version.getVersion().isNewerOrEquals(Version.V1_9) && p.hasPotionEffect(PotionEffectType.LEVITATION))
 			return;
@@ -107,7 +107,7 @@ public class Spider extends Cheat {
 			if (data.lastDistance == tempDis && tempDis != 0) {
 				data.spiderSameDist++;
 				if (data.spiderSameDist > 2) {
-					if (Negativity.alertMod(ReportType.WARNING, p, this, UniversalUtils.parseInPorcent(tempDis * 400 + data.spiderSameDist), "distance",
+					if (SourceAnticheatVolt.alertMod(ReportType.WARNING, p, this, UniversalUtils.parseInPorcent(tempDis * 400 + data.spiderSameDist), "distance",
 							"Nothing strange around him. To > From: " + y + ", distance: " + data.lastDistance + ". Walk with same y " + data.spiderSameDist + " times") && isSetBack()) {
 						LocationUtils.teleportPlayerOnGround(p);
 					}

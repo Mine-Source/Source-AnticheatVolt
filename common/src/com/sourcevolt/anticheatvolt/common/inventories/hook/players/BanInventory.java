@@ -18,7 +18,7 @@ import com.sourcevolt.anticheatvolt.universal.utils.UniversalUtils;
 public class BanInventory extends AbstractInventory<BanHolder> {
 	
 	public BanInventory() {
-		super(NegativityInventory.BAN, BanHolder.class);
+		super(SourceAnticheatVoltInventory.BAN, BanHolder.class);
 	}
 
 	@Override

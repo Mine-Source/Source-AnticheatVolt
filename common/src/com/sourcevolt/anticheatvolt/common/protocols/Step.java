@@ -1,6 +1,6 @@
 package com.sourcevolt.anticheatvolt.common.protocols;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.colors.ChatColor;
 import com.sourcevolt.anticheatvolt.api.entity.Player;
 import com.sourcevolt.anticheatvolt.api.events.Listeners;
@@ -13,7 +13,7 @@ import com.sourcevolt.anticheatvolt.api.protocols.Check;
 import com.sourcevolt.anticheatvolt.api.protocols.CheckConditions;
 import com.sourcevolt.anticheatvolt.common.protocols.data.StepData;
 import com.sourcevolt.anticheatvolt.universal.Adapter;
-import com.sourcevolt.anticheatvolt.universal.Negativity;
+import com.sourcevolt.anticheatvolt.universal.SourceAnticheatVolt;
 import com.sourcevolt.anticheatvolt.universal.Version;
 import com.sourcevolt.anticheatvolt.universal.detections.Cheat;
 import com.sourcevolt.anticheatvolt.universal.detections.keys.CheatKeys;
@@ -35,7 +35,7 @@ public class Step extends Cheat implements Listeners {
 	@Check(name = "dif", description = "Distance about blocks up", conditions = { CheckConditions.SURVIVAL, CheckConditions.NO_ELYTRA, CheckConditions.NO_SWIM, CheckConditions.NO_ALLOW_FLY,
 			CheckConditions.NO_ON_BEDROCK, CheckConditions.NO_USE_ELEVATOR, CheckConditions.NO_USE_SLIME, CheckConditions.NO_USE_TRIDENT, CheckConditions.NO_BLOCK_MID_AROUND,
 			CheckConditions.NO_USE_JUMP_BOOST, CheckConditions.NO_CLIMB_BLOCK, CheckConditions.NO_INSIDE_VEHICLE })
-	public void onPlayerMove(PlayerMoveEvent e, NegativityPlayer np) {
+	public void onPlayerMove(PlayerMoveEvent e, VoltPlayer np) {
 		Player p = e.getPlayer();
 		if (Version.getVersion().isNewerOrEquals(Version.V1_9) && p.hasPotionEffect(PotionEffectType.LEVITATION))
 			return;
@@ -46,7 +46,7 @@ public class Step extends Cheat implements Listeners {
 			return;
 		double dif = to.getY() - from.getY();
 		if (dif > 0.45 && dif != 0.60 && p.getVelocity().getY() < 0.5) {
-			boolean mayCancel = Negativity.alertMod(ReportType.WARNING, p, this, UniversalUtils.parseInPorcent(dif * 50), "dif", "Move " + dif + " blocks up, down: " + downId,
+			boolean mayCancel = SourceAnticheatVolt.alertMod(ReportType.WARNING, p, this, UniversalUtils.parseInPorcent(dif * 50), "dif", "Move " + dif + " blocks up, down: " + downId,
 					hoverMsg("main", "%block%", String.format("%.2f", dif)));
 			if (isSetBack() && mayCancel)
 				e.setCancelled(true);
@@ -56,7 +56,7 @@ public class Step extends Cheat implements Listeners {
 	@Check(name = "dif-boost", description = "Distance while counting jump", conditions = { CheckConditions.SURVIVAL, CheckConditions.NO_ELYTRA, CheckConditions.NO_SWIM,
 			CheckConditions.NO_ALLOW_FLY, CheckConditions.NO_ON_BEDROCK, CheckConditions.NO_USE_ELEVATOR, CheckConditions.NO_USE_SLIME, CheckConditions.NO_USE_TRIDENT,
 			CheckConditions.NO_INSIDE_VEHICLE, CheckConditions.NO_BLOCK_MID_AROUND, CheckConditions.NO_USE_JUMP_BOOST, CheckConditions.NO_MID_ENTITY_AROUND, CheckConditions.NO_CLIMB_BLOCK })
-	public void onPlayerMoveDifBoost(PlayerMoveEvent e, NegativityPlayer np) {
+	public void onPlayerMoveDifBoost(PlayerMoveEvent e, VoltPlayer np) {
 		Player p = e.getPlayer();
 		if (Version.getVersion().isNewerOrEquals(Version.V1_9) && p.hasPotionEffect(PotionEffectType.LEVITATION))
 			return;
@@ -76,7 +76,7 @@ public class Step extends Cheat implements Listeners {
 			if ((diffBoost > 0.5) && !(diffBoost <= 0.6 && diffBoost >= 0.56) // 0.56-0.6 is to bypass carpet and other
 																				// no-full blocks
 					&& !(amplifier > 0 && diffBoost < 0.55)) {
-				Negativity.alertMod(
+				SourceAnticheatVolt.alertMod(
 						ReportType.WARNING, p, this, UniversalUtils.parseInPorcent(diffBoost == 0.25 ? 95 : diffBoost * 120), "dif-boost", "Basic Y diff: " + dif + ", with boost: "
 								+ diffBoost + " (amplifier " + amplifier + ") Dir Y: " + p.getLocation().getDirection().getY() + ", vel: " + p.getVelocity() + ", down: " + downId,
 						hoverMsg("main", "%block%", String.format("%.2f", dif)), (int) ((diffBoost - 0.6) / 0.2));
@@ -87,7 +87,7 @@ public class Step extends Cheat implements Listeners {
 	@Check(name = "dif-no-xz", description = "Distance without X/Z moving", conditions = { CheckConditions.SURVIVAL, CheckConditions.NO_ELYTRA, CheckConditions.NO_SWIM,
 			CheckConditions.NO_ALLOW_FLY, CheckConditions.NO_USE_ELEVATOR, CheckConditions.NO_USE_SLIME, CheckConditions.NO_USE_TRIDENT, CheckConditions.NO_INSIDE_VEHICLE,
 			CheckConditions.NO_CLIMB_BLOCK })
-	public void onDiffNoXZ(PlayerMoveEvent e, NegativityPlayer np, StepData data) {
+	public void onDiffNoXZ(PlayerMoveEvent e, VoltPlayer np, StepData data) {
 		Player p = e.getPlayer();
 		if (Version.getVersion().isNewerOrEquals(Version.V1_9) && p.hasPotionEffect(PotionEffectType.LEVITATION))
 			return;
@@ -116,7 +116,7 @@ public class Step extends Cheat implements Listeners {
 				double total = data.oldY.stream().mapToDouble(Double::doubleValue).sum(), min = data.oldY.stream().mapToDouble(Double::doubleValue).min().getAsDouble(),
 						max = data.oldY.stream().mapToDouble(Double::doubleValue).max().getAsDouble();
 				if ((total == 1 || total > 1.2) && min > 0.2) { // prevent not exact up
-					Negativity.alertMod(ReportType.WARNING, p, this, UniversalUtils.parseInPorcent(difY * 300), "dif-no-xz",
+					SourceAnticheatVolt.alertMod(ReportType.WARNING, p, this, UniversalUtils.parseInPorcent(difY * 300), "dif-no-xz",
 							"Total: " + total + ", min/max: " + min + "/" + max + ", all: " + data.oldY + ", ground: " + p.isOnGround() + ", vel: " + p.getVelocity(),
 							hoverMsg("main", "%block%", String.format("%.2f", max)), (long) ((total - min) * 10));
 				} else
@@ -128,7 +128,7 @@ public class Step extends Cheat implements Listeners {
 	}
 
 	@Override
-	public String makeVerificationSummary(VerifData data, NegativityPlayer np) {
+	public String makeVerificationSummary(VerifData data, VoltPlayer np) {
 		return "Average of block up : " + ChatColor.GREEN + String.format("%.3f", data.getData(BLOCKS_UP).getAverage());
 	}
 }

@@ -6,7 +6,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.StringJoiner;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.colors.ChatColor;
 import com.sourcevolt.anticheatvolt.api.entity.Player;
 import com.sourcevolt.anticheatvolt.api.events.inventory.InventoryClickEvent;
@@ -26,7 +26,7 @@ import com.sourcevolt.anticheatvolt.universal.utils.UniversalUtils;
 public class ActivedCheatInventory extends AbstractInventory<ActivedCheatHolder> {
 
 	public ActivedCheatInventory() {
-		super(NegativityInventory.ACTIVED_CHEAT, ActivedCheatHolder.class);
+		super(SourceAnticheatVoltInventory.ACTIVED_CHEAT, ActivedCheatHolder.class);
 	}
 	
 	@Override
@@ -43,7 +43,7 @@ public class ActivedCheatInventory extends AbstractInventory<ActivedCheatHolder>
 	public void actualizeInventory(Player p, Object... args) {
 		Player cible = (Player) args[0];
 		Inventory inv = p.getOpenInventory();
-		NegativityPlayer np = NegativityPlayer.getNegativityPlayer(cible);
+		VoltPlayer np = VoltPlayer.getVoltPlayer(cible);
 		List<Cheat> active = new ArrayList<>(Cheat.getEnabledCheat());
 		if (active.size() > 0) {
 			int slot = 0;
@@ -80,6 +80,6 @@ public class ActivedCheatInventory extends AbstractInventory<ActivedCheatHolder>
 	@Override
 	public void manageInventory(InventoryClickEvent e, Material m, Player p, ActivedCheatHolder nh) {
 		if (m.equals(Materials.ARROW))
-			InventoryManager.open(NegativityInventory.GLOBAL_PLAYER, p, nh.getCible());
+			InventoryManager.open(SourceAnticheatVoltInventory.GLOBAL_PLAYER, p, nh.getCible());
 	}
 }

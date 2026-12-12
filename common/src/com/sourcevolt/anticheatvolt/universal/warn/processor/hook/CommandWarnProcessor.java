@@ -5,7 +5,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.colors.ChatColor;
 import com.sourcevolt.anticheatvolt.api.entity.Player;
 import com.sourcevolt.anticheatvolt.universal.Adapter;
@@ -72,7 +72,7 @@ public class CommandWarnProcessor implements WarnProcessor {
 		String level = "?";
 		String gamemode = "?";
 		String walkSpeed = "?";
-		Player nPlayer = NegativityPlayer.getCached(playerId).getPlayer();
+		Player nPlayer = VoltPlayer.getCached(playerId).getPlayer();
 		if (nPlayer != null) {
 			life = String.valueOf(nPlayer.getHealth());
 			name = nPlayer.getName();

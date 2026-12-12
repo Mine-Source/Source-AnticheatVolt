@@ -21,8 +21,8 @@ import com.sourcevolt.anticheatvolt.api.potion.PotionEffect;
 import com.sourcevolt.anticheatvolt.api.potion.PotionEffectType;
 import com.sourcevolt.anticheatvolt.universal.Adapter;
 import com.sourcevolt.anticheatvolt.universal.Version;
-import com.sourcevolt.anticheatvolt.universal.pluginMessages.NegativityMessage;
-import com.sourcevolt.anticheatvolt.universal.pluginMessages.NegativityMessagesManager;
+import com.sourcevolt.anticheatvolt.universal.pluginMessages.VoltMessage;
+import com.sourcevolt.anticheatvolt.universal.pluginMessages.VoltMessagesManager;
 
 public interface Player extends OfflinePlayer {
 
@@ -309,29 +309,21 @@ public interface Player extends OfflinePlayer {
 	void removePotionEffect(PotionEffectType type);
 	
 	/**
-	 * Send plugin message :
-	 * bungee to spigot
-	 * OR
-	 * spigot to bungee
-	 * On the specified channel
+	 * Send a plugin message to the connected proxy or backend on the specified channel
 	 * 
 	 * @param channelId the channel ID
 	 * @param message the message to sent
 	 */
-	default void sendPluginMessage(String channelId, NegativityMessage message) {
+	default void sendPluginMessage(String channelId, VoltMessage message) {
 		try {
-			sendPluginMessage(channelId, NegativityMessagesManager.writeMessage(message));
+			sendPluginMessage(channelId, VoltMessagesManager.writeMessage(message));
 		} catch (IOException e) {
 			e.printStackTrace();
 		}
 	}
 	
 	/**
-	 * Send plugin message :
-	 * bungee to spigot
-	 * OR
-	 * spigot to bungee
-	 * On the specified channel
+	 * Send a plugin message to the connected proxy or backend on the specified channel
 	 * 
 	 * @param channelId the channel ID
 	 * @param writeMessage the message to sent
@@ -375,7 +367,7 @@ public interface Player extends OfflinePlayer {
 	
 	/**
 	 * Send current player to the given server name.<br>
-	 * Work only with proxy (Bungee/Velocity)
+	 * Works only when the player is connected through a supported proxy (Velocity)
 	 * 
 	 * @param serverName the name of the proxy server
 	 */

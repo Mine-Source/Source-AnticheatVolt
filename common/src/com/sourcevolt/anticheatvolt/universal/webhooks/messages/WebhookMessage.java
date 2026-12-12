@@ -1,5 +1,7 @@
 package com.sourcevolt.anticheatvolt.universal.webhooks.messages;
 
+import java.util.UUID;
+
 import org.checkerframework.checker.nullness.qual.Nullable;
 
 import com.sourcevolt.anticheatvolt.api.IKey;
@@ -16,13 +18,55 @@ public class WebhookMessage implements Comparable<WebhookMessage> {
 	protected final Player concerned;
 	protected final Object[] placeholders;
 	protected final long date;
-	
+	private final @Nullable UUID concernedUUID;
+	private final String concernedName, concernedIp, concernedServerName, concernedPlayerVersion;
+	private final String concernedServerVersion, concernedWorld, serverTps;
+	private final int concernedPing;
+
+	protected WebhookMessage(WebhookMessage original, long date) {
+		this.messageType = original.messageType;
+		this.concerned = original.concerned;
+		this.sender = original.sender;
+		this.date = date;
+		this.placeholders = original.placeholders;
+		this.concernedUUID = original.concernedUUID;
+		this.concernedName = original.concernedName;
+		this.concernedIp = original.concernedIp;
+		this.concernedServerName = original.concernedServerName;
+		this.concernedPlayerVersion = original.concernedPlayerVersion;
+		this.concernedPing = original.concernedPing;
+		this.concernedWorld = original.concernedWorld;
+		this.concernedServerVersion = original.concernedServerVersion;
+		this.serverTps = original.serverTps;
+	}
+
 	public WebhookMessage(WebhookMessageType messageType, Player concerned, String sender, long date, Object... placeholders) {
 		this.messageType = messageType;
 		this.concerned = concerned;
 		this.sender = sender;
 		this.date = date;
 		this.placeholders = placeholders;
+
+		if (concerned == null) {
+			this.concernedUUID = null;
+			this.concernedName = "Console";
+			this.concernedIp = "-";
+			this.concernedServerName = "-";
+			this.concernedPlayerVersion = "-";
+			this.concernedPing = 0;
+			this.concernedWorld = "-";
+		} else {
+			this.concernedUUID = concerned.getUniqueId();
+			this.concernedName = concerned.getName();
+			this.concernedIp = concerned.getIP();
+			this.concernedServerName = concerned.getServerName();
+			this.concernedPlayerVersion = concerned.getPlayerVersion() == null ? "-" : concerned.getPlayerVersion().getName();
+			this.concernedPing = concerned.getPing();
+			this.concernedWorld = concerned.getWorld() == null ? "-" : concerned.getWorld().getName();
+		}
+		Adapter adapter = Adapter.getAdapter();
+		this.concernedServerVersion = adapter.getServerVersion().getName();
+		this.serverTps = String.format("%.3f", adapter.getLastTPS());
 	}
 	
 	/**
@@ -51,6 +95,14 @@ public class WebhookMessage implements Comparable<WebhookMessage> {
 	public Player getConcerned() {
 		return concerned;
 	}
+
+	public @Nullable UUID getConcernedUUID() {
+		return concernedUUID;
+	}
+
+	public String getConcernedName() {
+		return concernedName;
+	}
 	
 	/**
 	 * Get all messages placeholders
@@ -72,12 +124,11 @@ public class WebhookMessage implements Comparable<WebhookMessage> {
 	 * @return the given message with all replaced object
 	 */
 	public String applyPlaceHolders(String message) {
-		Adapter ada = Adapter.getAdapter();
-		return UniversalUtils.replacePlaceholders(UniversalUtils.replacePlaceholders(message, getPlaceholders()), "%date%", ChatUtils.formatTime(date), "%name%", concerned.getName(),
-				"%uuid%", concerned.getUniqueId(), "%ip%", concerned.getIP(), "%sender%", sender,
-				"%server_name%", concerned.getServerName(), "%player_version%", concerned.getPlayerVersion().getName(),
-				"%server_version%", ada.getServerVersion().getName(), "%tps%", String.format("%.3f", ada.getLastTPS()),
-				"%ping%", concerned.getPing(), "%world%", concerned.getWorld() != null ? concerned.getWorld().getName() : "-");
+		return UniversalUtils.replacePlaceholders(UniversalUtils.replacePlaceholders(message, getPlaceholders()), "%date%", ChatUtils.formatTime(date), "%name%", concernedName,
+				"%uuid%", concernedUUID == null ? "-" : concernedUUID.toString(), "%ip%", concernedIp, "%sender%", sender,
+				"%server_name%", concernedServerName, "%player_version%", concernedPlayerVersion,
+				"%server_version%", concernedServerVersion, "%tps%", serverTps,
+				"%ping%", concernedPing, "%world%", concernedWorld);
 	}
 	
 	/**

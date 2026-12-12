@@ -6,10 +6,10 @@ import java.util.UUID;
 
 import org.checkerframework.checker.nullness.qual.Nullable;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.packets.BedrockClientData;
 import com.sourcevolt.anticheatvolt.universal.Adapter;
-import com.sourcevolt.anticheatvolt.universal.Negativity;
+import com.sourcevolt.anticheatvolt.universal.SourceAnticheatVolt;
 import com.sourcevolt.anticheatvolt.universal.bedrock.checker.BedrockPlayerChecker;
 import com.sourcevolt.anticheatvolt.universal.bedrock.checker.BedrockPlayerCheckerProvider;
 import com.sourcevolt.anticheatvolt.universal.bedrock.data.BedrockClientDataGetter;
@@ -22,7 +22,7 @@ public class BedrockPlayerManager {
 	
 	public static void init() {
 		CHECKERS.clear();
-		Negativity.loadExtensions(BedrockPlayerCheckerProvider.class, provider -> {
+		SourceAnticheatVolt.loadExtensions(BedrockPlayerCheckerProvider.class, provider -> {
 			BedrockPlayerChecker checker = provider.create(Adapter.getAdapter());
 			if (checker != null) {
 				CHECKERS.add(checker);
@@ -30,13 +30,8 @@ public class BedrockPlayerManager {
 			}
 			return false;
 		});
-		CHECKERS.add((uuid) -> {
-			NegativityPlayer np = NegativityPlayer.getCached(uuid);
-			return np != null && np.getClientName() != null && np.getClientName().contains("Geyser"); // on velocity it's "Geyser (Velocity)" and not only "Geyser"
-		});
-		
 		DATA_GETTERS.clear();
-		Negativity.loadExtensions(BedrockClientDataProvider.class, provider -> {
+		SourceAnticheatVolt.loadExtensions(BedrockClientDataProvider.class, provider -> {
 			BedrockClientDataGetter checker = provider.create(Adapter.getAdapter());
 			if (checker != null) {
 				DATA_GETTERS.add(checker);

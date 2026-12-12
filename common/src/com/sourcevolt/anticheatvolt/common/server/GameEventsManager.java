@@ -2,13 +2,13 @@ package com.sourcevolt.anticheatvolt.common.server;
 
 import java.io.ByteArrayOutputStream;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.block.Block;
 import com.sourcevolt.anticheatvolt.api.entity.Player;
 import com.sourcevolt.anticheatvolt.api.events.EventListener;
 import com.sourcevolt.anticheatvolt.api.events.EventPriority;
 import com.sourcevolt.anticheatvolt.api.events.Listeners;
-import com.sourcevolt.anticheatvolt.api.events.channel.GameChannelNegativityMessageEvent;
+import com.sourcevolt.anticheatvolt.api.events.channel.GameChannelVoltMessageEvent;
 import com.sourcevolt.anticheatvolt.api.events.player.PlayerChangeWorldEvent;
 import com.sourcevolt.anticheatvolt.api.events.player.PlayerConnectEvent;
 import com.sourcevolt.anticheatvolt.api.events.player.PlayerMoveEvent;
@@ -21,8 +21,8 @@ import com.sourcevolt.anticheatvolt.universal.ProxyCompanionManager;
 import com.sourcevolt.anticheatvolt.universal.Scheduler;
 import com.sourcevolt.anticheatvolt.universal.logger.Debug;
 import com.sourcevolt.anticheatvolt.universal.pluginMessages.ClientModsListMessage;
-import com.sourcevolt.anticheatvolt.universal.pluginMessages.NegativityMessage;
-import com.sourcevolt.anticheatvolt.universal.pluginMessages.NegativityMessagesManager;
+import com.sourcevolt.anticheatvolt.universal.pluginMessages.VoltMessage;
+import com.sourcevolt.anticheatvolt.universal.pluginMessages.VoltMessagesManager;
 import com.sourcevolt.anticheatvolt.universal.pluginMessages.PlayerVersionMessage;
 import com.sourcevolt.anticheatvolt.universal.pluginMessages.ProxyPingMessage;
 
@@ -46,26 +46,26 @@ public class GameEventsManager implements Listeners {
 	private void sendVersionRequest(Player p) {
 		try {
 			ByteArrayOutputStream stream = new ByteArrayOutputStream();
-			stream.write(NegativityMessagesManager.CHANNEL_ID.getBytes("UTF8"));
+			stream.write(VoltMessagesManager.CHANNEL_ID.getBytes("UTF8"));
 			stream.write(0);
 			p.sendPacket(new NPacketPlayOutCustomPayload("REGISTER", stream.toByteArray()));
-			p.sendPacket(new NPacketPlayOutCustomPayload(NegativityMessagesManager.CHANNEL_ID, NegativityMessagesManager.writeMessage(new PlayerVersionMessage(p.getUniqueId(), null))));
+			p.sendPacket(new NPacketPlayOutCustomPayload(VoltMessagesManager.CHANNEL_ID, VoltMessagesManager.writeMessage(new PlayerVersionMessage(p.getUniqueId(), null))));
 		} catch (Exception e) {
 			e.printStackTrace();
 		}
 	}
 
 	@EventListener
-	public void onChannelMessage(GameChannelNegativityMessageEvent e) {
+	public void onChannelMessage(GameChannelVoltMessageEvent e) {
 		Player p = e.getPlayer();
-		NegativityMessage message = e.getMessage();
+		VoltMessage message = e.getMessage();
 		Adapter.getAdapter().debug(Debug.GENERAL, "Message: " + (message == null ? null : message.messageId() + ": " + message.getClass().getSimpleName()));
 		if (message instanceof ProxyPingMessage) {
 			ProxyPingMessage pingMessage = (ProxyPingMessage) message;
 			ProxyCompanionManager.foundCompanion(pingMessage);
 		} else if (message instanceof ClientModsListMessage) {
 			ClientModsListMessage modsMessage = (ClientModsListMessage) message;
-			NegativityPlayer np = NegativityPlayer.getNegativityPlayer(p);
+			VoltPlayer np = VoltPlayer.getVoltPlayer(p);
 			if (!modsMessage.getMods().isEmpty()) {
 				np.mods.clear();
 				np.mods.putAll(modsMessage.getMods());
@@ -82,7 +82,7 @@ public class GameEventsManager implements Listeners {
 		if (!e.isMovePosition() || e.isCancelled())
 			return;
 		Player p = e.getPlayer();
-		NegativityPlayer np = NegativityPlayer.getNegativityPlayer(p);
+		VoltPlayer np = VoltPlayer.getVoltPlayer(p);
 		Block below = p.getLocation().clone().sub(0, 1, 0).getBlock();
 		if (below.getType().equals(Materials.SLIME_BLOCK)) {
 			np.isUsingSlimeBlock = true;

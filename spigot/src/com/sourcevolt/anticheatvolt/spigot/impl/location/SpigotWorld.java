@@ -55,7 +55,10 @@ public class SpigotWorld extends World {
 	
 	@Override
 	public int getMinHeight() {
-		return Version.getVersion().isNewerOrEquals(Version.V1_18) ? -64 : 0;
+		// World dimensions can have different build limits (including custom
+		// dimensions). -64 is only the common Overworld default, not a universal
+		// minimum for every 1.18+ world.
+		return Version.getVersion().isNewerOrEquals(Version.V1_18) ? w.getMinHeight() : 0;
 	}
 	
 	@Override

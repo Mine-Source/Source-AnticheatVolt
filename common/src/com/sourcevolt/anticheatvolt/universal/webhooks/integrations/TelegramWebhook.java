@@ -31,7 +31,9 @@ public class TelegramWebhook extends Webhook {
 	public void addToQueue(WebhookMessage msg) {
 		if (msg == null || !enabled || !msg.canBeSend(config.getSection("messages." + msg.getMessageType().name().toLowerCase(Locale.ROOT))))
 			return;
-		queue.add(msg); // maybe another that can be combined will come
+		synchronized (queue) {
+			queue.add(msg); // maybe another that can be combined will come
+		}
 	}
 
 	@Override
@@ -50,7 +52,7 @@ public class TelegramWebhook extends Webhook {
 				.ifPresent(result -> {
 					try {
 						JSONObject resp = (JSONObject) new JSONParser().parse(result);
-						if (resp.get("ok").toString() != "true") {
+						if (!Boolean.parseBoolean(resp.get("ok").toString())) {
 							Adapter.getAdapter().getLogger().warn("Failed to send webhook to telegram: " + result + ". Please report this.");
 						}
 					} catch (ParseException e) {

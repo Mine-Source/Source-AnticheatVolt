@@ -1,11 +1,12 @@
 {
-  "id": "anticheatvolt",
-  "name": "AnticheatVolt",
+  "id": "sourceanticheatvolt",
+  "name": "Source AnticheatVolt",
   "version": "${version}",
-  "description": "Source AnticheatVolt - advanced anticheat. Based on Negativity by Elikill58 and RedNesto",
+  "description": "Source AnticheatVolt proxy companion for Velocity.",
   "authors": [
+    "Mine-Source",
     "Elikill58",
     "RedNesto"
   ],
-  "main": "com.sourcevolt.anticheatvolt.velocity.VelocityNegativity"
+  "main": "com.sourcevolt.anticheatvolt.velocity.SourceAnticheatVoltVelocity"
 }

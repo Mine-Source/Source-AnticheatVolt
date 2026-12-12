@@ -12,7 +12,7 @@ import java.util.UUID;
 import java.util.stream.Collector;
 import java.util.stream.Collectors;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.universal.Adapter;
 import com.sourcevolt.anticheatvolt.universal.Version;
 import com.sourcevolt.anticheatvolt.universal.detections.Cheat;
@@ -25,7 +25,7 @@ public class Verificator {
 	private static final Collector<Cheat, ?, Map<CheatKeys, VerifData>> COLLECTOR = Collectors.toMap(Cheat::getKey, t -> new VerifData());
 	
 	private final Map<CheatKeys, VerifData> cheats;
-	private final NegativityPlayer np;
+	private final VoltPlayer np;
 	private final String asker;
 	private final List<String> messages;
 	private final int version;
@@ -35,36 +35,36 @@ public class Verificator {
 	 * Create a new verificator for all cheats
 	 * Cheat are filtered after, specially for those which don't have verif feature
 	 * 
-	 * @param np the negativity player of the verified player
+	 * @param np the sourceanticheatvolt player of the verified player
 	 * @param asker the name of the player which ask for verif
 	 */
-	public Verificator(NegativityPlayer np, String asker) {
+	public Verificator(VoltPlayer np, String asker) {
 		this(np, asker, new HashSet<>(Cheat.CHEATS), false);
 	}
 
 	/**
 	 * Create a new verificator for given cheats
 	 * 
-	 * @param np the negativity player of the verified player
+	 * @param np the sourceanticheatvolt player of the verified player
 	 * @param asker the name of the player which ask for verif
 	 * @param list all cheat which have to be verified, filtered if they have verification available
 	 * @param forceGiven true if filter cheat according to they have verif
 	 */
-	public Verificator(NegativityPlayer np, String asker, Set<Cheat> list, boolean forceGiven) {
+	public Verificator(VoltPlayer np, String asker, Set<Cheat> list, boolean forceGiven) {
 		this(np, asker, list.stream().filter((c) -> c.hasVerif() || forceGiven).collect(COLLECTOR), new ArrayList<>(), VERIFICATION_VERSION, np.getPlayer().getPlayerVersion());
 	}
 	
 	/**
 	 * Create a new verificator
 	 * 
-	 * @param np the negativity player of the verified player
+	 * @param np the sourceanticheatvolt player of the verified player
 	 * @param asker the name of the player which ask for verif
 	 * @param cheats all detected cheat with a new {@link VerifData} (or empty if it's a saved one)
 	 * @param messages all previous generated message is it's saved (or empty)
 	 * @param version the version of verification
 	 * @param playerVersion the player version
 	 */
-	public Verificator(NegativityPlayer np, String asker, Map<CheatKeys, VerifData> cheats, List<String> messages, int version, Version playerVersion) {
+	public Verificator(VoltPlayer np, String asker, Map<CheatKeys, VerifData> cheats, List<String> messages, int version, Version playerVersion) {
 		this.np = np;
 		this.asker = asker;
 		this.cheats = cheats;
@@ -74,11 +74,11 @@ public class Verificator {
 	}
 
 	/**
-	 * Get the NegativityPlayer of the verified player
+	 * Get the VoltPlayer of the verified player
 	 * 
-	 * @return the verified negativity player
+	 * @return the verified sourceanticheatvolt player
 	 */
-	public NegativityPlayer getNegativityPlayer() {
+	public VoltPlayer getVoltPlayer() {
 		return np;
 	}
 	

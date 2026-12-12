@@ -62,7 +62,7 @@ public class Version1_21_04 extends NamedVersion {
 				EntityType.WOLF, EntityType.ZOGLIN, EntityType.ZOMBIE, EntityType.ZOMBIE_VILLAGER, EntityType.PIG_ZOMBIE, EntityType.PLAYER, EntityType.FISHING_HOOK)) {
 			entityTypes.put(i++, types);
 		}
-		loadPostFlattening("/versions/v1_20_6/");
+		loadPostFlattening("/versions/v1_21_4/");
 
 		log();
 	}

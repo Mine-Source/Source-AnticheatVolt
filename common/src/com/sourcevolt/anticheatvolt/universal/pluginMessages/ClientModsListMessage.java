@@ -7,7 +7,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 
-public class ClientModsListMessage implements NegativityMessage {
+public class ClientModsListMessage implements VoltMessage {
 
 	public static final byte MESSAGE_ID = 3;
 
@@ -29,6 +29,9 @@ public class ClientModsListMessage implements NegativityMessage {
 	@Override
 	public void readFrom(DataInputStream input) throws IOException {
 		int modsCount = input.readInt();
+		if (modsCount < 0 || modsCount > 4096) {
+			throw new IOException("Invalid client mod count: " + modsCount);
+		}
 		Map<String, String> mods = new HashMap<>(modsCount);
 		for (int i = 0; i < modsCount; i++) {
 			mods.put(input.readUTF(), input.readUTF());

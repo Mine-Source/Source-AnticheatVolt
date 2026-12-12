@@ -7,7 +7,7 @@ import java.util.UUID;
 
 import com.sourcevolt.anticheatvolt.universal.Version;
 
-public class PlayerVersionMessage implements NegativityMessage {
+public class PlayerVersionMessage implements VoltMessage {
 
 	public static final byte MESSAGE_ID = 8;
 

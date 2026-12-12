@@ -7,7 +7,7 @@ import java.util.UUID;
 import com.sourcevolt.anticheatvolt.api.entity.AbstractProxyPlayer;
 import com.sourcevolt.anticheatvolt.api.entity.Player;
 import com.sourcevolt.anticheatvolt.universal.Version;
-import com.sourcevolt.anticheatvolt.velocity.VelocityNegativity;
+import com.sourcevolt.anticheatvolt.velocity.VelocityVolt;
 import com.velocitypowered.api.proxy.ServerConnection;
 import com.velocitypowered.api.proxy.messages.LegacyChannelIdentifier;
 
@@ -98,7 +98,7 @@ public class VelocityPlayer extends AbstractProxyPlayer {
 	
 	@Override
 	public void sendToServer(String serverName) {
-		VelocityNegativity.getInstance().getServer().getServer(serverName).ifPresent((srv) -> {
+		VelocityVolt.getInstance().getServer().getServer(serverName).ifPresent((srv) -> {
 			pp.createConnectionRequest(srv).fireAndForget();
 		});
 	}

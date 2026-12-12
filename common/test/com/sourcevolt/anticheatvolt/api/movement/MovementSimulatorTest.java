@@ -1,0 +1,87 @@
+package com.sourcevolt.anticheatvolt.api.movement;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import org.junit.jupiter.api.Test;
+
+class MovementSimulatorTest {
+
+    @Test
+    void appliesAirGravityAndVerticalDragDeterministically() {
+        MovementSimulator.State initial = new MovementSimulator.State(
+                new MovementSimulator.Vec3(4.0D, 80.0D, -2.0D),
+                new MovementSimulator.Vec3(0.0D, 0.0D, 0.0D), false, 10L);
+
+        MovementSimulator.StepResult result = MovementSimulator.step(initial,
+                MovementSimulator.Input.idle(0.0F), MovementSimulator.Environment.air(),
+                MovementSimulator.Config.baseline(), MovementSimulator.NO_COLLISION);
+
+        assertEquals(-0.0784D, result.requestedDelta.y, 1.0E-12D);
+        assertEquals(79.9216D, result.state.position.y, 1.0E-12D);
+        assertEquals(11L, result.state.tick);
+    }
+
+    @Test
+    void normalizesDiagonalInputBeforeApplyingAcceleration() {
+        MovementSimulator.Config config = new MovementSimulator.Config(
+                0.0D, 1.0D, 1.0D, 1.0D,
+                1.0D, 0.0D, 1.0D,
+                1.0D, 1.0D, 0.42D, 0.1D,
+                0.2D, 0.8D, 0.04D, 0.15D, 0.2D);
+        MovementSimulator.State initial = new MovementSimulator.State(
+                new MovementSimulator.Vec3(0.0D, 64.0D, 0.0D),
+                new MovementSimulator.Vec3(0.0D, 0.0D, 0.0D), false, 0L);
+        MovementSimulator.Input diagonal = new MovementSimulator.Input(
+                1.0D, 1.0D, 0.0D, false, false, false, -1);
+
+        MovementSimulator.StepResult result = MovementSimulator.step(initial, diagonal,
+                MovementSimulator.Environment.air(), config, MovementSimulator.NO_COLLISION);
+
+        assertEquals(Math.sqrt(0.5D), result.requestedDelta.x, 1.0E-12D);
+        assertEquals(Math.sqrt(0.5D), result.requestedDelta.z, 1.0E-12D);
+        assertEquals(Math.sqrt(0.5D), result.state.velocity.x, 1.0E-12D);
+        assertEquals(Math.sqrt(0.5D), result.state.velocity.z, 1.0E-12D);
+    }
+
+    @Test
+    void collisionClippingResetsOnlyTheBlockedVelocityAxes() {
+        MovementSimulator.State initial = new MovementSimulator.State(
+                new MovementSimulator.Vec3(0.0D, 64.0D, 0.0D),
+                new MovementSimulator.Vec3(0.2D, 0.0D, 0.3D), false, 0L);
+        MovementSimulator.CollisionResolver resolver = (position, requested, environment) ->
+                new MovementSimulator.CollisionResult(
+                        new MovementSimulator.Vec3(0.05D, requested.y, 0.0D),
+                        true, false, true, false);
+
+        MovementSimulator.StepResult result = MovementSimulator.step(initial,
+                MovementSimulator.Input.idle(0.0F), MovementSimulator.Environment.air(),
+                MovementSimulator.Config.baseline(), resolver);
+
+        assertEquals(0.0D, result.state.velocity.x, 0.0D);
+        assertEquals(result.requestedDelta.y, result.state.velocity.y, 0.0D);
+        assertEquals(0.0D, result.state.velocity.z, 0.0D);
+        assertEquals(0.05D, result.state.position.x, 0.0D);
+        assertTrue(result.collision.collidedX);
+        assertTrue(result.collision.collidedZ);
+    }
+
+    @Test
+    void rejectsInvalidEnvironmentAndTickOverflowInsteadOfProducingCorruptState() {
+        MovementSimulator.State initial = new MovementSimulator.State(
+                new MovementSimulator.Vec3(0.0D, 64.0D, 0.0D),
+                new MovementSimulator.Vec3(0.0D, 0.0D, 0.0D), false, 0L);
+
+        assertThrows(IllegalArgumentException.class, () -> MovementSimulator.step(initial,
+                MovementSimulator.Input.idle(0.0F),
+                new MovementSimulator.Environment(false, false, false, Double.NaN),
+                MovementSimulator.Config.baseline(), MovementSimulator.NO_COLLISION));
+
+        MovementSimulator.State lastTick = new MovementSimulator.State(
+                initial.position, initial.velocity, false, Long.MAX_VALUE);
+        assertThrows(IllegalArgumentException.class, () -> MovementSimulator.step(lastTick,
+                MovementSimulator.Input.idle(0.0F), MovementSimulator.Environment.air(),
+                MovementSimulator.Config.baseline(), MovementSimulator.NO_COLLISION));
+    }
+}

@@ -15,7 +15,7 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.json.JSONObject;
 import com.sourcevolt.anticheatvolt.api.json.parser.JSONParser;
 import com.sourcevolt.anticheatvolt.universal.Adapter;
@@ -42,7 +42,7 @@ public class FileVerificationStorage extends VerificationStorage {
 			}
 
 			Adapter ada = Adapter.getAdapter();
-			NegativityPlayer np = NegativityPlayer.getCached(playerId);
+			VoltPlayer np = VoltPlayer.getCached(playerId);
 			List<Verificator> list = new ArrayList<>();
 			try (DirectoryStream<Path> entries = Files.newDirectoryStream(dir,
 					path -> Files.isRegularFile(path) && path.getFileName().toString().endsWith(".json"))) {

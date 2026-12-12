@@ -33,7 +33,7 @@ public enum Version {
 	V1_21("1.21", 21, Version1_21::new, 767),
 	V1_21_3("1.21.3", 21.03, Version1_21_03::new, 768),
 	V1_21_4("1.21.4", 21.04, Version1_21_04::new, 769),
-	V1_21_5("1.21.5", 21.05, Version1_21_06::new, 770),
+	V1_21_5("1.21.5", 21.05, Version1_21_05::new, 770),
 	V1_21_6("1.21.6", 21.06, Version1_21_06::new, 771),
 	V1_21_8("1.21.8", 21.08, Version1_21_08::new, 772),
 	V1_21_10("1.21.10", 21.10, Version1_21_11::new, 773),
@@ -95,6 +95,14 @@ public enum Version {
 	 * @param other the version which will be compared
 	 * @return true is this version is newer than the given
 	 */
+	/**
+	 * Returns whether this value maps to a protocol version explicitly supported
+	 * by the bundled adapter. LOWER and HIGHER are sentinels, not known versions.
+	 */
+	public boolean isKnownVersion() {
+		return this != LOWER && this != HIGHER;
+	}
+
 	public boolean isNewerThan(Version other) {
 		return power > other.getPower();
 	}
@@ -154,11 +162,32 @@ public enum Version {
 	 * @return the founded version or {@link #HIGHER}
 	 */
 	public static Version getVersionByName(String name) {
-		name = name.toLowerCase(Locale.ROOT).replace("R", "");
-		for (Version v : Version.values())
-			if (name.startsWith(v.getName().toLowerCase(Locale.ROOT)) || name.startsWith(v.name().toLowerCase(Locale.ROOT)))
-				return v;
-		return HIGHER;
+		if (name == null || name.isBlank()) return HIGHER;
+		String normalized = name.toLowerCase(Locale.ROOT).trim();
+		int releaseSuffix = normalized.indexOf("-r");
+		if (releaseSuffix >= 0) normalized = normalized.substring(0, releaseSuffix);
+		Version bestMatch = HIGHER;
+		int bestMatchLength = -1;
+		for (Version version : Version.values()) {
+			String versionName = version.getName().toLowerCase(Locale.ROOT);
+			String enumName = version.name().toLowerCase(Locale.ROOT);
+			if (matchesVersionToken(normalized, versionName) && versionName.length() > bestMatchLength) {
+				bestMatch = version;
+				bestMatchLength = versionName.length();
+			}
+			if (matchesVersionToken(normalized, enumName) && enumName.length() > bestMatchLength) {
+				bestMatch = version;
+				bestMatchLength = enumName.length();
+			}
+		}
+		return bestMatch;
+	}
+
+	private static boolean matchesVersionToken(String input, String token) {
+		if (!input.startsWith(token)) return false;
+		if (input.length() == token.length()) return true;
+		char boundary = input.charAt(token.length());
+		return boundary == '-' || boundary == '+' || boundary == ' ' || boundary == '(';
 	}
 	
 	/**

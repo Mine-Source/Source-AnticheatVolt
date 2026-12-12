@@ -20,7 +20,7 @@ public class KickInventory extends AbstractInventory<KickHolder> {
 	private final List<Sanction> sanctions = new ArrayList<>();
 	
 	public KickInventory() {
-		super(NegativityInventory.KICK, KickHolder.class);
+		super(SourceAnticheatVoltInventory.KICK, KickHolder.class);
 	}
 	
 	@Override

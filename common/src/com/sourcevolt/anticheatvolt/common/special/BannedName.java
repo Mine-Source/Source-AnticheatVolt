@@ -11,7 +11,7 @@ import com.sourcevolt.anticheatvolt.api.item.Materials;
 import com.sourcevolt.anticheatvolt.universal.Adapter;
 import com.sourcevolt.anticheatvolt.universal.Messages;
 import com.sourcevolt.anticheatvolt.universal.SanctionnerType;
-import com.sourcevolt.anticheatvolt.universal.account.NegativityAccount;
+import com.sourcevolt.anticheatvolt.universal.account.VoltAccount;
 import com.sourcevolt.anticheatvolt.universal.ban.Ban;
 import com.sourcevolt.anticheatvolt.universal.ban.BanManager;
 import com.sourcevolt.anticheatvolt.universal.detections.Special;
@@ -28,7 +28,7 @@ public class BannedName extends Special implements Listeners {
 		if (!e.getLoginResult().equals(Result.ALLOWED) || !isActive()) // already kicked
 			return;
 		UUID playerId = e.getUUID();
-		NegativityAccount account = NegativityAccount.get(playerId);
+		VoltAccount account = VoltAccount.get(playerId);
 		if (isBannedName(e.getName()) || isBannedRegex(e.getName())) {
 			// check for ban / kick only if the player is not already banned
 			if (getConfig().getBoolean("ban")) {
@@ -37,16 +37,16 @@ public class BannedName extends Special implements Listeners {
 					ada.getLogger().warn("Cannot ban player " + e.getName() + " for " + getName() + " because ban is NOT config.");
 					ada.getLogger().warn("Please, enable ban in config and restart your server");
 					if (getConfig().getBoolean("kick")) {
-						e.setKickMessage(Messages.getMessage(account, "kick.kicked", "%name%", "Negativity", "%reason%", getName()));
+						e.setKickMessage(Messages.getMessage(account, "kick.kicked", "%name%", "SourceAnticheatVolt", "%reason%", getName()));
 						e.setLoginResult(Result.KICK_OTHER);
 					}
 				} else {
-					BanManager.executeBan(Ban.active(playerId, getName(), "Negativity", SanctionnerType.PLUGIN,
+					BanManager.executeBan(Ban.active(playerId, getName(), "SourceAnticheatVolt", SanctionnerType.PLUGIN,
 							getConfig().getInt("ban.time"), getName(), e.getAddress().getHostAddress()));
 					e.setLoginResult(Result.KICK_BANNED);
 				}
 			} else if (getConfig().getBoolean("kick")) {
-				e.setKickMessage(Messages.getMessage(account, "kick.kicked", "%name%", "Negativity", "%reason%", getName()));
+				e.setKickMessage(Messages.getMessage(account, "kick.kicked", "%name%", "SourceAnticheatVolt", "%reason%", getName()));
 				e.setLoginResult(Result.KICK_OTHER);
 			}
 		}

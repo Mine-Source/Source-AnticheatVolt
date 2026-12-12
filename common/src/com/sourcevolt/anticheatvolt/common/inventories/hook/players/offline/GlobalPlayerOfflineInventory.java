@@ -20,7 +20,7 @@ import com.sourcevolt.anticheatvolt.api.item.Materials;
 import com.sourcevolt.anticheatvolt.api.utils.InventoryUtils;
 import com.sourcevolt.anticheatvolt.common.inventories.holders.players.offline.CheckMenuOfflineHolder;
 import com.sourcevolt.anticheatvolt.universal.Minerate;
-import com.sourcevolt.anticheatvolt.universal.account.NegativityAccount;
+import com.sourcevolt.anticheatvolt.universal.account.VoltAccount;
 import com.sourcevolt.anticheatvolt.universal.ban.BanManager;
 import com.sourcevolt.anticheatvolt.universal.permissions.Perm;
 import com.sourcevolt.anticheatvolt.universal.warn.WarnManager;
@@ -28,7 +28,7 @@ import com.sourcevolt.anticheatvolt.universal.warn.WarnManager;
 public class GlobalPlayerOfflineInventory extends AbstractInventory<CheckMenuOfflineHolder> {
 	
 	public GlobalPlayerOfflineInventory() {
-		super(NegativityInventory.GLOBAL_PLAYER_OFFLINE, CheckMenuOfflineHolder.class);
+		super(SourceAnticheatVoltInventory.GLOBAL_PLAYER_OFFLINE, CheckMenuOfflineHolder.class);
 	}
 
 	@Override
@@ -36,7 +36,7 @@ public class GlobalPlayerOfflineInventory extends AbstractInventory<CheckMenuOff
 		OfflinePlayer cible = (OfflinePlayer) args[0];
 		Inventory inv = Inventory.createInventory(Inventory.NAME_CHECK_MENU, 27, new CheckMenuOfflineHolder(cible));
 		InventoryUtils.fillInventory(inv, Inventory.EMPTY);
-		NegativityAccount account = NegativityAccount.get(cible.getUniqueId());
+		VoltAccount account = VoltAccount.get(cible.getUniqueId());
 		Minerate minerate = account.getMinerate();
 		/*int betterClick = account.getMostClicksPerSecond();
 		
@@ -94,15 +94,15 @@ public class GlobalPlayerOfflineInventory extends AbstractInventory<CheckMenuOff
 	public void manageInventory(InventoryClickEvent e, Material m, Player p, CheckMenuOfflineHolder nh) {
 		OfflinePlayer cible = nh.getCible();
 		if(m.equals(Materials.APPLE)) {
-			InventoryManager.open(NegativityInventory.SEE_REPORT, p, cible);
+			InventoryManager.open(SourceAnticheatVoltInventory.SEE_REPORT, p, cible);
 		} else if(m.equals(Materials.BEACON)) {
-			InventoryManager.open(NegativityInventory.WARN_SEE, p, cible);
+			InventoryManager.open(SourceAnticheatVoltInventory.WARN_SEE, p, cible);
 		} else if(m.equals(Materials.BOOK)) {
-			InventoryManager.open(NegativityInventory.SEE_PROOF, p, cible);
+			InventoryManager.open(SourceAnticheatVoltInventory.SEE_PROOF, p, cible);
 		} else if(m.equals(Materials.PAPER)) {
-			InventoryManager.open(NegativityInventory.ALERT_OFFLINE, p, cible);
+			InventoryManager.open(SourceAnticheatVoltInventory.ALERT_OFFLINE, p, cible);
 		} else if(m.equals(Materials.ANVIL)) {
-			InventoryManager.open(NegativityInventory.BAN, p, cible);
+			InventoryManager.open(SourceAnticheatVoltInventory.BAN, p, cible);
 		}
 	}
 }

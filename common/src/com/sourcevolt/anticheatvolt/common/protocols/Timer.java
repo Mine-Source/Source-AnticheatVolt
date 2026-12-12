@@ -7,12 +7,12 @@ import java.util.List;
 
 import com.sourcevolt.anticheatvolt.api.GameMode;
 import com.sourcevolt.anticheatvolt.api.entity.Player;
-import com.sourcevolt.anticheatvolt.api.events.negativity.PlayerPacketsClearEvent;
+import com.sourcevolt.anticheatvolt.api.events.anticheat.PlayerPacketsClearEvent;
 import com.sourcevolt.anticheatvolt.api.item.Materials;
 import com.sourcevolt.anticheatvolt.api.packets.PacketType;
 import com.sourcevolt.anticheatvolt.api.protocols.Check;
 import com.sourcevolt.anticheatvolt.common.protocols.data.TimerData;
-import com.sourcevolt.anticheatvolt.universal.Negativity;
+import com.sourcevolt.anticheatvolt.universal.SourceAnticheatVolt;
 import com.sourcevolt.anticheatvolt.universal.detections.Cheat;
 import com.sourcevolt.anticheatvolt.universal.detections.keys.CheatKeys;
 import com.sourcevolt.anticheatvolt.universal.report.ReportType;
@@ -41,23 +41,52 @@ public class Timer extends Cheat {
 			data.timerCount.remove(0);
 		else // loading seconds
 			return;
-		double sum = data.timerCount.stream().mapToInt(Integer::intValue).sum() / data.timerCount.size();
+		double sum = averagePacketsPerWindow(data.timerCount);
 		int variation = getConfig().getInt("max_variation");
 		Player p = e.getPlayer();
 		int MAX = (p.getGameMode().equals(GameMode.CREATIVE) ? 40 : 20);
 		int maxVariation = MAX + variation;
 		if(maxVariation > sum)// in min/max variations
 			return;
-		List<Integer> medianList = new ArrayList<>(data.timerCount);
-		medianList.sort(Comparator.naturalOrder());
-		int middle = medianList.size() / 2;
-		int medianValue = (medianList.size() % 2 == 1) ? medianList.get(middle) : (int) ((medianList.get(middle-1) + medianList.get(middle)) / 2.0);
+		double medianValue = medianPacketsPerWindow(data.timerCount);
 		if(medianValue < MAX + 3) // if only one time, and median is safe
 			return;
 		boolean medianRespect = maxVariation > medianValue;
 		int amount = (int) (sum - maxVariation);
-		Negativity.alertMod(ReportType.WARNING, p, this, UniversalUtils.parseInPorcent(100 - (p.getPing() / 100) - (medianRespect ? 15 : -10)), "packet",
+		SourceAnticheatVolt.alertMod(ReportType.WARNING, p, this, UniversalUtils.parseInPorcent(100 - (p.getPing() / 100) - (medianRespect ? 15 : -10)), "packet",
 				"Flying: " + flying + ", position: " + position + ", look: " + look + ", positionLook: " + positonLook + ", sum: " + sum + ", median: " + medianValue,
 				null, amount > 0 ? amount : 1);
+	}
+
+	static double averagePacketsPerWindow(List<Integer> counts) {
+		if (counts == null || counts.isEmpty()) {
+			return 0.0D;
+		}
+		long total = 0L;
+		int samples = 0;
+		for (Integer count : counts) {
+			if (count != null) {
+				total += count;
+				samples++;
+			}
+		}
+		return samples == 0 ? 0.0D : (double) total / samples;
+	}
+
+	static double medianPacketsPerWindow(List<Integer> counts) {
+		if (counts == null || counts.isEmpty()) {
+			return 0.0D;
+		}
+		List<Integer> sorted = new ArrayList<>(counts);
+		sorted.removeIf(java.util.Objects::isNull);
+		if (sorted.isEmpty()) {
+			return 0.0D;
+		}
+		sorted.sort(Comparator.naturalOrder());
+		int middle = sorted.size() / 2;
+		if ((sorted.size() & 1) == 1) {
+			return sorted.get(middle);
+		}
+		return (sorted.get(middle - 1) + (double) sorted.get(middle)) / 2.0D;
 	}
 }

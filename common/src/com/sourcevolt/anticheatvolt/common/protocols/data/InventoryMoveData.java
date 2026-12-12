@@ -1,6 +1,6 @@
 package com.sourcevolt.anticheatvolt.common.protocols.data;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.protocols.CheckData;
 
 public class InventoryMoveData extends CheckData {
@@ -9,7 +9,7 @@ public class InventoryMoveData extends CheckData {
 	public int timeSinceOpen = 0;
 	public boolean sprint, sneak, active;
 
-	public InventoryMoveData(NegativityPlayer np) {
+	public InventoryMoveData(VoltPlayer np) {
 		super(np);
 		reset();
 	}

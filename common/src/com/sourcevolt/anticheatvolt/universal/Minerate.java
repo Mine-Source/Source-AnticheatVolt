@@ -21,17 +21,17 @@ public class Minerate {
 	}
 
 	public Minerate(HashMap<MinerateType, Integer> mined, int fullMined) {
-		this.mined = mined;
+		this.mined = new HashMap<>(mined);
 		this.fullMined = fullMined;
 		// For old version, to don't produce NPE
 		for(MinerateType type : MinerateType.values())
-			mined.putIfAbsent(type, 0);
+			this.mined.putIfAbsent(type, 0);
 		nf = NumberFormat.getInstance();
 		nf.setMaximumFractionDigits(2);
 		nf.setMinimumFractionDigits(2);
 	}
 
-	public void setMine(MinerateType type, int value) {
+	public synchronized void setMine(MinerateType type, int value) {
 		mined.put(type, value);
 	}
 
@@ -42,7 +42,7 @@ public class Minerate {
 	 * @param type the type of the block
 	 * @param player the player that mined it
 	 */
-	public void addMine(MinerateType type, Player player) {
+	public synchronized void addMine(MinerateType type, Player player) {
 		fullMined++;
 		if(type == null)
 			return;
@@ -55,7 +55,7 @@ public class Minerate {
 	 * @param type the type
 	 * @return amount of fined type or null if never mined
 	 */
-	public Integer getMinerateType(MinerateType type) {
+	public synchronized Integer getMinerateType(MinerateType type) {
 		return mined.get(type);
 	}
 	
@@ -64,8 +64,8 @@ public class Minerate {
 	 * 
 	 * @return all mined types
 	 */
-	public HashMap<MinerateType, Integer> getMined() {
-		return mined;
+	public synchronized HashMap<MinerateType, Integer> getMined() {
+		return new HashMap<>(mined);
 	}
 
 	/**
@@ -73,11 +73,11 @@ public class Minerate {
 	 * 
 	 * @return mined blocks
 	 */
-	public int getFullMined() {
+	public synchronized int getFullMined() {
 		return fullMined;
 	}
 
-	public String[] getInventoryLoreString() {
+	public synchronized String[] getInventoryLoreString() {
 		String[] s = new String[MinerateType.values().length + 1];
 		s[0] = ChatColor.GRAY + "Full Mined: " + fullMined;
 		int i = 1;
@@ -87,7 +87,7 @@ public class Minerate {
 	}
 	
 	@Override
-	public String toString() {
+	public synchronized String toString() {
 		String s = "";
 		for(MinerateType m : mined.keySet()) {
 			if(s.equalsIgnoreCase(""))

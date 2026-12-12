@@ -1,82 +1,188 @@
-name: AnticheatVolt
-main: com.sourcevolt.anticheatvolt.spigot.SpigotNegativity
+name: SourceAnticheatVolt
+main: com.sourcevolt.anticheatvolt.spigot.SourceAnticheatVoltPaper
 version: ${version}
-authors: [Elikill58, RedNesto]
-description: Source AnticheatVolt - advanced anticheat for Paper 1.21+. Based on Negativity by Elikill58 and RedNesto.
+authors: [Mine-Source, Elikill58, RedNesto]
+description: Source AnticheatVolt anti-cheat for Paper 1.21+.
 api-version: '1.21'
-folia-supported: true
-softdepend: [ProtocolLib, Essentials, WorldGuard, AdvancedBan, LiteBans, ViaVersion, floodgate, Geyser-Spigot]
+softdepend: [ProtocolLib, Essentials, WorldGuard, AdvancedBan, LiteBans, ViaVersion]
 
 commands:
-  negativity:
-    description: See all informations about a player and start verif
-    permission: negativity.negativity
-    aliases: [neg, n]
-  nreport:
+  volt:
+    description: Source AnticheatVolt administration and player inspection
+    permission: volt.admin
+  volt-report:
     description: Report a player
-    permission: negativity.report
-    aliases: [report]
-  nban:
+    permission: volt.report
+  volt-ban:
     description: Ban a player
-    permission: negativity.ban
-  nunban:
+    permission: volt.ban
+  volt-unban:
     description: Unban a player
-    permission: negativity.unban
-  nkick:
+    permission: volt.unban
+  volt-kick:
     description: Kick a player
-    permission: negativity.kick
-  nmod:
-    description: Option for mod
-    permission: negativity.mod
-    aliases: [mod]
-  nlang:
+    permission: volt.kick
+  volt-mod:
+    description: Source AnticheatVolt moderation tools
+    permission: volt.mod
+  volt-lang:
     description: Language management
-    permission: negativity.lang
-    aliases: [lang]
-  nclearchat:
-    description: Clear chat of everyone
-    permission: negativity.chat.cleat
-    aliases: [clearchat]
-  nlockchat:
-    description: Lock chat for not-bypass people
-    permission: negativity.chat.lock
-    aliases: [lockchat]
-  nwarn:
+    permission: volt.lang
+  volt-clearchat:
+    description: Clear chat
+    permission: volt.chat.clear
+  volt-lockchat:
+    description: Lock chat for players without bypass
+    permission: volt.chat.lock
+  volt-warn:
     description: Warn a player
-    permission: negativity.warn
-    aliases: [warn]
+    permission: volt.warn
 
 permissions:
-  negativity.*:
-    description: Gives access to everything.
-    children:
-      negativity.negativity: true
-      negativity.report: true
-      negativity.ban: true
-      negativity.unban: true
-      negativity.kick: true
-      negativity.mod: true
-      negativity.verif: true
-      negativity.alert: true
-      negativity.mod: true
-      negativity.managecheat: true
-      negativity.reportwait: true
-      negativity.warn: true
-  negativity.negativity:
-    description: See all informations about a player and start verif
+  volt.*:
+    description: Source AnticheatVolt administrator permission group
     default: op
-  negativity.report:
+    children:
+      volt.admin: true
+      volt.check: true
+      volt.reload: true
+      volt.chat.lock_bypass: true
+      volt.report: true
+      volt.ban: true
+      volt.unban: true
+      volt.kick: true
+      volt.mod: true
+      volt.verif: true
+      volt.alert: true
+      volt.seereport: true
+      volt.reportwait: true
+      volt.managecheat: true
+      volt.warn: true
+      volt.lang: true
+      volt.chat.clear: true
+      volt.chat.lock: true
+      volt.bypass.*: true
+      volt.sanction.*: true
+      volt.report.*: true
+  volt.bypass.*:
+    description: Bypass individual Source AnticheatVolt checks
+    default: false
+    children:
+      volt.bypass.aimbot: true
+      volt.bypass.airjump: true
+      volt.bypass.airplace: true
+      volt.bypass.antiknockback: true
+      volt.bypass.antipotion: true
+      volt.bypass.autoclick: true
+      volt.bypass.autosteal: true
+      volt.bypass.chat: true
+      volt.bypass.critical: true
+      volt.bypass.elytrafly: true
+      volt.bypass.fastbow: true
+      volt.bypass.fasteat: true
+      volt.bypass.fastladder: true
+      volt.bypass.fastplace: true
+      volt.bypass.faststairs: true
+      volt.bypass.fly: true
+      volt.bypass.forcefield: true
+      volt.bypass.groundspoof: true
+      volt.bypass.incorrectpacket: true
+      volt.bypass.inventorymove: true
+      volt.bypass.jesus: true
+      volt.bypass.nofall: true
+      volt.bypass.nopitchlimit: true
+      volt.bypass.noslowdown: true
+      volt.bypass.noweb: true
+      volt.bypass.nuker: true
+      volt.bypass.pingspoof: true
+      volt.bypass.reach: true
+      volt.bypass.regen: true
+      volt.bypass.scaffold: true
+      volt.bypass.sneak: true
+      volt.bypass.speed: true
+      volt.bypass.spider: true
+      volt.bypass.step: true
+      volt.bypass.strafe: true
+      volt.bypass.superknockback: true
+      volt.bypass.timer: true
+      volt.bypass.xray: true
+  volt.report.*:
+    description: Access configured report categories
+    default: op
+    children:
+      volt.report.insult: true
+      volt.report.racism: true
+      volt.report.ping: true
+      volt.report.name: true
+      volt.report.cheat: true
+  volt.sanction.*:
+    description: Access configured sanction presets
+    default: op
+    children:
+      volt.sanction.ads: true
+      volt.sanction.racism: true
+      volt.sanction.dirty: true
+      volt.sanction.irl_threat: true
+      volt.sanction.cheat: true
+      volt.sanction.cheat_confession: true
+      volt.sanction.hack: true
+  volt.admin:
+    description: Use Source AnticheatVolt administration
+    default: op
+  volt.check:
+    description: Inspect player checks
+    default: op
+  volt.reload:
+    description: Reload Source AnticheatVolt
+    default: op
+  volt.alert:
+    description: Receive anti-cheat alerts
+    default: op
+  volt.seereport:
+    description: Receive player reports
+    default: op
+  volt.verif:
+    description: Start player verification
+    default: op
+  volt.managecheat:
+    description: Manage anti-cheat checks
+    default: op
+  volt.reportwait:
+    description: Bypass report cooldown
+    default: op
+  volt.chat.lock_bypass:
+    description: Bypass chat lock
+    default: op
+  volt.bypass.all:
+    description: Bypass all detections
+    default: false
+  volt.bypass.ban:
+    description: Bypass automatic bans
+    default: false
+  volt.report:
     description: Report a player
     default: op
-  negativity.ban:
+  volt.ban:
     description: Ban a player
     default: op
-  negativity.unban:
+  volt.unban:
     description: Unban a player
     default: op
-  negativity.kick:
+  volt.kick:
     description: Kick a player
     default: op
-  negativity.mod:
-    description: Option for mod
+  volt.mod:
+    description: Use moderation tools
+    default: op
+  volt.lang:
+    description: Manage language
+    default: op
+  volt.chat.clear:
+    description: Clear chat
+    default: op
+  volt.chat.lock:
+    description: Lock chat
+    default: op
+  volt.warn:
+    description: Warn a player
     default: op

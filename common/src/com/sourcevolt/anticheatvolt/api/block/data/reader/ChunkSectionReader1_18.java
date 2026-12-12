@@ -67,6 +67,7 @@ public class ChunkSectionReader1_18 {
         // Read palette
         if (bitsPerValue != GLOBAL_PALETTE_BITS) {
             final int paletteLength = serializer.readVarInt();
+            validatePaletteLength(type, bitsPerValue, paletteLength);
             palette = new PaletteImpl(type.size(), paletteLength);
             for (int i = 0; i < paletteLength; i++) {
                 palette.addId(serializer.readVarInt());
@@ -75,17 +76,34 @@ public class ChunkSectionReader1_18 {
             palette = new PaletteImpl(type.size());
         }
 
-        // Read values
+        // Read values. A short/empty array must never become a seemingly valid
+        // palette full of default indices; that would create a false world baseline.
         final long[] values = serializer.readLongArray();
-        if (values.length > 0) {
-            final int valuesPerLong = (char) (64 / bitsPerValue);
-            final int expectedLength = (type.size() + valuesPerLong - 1) / valuesPerLong;
-            if (values.length == expectedLength) { // Thanks, Hypixel
-            	ChunkSectionReaderUtils.iterateCompactArrayWithPadding(bitsPerValue, type.size(), values,
-                        bitsPerValue == GLOBAL_PALETTE_BITS ? palette::setIdAt : palette::setPaletteIndexAt);
-            }
-        }
+        validatePackedArrayLength(type, bitsPerValue, values.length);
+        ChunkSectionReaderUtils.iterateCompactArrayWithPadding(bitsPerValue, type.size(), values,
+                bitsPerValue == GLOBAL_PALETTE_BITS ? palette::setIdAt : palette::setPaletteIndexAt);
         return palette;
+    }
+
+    static void validatePaletteLength(PaletteType type, int bitsPerValue, int paletteLength) {
+        if (paletteLength < 1 || paletteLength > type.size()
+                || paletteLength > (1 << bitsPerValue)) {
+            throw new io.netty.handler.codec.DecoderException(
+                    "Invalid " + type + " palette length: " + paletteLength);
+        }
+    }
+
+    static void validatePackedArrayLength(PaletteType type, int bitsPerValue, int actualLength) {
+        if (bitsPerValue <= 0 || bitsPerValue > GLOBAL_PALETTE_BITS) {
+            throw new io.netty.handler.codec.DecoderException("Invalid palette bits per value: " + bitsPerValue);
+        }
+        int valuesPerLong = 64 / bitsPerValue;
+        int expectedLength = (type.size() + valuesPerLong - 1) / valuesPerLong;
+        if (actualLength != expectedLength) {
+            throw new io.netty.handler.codec.DecoderException(
+                    "Invalid " + type + " packed palette length: " + actualLength
+                            + " (expected " + expectedLength + ")");
+        }
     }
 
 }

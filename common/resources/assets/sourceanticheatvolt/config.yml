@@ -1,0 +1,753 @@
+###################################################################
+#                                                                 #
+#                       Source AnticheatVolt                     #
+#                         Maintained by Mine-Source              #
+#                                                                 #
+#             Documentation, support and issue tracking:         #
+#       https://github.com/Mine-Source/Source-AnticheatVolt       #
+#                                                                 #
+###################################################################
+
+plugin-messaging:
+  # Set the SAME random secret on this Paper backend and its Velocity proxy.
+  # Use at least 32 UTF-8 bytes. Keep it private; do not share it with players.
+  # Generate with: openssl rand -hex 32
+  # An empty value disables cross-server plugin messaging securely.
+  secret: ""
+
+log_alerts: true
+# If log alert in console
+log_alerts_in_console: true
+# If you want to log alert when the player will be kicked
+log_alert_with_kick: false
+tps_alert_stop: 19 # if you get less TPS then this value, all alert will be disabled
+# Don't send ping message to proxy, just let say there is Source AnticheatVolt on proxy
+use-proxy-force: false
+
+commands:
+  # Options to enable or disable commands
+  # Manage /volt-report
+  report: true
+  # Manage Mod command :
+  # Manage /volt-kick
+  kick: true
+  # Manage /volt-mod
+  mod: true
+  # Manage /volt-lang
+  lang: true
+  # Manage all commands about chat
+  chat:
+    # Enable the /clearchat command
+    clear: true
+    # Enable the /lockchat command
+    lock: true
+
+# The time between 2 /report
+# in milliseconds
+# -1 to disable
+time_between_report: 1000
+
+Database:
+  isActive: false
+  # To get the information. We use the player uuid to get the information.
+  # We get only what you write. We never add or remove something.
+  # We don't save your private information about your database
+  url: "127.0.0.1/myDb"
+  user: root
+  password: "myPassword"
+  type: "mysql"
+
+inventory:
+  alerts:
+    no_started_verif_cheat: false # Don't see if the player isn't analyse for this cheat
+    only_cheat_active: true # The cheat with an active detection
+  inv_freeze_active: true
+
+# This apply to absolutly ALL checks: cheats and special
+config_all:
+  # Config for bedrock users
+  bedrock:
+    disabled: false
+  # Config for java users
+  java:
+    disabled: false
+
+  # Options only available for cheats
+  cheats:
+    kick:
+      active: false
+    set_back:
+      active: false
+
+# Automatic enforcement remains staged off until each check is calibrated
+# against legitimate-play traces. This gates auto-kick, auto-ban and setback.
+punishments:
+  staged:
+    enabled: false
+
+# Shadow prediction collects Paper movement/input residuals for calibration only.
+# It never alerts or punishes. Keep disabled until live trace collection is planned.
+movement:
+  prediction:
+    shadow:
+      enabled: false
+
+# Bypass when you add effects
+#
+items:
+  #ITEM_NAME:
+  # when: WHEN_DISABLE_DETECTION
+  # cheats: CHEATS_DETECTION_DISABLED (it's the ID of the cheats like fly, speed)
+  #
+  # when available:
+  # always : disable when the player get it in their hand
+  # right_click : disable when the player right click
+  # left_click : disable when the player left click
+  # looking : disable when the player is looking a specific type
+  # below : disable according to the block below the player
+  #
+  COMPASS:
+    when: always
+    cheats: speed,fly
+
+# Configuration of the permissions subsystem. For more information
+# see https://github.com/Mine-Source/Source-AnticheatVolt/wiki/Permissions
+Permissions:
+  # The checker indicates if a player has a specific permission.
+  # By default only 'platform' is available
+  checker: platform
+  check:
+    default: "volt.check"
+  showAlert:
+    default: "volt.alert"
+  showReport:
+    default: "volt.seereport"
+  verif:
+    default: "volt.verif"
+  manageCheat:
+    default: "volt.managecheat"
+  reload:
+    default: "volt.reload"
+  report_wait:
+    default: "volt.reportwait"
+  report:
+    default: "volt.report"
+  ban:
+    default: "volt.ban"
+  unban:
+    default: "volt.unban"
+  mod:
+    default: "volt.mod"
+  lang:
+    default: "volt.lang"
+  chat:
+    clear:
+      default: "volt.chat.clear"
+    lock:
+      default: "volt.chat.lock"
+    lock_bypass:
+      default: "volt.chat.lock_bypass"
+  bypass:
+    active: false
+    ban:
+      # Bypass ban (auto and /volt-ban)
+      default: "volt.bypass.ban"
+    all:
+      default: "volt.bypass.all"
+    aimbot:
+      default: "volt.bypass.aimbot"
+    airjump:
+      default: "volt.bypass.airjump"
+    airplace:
+      default: "volt.bypass.airplace"
+    antiknockback:
+      default: "volt.bypass.antiknockback"
+    antipotion:
+      default: "volt.bypass.antipotion"
+    autoclick:
+      default: "volt.bypass.autoclick"
+    autosteal:
+      default: "volt.bypass.autosteal"
+    blink:
+      default: "volt.bypass.blink"
+    chat:
+      default: "volt.bypass.chat"
+    critical:
+      default: "volt.bypass.critical"
+    elytrafly:
+      default: "volt.bypass.elytrafly"
+    fastbow:
+      default: "volt.bypass.fastbow"
+    fasteat:
+      default: "volt.bypass.fasteat"
+    fastladder:
+      default: "volt.bypass.fastladder"
+    fastplace:
+      default: "volt.bypass.fastplace"
+    faststairs:
+      default: "volt.bypass.faststairs"
+    fly:
+      default: "volt.bypass.fly"
+    forcefield:
+      default: "volt.bypass.forcefield"
+    groundspoof:
+      default: "volt.bypass.groundspoof"
+    incorrectpacket:
+      default: "volt.bypass.incorrectpacket"
+    inventorymove:
+      default: "volt.bypass.inventorymove"
+    jesus:
+      default: "volt.bypass.jesus"
+    nofall:
+      default: "volt.bypass.nofall"
+    nopitchlimit:
+      default: "volt.bypass.nopitchlimit"
+    noslowdown:
+      default: "volt.bypass.noslowdown"
+    noweb:
+      default: "volt.bypass.noweb"
+    nuker:
+      default: "volt.bypass.nuker"
+    pingspoof:
+      default: "volt.bypass.pingspoof"
+    reach:
+      default: "volt.bypass.reach"
+    regen:
+      default: "volt.bypass.regen"
+    scaffold:
+      default: "volt.bypass.scaffold"
+    sneak:
+      default: "volt.bypass.sneak"
+    speed:
+      default: "volt.bypass.speed"
+    spider:
+      default: "volt.bypass.spider"
+    step:
+      default: "volt.bypass.step"
+    strafe:
+      default: "volt.bypass.strafe"
+    superknockback:
+      default: "volt.bypass.superknockback"
+    timer:
+      default: "volt.bypass.timer"
+    xray:
+      default: "volt.bypass.xray"
+
+Translation:
+  active: false # enable or disable the translation
+  lang_available:
+  - ar_EG
+  - cs_CZ
+  - de_DE
+  - en_GB
+  - en_US
+  - es_ES
+  - fr_FR
+  - hu_HU
+  - it_IT
+  - id_ID
+  - ja_JP
+  - ko_KR
+  - nl_NL
+  - no_NO
+  - pl_PL
+  - pt_BR
+  - ro_RO
+  - ru_RU
+  - sq_SQ
+  - sv_SV
+  - th_TH
+  - tr_TR
+  - vi_VN
+  - zh_CN
+  default: en_US
+  # The provider used to get translated messages, useful if you want to customize the way Source AnticheatVolt gets its messages.
+  # The only one available out-of-the-box is "platform".
+  provider: platform
+
+report:
+  spam:
+    # Name of report (which is also used as reason)
+    name: "&6Spam/Link"
+    # the material in inventory
+    material: YELLOW_BANNER
+    # the slot of item in inventory
+    slot: 0
+    # the message sent to player when report player
+    message: "&6%name% &ahave been reported for %reason%"
+    # "permission" is not necessary. If you don't set it, everyone will be able to use it.
+  insult:
+    name: "&cInsult"
+    material: RED_BANNER
+    slot: 1
+    message: "&6%name% &ahave been reported for %reason%"
+    permission: "volt.report.insult"
+  racism:
+    name: "&cRacism"
+    material: RED_BANNER
+    slot: 2
+    message: "&6%name% &ahave been reported for %reason%"
+    permission: "volt.report.racism"
+  high_ping:
+    name: "&4High ping"
+    material: BLACK_BANNER
+    slot: 9
+    message: "&6%name% &ahave been reported for %reason%"
+    permission: "volt.report.ping"
+  wrong_name:
+    name: "&4Wrong name"
+    material: BLACK_BANNER
+    slot: 10
+    message: "&6%name% &ahave been reported for %reason%"
+    permission: "volt.report.name"
+  cheat:
+    name: "&4Cheat"
+    material: BLACK_BANNER
+    slot: 11
+    message: "&6%name% &ahave been reported for %reason%"
+    permission: "volt.report.cheat"
+
+
+kicks:
+  spam:
+    # Name of report (which is also used as reason)
+    name: "&6Spam/Link"
+    # the material in inventory
+    material: YELLOW_BANNER
+    # the slot of item in inventory
+    slot: 0
+    # the message sent to player which use the inventory
+    message: "&6%name% &ahave been kicked for %reason%"
+    # the command to run when mod click on the item
+    command: "volt-kick %name% Spam"
+    # "permission" is not necessary. If you don't set it, everyone will be able to use it.
+  insult:
+    name: "&cInsult"
+    material: ORANGE_BANNER
+    slot: 1
+    message: "&6%name% &ahave been kicked for %reason%"
+    command: "volt-kick %name% Insult"
+    permission: "volt.report.insult"
+  invalid_name:
+    name: "&cInvalid Name"
+    material: RED_BANNER
+    slot: 2
+    message: "&6%name% &ahave been kicked for %reason%"
+    command: "volt-kick %name% Invalid Name"
+    permission: "volt.report.insult"
+
+alert:
+  show:
+    # Available types :
+    # instant: instantly send alerts
+    # time: the value (in milliseconds) corresponds to the time between 2 alerts. Use '-1' to send messages instantly
+    # amount: the value is the amount of required alerts of one cheat to send the message.
+    type: "time"
+    # The value according to the type.
+    value: 1000
+  
+  # To run command when someone get alert
+  command:
+    active: false
+    # Cooldown in milliseconds between 2 call of commands (time for each player)
+    cooldown: 0
+    # Reliability need to run command
+    reliability_need: 80
+    # Available arguments:
+    # %name% : Name of player who cheat
+    # %uuid% : UUID of player who cheat
+    # %report_type% : Type of detected cheat (Know if Source AnticheatVolt consider it as Warning or Violation)
+    # %cheat_key% : Cheat key (like "nofall") : You cannot edit it
+    # %cheat_name% : Cheat name (like "NoFall") : You can edit it just below
+    # %reliability% : Reliability of the alert
+    run:
+    - "mycommand %name% %cheat_key% %reliability%"
+
+
+# Accounts hold player-specific data of the plugin, like their language and alerts count.
+accounts:
+  storage:
+    # The ID of the storage to use.
+    #
+    # The following are available out-of-the-box:
+    # - file : stored in files under ./plugins/Source AnticheatVolt/user/
+    # - database : uses a database
+    # Defaults to "file"
+    id: "file"
+
+# Proofs lines that are containing all informations generated by the check
+proofs:
+  storage:
+    # The ID of the storage to use.
+    #
+    # The following are available out-of-the-box:
+    # - file : stored in files under ./plugins/Source AnticheatVolt/user/proof
+    # - database : uses a database
+    # Defaults to "file"
+    id: "file"
+
+# A verification is used to monitor a player's activity.
+verif:
+  # The default duration of a verification, in ticks (20 ticks = 1 second)
+  time: 200
+  # If true, mutes alerts a player generates when it is being verified
+  # Alerts for a specific cheat can be forcibly muted by setting cheats.<cheat>.check_in_verif to false
+  disable_alert_on_verif: false
+
+  storage:
+    # The ID of the storage to use.
+    #
+    # The following are available out-of-the-box:
+    # - file : stored in files under ./plugins/Source AnticheatVolt/verif/
+    # - database : uses a database
+    # Defaults to "file"
+    id: "file"
+
+region-bypass:
+  enabled: false
+  1:
+    # You need WorldGuard for the region
+    regions:
+    - "spawn"
+    # Default worlds names (or Multiverse names)
+    worlds:
+    - "world_the_end"
+    # the cheats keys
+    cheats:
+    - "fly"
+
+# Manage webhook
+webhooks:
+  enable: false
+  hook:
+    discord-example:
+      # You can disable each webhook one by one
+      enabled: true
+      # Type of webhook
+      type: "discord"
+      # register the webhook URL used by Source AnticheatVolt
+      url: "https://discord.com/api/webhooks/theRestOfDiscordUrl"
+      # Cooldown between each message if cooldown/message not configurated
+      cooldown: 1000
+      # Configure messages presentation
+      # If you don't set one of them, it will get the default configuration
+      #
+      # Placeholders available everywhere :
+      # %name% : Name of the player which procude the message
+      # %uuid% : UUID of the player which procude the message
+      # %ip% : IP of the player which produce the message
+      # %date% : Date when the player procude the message
+      # %sender% : The sender of the message (such as banner or reporter)
+      # %ping% : The ping of the player
+      # %world% : The world of the player
+      # %server_name% : The name of the server where the player is
+      # %server_version% : Version of the server
+      # %player_version% : Version of the player
+      # %tps% : Actual server TPS
+      # 
+      messages:
+        # Configure discord webhook message for ban.
+        #
+        # Placeholders available :
+        # %cheat% : the cheat name
+        # %amount% : Amount of alert made by player
+        # %reliability% : Reliability of the cheat
+        alert:
+          enabled: true
+          # The name which will send the message
+          username: "Source AnticheatVolt Alert"
+          # The content of the message
+          content: ""
+          # The URL of the message avatar
+          avatar_url: ""
+          # Now let's configure embed message (the section with black background)
+          embed:
+            # Color of the embed (used with the line on the left)
+            # More informations: https://docs.oracle.com/javase/7/docs/api/java/awt/Color.html
+            color: "65280"
+            # The embed title
+            title: "Source AnticheatVolt Alert"
+            # Main description
+            description:
+            - "%name% seems to use :"
+            - "-  %cheat% %amount%x (Reliability: %reliability%%)"
+            # All fields.
+            # There is 3 fields per line MAX.
+            # Else, they will automatically be on the next line.
+            fields:
+              1:
+                # The key which will be at top of field (and bold)
+                key: "Player Name"
+                # The value of the field
+                value: "%name%"
+                # If the field is inline
+                inline: true
+              2:
+                key: "Ping"
+                value: "%ping% ms"
+                inline: true
+              3:
+                key: "Version"
+                value: "%player_version%"
+                inline: true
+              4:
+                key: "World"
+                value: "%world%"
+                inline: true
+              5:
+                key: "Server Name"
+                value: "%server_name%"
+                inline: true
+              6:
+                key: "Server TPS"
+                value: "%tps%"
+                inline: true
+              7:
+                key: "Player UUID"
+                value: "%uuid%"
+                inline: false
+            # Thumbnail of the message
+            thumbnail: ""
+            # The footer of the message
+            footer:
+              name: "Source AnticheatVolt - %date%"
+              link: ""
+            # Author details of the message
+            author:
+              name: ""
+              link: "https://github.com/Mine-Source/Source-AnticheatVolt"
+              icon: ""
+        # Configure discord webhook message for ban.
+        #
+        # Placeholders available :
+        # %name% : Name of the banned player
+        # %uuid% : UUID of the banned player
+        # %date% : Date when the player have been banned
+        # %reason% : Reason of the ban
+        ban:
+          enabled: true
+          # The name which will send the message
+          username: "Source AnticheatVolt"
+          # The content of the message (at top of embed).
+          content: ""
+          # The content of the message (at top of embed). Sent only at first webhook. Can be used to tag role or user
+          content_first: "A new cheater is here: %name%"
+          # The URL of the message avatar
+          avatar_url: ""
+          # Now let's configure embed message (the section with black background)
+          embed:
+            # Color of the embed (used with the line on the left)
+            color: "red"
+            # The embed title
+            title: "Ban"
+            # Main description
+            description: "%name% have been banned by %sender% for %reason%"
+            # All fields.
+            # There is 3 fields per line MAX.
+            # Else, they will automatically be on the next line.
+            fields:
+              1:
+                # The key which will be at top of field (and bold)
+                key: "Player name"
+                # The value of the field
+                value: "%name%"
+                # If the field is inline
+                inline: true
+              2:
+                key: "Player UUID"
+                value: "%uuid%"
+                inline: true
+            # Thumbnail of the message
+            thumbnail: ""
+            # The footer of the message
+            footer:
+              name: "Source AnticheatVolt - %date%"
+              link: ""
+            # Author details of the message
+            author:
+              name: "Source AnticheatVolt"
+              link: "https://github.com/Mine-Source/Source-AnticheatVolt"
+              icon: ""
+        # Configure discord webhook message for kick.
+        #
+        # Placeholders available :
+        # %reason% : Name of the banned player
+        kick:
+          enabled: true
+          # The name which will send the message
+          username: "Source AnticheatVolt"
+          # The content of the message
+          content: ""
+          # The URL of the message avatar
+          avatar_url: ""
+          # Now let's configure embed message (the section with black background)
+          embed:
+            # Color of the embed (used with the line on the left)
+            color: "blue"
+            # The embed title
+            title: "Kick"
+            # Main description
+            description: "%name% have been kicked by %sender% for %reason%"
+            # All fields.
+            # There is 3 fields per line MAX.
+            # Else, they will automatically be on the next line.
+            fields:
+              1:
+                # The key which will be at top of field (and bold)
+                key: "Player name"
+                # The value of the field
+                value: "%name%"
+                # If the field is inline
+                inline: true
+              2:
+                key: "Player UUID"
+                value: "%uuid%"
+                inline: true
+            # Thumbnail of the message
+            thumbnail: ""
+            # The footer of the message
+            footer:
+              name: "Source AnticheatVolt - %date%"
+              link: ""
+            # Author details of the message
+            author:
+              name: "Source AnticheatVolt"
+              link: "https://github.com/Mine-Source/Source-AnticheatVolt"
+              icon: ""
+        # Configure discord webhook message for report.
+        #
+        # Placeholders available :
+        # %reason% : Name of the banned player
+        report:
+          enabled: true
+          # The name which will send the message
+          username: "Source AnticheatVolt"
+          # The content of the message
+          content: ""
+          # The URL of the message avatar
+          avatar_url: ""
+          # Now let's configure embed message (the section with black background)
+          embed:
+            # Color of the embed (used with the line on the left)
+            color: "red"
+            # The embed title
+            title: "Report"
+            # Main description
+            description: "%name% have been reported by %sender% for %reason%"
+            # All fields.
+            # There is 3 fields per line MAX.
+            # Else, they will automatically be on the next line.
+            fields:
+              1:
+                # The key which will be at top of field (and bold)
+                key: "Player name"
+                # The value of the field
+                value: "%name%"
+                # If the field is inline
+                inline: true
+              2:
+                key: "Player UUID"
+                value: "%uuid%"
+                inline: true
+            # Thumbnail of the message
+            thumbnail: ""
+            # The footer of the message
+            footer:
+              name: "Source AnticheatVolt - %date%"
+              link: ""
+            # Author details of the message
+            author:
+              name: "Source AnticheatVolt"
+              link: "https://github.com/Mine-Source/Source-AnticheatVolt"
+              icon: ""
+        # Configure discord webhook message for warn.
+        #
+        # Placeholders available :
+        # %reason% : Name of the warned player
+        warn:
+          enabled: true
+          # The name which will send the message
+          username: "Source AnticheatVolt"
+          # The content of the message
+          content: ""
+          # The URL of the message avatar
+          avatar_url: ""
+          # Now let's configure embed message (the section with black background)
+          embed:
+            # Color of the embed (used with the line on the left)
+            color: "red"
+            # The embed title
+            title: "Warn"
+            # Main description
+            description: "%name% have been warned by %sender% for %reason%"
+            # All fields.
+            # There is 3 fields per line MAX.
+            # Else, they will automatically be on the next line.
+            fields:
+              1:
+                # The key which will be at top of field (and bold)
+                key: "Player name"
+                # The value of the field
+                value: "%name%"
+                # If the field is inline
+                inline: true
+              2:
+                key: "Player UUID"
+                value: "%uuid%"
+                inline: true
+            # Thumbnail of the message
+            thumbnail: ""
+            # The footer of the message
+            footer:
+              name: "Source AnticheatVolt - %date%"
+              link: ""
+            # Author details of the message
+            author:
+              name: "Source AnticheatVolt"
+              link: "https://github.com/Mine-Source/Source-AnticheatVolt"
+              icon: ""
+
+    telegram-example:
+      # You can disable each webhook one by one
+      enabled: true
+      # Type of webhook
+      type: "telegram"
+      # The token of the bot like "app_id:app_hash"
+      token: "my:token"
+      # The chat ID. Can be given by the bot @raw_data_bot
+      chat_id: "my chat id"
+      # Cooldown between each message
+      cooldown: 1000
+      # Configure messages presentation
+      # If you don't set one of them, it will get the default configuration
+      #
+      # Placeholders available everywhere :
+      # %name% : Name of the player which procude the message
+      # %uuid% : UUID of the player which procude the message
+      # %ip% : IP of the player which produce the message
+      # %date% : Date when the player procude the message
+      # %sender% : The sender of the message (such as banner or reporter)
+      # %ping% : The ping of the player
+      # %world% : The world of the player
+      # %server_name% : The name of the server where the player is
+      # %server_version% : Version of the server
+      # %player_version% : Version of the player
+      # %tps% : Actual server TPS
+      # 
+      messages:
+        # Configure discord webhook message for ban.
+        #
+        # Placeholders available :
+        # %cheat% : the cheat name
+        # %amount% : Amount of alert made by player
+        # %reliability% : Reliability of the cheat
+        alert:
+          enabled: true
+          header:
+          - "--------- **Source AnticheatVolt** ---------"
+          - ""
+          # The line with "cheat" will be duplicated for each alert
+          per-player:
+          - "%name% (%ping% ms) on %server_name% seems to use:"
+          - "  - %cheat% %amount%x (Reliability: %reliability%%)"
+          footer: []

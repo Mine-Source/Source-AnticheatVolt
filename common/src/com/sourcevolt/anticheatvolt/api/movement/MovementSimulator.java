@@ -1,0 +1,222 @@
+package com.sourcevolt.anticheatvolt.api.movement;
+
+/**
+ * Deterministic, platform-independent movement integrator.
+ *
+ * <p>This is a prediction primitive, not a claim of bit-for-bit vanilla parity.
+ * Server-specific inputs (surface friction, potion modifiers, fluids, vehicle
+ * state and collision results) must be supplied from an authoritative snapshot.
+ * It never reads Bukkit state and is safe to run in isolated tests.</p>
+ */
+public final class MovementSimulator {
+
+    private MovementSimulator() {
+    }
+
+    public static StepResult step(State state, Input input, Environment environment, Config config,
+                                  CollisionResolver collisionResolver) {
+        require(state, input, environment, config);
+        if (collisionResolver == null) {
+            throw new IllegalArgumentException("Collision resolver cannot be null");
+        }
+
+        double vx = state.velocity.x;
+        double vy = state.velocity.y;
+        double vz = state.velocity.z;
+
+        if (environment.climbing) {
+            vx = clamp(vx, -config.climbHorizontalLimit, config.climbHorizontalLimit);
+            vz = clamp(vz, -config.climbHorizontalLimit, config.climbHorizontalLimit);
+            vy = clamp(vy, -config.climbVerticalLimit, config.climbVerticalLimit);
+        } else {
+            // Vanilla horizontal drag is block slipperiness multiplied by 0.91.
+            double friction = environment.onGround
+                    ? config.groundFriction * environment.surfaceFriction
+                    : config.airDrag;
+            friction = clamp(friction, 0.0D, 1.0D);
+            vx *= friction;
+            vz *= friction;
+
+            double forward = clamp(input.forward, -1.0D, 1.0D);
+            double strafe = clamp(input.strafe, -1.0D, 1.0D);
+            double magnitude = Math.sqrt(forward * forward + strafe * strafe);
+            if (magnitude > 1.0D) {
+                forward /= magnitude;
+                strafe /= magnitude;
+            }
+
+            double radians = Math.toRadians(input.yaw);
+            double sin = Math.sin(radians);
+            double cos = Math.cos(radians);
+            double moveX = strafe * cos - forward * sin;
+            double moveZ = forward * cos + strafe * sin;
+            double modifier = config.movementSpeed
+                    * (input.sprinting ? config.sprintMultiplier : 1.0D)
+                    * (input.sneaking ? config.sneakMultiplier : 1.0D)
+                    * (environment.inWater ? config.waterSpeedMultiplier : 1.0D);
+            // Ground acceleration is normalized by the current surface friction.
+            // 0.16277136 / (slipperiness * 0.91)^3 yields the vanilla ground
+            // acceleration factor for the player's movement-speed attribute.
+            double surfaceDrag = Math.max(0.1D, environment.surfaceFriction * 0.91D);
+            double groundFactor = 0.16277136D / (surfaceDrag * surfaceDrag * surfaceDrag);
+            double acceleration = environment.onGround
+                    ? config.groundAcceleration * groundFactor : config.airAcceleration;
+            vx += moveX * modifier * acceleration;
+            vz += moveZ * modifier * acceleration;
+
+            if (input.jump && environment.onGround && !environment.inWater) {
+                vy = config.jumpVelocity + Math.max(0, input.jumpBoostAmplifier + 1) * config.jumpBoostPerLevel;
+                // Vanilla adds a horizontal impulse in the facing direction on sprint-jump.
+                if (input.sprinting) {
+                    vx -= Math.sin(radians) * 0.2D;
+                    vz += Math.cos(radians) * 0.2D;
+                }
+            } else if (environment.inWater) {
+                vy += input.jump ? config.waterJumpAcceleration : 0.0D;
+                vy *= config.waterVerticalDrag;
+            } else {
+                vy = (vy - config.gravity) * config.verticalDrag;
+            }
+        }
+
+        Vec3 requested = new Vec3(vx, vy, vz);
+        CollisionResult collision = collisionResolver.resolve(state.position, requested, environment);
+        if (collision == null || collision.actualDelta == null) {
+            throw new IllegalStateException("Collision resolver returned no result");
+        }
+        Vec3 actual = collision.actualDelta;
+        Vec3 nextVelocity = new Vec3(
+                collision.collidedX ? 0.0D : vx,
+                collision.collidedY ? 0.0D : vy,
+                collision.collidedZ ? 0.0D : vz);
+        State next = new State(state.position.add(actual), nextVelocity, collision.onGround, state.tick + 1L);
+        return new StepResult(next, requested, actual, collision);
+    }
+
+    private static void require(State state, Input input, Environment environment, Config config) {
+        if (state == null || input == null || environment == null || config == null) {
+            throw new IllegalArgumentException("Movement inputs cannot be null");
+        }
+        if (state.tick < 0 || !state.position.isFinite() || !state.velocity.isFinite()
+                || !Double.isFinite(input.forward) || !Double.isFinite(input.strafe)
+                || !Double.isFinite(input.yaw) || !Double.isFinite(environment.surfaceFriction)
+                || environment.surfaceFriction < 0.0D || environment.surfaceFriction > 1.2D
+                || input.jumpBoostAmplifier < -1 || input.jumpBoostAmplifier > 255 || !config.isValid()) {
+            throw new IllegalArgumentException("Movement snapshot contains invalid values");
+        }
+    }
+
+    private static double clamp(double value, double min, double max) {
+        return Math.max(min, Math.min(max, value));
+    }
+
+    public interface CollisionResolver {
+        CollisionResult resolve(Vec3 position, Vec3 requestedDelta, Environment environment);
+    }
+
+    public static final CollisionResolver NO_COLLISION = (position, delta, environment) ->
+            new CollisionResult(delta, false, false, false, false);
+
+    public static final class Vec3 {
+        public final double x, y, z;
+        public Vec3(double x, double y, double z) {
+            if (!Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(z)) {
+                throw new IllegalArgumentException("Vector must be finite");
+            }
+            this.x = x; this.y = y; this.z = z;
+        }
+        public Vec3 add(Vec3 other) { return new Vec3(x + other.x, y + other.y, z + other.z); }
+        public boolean isFinite() { return Double.isFinite(x) && Double.isFinite(y) && Double.isFinite(z); }
+    }
+
+    public static final class State {
+        public final Vec3 position, velocity;
+        public final boolean onGround;
+        public final long tick;
+        public State(Vec3 position, Vec3 velocity, boolean onGround, long tick) {
+            if (position == null || velocity == null || tick < 0) throw new IllegalArgumentException("Invalid state");
+            this.position = position; this.velocity = velocity; this.onGround = onGround; this.tick = tick;
+        }
+    }
+
+    public static final class Input {
+        public final double forward, strafe, yaw;
+        public final boolean jump, sprinting, sneaking;
+        public final int jumpBoostAmplifier;
+        public Input(double forward, double strafe, double yaw, boolean jump, boolean sprinting,
+                     boolean sneaking, int jumpBoostAmplifier) {
+            this.forward = forward; this.strafe = strafe; this.yaw = yaw;
+            this.jump = jump; this.sprinting = sprinting; this.sneaking = sneaking;
+            this.jumpBoostAmplifier = jumpBoostAmplifier;
+        }
+        public static Input idle(float yaw) { return new Input(0, 0, yaw, false, false, false, -1); }
+    }
+
+    public static final class Environment {
+        public final boolean onGround, inWater, climbing;
+        public final double surfaceFriction;
+        public Environment(boolean onGround, boolean inWater, boolean climbing, double surfaceFriction) {
+            this.onGround = onGround; this.inWater = inWater; this.climbing = climbing;
+            this.surfaceFriction = surfaceFriction;
+        }
+        public static Environment air() { return new Environment(false, false, false, 0.6D); }
+    }
+
+    public static final class CollisionResult {
+        public final Vec3 actualDelta;
+        public final boolean collidedX, collidedY, collidedZ, onGround;
+        public CollisionResult(Vec3 actualDelta, boolean collidedX, boolean collidedY,
+                               boolean collidedZ, boolean onGround) {
+            if (actualDelta == null || !actualDelta.isFinite()) throw new IllegalArgumentException("Invalid collision delta");
+            this.actualDelta = actualDelta; this.collidedX = collidedX; this.collidedY = collidedY;
+            this.collidedZ = collidedZ; this.onGround = onGround;
+        }
+    }
+
+    public static final class StepResult {
+        public final State state;
+        public final Vec3 requestedDelta, actualDelta;
+        public final CollisionResult collision;
+        private StepResult(State state, Vec3 requestedDelta, Vec3 actualDelta, CollisionResult collision) {
+            this.state = state; this.requestedDelta = requestedDelta;
+            this.actualDelta = actualDelta; this.collision = collision;
+        }
+    }
+
+    public static final class Config {
+        public final double gravity, verticalDrag, airDrag, groundFriction;
+        public final double movementSpeed, groundAcceleration, airAcceleration;
+        public final double sprintMultiplier, sneakMultiplier, jumpVelocity, jumpBoostPerLevel;
+        public final double waterSpeedMultiplier, waterVerticalDrag, waterJumpAcceleration;
+        public final double climbHorizontalLimit, climbVerticalLimit;
+
+        public Config(double gravity, double verticalDrag, double airDrag, double groundFriction,
+                      double movementSpeed, double groundAcceleration, double airAcceleration,
+                      double sprintMultiplier, double sneakMultiplier, double jumpVelocity,
+                      double jumpBoostPerLevel, double waterSpeedMultiplier, double waterVerticalDrag,
+                      double waterJumpAcceleration, double climbHorizontalLimit, double climbVerticalLimit) {
+            this.gravity = gravity; this.verticalDrag = verticalDrag; this.airDrag = airDrag;
+            this.groundFriction = groundFriction; this.movementSpeed = movementSpeed;
+            this.groundAcceleration = groundAcceleration; this.airAcceleration = airAcceleration;
+            this.sprintMultiplier = sprintMultiplier; this.sneakMultiplier = sneakMultiplier;
+            this.jumpVelocity = jumpVelocity; this.jumpBoostPerLevel = jumpBoostPerLevel;
+            this.waterSpeedMultiplier = waterSpeedMultiplier; this.waterVerticalDrag = waterVerticalDrag;
+            this.waterJumpAcceleration = waterJumpAcceleration;
+            this.climbHorizontalLimit = climbHorizontalLimit; this.climbVerticalLimit = climbVerticalLimit;
+        }
+
+        public static Config baseline() {
+            return new Config(0.08D, 0.98D, 0.91D, 0.91D, 0.1D, 1.0D, 0.02D,
+                    1.3D, 0.3D, 0.42D, 0.1D, 0.2D, 0.8D, 0.04D, 0.15D, 0.2D);
+        }
+
+        private boolean isValid() {
+            double[] values = { gravity, verticalDrag, airDrag, groundFriction, movementSpeed,
+                    groundAcceleration, airAcceleration, sprintMultiplier, sneakMultiplier, jumpVelocity,
+                    jumpBoostPerLevel, waterSpeedMultiplier, waterVerticalDrag, waterJumpAcceleration,
+                    climbHorizontalLimit, climbVerticalLimit };
+            for (double value : values) if (!Double.isFinite(value) || value < 0.0D || value > 10.0D) return false;
+            return true;
+        }
+    }
+}

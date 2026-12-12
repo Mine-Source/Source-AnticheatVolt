@@ -1,9 +1,9 @@
 package com.sourcevolt.anticheatvolt.common.inventories.holders.admin.detections;
 
-import com.sourcevolt.anticheatvolt.api.inventory.NegativityHolder;
+import com.sourcevolt.anticheatvolt.api.inventory.VoltHolder;
 import com.sourcevolt.anticheatvolt.universal.detections.Special;
 
-public class OneSpecialHolder extends NegativityHolder {
+public class OneSpecialHolder extends VoltHolder {
 
 	private final Special c;
 

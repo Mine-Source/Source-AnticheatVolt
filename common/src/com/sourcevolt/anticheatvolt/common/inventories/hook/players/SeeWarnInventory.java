@@ -22,7 +22,7 @@ import com.sourcevolt.anticheatvolt.universal.warn.WarnManager;
 public class SeeWarnInventory extends AbstractInventory<SeeWarnHolder> {
 
 	public SeeWarnInventory() {
-		super(NegativityInventory.WARN_SEE, SeeWarnHolder.class);
+		super(SourceAnticheatVoltInventory.WARN_SEE, SeeWarnHolder.class);
 	}
 
 	@Override
@@ -82,9 +82,9 @@ public class SeeWarnInventory extends AbstractInventory<SeeWarnHolder> {
 		} else if (m.equals(Materials.ARROW)) {
 			if (e.getSlot() == 7) {
 				if (nh.getCible() instanceof Player)
-					InventoryManager.open(NegativityInventory.GLOBAL_PLAYER, p, nh.getCible());
+					InventoryManager.open(SourceAnticheatVoltInventory.GLOBAL_PLAYER, p, nh.getCible());
 				else
-					InventoryManager.open(NegativityInventory.GLOBAL_PLAYER_OFFLINE, p, nh.getCible());
+					InventoryManager.open(SourceAnticheatVoltInventory.GLOBAL_PLAYER_OFFLINE, p, nh.getCible());
 			} else if (e.getSlot() == 3)
 				openInventory(p, nh.getCible(), nh.getPage() - 1);
 			else

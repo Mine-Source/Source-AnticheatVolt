@@ -1,11 +1,11 @@
 package com.sourcevolt.anticheatvolt.common.protocols;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.block.Block;
 import com.sourcevolt.anticheatvolt.api.entity.Player;
 import com.sourcevolt.anticheatvolt.api.events.Listeners;
 import com.sourcevolt.anticheatvolt.api.events.block.BlockBreakEvent;
-import com.sourcevolt.anticheatvolt.api.events.negativity.PlayerPacketsClearEvent;
+import com.sourcevolt.anticheatvolt.api.events.anticheat.PlayerPacketsClearEvent;
 import com.sourcevolt.anticheatvolt.api.item.Materials;
 import com.sourcevolt.anticheatvolt.api.packets.PacketType;
 import com.sourcevolt.anticheatvolt.api.potion.PotionEffectType;
@@ -13,7 +13,7 @@ import com.sourcevolt.anticheatvolt.api.protocols.Check;
 import com.sourcevolt.anticheatvolt.api.protocols.CheckConditions;
 import com.sourcevolt.anticheatvolt.api.utils.ItemUtils;
 import com.sourcevolt.anticheatvolt.common.protocols.data.NukerData;
-import com.sourcevolt.anticheatvolt.universal.Negativity;
+import com.sourcevolt.anticheatvolt.universal.SourceAnticheatVolt;
 import com.sourcevolt.anticheatvolt.universal.detections.Cheat;
 import com.sourcevolt.anticheatvolt.universal.detections.keys.CheatKeys;
 import com.sourcevolt.anticheatvolt.universal.report.ReportType;
@@ -26,7 +26,7 @@ public class Nuker extends Cheat implements Listeners {
 	}
 
 	@Check(name = "time", description = "Time between 2 block break", conditions = { CheckConditions.SURVIVAL, CheckConditions.NO_FLY })
-	public void onBlockBreakTime(BlockBreakEvent e, NegativityPlayer np, NukerData data) {
+	public void onBlockBreakTime(BlockBreakEvent e, VoltPlayer np, NukerData data) {
 		Player p = e.getPlayer();
 		Block b = e.getBlock();
 		if (p.hasPotionEffect(PotionEffectType.HASTE) || b == null || !b.getType().isSolid() || isInstantBlock(b.getType().getId()))
@@ -37,7 +37,7 @@ public class Nuker extends Cheat implements Listeners {
 		} else // too old
 			data.ticks.clear();
 		if (data.ticks.size() >= 2 && data.ticks.stream().mapToDouble(a -> a).average().orElse(0.0) <= getConfig().getInt("checks.time.time_ticks", 4) && !ItemUtils.hasDigSpeedEnchant(p.getItemInHand())) {
-			boolean mayCancel = Negativity.alertMod(ReportType.WARNING, p, this, 100 - diff, "time", "Type: " + e.getBlock().getType().getId() + ". Ticks: " + diff + ", olds: " + data.ticks,
+			boolean mayCancel = SourceAnticheatVolt.alertMod(ReportType.WARNING, p, this, 100 - diff, "time", "Type: " + e.getBlock().getType().getId() + ". Ticks: " + diff + ", olds: " + data.ticks,
 					hoverMsg("breaked_in", "%time%", String.format("%.2f", ((double) diff) / 20)));
 			if (isSetBack() && mayCancel)
 				e.setCancelled(true);
@@ -55,6 +55,6 @@ public class Nuker extends Cheat implements Listeners {
 		int ping = p.getPing();
 		int blockDig = e.getPackets().getOrDefault(PacketType.Client.BLOCK_DIG, 0);
 		if (ping < getMaxAlertPing() && (blockDig - (ping / 10)) > 25 && !ItemUtils.hasDigSpeedEnchant(p.getItemInHand()))
-			Negativity.alertMod(blockDig > 200 ? ReportType.VIOLATION : ReportType.WARNING, p, this, UniversalUtils.parseInPorcent(20 + blockDig), "packet", "BlockDig packet: " + blockDig);
+			SourceAnticheatVolt.alertMod(blockDig > 200 ? ReportType.VIOLATION : ReportType.WARNING, p, this, UniversalUtils.parseInPorcent(20 + blockDig), "packet", "BlockDig packet: " + blockDig);
 	}
 }

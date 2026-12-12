@@ -2,6 +2,7 @@ package com.sourcevolt.anticheatvolt.universal.database;
 
 import java.io.IOException;
 import java.net.URI;
+import java.net.URL;
 import java.net.URISyntaxException;
 import java.nio.file.FileSystem;
 import java.nio.file.FileSystems;
@@ -17,14 +18,10 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ExecutionException;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
-
-import org.checkerframework.checker.nullness.qual.Nullable;
 
 public class DatabaseMigrator {
 
@@ -37,65 +34,56 @@ public class DatabaseMigrator {
 	private static final Pattern BLANK_PATTERN = Pattern.compile("\\s*");
 
 	public static MigrationResult executeRemainingMigrations(Connection connection, String subsystem) throws SQLException {
-		try {
-			return CompletableFuture.supplyAsync(() -> {
-				try (PreparedStatement createMigrationsStm = connection.prepareStatement(
-						"CREATE TABLE IF NOT EXISTS negativity_migrations_history (subsystem VARCHAR(32), version INT, update_time TIMESTAMP DEFAULT NOW())");
-					 // Gets the latest version of this database
-					 PreparedStatement getCurrentVersion = connection.prepareStatement("SELECT version FROM negativity_migrations_history WHERE subsystem = ? ORDER BY version DESC LIMIT 1")) {
-					createMigrationsStm.executeUpdate();
+		synchronized (Database.class) {
+		try (PreparedStatement createMigrationsStm = connection.prepareStatement(
+				"CREATE TABLE IF NOT EXISTS sourceanticheatvolt_migrations_history (subsystem VARCHAR(32), version INT, update_time TIMESTAMP DEFAULT NOW())")) {
+			createMigrationsStm.executeUpdate();
+		}
 
-					getCurrentVersion.setString(1, subsystem);
-					ResultSet result = getCurrentVersion.executeQuery();
-					int previousVersion = -1;
-					if (result.next()) {
-						previousVersion = result.getInt(1);
-					}
-
-					int newVersion = doExecuteRemainingMigrations(connection, previousVersion, subsystem);
-					if (newVersion >= 0) {
-						// At least one migration was executed
-						try (PreparedStatement insertRecordStm = connection.prepareStatement("INSERT INTO negativity_migrations_history (version, subsystem) VALUES (?, ?)")) {
-							insertRecordStm.setInt(1, newVersion);
-							insertRecordStm.setString(2, subsystem);
-							insertRecordStm.executeUpdate();
-						}
-					}
-					return new MigrationResult(previousVersion, newVersion);
-				} catch (SQLException e) {
-					e.printStackTrace();
+		int previousVersion = -1;
+		try (PreparedStatement getCurrentVersion = connection.prepareStatement(
+				"SELECT version FROM sourceanticheatvolt_migrations_history WHERE subsystem = ? ORDER BY version DESC LIMIT 1")) {
+			getCurrentVersion.setString(1, subsystem);
+			try (ResultSet result = getCurrentVersion.executeQuery()) {
+				if (result.next()) {
+					previousVersion = result.getInt(1);
 				}
-				return null;
-			}).get();
-		} catch (InterruptedException | ExecutionException e) {
-			e.printStackTrace();
-			return null;
+			}
 		}
-	}
 
-	private static int doExecuteRemainingMigrations(Connection connection, int currentVersion, String subsystem) throws SQLException {
-		RemainingMigrations migrationsToDo = getMigrationsToExecute(currentVersion, subsystem);
-		if (migrationsToDo == null) {
-			return -1;
-		}
-		try (Statement migrationStm = connection.createStatement()) {
-			for (MigrationScript migrationScript : migrationsToDo.migrationScripts) {
+		int newVersion = previousVersion;
+		RemainingMigrations migrationsToDo = getMigrationsToExecute(previousVersion, subsystem);
+		for (MigrationScript migrationScript : migrationsToDo.migrationScripts) {
+			try (Statement migrationStm = connection.createStatement()) {
 				for (String statement : migrationScript.statements) {
 					if (!BLANK_PATTERN.matcher(statement).matches()) {
-						// Empty statements are rejected by the MySQL driver
 						migrationStm.addBatch(statement);
 					}
 				}
 				migrationStm.executeBatch();
 			}
-		}
-		return migrationsToDo.highestMigrationVersion;
-	}
 
-	@Nullable
-	private static RemainingMigrations getMigrationsToExecute(int currentVersion, String subsystem) {
+			// Record each successful migration immediately. If a later migration
+			// fails, the next startup resumes after the last completed version.
+			try (PreparedStatement insertRecordStm = connection.prepareStatement(
+					"INSERT INTO sourceanticheatvolt_migrations_history (version, subsystem) VALUES (?, ?)")) {
+				insertRecordStm.setInt(1, migrationScript.version);
+				insertRecordStm.setString(2, subsystem);
+				insertRecordStm.executeUpdate();
+			}
+			newVersion = migrationScript.version;
+		}
+		return new MigrationResult(previousVersion, newVersion);
+	
+		}}
+
+	private static RemainingMigrations getMigrationsToExecute(int currentVersion, String subsystem) throws SQLException {
+		URL migrationsResource = DatabaseMigrator.class.getResource("/databaseMigrations");
+		if (migrationsResource == null) {
+			throw new SQLException("Database migrations resource is missing for subsystem " + subsystem);
+		}
 		try {
-			URI migrationsDirUri = DatabaseMigrator.class.getResource("/databaseMigrations").toURI();
+			URI migrationsDirUri = migrationsResource.toURI();
 			if (migrationsDirUri.getScheme().equals("jar")) {
 				try (FileSystem jarFs = FileSystems.newFileSystem(migrationsDirUri, Collections.emptyMap())) {
 					return getMigrationsToExecute(jarFs.getPath("/databaseMigrations", subsystem), currentVersion);
@@ -103,13 +91,11 @@ public class DatabaseMigrator {
 			}
 			return getMigrationsToExecute(Paths.get(migrationsDirUri).resolve(subsystem), currentVersion);
 		} catch (URISyntaxException | IOException e) {
-			e.printStackTrace();
+			throw new SQLException("Unable to load database migrations for subsystem " + subsystem, e);
 		}
-		return null;
 	}
 
 	private static RemainingMigrations getMigrationsToExecute(Path migrationsDir, int currentVersion) throws IOException {
-		int highestMigrationVersion = -1;
 		List<MigrationScript> migrationScripts = new ArrayList<>();
 		try (Stream<Path> migrationFiles = Files.list(migrationsDir)) {
 			for (Path path : migrationFiles.collect(Collectors.toList())) {
@@ -126,26 +112,20 @@ public class DatabaseMigrator {
 					if (migrationVersion > currentVersion) {
 						String rawScript = new String(Files.readAllBytes(path));
 						migrationScripts.add(new MigrationScript(STATEMENT_SEPARATOR_PATTERN.split(rawScript), migrationVersion));
-						if (migrationVersion > highestMigrationVersion) {
-							highestMigrationVersion = migrationVersion;
-						}
 					}
 				} catch (NumberFormatException ignore) {
 				}
 			}
 		}
 		migrationScripts.sort(Comparator.comparingInt(script -> script.version));
-		return new RemainingMigrations(migrationScripts, highestMigrationVersion);
+		return new RemainingMigrations(migrationScripts);
 	}
 
 	private static class RemainingMigrations {
 
 		public final List<MigrationScript> migrationScripts;
-		public final int highestMigrationVersion;
-
-		private RemainingMigrations(List<MigrationScript> migrationScripts, int highestMigrationVersion) {
+		private RemainingMigrations(List<MigrationScript> migrationScripts) {
 			this.migrationScripts = migrationScripts;
-			this.highestMigrationVersion = highestMigrationVersion;
 		}
 	}
 

@@ -3,7 +3,7 @@ package com.sourcevolt.anticheatvolt.common.protocols.data;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.location.Location;
 import com.sourcevolt.anticheatvolt.api.protocols.CheckData;
 
@@ -14,7 +14,7 @@ public class SpiderData extends CheckData {
 	public double lastDistance = 0;
 	public int spiderSameDist = 0;
 	
-	public SpiderData(NegativityPlayer np) {
+	public SpiderData(VoltPlayer np) {
 		super(np);
 	}
 }

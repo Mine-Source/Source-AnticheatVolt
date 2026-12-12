@@ -8,7 +8,7 @@ import java.util.List;
 import com.sourcevolt.anticheatvolt.api.entity.Entity;
 import com.sourcevolt.anticheatvolt.api.entity.Player;
 import com.sourcevolt.anticheatvolt.universal.Adapter;
-import com.sourcevolt.anticheatvolt.universal.Negativity;
+import com.sourcevolt.anticheatvolt.universal.SourceAnticheatVolt;
 import com.sourcevolt.anticheatvolt.universal.Version;
 
 public class PlayerModificationsManager {
@@ -18,7 +18,7 @@ public class PlayerModificationsManager {
 	public static void init() {
 		MODIFICATIONS.clear();
 		Adapter adapter = Adapter.getAdapter();
-		Negativity.loadExtensions(PlayerModificationsProvider.class, provider -> {
+		SourceAnticheatVolt.loadExtensions(PlayerModificationsProvider.class, provider -> {
 			PlayerModifications modifications = provider.create(adapter);
 			if (modifications != null) {
 				MODIFICATIONS.add(modifications);

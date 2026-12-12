@@ -25,7 +25,7 @@ public class FileBanLogsStorage implements BanLogsStorage {
 	}
 
 	@Override
-	public List<Ban> load(UUID playerId) {
+	public synchronized List<Ban> load(UUID playerId) {
 		List<Ban> loadedBans = new ArrayList<>();
 
 		Path banFile = getLoadBanDir().resolve(playerId + ".txt");
@@ -48,7 +48,7 @@ public class FileBanLogsStorage implements BanLogsStorage {
 	}
 
 	@Override
-	public void save(Ban ban) {
+	public synchronized void save(Ban ban) {
 		try {
 			Path file = storageDir.resolve(ban.getPlayerId() + ".txt");
 			Files.createDirectories(file.getParent());
@@ -91,7 +91,7 @@ public class FileBanLogsStorage implements BanLogsStorage {
 		}
 
 		String reason = "";
-		String by = "Negativity";
+		String by = "SourceAnticheatVolt";
 		BanStatus isRevoked = BanStatus.EXPIRED;
 		SanctionnerType banType = SanctionnerType.UNKNOW;
 		String ac = null;

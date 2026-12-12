@@ -14,6 +14,14 @@ public interface Scheduler {
 	default void runEntity(Entity entity, Runnable task) {
 		run(task);
 	}
+
+	/**
+	 * Run a task on the entity's owning scheduler and execute {@code retired}
+	 * if the entity is removed before the task can run.
+	 */
+	default void runEntity(Entity entity, Runnable task, Runnable retired) {
+		runEntity(entity, task);
+	}
 	
 	void runRepeating(Consumer<ScheduledTask> task, int delayTicks, int intervalTicks);
 	

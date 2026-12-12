@@ -1,8 +1,6 @@
 package com.sourcevolt.anticheatvolt.api.entity;
 
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Comparator;
 import java.util.List;
 import java.util.function.BiFunction;
 
@@ -189,24 +187,42 @@ public class BoundingBox {
 	}
 
 	public boolean isCollide(BoundingBox bb) {
-		return bb.getAllPoints().stream().filter(this::isIn).count() > 0; // at least one is in -> collide
+		if (bb == null || !hasFiniteBounds() || !bb.hasFiniteBounds()) {
+			return false;
+		}
+		return Math.min(minX, maxX) <= Math.max(bb.minX, bb.maxX)
+				&& Math.max(minX, maxX) >= Math.min(bb.minX, bb.maxX)
+				&& Math.min(minY, maxY) <= Math.max(bb.minY, bb.maxY)
+				&& Math.max(minY, maxY) >= Math.min(bb.minY, bb.maxY)
+				&& Math.min(minZ, maxZ) <= Math.max(bb.minZ, bb.maxZ)
+				&& Math.max(minZ, maxZ) >= Math.min(bb.minZ, bb.maxZ);
 	}
 
 	public boolean isIn(double x, double y, double z) {
-		return (Math.min(minX, maxX) <= x && x <= Math.max(minX, maxX))
+		return hasFiniteBounds() && Double.isFinite(x) && Double.isFinite(y) && Double.isFinite(z)
+				&& (Math.min(minX, maxX) <= x && x <= Math.max(minX, maxX))
 				&& (Math.min(minY, maxY) <= y && y <= Math.max(minY, maxY))
 				&& (Math.min(minZ, maxZ) <= z && z <= Math.max(minZ, maxZ));
 	}
 
 	public Point getNearestPoint(Point other) {
-		double x = getNeareatValue(other.x, Arrays.asList(minX, maxX));
-		double y = getNeareatValue(other.y, Arrays.asList(minY, maxY));
-		double z = getNeareatValue(other.z, Arrays.asList(minZ, maxZ));
-		return new Point(x, y, z);
+		if (other == null || !hasFiniteBounds()
+				|| !Double.isFinite(other.x) || !Double.isFinite(other.y) || !Double.isFinite(other.z)) {
+			throw new IllegalArgumentException("Point and bounding box coordinates must be finite");
+		}
+		return new Point(
+				clamp(other.x, Math.min(minX, maxX), Math.max(minX, maxX)),
+				clamp(other.y, Math.min(minY, maxY), Math.max(minY, maxY)),
+				clamp(other.z, Math.min(minZ, maxZ), Math.max(minZ, maxZ)));
 	}
 
-	private double getNeareatValue(Double to, List<Double> all) {
-		return all.stream().min(Comparator.comparingInt(i -> Math.abs((int) (i - to)))).get();
+	private boolean hasFiniteBounds() {
+		return Double.isFinite(minX) && Double.isFinite(minY) && Double.isFinite(minZ)
+				&& Double.isFinite(maxX) && Double.isFinite(maxY) && Double.isFinite(maxZ);
+	}
+
+	private double clamp(double value, double min, double max) {
+		return Math.max(min, Math.min(max, value));
 	}
 
 	/**
@@ -236,59 +252,51 @@ public class BoundingBox {
 	 * @return intersection point
 	 */
 	public Point getIntersectPoint(Point begin, Vector dir) {
-		Point bb = begin.clone();
-		Vector baseDir = dir.clone();
-		if(dir.length() > 1)
-			dir.normalize(); // make vector less than 1
-		Point far = getMostFarPoint(begin);
-		double porcent = 0.1, multiplyDir = 0.5;
-		int cal = 1500;
-		while (true) {
-			Point current = begin.add(dir);
-			if(isIn(current)) {// just enter
-				if(porcent < 0.001)
-					return current;
-				begin.sub(dir); // go back to last one
-				dir.multiply(porcent); // reduce dir
-				porcent *= 0.5; // divide by 2 percent
-			} else if(shouldBeStopped(bb, far, current)) { // too far
-				current = begin.sub(dir); // go back to last one
-				if(!shouldBeStopped(bb, far, current)) { // if should not be stopped
-					porcent *= 0.5; // divide by 2 percent
-					dir.multiply(multiplyDir); // reduce dir but not too much
-				}
-			} else {
-				// now check if it's too far
-				if(shouldBeStopped(bb.x, far.x, current.x)) { // check x
-					Adapter.getAdapter().debug(Debug.GENERAL, "Return far for x");
+		if (begin == null || dir == null || !hasFiniteBounds()
+				|| !Double.isFinite(begin.x) || !Double.isFinite(begin.y) || !Double.isFinite(begin.z)
+				|| !Double.isFinite(dir.getX()) || !Double.isFinite(dir.getY()) || !Double.isFinite(dir.getZ())) {
+			return null;
+		}
+
+		double[] origin = { begin.x, begin.y, begin.z };
+		double[] direction = { dir.getX(), dir.getY(), dir.getZ() };
+		double[] minimum = { Math.min(minX, maxX), Math.min(minY, maxY), Math.min(minZ, maxZ) };
+		double[] maximum = { Math.max(minX, maxX), Math.max(minY, maxY), Math.max(minZ, maxZ) };
+
+		double entry = 0.0D;
+		double exit = Double.POSITIVE_INFINITY;
+		boolean hasDirection = false;
+		for (int axis = 0; axis < 3; axis++) {
+			double component = direction[axis];
+			if (Math.abs(component) < 1.0E-12D) {
+				if (origin[axis] < minimum[axis] || origin[axis] > maximum[axis]) {
 					return null;
 				}
-				if(shouldBeStopped(bb.y, far.y, current.y)) { // check y
-					Adapter.getAdapter().debug(Debug.GENERAL, "Return far for y");
-					return null;
-				}
-				if(shouldBeStopped(bb.z, far.z, current.z)) { // check z
-					Adapter.getAdapter().debug(Debug.GENERAL, "Return far for z");
-					return null;
-				}
-				
+				continue;
 			}
-			cal--;
-			if(cal <= 0) {
-				// prevent stack overflow
-				Adapter.getAdapter().debug(Debug.GENERAL, "Overflow ! Stopping for " + toString() + ", point: " + bb.toShowableString() + ", dir: " + baseDir.toString());
-				Adapter.getAdapter().debug(Debug.GENERAL, "Current: " + current.toString() + ", dir: " + dir.toString());
+
+			hasDirection = true;
+			double first = (minimum[axis] - origin[axis]) / component;
+			double second = (maximum[axis] - origin[axis]) / component;
+			if (first > second) {
+				double swap = first;
+				first = second;
+				second = swap;
+			}
+			entry = Math.max(entry, first);
+			exit = Math.min(exit, second);
+			if (entry > exit) {
 				return null;
 			}
 		}
-	}
-	
-	private boolean shouldBeStopped(Point bb, Point far, Point current) {
-		return shouldBeStopped(bb.x, far.x, current.x) || shouldBeStopped(bb.y, far.y, current.y) || shouldBeStopped(bb.z, far.z, current.z); // if start upper, check if current lower or inverse
-	}
-	
-	private boolean shouldBeStopped(double bb, double far, double current) {
-		return ((bb > far && current < far) || (bb < far && current > far)); // if start upper, check if current lower or inverse
+
+		if (!hasDirection || exit < 0.0D) {
+			return null;
+		}
+		return new Point(
+				origin[0] + direction[0] * entry,
+				origin[1] + direction[1] * entry,
+				origin[2] + direction[2] * entry);
 	}
 
 	public Point getMostFarPoint(Point p) {
@@ -305,18 +313,58 @@ public class BoundingBox {
 	}
 	
 	public BlockChecker getBlocks(World w) {
-        List<Block> blocks = new ArrayList<>();
+        if (w == null) {
+            throw new IllegalArgumentException("World cannot be null");
+        }
 
-        for (double x = minX; x <= maxX; x++) {
-            for (double y = minY; y <= maxY + 0.01; y++) {
-                for (double z = minZ; z <= maxZ; z++) {
-                    blocks.add(w.getBlockAt(x, y, z));
+        long[] xRange = getBlockRange(minX, maxX);
+        long[] yRange = getBlockRange(minY, maxY);
+        long[] zRange = getBlockRange(minZ, maxZ);
+        long sizeX = xRange[1] - xRange[0] + 1L;
+        long sizeY = yRange[1] - yRange[0] + 1L;
+        long sizeZ = zRange[1] - zRange[0] + 1L;
+        int volume = getBlockVolume(sizeX, sizeY, sizeZ);
+
+        List<Block> blocks = new ArrayList<>(volume);
+        for (long x = xRange[0]; x <= xRange[1]; x++) {
+            for (long y = yRange[0]; y <= yRange[1]; y++) {
+                for (long z = zRange[0]; z <= zRange[1]; z++) {
+                    blocks.add(w.getBlockAt((int) x, (int) y, (int) z));
                 }
             }
         }
         return new BlockChecker(blocks);
 	}
-	
+
+    static long[] getBlockRange(double first, double second) {
+        if (!isFiniteCoordinate(first) || !isFiniteCoordinate(second)) {
+            throw new IllegalArgumentException("Bounding box coordinates must be finite and within integer range");
+        }
+        double minimum = Math.min(first, second);
+        double maximum = Math.max(first, second);
+        long from = (long) Math.floor(minimum);
+        long to = minimum == maximum ? from - 1L : (long) Math.ceil(maximum) - 1L;
+        return new long[] { from, to };
+    }
+
+    static int getBlockVolume(long sizeX, long sizeY, long sizeZ) {
+        final long maxVolume = 65_536L;
+        if (sizeX == 0L || sizeY == 0L || sizeZ == 0L) {
+            return 0;
+        }
+        if (sizeX < 0L || sizeY < 0L || sizeZ < 0L
+                || sizeX > maxVolume || sizeY > maxVolume || sizeZ > maxVolume
+                || sizeX > maxVolume / sizeY
+                || sizeX * sizeY > maxVolume / sizeZ) {
+            throw new IllegalArgumentException("Bounding box covers too many blocks to enumerate");
+        }
+        return (int) (sizeX * sizeY * sizeZ);
+    }
+
+    private static boolean isFiniteCoordinate(double value) {
+        return Double.isFinite(value) && value >= Integer.MIN_VALUE && value <= Integer.MAX_VALUE;
+    }
+
 	@Override
 	public String toString() {
 		return "BoundingBox[minX=" + fd(minX) + ",minY=" + fd(minY) + ",minZ=" + fd(minZ) + "/then/maxX=" + fd(maxX)

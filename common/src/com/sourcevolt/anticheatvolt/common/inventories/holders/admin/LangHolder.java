@@ -2,9 +2,9 @@ package com.sourcevolt.anticheatvolt.common.inventories.holders.admin;
 
 import java.util.HashMap;
 
-import com.sourcevolt.anticheatvolt.api.inventory.NegativityHolder;
+import com.sourcevolt.anticheatvolt.api.inventory.VoltHolder;
 
-public class LangHolder extends NegativityHolder {
+public class LangHolder extends VoltHolder {
 	
 	private final HashMap<Integer, String> langBySlot = new HashMap<>();
 	

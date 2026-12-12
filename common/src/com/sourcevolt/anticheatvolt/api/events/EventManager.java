@@ -5,6 +5,8 @@ import java.lang.invoke.MethodHandles;
 import java.lang.reflect.Method;
 import java.lang.reflect.Type;
 import java.util.HashMap;
+import java.util.Collections;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.Map.Entry;
 
 import com.sourcevolt.anticheatvolt.api.commands.CommandManager;
@@ -13,8 +15,8 @@ import com.sourcevolt.anticheatvolt.common.ConnectionManager;
 import com.sourcevolt.anticheatvolt.common.FightListeners;
 import com.sourcevolt.anticheatvolt.common.PacketListener;
 import com.sourcevolt.anticheatvolt.common.server.GameEventsManager;
-import com.sourcevolt.anticheatvolt.common.server.NegativityPacketInListener;
-import com.sourcevolt.anticheatvolt.common.server.NegativityPacketOutListener;
+import com.sourcevolt.anticheatvolt.common.server.VoltPacketInListener;
+import com.sourcevolt.anticheatvolt.common.server.VoltPacketOutListener;
 import com.sourcevolt.anticheatvolt.common.server.ProxyEventsManager;
 import com.sourcevolt.anticheatvolt.universal.Adapter;
 import com.sourcevolt.anticheatvolt.universal.monitor.MonitorType;
@@ -22,7 +24,7 @@ import com.sourcevolt.anticheatvolt.universal.monitor.cpu.CpuMeasure;
 
 public class EventManager {
 
-	private static final HashMap<Class<?>, HashMap<ListenerCaller, EventListener>> EVENT_METHOD = new HashMap<>();
+	private static final ConcurrentHashMap<Class<?>, ConcurrentHashMap<ListenerCaller, EventListener>> EVENT_METHOD = new ConcurrentHashMap<>();
 
 	public static void load() {
 		EVENT_METHOD.clear();
@@ -37,18 +39,21 @@ public class EventManager {
 			registerEvent(new FightListeners());
 			registerEvent(new GameEventsManager());
 
-			registerEvent(new NegativityPacketInListener());
-			registerEvent(new NegativityPacketOutListener());
+			registerEvent(new VoltPacketInListener());
+			registerEvent(new VoltPacketOutListener());
 		}
 	}
 	
 	/**
 	 * Add all event in the given class
-	 * Warn: all registered event are removed when doing /negativity reload.
+	 * Warn: all registered event are removed when doing /sourceanticheatvolt reload.
 	 *
 	 * @param src the given object which contains event method
 	 */
 	public static void registerEvent(Listeners src) {
+		if (src == null) {
+			return;
+		}
 		/*if (src instanceof BakedListeners) {
 			((BakedListeners) src).bakeListeners((eventClass, listener) -> registerListener((Listener) listener, (Class) eventClass));
 			return;
@@ -67,18 +72,23 @@ public class EventManager {
 	 * @param src the instance that will not longer be in listener
 	 */
 	public static void unregisterEvent(Listeners src) {
-		HashMap<ListenerCaller, EventListener> allCall = EVENT_METHOD.get(src.getClass());
-		if(allCall == null)
+		if (src == null) {
 			return;
-		synchronized (allCall) {
-			for(Entry<ListenerCaller, EventListener> entries : allCall.entrySet()) {
-				ListenerCaller call = entries.getKey();
-				// TODO allow any Listener implementation to be unregistered
-				if(call instanceof ReflectionBasedListener && ((ReflectionBasedListener) call).source == src) {
-					allCall.remove(call); // remove concerned call
-				}
-			}
 		}
+		EVENT_METHOD.forEach((eventType, listeners) -> {
+			listeners.keySet().removeIf(listener -> {
+				if (listener instanceof ReflectionBasedListener) {
+					return ((ReflectionBasedListener) listener).source == src;
+				}
+				if (listener instanceof HandleBasedListener) {
+					return ((HandleBasedListener) listener).source == src;
+				}
+				return false;
+			});
+			if (listeners.isEmpty()) {
+				EVENT_METHOD.remove(eventType, listeners);
+			}
+		});
 	}
 	
 	/**
@@ -104,7 +114,16 @@ public class EventManager {
 			else {
 				Class<?> paramEvent = m.getParameterTypes()[0];
 				if(isAssignableFrom(paramEvent)) {
-					ListenerCaller listener = new HandleBasedListener(m, MethodHandles.lookup().unreflect(m), src);
+					ListenerCaller listener;
+					try {
+						listener = new HandleBasedListener(m, MethodHandles.privateLookupIn(clazz, MethodHandles.lookup()).unreflect(m), src);
+					} catch (IllegalAccessException inaccessible) {
+						if (!m.trySetAccessible()) {
+							Adapter.getAdapter().getLogger().printError("Cannot access event listener " + m, inaccessible);
+							continue;
+						}
+						listener = new ReflectionBasedListener(m, src);
+					}
 					registerListener(listener, (Class<Event>) paramEvent, eventListener);
 				} else {
 					Adapter.getAdapter().getLogger().error(paramEvent.getCanonicalName() + " isn't an Event ! (Located at " + clazz.getCanonicalName() + ")");
@@ -114,7 +133,7 @@ public class EventManager {
 	}
 	
 	public static void registerListener(ListenerCaller listener, Class<Event> paramEvent, EventListener eventListener) {
-		EVENT_METHOD.computeIfAbsent(paramEvent, c -> new HashMap<>()).put(listener, eventListener);
+		EVENT_METHOD.computeIfAbsent(paramEvent, c -> new ConcurrentHashMap<>()).put(listener, eventListener);
 	}
 	
 	private static boolean isAssignableFrom(Class<?> clazz) {
@@ -127,8 +146,9 @@ public class EventManager {
 				else if(isAssignableFrom(Class.forName(type.getTypeName())))
 					return true;
 			}
-			if(!clazz.getSuperclass().equals(Object.class))
-				return isAssignableFrom(clazz.getSuperclass());
+			Class<?> parent = clazz.getSuperclass();
+			if (parent != null && parent != Object.class)
+				return isAssignableFrom(parent);
 			return false;
 		} catch (Exception e) {
 			e.printStackTrace();
@@ -144,10 +164,10 @@ public class EventManager {
 	public static void callEvent(Event ev) {
 		CpuMeasure cpuMeasure = MonitorType.CPU.getMonitor().getMeasure(ev);
 		HashMap<ListenerCaller, EventListener> allMethods = new HashMap<>();
-		allMethods.putAll(getEventForClass(ev, ev.getClass()));
+		allMethods.putAll(getEventForClass(ev.getClass()));
 		Class<?> superClass = ev.getClass().getSuperclass();
 		while(superClass != Object.class) {
-			allMethods.putAll(getEventForClass(ev, superClass));
+			allMethods.putAll(getEventForClass(superClass));
 			superClass = superClass.getSuperclass();
 		}
 		HashMap<ListenerCaller, EventListener> map = new HashMap<>(allMethods);
@@ -177,13 +197,14 @@ public class EventManager {
 						cpuMeasure.add(method.getMethod().getName(), (System.nanoTime() - beginTime) / 1000);
 				}
 			} catch (Exception e) {
-				e.printStackTrace();
+				Adapter.getAdapter().getLogger().printError("Event listener failed: " + method.getMethod().getDeclaringClass().getName() + "#" + method.getMethod().getName(), e);
 			}
 		});
 	}
 	
-	private static HashMap<ListenerCaller, EventListener> getEventForClass(Event ev, Class<?> clazz) {
-		return (HashMap<ListenerCaller, EventListener>) (Object) EVENT_METHOD.getOrDefault(clazz, new HashMap<>());
+	private static java.util.Map<ListenerCaller, EventListener> getEventForClass(Class<?> clazz) {
+		java.util.Map<ListenerCaller, EventListener> listeners = EVENT_METHOD.get(clazz);
+		return listeners == null ? Collections.emptyMap() : listeners;
 	}
 	
 	public static class ReflectionBasedListener implements ListenerCaller {
@@ -205,7 +226,8 @@ public class EventManager {
 			try {
 				method.invoke(source, ev);
 			} catch (Exception e) {
-				e.printStackTrace();
+				Adapter.getAdapter().getLogger().printError(
+						"Event listener failed: " + method.getDeclaringClass().getName() + "#" + method.getName(), e);
 			}
 		}
 	}
@@ -232,7 +254,7 @@ public class EventManager {
 			try {
 				method.invoke(source, ev);
 			} catch (Throwable e) {
-				e.printStackTrace();
+				Adapter.getAdapter().getLogger().printError("Event listener failed: " + m.getDeclaringClass().getName() + "#" + m.getName(), e);
 			}
 		}
 	}

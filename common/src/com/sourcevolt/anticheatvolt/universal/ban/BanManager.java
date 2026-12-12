@@ -14,13 +14,13 @@ import org.checkerframework.checker.nullness.qual.Nullable;
 import com.sourcevolt.anticheatvolt.api.yaml.Configuration;
 import com.sourcevolt.anticheatvolt.universal.Adapter;
 import com.sourcevolt.anticheatvolt.universal.Messages;
-import com.sourcevolt.anticheatvolt.universal.Negativity;
+import com.sourcevolt.anticheatvolt.universal.SourceAnticheatVolt;
 import com.sourcevolt.anticheatvolt.universal.Sanction;
 import com.sourcevolt.anticheatvolt.universal.ban.BanResult.BanResultType;
 import com.sourcevolt.anticheatvolt.universal.ban.processor.BanProcessor;
 import com.sourcevolt.anticheatvolt.universal.ban.processor.BanProcessorProvider;
 import com.sourcevolt.anticheatvolt.universal.ban.processor.CommandBanProcessor;
-import com.sourcevolt.anticheatvolt.universal.ban.processor.NegativityBanProcessor;
+import com.sourcevolt.anticheatvolt.universal.ban.processor.VoltBanProcessor;
 import com.sourcevolt.anticheatvolt.universal.ban.storage.DatabaseActiveBanStorage;
 import com.sourcevolt.anticheatvolt.universal.ban.storage.DatabaseBanLogsStorage;
 import com.sourcevolt.anticheatvolt.universal.ban.storage.FileActiveBanStorage;
@@ -144,13 +144,13 @@ public class BanManager {
 	}
 	
 	/**
-	 * Indicates whether Negativity should kick banned players
+	 * Indicates whether SourceAnticheatVolt should kick banned players
 	 * 
-	 * @return true if there is a processor and if it enable negativity's kick
+	 * @return true if there is a processor and if it enable sourceanticheatvolt's kick
 	 */
-	public static boolean shouldNegativityHandleBans() {
+	public static boolean shouldSourceAnticheatVoltHandleBans() {
 		BanProcessor processor = getProcessor();
-		return processor != null && processor.isHandledByNegativity();
+		return processor != null && processor.isHandledBySourceAnticheatVolt();
 	}
 	
 	public static List<Sanction> getSanctions() {
@@ -212,11 +212,11 @@ public class BanManager {
 		Path banDir = dataDir.resolve("bans");
 		Path banLogsDir = banDir.resolve("logs");
 		boolean fileLogBans = banConfig.getBoolean("file.log_bans");
-		registerProcessor("file", new NegativityBanProcessor(new FileActiveBanStorage(banDir), fileLogBans ? new FileBanLogsStorage(banLogsDir) : null, "file"));
+		registerProcessor("file", new VoltBanProcessor(new FileActiveBanStorage(banDir), fileLogBans ? new FileBanLogsStorage(banLogsDir) : null, "file"));
 
 		if (Database.hasCustom) {
 			boolean dbLogBans = banConfig.getBoolean("database.log_bans");
-			registerProcessor("database", new NegativityBanProcessor(new DatabaseActiveBanStorage(), dbLogBans ? new DatabaseBanLogsStorage() : null, "database"));
+			registerProcessor("database", new VoltBanProcessor(new DatabaseActiveBanStorage(), dbLogBans ? new DatabaseBanLogsStorage() : null, "database"));
 		}
 
 		List<String> banCommands = banConfig.getStringList("command.ban");
@@ -236,7 +236,7 @@ public class BanManager {
 		if(processorId != null && !processorId.equalsIgnoreCase("proxy") && banActive) // don't have ban to migrate because it's managed on proxy
 			BansMigration.migrateBans(banDir, banLogsDir);
 		
-		Negativity.loadExtensions(BanProcessorProvider.class, provider -> {
+		SourceAnticheatVolt.loadExtensions(BanProcessorProvider.class, provider -> {
 			BanProcessor processor = provider.create(adapter);
 			if (processor != null) {
 				registerProcessor(provider.getId(), processor);

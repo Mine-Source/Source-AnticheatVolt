@@ -10,7 +10,7 @@ import com.sourcevolt.anticheatvolt.api.item.Material;
 import com.sourcevolt.anticheatvolt.api.yaml.Configuration;
 import com.sourcevolt.anticheatvolt.api.yaml.YamlConfiguration;
 import com.sourcevolt.anticheatvolt.universal.Adapter;
-import com.sourcevolt.anticheatvolt.universal.Negativity;
+import com.sourcevolt.anticheatvolt.universal.SourceAnticheatVolt;
 import com.sourcevolt.anticheatvolt.universal.detections.keys.IDetectionKey;
 import com.sourcevolt.anticheatvolt.universal.utils.UniversalUtils;
 
@@ -122,7 +122,7 @@ public abstract class AbstractDetection<T extends IDetectionKey<T>> implements C
 	}
 	
 	public boolean isDisabledForBedrock() {
-		return disabledBedrock || Negativity.disabledBedrock;
+		return disabledBedrock || SourceAnticheatVolt.disabledBedrock;
 	}
 	
 	public boolean setDisabledForBedrock(boolean b) {
@@ -132,7 +132,7 @@ public abstract class AbstractDetection<T extends IDetectionKey<T>> implements C
 	}
 	
 	public boolean isDisabledForJava() {
-		return disabledJava || Negativity.disabledJava;
+		return disabledJava || SourceAnticheatVolt.disabledJava;
 	}
 	
 	public boolean setDisabledForJava(boolean b) {

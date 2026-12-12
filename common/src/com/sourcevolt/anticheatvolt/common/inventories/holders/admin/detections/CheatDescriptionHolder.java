@@ -2,11 +2,11 @@ package com.sourcevolt.anticheatvolt.common.inventories.holders.admin.detections
 
 import java.util.HashMap;
 
-import com.sourcevolt.anticheatvolt.api.inventory.NegativityHolder;
+import com.sourcevolt.anticheatvolt.api.inventory.VoltHolder;
 import com.sourcevolt.anticheatvolt.universal.detections.Cheat.CheatCategory;
 import com.sourcevolt.anticheatvolt.universal.detections.Cheat.CheatDescription;
 
-public class CheatDescriptionHolder extends NegativityHolder {
+public class CheatDescriptionHolder extends VoltHolder {
 
 	private final HashMap<Integer, CheatCategory> categoryBySlot = new HashMap<>();
 	private final HashMap<Integer, CheatDescription> descriptionBySlot = new HashMap<>();

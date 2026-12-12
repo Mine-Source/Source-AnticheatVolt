@@ -1,137 +1,74 @@
 package com.sourcevolt.anticheatvolt.common.protocols.checkprocessor;
 
-import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.entity.Player;
-import com.sourcevolt.anticheatvolt.api.events.packets.PacketReceiveEvent;
-import com.sourcevolt.anticheatvolt.api.inventory.PlayerInventory;
-import com.sourcevolt.anticheatvolt.api.item.ItemStack;
-import com.sourcevolt.anticheatvolt.api.location.Location;
-import com.sourcevolt.anticheatvolt.api.packets.PacketType;
-import com.sourcevolt.anticheatvolt.api.packets.packet.NPacket;
-import com.sourcevolt.anticheatvolt.api.packets.packet.playin.NPacketPlayInBlockPlace;
-import com.sourcevolt.anticheatvolt.api.packets.packet.playin.NPacketPlayInFlying;
-import com.sourcevolt.anticheatvolt.api.packets.packet.playin.NPacketPlayInHeldItemSlot;
+import com.sourcevolt.anticheatvolt.api.movement.BlockPlacementHistory;
+import com.sourcevolt.anticheatvolt.api.movement.ScaffoldRiseAnalyzer;
 import com.sourcevolt.anticheatvolt.api.protocols.CheckProcessor;
-import com.sourcevolt.anticheatvolt.universal.Adapter;
-import com.sourcevolt.anticheatvolt.universal.Negativity;
+import com.sourcevolt.anticheatvolt.universal.SourceAnticheatVolt;
 import com.sourcevolt.anticheatvolt.universal.detections.Cheat;
 import com.sourcevolt.anticheatvolt.universal.detections.Cheat.CheatHover;
 import com.sourcevolt.anticheatvolt.universal.detections.keys.CheatKeys;
-import com.sourcevolt.anticheatvolt.universal.logger.Debug;
 import com.sourcevolt.anticheatvolt.universal.report.ReportType;
-import com.sourcevolt.anticheatvolt.universal.utils.UniversalUtils;
 
-public class ScaffoldRiseCheckProcessor implements CheckProcessor {
+/**
+ * Conservative scaffold-rise sequence check based on placements actually
+ * accepted by Paper, rather than inferring placements from legacy packet fields.
+ * It emits moderator evidence only; staged punishment policy is separate.
+ */
+public final class ScaffoldRiseCheckProcessor implements CheckProcessor {
+    private static final long ALERT_COOLDOWN_NANOS = 2_000_000_000L;
 
-	private final Cheat c = Cheat.forKey(CheatKeys.SCAFFOLD);
-	private final NegativityPlayer np;
-	private long lastValid = 0, lastInvalid = 0;
-	private double speed = 0.0;
-	private int amountInvalid = 0;
-	private RiseCheckState state = RiseCheckState.UNKNOW;
-	public int amount = 0; // alert information
-	public List<String> proofs = new ArrayList<>();
-	private NPacketPlayInFlying lastFlying = null;
+    private final Cheat cheat = Cheat.forKey(CheatKeys.SCAFFOLD);
+    private final VoltPlayer playerState;
+    private final ScaffoldRiseAnalyzer analyzer = new ScaffoldRiseAnalyzer();
+    private long lastProcessedTimestamp = Long.MIN_VALUE;
+    private long lastAlertTimestamp = Long.MIN_VALUE;
 
-	public ScaffoldRiseCheckProcessor(NegativityPlayer np) {
-		this.np = np;
-	}
+    public ScaffoldRiseCheckProcessor(VoltPlayer playerState) {
+        this.playerState = playerState;
+    }
 
-	@Override
-	public void handlePacketReceived(PacketReceiveEvent e) {
-		if(!np.hasDetectionActive(c) || !c.checkActive("rise-slot"))
-			return;
-		
-		Player p = e.getPlayer();
-		NPacket pa = e.getPacket();
-		if(pa.getPacketType().equals(PacketType.Client.HELD_ITEM_SLOT)) {
-			NPacketPlayInHeldItemSlot held = (NPacketPlayInHeldItemSlot) pa;
-			int possibleSlot = -1;
-			PlayerInventory inv = p.getInventory();
-			ItemStack item = null;
-			while(possibleSlot < inv.getSize() && ((item = inv.get(++possibleSlot)) == null || !item.getType().isSolid()));
-			if(possibleSlot == held.slot) { // select first with block
-				setState(amountInvalid > 0 ? RiseCheckState.SLOT_CHANGE_INVALID : RiseCheckState.SLOT_CHANGE_VALID);
-			} else
-				setState(RiseCheckState.SLOT_CHANGE_BASIC);
-			Adapter.getAdapter().debug(Debug.CHECK, "Slots: " + held.slot + ", possible: " + possibleSlot + ", old: " + inv.getHeldItemSlot() + ", invalid: " + amountInvalid + ", times v/inv: " + (System.currentTimeMillis() - lastValid) + "/" + (System.currentTimeMillis() - lastInvalid));
+    @Override
+    public void handlePacketReceived(com.sourcevolt.anticheatvolt.api.events.packets.PacketReceiveEvent event) {
+        Player player = event.getPlayer();
+        if (!playerState.hasDetectionActive(cheat) || !cheat.checkActive("rise-slot")) return;
+        evaluateRecentPlacements(player);
+    }
 
-			if(!proofs.isEmpty()) {
-				String last = proofs.get(proofs.size() - 1);
-				proofs.clear();
-				proofs.add(last);
-			}
-			proofs.add(System.currentTimeMillis() + ": Change slot: " + held.slot + ", invalid: " + amountInvalid + ", times v/inv: " + (System.currentTimeMillis() - lastValid) + "/" + (System.currentTimeMillis() - lastInvalid));
-			
-			amount = 0;
-			amountInvalid = 0;
-		} else if(pa.getPacketType().isFlyingPacket()) {
-			NPacketPlayInFlying flying = (NPacketPlayInFlying) pa;
-			if(lastFlying == null)
-				lastFlying = flying; // prevent NPE
-			if(!flying.hasLook) {
-				if(flying.hasPos)
-					lastFlying = flying;
-				return;
-			}
-			speed = flying.hasPos && lastFlying.hasPos ? lastFlying.getLocation(p.getWorld()).distance(flying.getLocation(p.getWorld())) : speed;
-			String sloc = ", dis: " + String.format("%.3f", speed) + ": " + amount + " (" + amountInvalid + "%), { \"yaw\": " + String.format("%.3f", flying.yaw).replace(",", ".") + ", \"pitch\": " + String.format("%.3f", flying.pitch).replace(",", ".") + ", \"sprint\": " + (p.isSprinting() ? 1 : 0) +  "}, ";
-			if(flying.pitch > 65) { // looking strangely
-				lastInvalid = System.currentTimeMillis();
-				String proofLine = "Seems fucking strange: ";
-				if(state == RiseCheckState.VALID) {
-					proofLine = "Just became invalid: ";
-				} else if(state == RiseCheckState.SLOT_CHANGE_INVALID || state == RiseCheckState.SLOT_CHANGE_VALID || state == RiseCheckState.INVALID) {
-					if(amountInvalid % 10 == 0)
-						proofLine = "Strange guy: ";
-					else
-						proofLine = "";
-					amountInvalid++;
-				}
-				//Adapter.getAdapter().debug(proofLine + amountInvalid + sloc);
-				proofs.add(proofLine + " { \"yaw\": " + String.format("%.3f", flying.yaw).replace(",", ".") + ", \"pitch\": " + String.format("%.3f", flying.pitch).replace(",", ".") + ", \"sprint\": " + (p.isSprinting() ? 1 : 0) + "} ");
-				setState(RiseCheckState.INVALID);
-				if (p.isSprinting())
-					amount += amountInvalid;
-				if ((System.currentTimeMillis() - lastValid) > 1000)
-					amount += amountInvalid;
-			} else {
-				lastValid = System.currentTimeMillis();
-				if(state == RiseCheckState.SLOT_CHANGE_INVALID) {
-					Adapter.getAdapter().debug(Debug.CHECK, "CHEAT !!! " + amountInvalid + " / " + amount + sloc);
-					proofs.add(System.currentTimeMillis() + ": Cheat ! Is that clear now ? " + sloc);
-				} else if(state == RiseCheckState.INVALID) {
-					proofs.add(System.currentTimeMillis() + ": Now valid, before wasn't: " + amountInvalid + sloc);
-					Adapter.getAdapter().debug(Debug.CHECK, "Now valid, before wasn't: " + amountInvalid + sloc);
-					amountInvalid = 0;
-				}
-				setState(RiseCheckState.VALID);
-			}
-			lastFlying = flying;
-		} else if(pa.getPacketType().equals(PacketType.Client.BLOCK_PLACE)) {
-			NPacketPlayInBlockPlace place = (NPacketPlayInBlockPlace) pa;
-			if(place.hasLocation()) {
-				Location loc = p.getLocation();
-				if(place.getBlockX() == loc.getBlockX() && place.getBlockY() == loc.getBlockY() - 1 && place.getBlockZ() == loc.getBlockZ()) {
-					if(amountInvalid > 40 && speed >= p.getWalkSpeed()) // if lot of invalid changes and go fast
-						Negativity.alertMod(ReportType.WARNING, p, c, UniversalUtils.parseInPorcent(amountInvalid), "rise-slot", proofs.toString(), new CheatHover.Literal("Pitch: " + lastFlying.pitch), amount);
-					else
-						Adapter.getAdapter().debug(Debug.CHECK, "Amount invalid: " + amountInvalid);
-				}
-			}
-		}
-	}
+    private void evaluateRecentPlacements(Player player) {
+        List<BlockPlacementHistory.Frame> frames = playerState.blockPlacementHistory.snapshot();
+        for (BlockPlacementHistory.Frame frame : frames) {
+            if (frame.timestampNanos <= lastProcessedTimestamp) continue;
+            lastProcessedTimestamp = frame.timestampNanos;
+            ScaffoldRiseAnalyzer.Finding finding = analyzer.accept(frame);
+            if (finding == null) continue;
+            if (lastAlertTimestamp != Long.MIN_VALUE
+                    && frame.timestampNanos - lastAlertTimestamp < ALERT_COOLDOWN_NANOS) continue;
+            report(player, finding);
+            lastAlertTimestamp = frame.timestampNanos;
+        }
+    }
 
-	private void setState(RiseCheckState state) {
-		if(this.state != state)
-			Adapter.getAdapter().debug(Debug.CHECK, "new state: " + state.name() + " (old: " + this.state.name() + ")");
-		this.state = state;
-	}
-	
-	public static enum RiseCheckState {
-		VALID, INVALID, SLOT_CHANGE_VALID, SLOT_CHANGE_INVALID, SLOT_CHANGE_BASIC, UNKNOW;
-	}
+    private void report(Player player, ScaffoldRiseAnalyzer.Finding finding) {
+        BlockPlacementHistory.Frame frame = finding.lastPlacement;
+        String proof = String.format(Locale.ROOT,
+                "Repeated Paper-confirmed underfoot placements: rises=%d, lastDy=%.3f, horizontalDrift=%.3f, block=%s@%d,%d,%d",
+                finding.consecutiveRises, finding.lastVerticalRise, finding.horizontalDrift,
+                frame.material, frame.blockX, frame.blockY, frame.blockZ);
+        SourceAnticheatVolt.alertMod(ReportType.WARNING, player, cheat, finding.confidence(),
+                "rise-sequence", proof,
+                new CheatHover.Literal("Consecutive upward placements: " + finding.consecutiveRises),
+                finding.severity());
+    }
+
+    @Override
+    public void stop() {
+        lastProcessedTimestamp = Long.MIN_VALUE;
+        lastAlertTimestamp = Long.MIN_VALUE;
+        analyzer.reset();
+    }
 }

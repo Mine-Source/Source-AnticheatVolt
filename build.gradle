@@ -6,7 +6,7 @@ plugins {
 }
 
 shadowJar {
-    archiveBaseName.set('AnticheatVolt')
+    archiveBaseName.set('SourceAnticheatVolt')
     archiveClassifier.set(null)
 
     mergeServiceFiles()

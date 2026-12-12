@@ -2,7 +2,7 @@ package com.sourcevolt.anticheatvolt.common.inventories.hook.mod;
 
 import java.util.List;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.entity.Player;
 import com.sourcevolt.anticheatvolt.api.events.inventory.InventoryClickEvent;
 import com.sourcevolt.anticheatvolt.api.inventory.AbstractInventory;
@@ -21,7 +21,7 @@ import com.sourcevolt.anticheatvolt.universal.permissions.Perm;
 public class ModInventory extends AbstractInventory<ModHolder> {
 
 	public ModInventory() {
-		super(NegativityInventory.MOD, ModHolder.class);
+		super(SourceAnticheatVoltInventory.MOD, ModHolder.class);
 	}
 
 	@Override
@@ -32,7 +32,7 @@ public class ModInventory extends AbstractInventory<ModHolder> {
 		inv.set(10, ItemBuilder.Builder(Materials.GHAST_TEAR).displayName(Messages.getMessage(p, "inventory.mod.night_vision")).build());
 		inv.set(11, ItemBuilder.Builder(Materials.PUMPKIN_PIE).displayName(Messages.getMessage(p, "inventory.mod.invisible")).build());
 		inv.set(12, ItemBuilder.Builder(Materials.FEATHER).displayName(Messages.getMessage(p, "inventory.mod.fly", "%state%", Messages.getMessage(p, "inventory.manager." + (p.isFlying() ? "enabled" : "disabled")))).build());
-		if(Perm.hasPerm(NegativityPlayer.getNegativityPlayer(p), Perm.MANAGE_CHEAT))
+		if(Perm.hasPerm(VoltPlayer.getVoltPlayer(p), Perm.MANAGE_CHEAT))
 			inv.set(13, ItemBuilder.Builder(Materials.TNT).displayName(Messages.getMessage(p, "inventory.mod.cheat_manage")).build());
 		inv.set(14, ItemBuilder.Builder(Materials.APPLE).displayName(Messages.getMessage(p, "inventory.mod.heal")).build());
 		inv.set(15, ItemBuilder.Builder(Materials.LEASH).displayName(Messages.getMessage(p, "inventory.mod.random_tp")).build());
@@ -69,12 +69,12 @@ public class ModInventory extends AbstractInventory<ModHolder> {
 			}
 		} else if (m.equals(Materials.PUMPKIN_PIE)) {
 			p.closeInventory();
-			NegativityPlayer np = NegativityPlayer.getNegativityPlayer(p);
+			VoltPlayer np = VoltPlayer.getVoltPlayer(p);
 			np.isInvisible = !np.isInvisible;
 			p.setVanished(np.isInvisible);
 			Messages.sendMessage(p, np.isInvisible ? "inventory.mod.now_invisible" : "inventory.mod.no_longer_invisible");
 		} else if (m.equals(Materials.TNT)) {
-			InventoryManager.open(NegativityInventory.ADMIN, p);
+			InventoryManager.open(SourceAnticheatVoltInventory.ADMIN, p);
 		} else if (m.equals(Materials.FEATHER)) {
 			p.closeInventory();
 			p.setAllowFlight(!p.getAllowFlight());

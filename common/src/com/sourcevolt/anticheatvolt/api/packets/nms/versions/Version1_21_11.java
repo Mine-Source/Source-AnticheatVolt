@@ -10,7 +10,7 @@ import com.sourcevolt.anticheatvolt.api.packets.nms.NamedVersion;
 public class Version1_21_11 extends NamedVersion {
 
 	public Version1_21_11() {
-		super("1.21.10");
+		super("1.21.11");
 		int i = 0;
 		for (Client type : Arrays.asList(Client.TELEPORT_ACCEPT, Client.TILE_NBT_QUERY, Client.BUNDLE_ITEM_SELECTED, Client.DIFFICULTY_CHANGE, Client.GAMEMODE_CHANGE, Client.CHAT_ACK,
 				Client.CHAT_COMMAND, Client.CHAT_COMMAND_SIGNED, Client.CHAT, Client.CHAT_SESSION_UPDATE, Client.CHUNK_BATCH_RECEIVED, Client.CLIENT_COMMAND, Client.TICK_END, Client.SETTINGS,
@@ -63,7 +63,7 @@ public class Version1_21_11 extends NamedVersion {
 				EntityType.WOLF, EntityType.ZOGLIN, EntityType.ZOMBIE, EntityType.ZOMBIE_VILLAGER, EntityType.PIG_ZOMBIE, EntityType.PLAYER, EntityType.FISHING_HOOK)) {
 			entityTypes.put(i++, types);
 		}
-		loadPostFlattening("/versions/v1_20_6/");
+		loadPostFlattening("/versions/v1_21_11/");
 
 		log();
 	}

@@ -2,9 +2,9 @@ package com.sourcevolt.anticheatvolt.api.packets.nms.channels.netty;
 
 import java.io.IOException;
 import java.nio.channels.ClosedChannelException;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Locale;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 import com.sourcevolt.anticheatvolt.api.entity.Player;
 import com.sourcevolt.anticheatvolt.api.packets.PacketDirection;
@@ -20,54 +20,63 @@ import io.netty.channel.ChannelHandlerContext;
 
 public class NettyHandlerCommon {
 
-	private static final List<String> sentMessages = new ArrayList<>();
+	private static final Set<String> sentMessages = ConcurrentHashMap.newKeySet();
+	private static final int MAX_RECORDED_PARSE_ERRORS = 4096;
 
 	public static void manageError(ChannelHandlerContext ctx, Throwable cause, String source) {
-		if (cause.getMessage().toLowerCase(Locale.ENGLISH).contains("connection reset by ") || cause.getLocalizedMessage().toLowerCase(Locale.ENGLISH).contains("connection reset by "))
+		if (cause == null) {
 			return;
+		}
+		String message = cause.getMessage();
+		String localizedMessage = cause.getLocalizedMessage();
+		if ((message != null && message.toLowerCase(Locale.ROOT).contains("connection reset by "))
+				|| (localizedMessage != null && localizedMessage.toLowerCase(Locale.ROOT).contains("connection reset by "))) {
+			return;
+		}
 		String causeName = cause.getClass().getName();
-		if (causeName.contains("com.viaversion.viaversion.exception.CancelEncoderException") || causeName.contains("com.viaversion.viaversion.exception.CancelDecoderException"))
+		if (causeName.contains("com.viaversion.viaversion.exception.CancelEncoderException")
+				|| causeName.contains("com.viaversion.viaversion.exception.CancelDecoderException")) {
 			return;
-		if (cause instanceof ClosedChannelException)
+		}
+		if (cause instanceof ClosedChannelException || cause instanceof IOException) {
 			return;
-		if (cause instanceof IOException) // TODO handle better the io things
-			return; // closing channel
-		ctx.fireExceptionCaught(cause);
-		// Adapter.getAdapter().getLogger().error("Exception caught when " + source + "
-		// packet");
-		// cause.printStackTrace();
+		}
+		if (ctx != null) {
+			ctx.fireExceptionCaught(cause);
+		}
 	}
 
 	/**
-	 * Read packet from given byte buf
-	 * 
-	 * @param p         the concerned player
-	 * @param version   the version of player
-	 * @param direction the direction of the received buffer
-	 * @param buf       used buffer
-	 * @param comment   the comment like the name of the channel
-	 * @return a new packet (read) or null if can't find something
+	 * Read a packet from a buffer. The caller retains ownership of the supplied buffer.
 	 */
 	public static NPacket readPacketFromByteBuf(Player p, Version version, PacketDirection direction, ByteBuf buf, String comment) {
-		if (!buf.isReadable())
+		if (p == null || version == null || direction == null || buf == null || !buf.isReadable()) {
 			return null;
-		PacketSerializer serializer = new PacketSerializer(p, buf);
-		int packetId = serializer.readVarInt();
-		NPacket packet = version.getNamedVersion().getPacket(direction, packetId);
-		if (packet == null)
-			return null;
-		try {
-			packet.read(serializer, version);
-		} catch (IndexOutOfBoundsException e) {
-			LoggerAdapter ada = Adapter.getAdapter().getLogger();
-			String key = packetId + "_" + packet.getPacketType() + "_" + e.getMessage();
-			if (!sentMessages.contains(key)) {
-				sentMessages.add(key);
-				ada.printError("Failed to read packet with ID " + packetId + " (" + (packet instanceof NPacketUnset ? ((NPacketUnset) packet).getPacketTypeCible() : packet.getPacketType())
-						+ ") to " + p.getName() + " (" + direction.name() + " - " + comment + " - " + version.getName() + ")", e);
-			}
-			return null; // try to don't return partial packet
 		}
-		return packet;
+		PacketSerializer serializer = new PacketSerializer(p, buf);
+		try {
+			int packetId = serializer.readVarInt();
+			NPacket packet = version.getNamedVersion().getPacket(direction, packetId);
+			if (packet == null) {
+				return null;
+			}
+			try {
+				packet.read(serializer, version);
+			} catch (IndexOutOfBoundsException e) {
+				LoggerAdapter ada = Adapter.getAdapter().getLogger();
+				String key = packetId + "_" + packet.getPacketType() + "_" + String.valueOf(e.getMessage());
+				if (sentMessages.size() >= MAX_RECORDED_PARSE_ERRORS) {
+					sentMessages.clear();
+				}
+				if (sentMessages.add(key)) {
+					ada.printError("Failed to inspect packet with ID " + packetId + " (" + (packet instanceof NPacketUnset ? ((NPacketUnset) packet).getPacketTypeCible() : packet.getPacketType())
+							+ ") (" + direction.name() + " - " + comment + " - " + version.getName() + ")", e);
+				}
+				return null;
+			}
+			return packet;
+		} finally {
+			serializer.release();
+		}
 	}
 }

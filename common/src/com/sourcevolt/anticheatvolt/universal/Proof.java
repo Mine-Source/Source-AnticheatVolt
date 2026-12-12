@@ -2,10 +2,11 @@ package com.sourcevolt.anticheatvolt.universal;
 
 import java.sql.Timestamp;
 import java.util.UUID;
+import java.util.Objects;
 
 import org.checkerframework.checker.nullness.qual.Nullable;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.universal.detections.keys.CheatKeys;
 import com.sourcevolt.anticheatvolt.universal.report.ReportType;
 
@@ -33,7 +34,7 @@ public class Proof {
 	 * @param reliability the reliability
 	 * @param checkInformations explaination all explaination from check
 	 */
-	public Proof(NegativityPlayer np, ReportType reportType, CheatKeys cheat, @Nullable String checkName, int ping, long amount, int reliability, String checkInformations) {
+	public Proof(VoltPlayer np, ReportType reportType, CheatKeys cheat, @Nullable String checkName, int ping, long amount, int reliability, String checkInformations) {
 		this(-1, np.getUUID(), reportType, cheat, checkName, ping, amount, reliability, new Timestamp(System.currentTimeMillis()), checkInformations, np.getPlayer().getPlayerVersion(), np.getAccount().getWarn(checkName), Adapter.getAdapter().getTPS());
 	}
 
@@ -56,18 +57,18 @@ public class Proof {
 	 */
 	public Proof(int id, UUID uuid, ReportType reportType, CheatKeys cheatKey, @Nullable String checkName, int ping, long amount, int reliability, Timestamp time, String checkInformations, Version version, long warn, double[] tps) {
 		this.id = id;
-		this.uuid = uuid;
-		this.reportType = reportType;
-		this.cheatKey = cheatKey;
+		this.uuid = Objects.requireNonNull(uuid, "uuid");
+		this.reportType = Objects.requireNonNull(reportType, "reportType");
+		this.cheatKey = Objects.requireNonNull(cheatKey, "cheatKey");
 		this.checkName = checkName;
 		this.ping = ping;
 		this.amount = amount;
 		this.reliability = reliability;
-		this.time = time;
+		this.time = time == null ? null : new Timestamp(time.getTime());
 		this.checkInformations = checkInformations;
-		this.version = version;
+		this.version = Objects.requireNonNull(version, "version");
 		this.warn = warn;
-		this.tps = tps;
+		this.tps = tps == null ? new double[0] : tps.clone();
 	}
 	
 	public int getId() {
@@ -107,11 +108,11 @@ public class Proof {
 	}
 	
 	public Timestamp getTime() {
-		return time;
+		return time == null ? null : new Timestamp(time.getTime());
 	}
 	
 	public double[] getTps() {
-		return tps;
+		return tps.clone();
 	}
 	
 	public Version getVersion() {

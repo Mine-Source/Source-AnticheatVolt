@@ -7,19 +7,19 @@ import java.util.concurrent.CompletableFuture;
 
 import org.checkerframework.checker.nullness.qual.Nullable;
 
-import com.sourcevolt.anticheatvolt.universal.account.NegativityAccount;
+import com.sourcevolt.anticheatvolt.universal.account.VoltAccount;
 
-public final class VoidAccountStorage extends NegativityAccountStorage {
+public final class VoidAccountStorage extends VoltAccountStorage {
 
 	public static final VoidAccountStorage INSTANCE = new VoidAccountStorage();
 
 	@Override
-	public CompletableFuture<@Nullable NegativityAccount> loadAccount(UUID playerId) {
+	public CompletableFuture<@Nullable VoltAccount> loadAccount(UUID playerId) {
 		return CompletableFuture.completedFuture(null);
 	}
 
 	@Override
-	public CompletableFuture<Void> saveAccount(NegativityAccount account) {
+	public CompletableFuture<Void> saveAccount(VoltAccount account) {
 		return CompletableFuture.completedFuture(null);
 	}
 	

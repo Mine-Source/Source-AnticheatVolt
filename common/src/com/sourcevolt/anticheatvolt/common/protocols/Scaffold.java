@@ -7,7 +7,7 @@ import java.util.Locale;
 import java.util.stream.Collectors;
 
 import com.sourcevolt.anticheatvolt.api.GameMode;
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.block.Block;
 import com.sourcevolt.anticheatvolt.api.entity.Player;
 import com.sourcevolt.anticheatvolt.api.events.block.BlockPlaceEvent;
@@ -29,7 +29,7 @@ import com.sourcevolt.anticheatvolt.api.ray.block.BlockRayBuilder;
 import com.sourcevolt.anticheatvolt.api.ray.block.BlockRayResult;
 import com.sourcevolt.anticheatvolt.common.protocols.data.EmptyData;
 import com.sourcevolt.anticheatvolt.universal.Adapter;
-import com.sourcevolt.anticheatvolt.universal.Negativity;
+import com.sourcevolt.anticheatvolt.universal.SourceAnticheatVolt;
 import com.sourcevolt.anticheatvolt.universal.Scheduler;
 import com.sourcevolt.anticheatvolt.universal.detections.Cheat;
 import com.sourcevolt.anticheatvolt.universal.detections.keys.CheatKeys;
@@ -60,7 +60,7 @@ public class Scaffold extends Cheat {
 				int localPing = ping;
 				if (localPing == 0)
 					localPing = 1;
-				boolean mayCancel = Negativity.alertMod(ReportType.WARNING, p, Scaffold.this,
+				boolean mayCancel = SourceAnticheatVolt.alertMod(ReportType.WARNING, p, Scaffold.this,
 						UniversalUtils.parseInPorcent(120 / localPing), "below",
 						"Item in hand: " + m.getId() + " Block placed: " + placed.getId(),
 						hoverMsg("main", "%item%", m.getId().toLowerCase(Locale.ROOT), "%block%",
@@ -116,7 +116,7 @@ public class Scaffold extends Cheat {
 			double maxDistance = (p.getGameMode().equals(GameMode.CREATIVE) ? 5 : 4) + 0.2;
 			//Adapter.getAdapter().debug((searched.getX() == place.getX() && searched.getZ() == place.getZ() ? "Result SAME: " : "Result: ") + result.getRayResult() + ", distance: " + distance + ", block: " + searched + ", place: " + place + ", start: " + blockRay.getBasePosition());
 			if (!result.getRayResult().isFounded() && !result.getRayResult().equals(RayResult.NEEDED_NOT_FOUND)) {
-				Negativity.alertMod(distance > maxDistance + 2 ? ReportType.VIOLATION : ReportType.WARNING, p, this,
+				SourceAnticheatVolt.alertMod(distance > maxDistance + 2 ? ReportType.VIOLATION : ReportType.WARNING, p, this,
 						UniversalUtils.parseInPorcent(distance * 25), "distance",
 						"Place: " + place + ", targetVisual: " + searched + ", vec: " + result.getVector() + ", begin: " + blockRay.getBasePosition()
 								+ " Distance: " + distance + ". Result: " + result.getRayResult()
@@ -129,7 +129,8 @@ public class Scaffold extends Cheat {
 	@Check(name = "packet", description = "Distance of move with packet", conditions = CheckConditions.SURVIVAL)
 	public void onPacket(PacketPreReceiveEvent e) {
 		NPacket pa = e.getPacket();
-		if (pa.getPacketType().equals(PacketType.Client.BLOCK_PLACE)) {
+		if (pa.getPacketType().equals(PacketType.Client.BLOCK_PLACE)
+				&& pa instanceof NPacketPlayInBlockPlace) {
 			Player p = e.getPlayer();
 			NPacketPlayInBlockPlace packet = (NPacketPlayInBlockPlace) pa;
 			if(!packet.hasLocation())
@@ -141,7 +142,7 @@ public class Scaffold extends Cheat {
 				}
 			}
 			if (amount > 0) {
-				if(Negativity.alertMod(ReportType.WARNING, p, this, UniversalUtils.parseInPorcent(amount * 80),
+				if(SourceAnticheatVolt.alertMod(ReportType.WARNING, p, this, UniversalUtils.parseInPorcent(amount * 80),
 						"packet", "Wrong value for packet BlockPlace: " + packet.cursorX + ", " + packet.cursorY + ", " + packet.cursorZ, null, amount) && isSetBack())
 					e.setCancelled(true);
 			}
@@ -149,20 +150,20 @@ public class Scaffold extends Cheat {
 	}
 
 	@Check(name = "place-below", description = "When placing block below", conditions = CheckConditions.NO_INSIDE_VEHICLE)
-	public void onPlaceBlock(BlockPlaceEvent e, NegativityPlayer np) { // should works for bad cheats
+	public void onPlaceBlock(BlockPlaceEvent e, VoltPlayer np) { // should works for bad cheats
 		Player p = e.getPlayer();
 		Block placed = e.getBlock();
 		Location loc = p.getLocation();
 		if(placed.getX() == loc.getBlockX() && placed.getZ() == loc.getBlockZ()) { // if block on same X/Z
 			if(placed.getY() == (loc.getBlockY() - 1) && loc.getPitch() < 50) { // block directly below and not looking below
-				if(Negativity.alertMod(ReportType.WARNING, p, this, getReliabilityAlert(), "place-below", placed + ", " + loc, new CheatHover.Literal("Place block just below")) && isSetBack())
+				if(SourceAnticheatVolt.alertMod(ReportType.WARNING, p, this, getReliabilityAlert(), "place-below", placed + ", " + loc, new CheatHover.Literal("Place block just below")) && isSetBack())
 					e.setCancelled(true);
 			}
 		}
  	}
 	
 	@Check(name = "rise-slot", description = "Detect move of head & slot.\n§cWARN: This check can be created even without hack.\n§cEnable it carefully.", conditions = CheckConditions.NO_ON_BEDROCK)
-	public void onPacket(PacketReceiveEvent e, NegativityPlayer np) {
+	public void onPacket(PacketReceiveEvent e, VoltPlayer np) {
 		// fully manage in ScaffoldRiseCheckProcessor
 	}
 }

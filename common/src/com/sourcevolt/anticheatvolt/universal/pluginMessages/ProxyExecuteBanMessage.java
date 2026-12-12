@@ -9,7 +9,7 @@ import com.sourcevolt.anticheatvolt.universal.SanctionnerType;
 import com.sourcevolt.anticheatvolt.universal.ban.Ban;
 import com.sourcevolt.anticheatvolt.universal.ban.BanStatus;
 
-public class ProxyExecuteBanMessage implements NegativityMessage {
+public class ProxyExecuteBanMessage implements VoltMessage {
 
 	public static final byte MESSAGE_ID = 4;
 

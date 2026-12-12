@@ -1,6 +1,6 @@
 package com.sourcevolt.anticheatvolt.common.protocols;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.entity.Player;
 import com.sourcevolt.anticheatvolt.api.events.EventListener;
 import com.sourcevolt.anticheatvolt.api.events.Listeners;
@@ -15,7 +15,7 @@ import com.sourcevolt.anticheatvolt.api.potion.PotionEffectType;
 import com.sourcevolt.anticheatvolt.api.protocols.Check;
 import com.sourcevolt.anticheatvolt.common.protocols.data.RegenData;
 import com.sourcevolt.anticheatvolt.universal.FlyingReason;
-import com.sourcevolt.anticheatvolt.universal.Negativity;
+import com.sourcevolt.anticheatvolt.universal.SourceAnticheatVolt;
 import com.sourcevolt.anticheatvolt.universal.Version;
 import com.sourcevolt.anticheatvolt.universal.detections.Cheat;
 import com.sourcevolt.anticheatvolt.universal.detections.keys.CheatKeys;
@@ -36,13 +36,13 @@ public class Regen extends Cheat implements Listeners {
 			return;
 		Material m = item.getType();
 		if (m.equals(Materials.GOLDEN_APPLE) || m.equals(Materials.GOLDEN_CARROT))
-			NegativityPlayer.getNegativityPlayer(p).flyingReason = FlyingReason.REGEN;
+			VoltPlayer.getVoltPlayer(p).flyingReason = FlyingReason.REGEN;
 	}
 
 	@EventListener
 	public void onRegen(PlayerRegainHealthEvent e) {
 		Player p = e.getPlayer();
-		NegativityPlayer np = NegativityPlayer.getNegativityPlayer(p);
+		VoltPlayer np = VoltPlayer.getVoltPlayer(p);
 		boolean hasPotion = false;
 		for (PotionEffect pe : p.getActivePotionEffect())
 			if (pe.getType().equals(PotionEffectType.POISON) || pe.getType().equals(PotionEffectType.BLINDNESS)
@@ -58,7 +58,7 @@ public class Regen extends Cheat implements Listeners {
 	}
 	
 	@Check(name = "time", description = "Time between 2 regen")
-	public void onRegenTime(PlayerRegainHealthEvent e, NegativityPlayer np, RegenData data) {
+	public void onRegenTime(PlayerRegainHealthEvent e, VoltPlayer np, RegenData data) {
 		Player p = e.getPlayer();
 		long actual = System.currentTimeMillis(), dif = actual - data.lastRegen;
 		if (data.lastRegen != 0 && !p.hasPotionEffect(PotionEffectType.REGENERATION) && !p.hasPotionEffect(PotionEffectType.INSTANT_HEAL)
@@ -66,7 +66,7 @@ public class Regen extends Cheat implements Listeners {
 				&& !p.getWorld().getDifficulty().equals(Difficulty.PEACEFUL)) {
 			int ping = p.getPing();
 			if (dif + ping < 5) {
-				boolean mayCancel = Negativity.alertMod(ReportType.WARNING, p, this,
+				boolean mayCancel = SourceAnticheatVolt.alertMod(ReportType.WARNING, p, this,
 						UniversalUtils.parseInPorcent(200 - dif - ping), "time", "Player regen, last regen: "
 						+ data.lastRegen + " Actual time: " + actual + " Difference: " + dif + "ms",
 						hoverMsg("main", "%time%", dif));

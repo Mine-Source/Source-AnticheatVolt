@@ -2,7 +2,7 @@ package com.sourcevolt.anticheatvolt.common.protocols;
 
 import static com.sourcevolt.anticheatvolt.universal.detections.keys.CheatKeys.FAST_BOW;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.colors.ChatColor;
 import com.sourcevolt.anticheatvolt.api.entity.EntityType;
 import com.sourcevolt.anticheatvolt.api.entity.Player;
@@ -15,7 +15,7 @@ import com.sourcevolt.anticheatvolt.api.item.Materials;
 import com.sourcevolt.anticheatvolt.api.protocols.Check;
 import com.sourcevolt.anticheatvolt.common.protocols.data.FastBowData;
 import com.sourcevolt.anticheatvolt.universal.FlyingReason;
-import com.sourcevolt.anticheatvolt.universal.Negativity;
+import com.sourcevolt.anticheatvolt.universal.SourceAnticheatVolt;
 import com.sourcevolt.anticheatvolt.universal.bypass.checkers.ItemUseBypass;
 import com.sourcevolt.anticheatvolt.universal.detections.Cheat;
 import com.sourcevolt.anticheatvolt.universal.report.ReportType;
@@ -33,7 +33,7 @@ public class FastBow extends Cheat implements Listeners {
 	}
 	
 	@Check(name = "last-shot", description = "Time with last shot")
-	public void onPlayerInteract(PlayerInteractEvent e, NegativityPlayer np, FastBowData data) {
+	public void onPlayerInteract(PlayerInteractEvent e, VoltPlayer np, FastBowData data) {
 		Player p = e.getPlayer();
 		ItemStack item = p.getItemInHand();
 		if(item == null)
@@ -48,7 +48,7 @@ public class FastBow extends Cheat implements Listeners {
 			if (data.lastShot != 0) {
 				int ping = p.getPing();
 				if (dif < (200 + ping)) {
-					boolean mayCancel = Negativity.alertMod(dif == 0 ? ReportType.VIOLATION : ReportType.WARNING, p, this,
+					boolean mayCancel = SourceAnticheatVolt.alertMod(dif == 0 ? ReportType.VIOLATION : ReportType.WARNING, p, this,
 							UniversalUtils.parseInPorcent((dif < (50 + ping) ? 200 : 100) - dif - ping), "last-shot",
 							"Player use Bow, last shot: " + data.lastShot + " Actual time: " + actual + " Difference: " + dif,
 							hoverMsg("main", "%time%", dif));
@@ -63,11 +63,11 @@ public class FastBow extends Cheat implements Listeners {
 	@EventListener
 	public void onShot(EntityShootBowEvent e){
 		if(e.getEntity().getType().equals(EntityType.PLAYER))
-			NegativityPlayer.getNegativityPlayer((Player) e.getEntity()).flyingReason = FlyingReason.BOW;
+			VoltPlayer.getVoltPlayer((Player) e.getEntity()).flyingReason = FlyingReason.BOW;
 	}
 	
 	@Override
-	public String makeVerificationSummary(VerifData data, NegativityPlayer np) {
+	public String makeVerificationSummary(VerifData data, VoltPlayer np) {
 		return "Time between shot : " + ChatColor.YELLOW + data.getData(TIME_SHOT).getAverage();
 	}
 }

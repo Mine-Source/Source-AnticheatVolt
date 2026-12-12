@@ -21,7 +21,7 @@ import com.sourcevolt.anticheatvolt.universal.utils.UniversalUtils;
 public class BanProcessorManagerInventory extends AbstractInventory<BanProcessorManagerHolder> {
 
 	public BanProcessorManagerInventory() {
-		super(NegativityInventory.BAN_PROCESSOR_MANAGER, BanProcessorManagerHolder.class);
+		super(SourceAnticheatVoltInventory.BAN_PROCESSOR_MANAGER, BanProcessorManagerHolder.class);
 	}
 
 	@Override
@@ -45,7 +45,7 @@ public class BanProcessorManagerInventory extends AbstractInventory<BanProcessor
 	@Override
 	public void manageInventory(InventoryClickEvent e, Material m, Player p, BanProcessorManagerHolder nh) {
 		if(m.equals(Materials.ARROW)) {
-			InventoryManager.open(NegativityInventory.BAN_MANAGER, p);
+			InventoryManager.open(SourceAnticheatVoltInventory.BAN_MANAGER, p);
 		} else {
 			String str = nh.getBySlot(e.getSlot());
 			if(str != null) {

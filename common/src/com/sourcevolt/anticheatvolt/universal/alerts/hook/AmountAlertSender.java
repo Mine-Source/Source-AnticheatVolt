@@ -4,11 +4,11 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
-import com.sourcevolt.anticheatvolt.api.events.negativity.PlayerCheatAlertEvent;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
+import com.sourcevolt.anticheatvolt.api.events.anticheat.PlayerCheatAlertEvent;
 import com.sourcevolt.anticheatvolt.api.yaml.Configuration;
 import com.sourcevolt.anticheatvolt.universal.Adapter;
-import com.sourcevolt.anticheatvolt.universal.Negativity;
+import com.sourcevolt.anticheatvolt.universal.SourceAnticheatVolt;
 import com.sourcevolt.anticheatvolt.universal.alerts.AlertSender;
 import com.sourcevolt.anticheatvolt.universal.detections.keys.CheatKeys;
 import com.sourcevolt.anticheatvolt.universal.report.ReportType;
@@ -61,13 +61,13 @@ public class AmountAlertSender extends AlertSender {
 	}
 	
 	@Override
-	public void alert(NegativityPlayer np, PlayerCheatAlertEvent alert) {
+	public void alert(VoltPlayer np, PlayerCheatAlertEvent alert) {
 		CheatKeys cheatKey = alert.getCheat().getKey();
 		List<PlayerCheatAlertEvent> tempList = np.alertNotShowed.getOrDefault(cheatKey, new ArrayList<>());
 		tempList.add(alert);
 		PlayerCheatAlertEvent nextAlert = np.getAlertForCheat(alert.getCheat(), tempList);
 		if(amount <= nextAlert.getNbAlert() || !(alert.getReportType().equals(ReportType.WARNING) || alert.getReportType().equals(ReportType.VIOLATION))) { // if enough alerts
-			Negativity.sendAlertMessage(np, nextAlert);
+			SourceAnticheatVolt.sendAlertMessage(np, nextAlert);
 		} else
 			np.alertNotShowed.put(cheatKey, new ArrayList<>(Arrays.asList(nextAlert)));
 	}

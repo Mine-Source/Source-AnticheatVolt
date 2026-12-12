@@ -7,7 +7,7 @@ import com.sourcevolt.anticheatvolt.api.entity.Player;
 import com.sourcevolt.anticheatvolt.api.events.EventListener;
 import com.sourcevolt.anticheatvolt.api.events.Listeners;
 import com.sourcevolt.anticheatvolt.api.events.inventory.InventoryClickEvent;
-import com.sourcevolt.anticheatvolt.api.inventory.AbstractInventory.NegativityInventory;
+import com.sourcevolt.anticheatvolt.api.inventory.AbstractInventory.SourceAnticheatVoltInventory;
 import com.sourcevolt.anticheatvolt.api.item.Material;
 import com.sourcevolt.anticheatvolt.api.item.Materials;
 import com.sourcevolt.anticheatvolt.common.inventories.hook.ReportInventory;
@@ -77,9 +77,9 @@ public class InventoryManager implements Listeners {
 	@EventListener
 	public void onInventoryClick(InventoryClickEvent e) {
 		PlatformHolder holder = e.getClickedInventory().getHolder();
-		if(!(holder instanceof NegativityHolder)) 
+		if(!(holder instanceof VoltHolder)) 
 			return;
-		NegativityHolder nh = ((NegativityHolder) holder).getBasicHolder();
+		VoltHolder nh = ((VoltHolder) holder).getBasicHolder();
 		for(AbstractInventory inv : AbstractInventory.getInventories()) {
 			if(inv.isInstance(nh)) {
 				e.setCancelled(true);
@@ -95,7 +95,7 @@ public class InventoryManager implements Listeners {
 		}
 	}
 	
-	public static Optional<AbstractInventory<?>> getInventory(NegativityInventory type) {
+	public static Optional<AbstractInventory<?>> getInventory(SourceAnticheatVoltInventory type) {
 		for(AbstractInventory<?> inv : AbstractInventory.getInventories())
 			if(inv.getType().equals(type))
 				return Optional.of(inv);
@@ -103,14 +103,14 @@ public class InventoryManager implements Listeners {
 	}
 	
 	/**
-	 * Open the negativity inventory of the given type
+	 * Open the sourceanticheatvolt inventory of the given type
 	 * Does nothing if the inventory is not found
 	 * 
 	 * @param type the type of the ivnetnory which have to be showed
 	 * @param p the player that have to see the inventory
 	 * @param args the arguments to open the inventory
 	 */
-	public static void open(NegativityInventory type, Player p, Object... args) {
+	public static void open(SourceAnticheatVoltInventory type, Player p, Object... args) {
 		CompletableFuture.runAsync(() -> getInventory(type).ifPresent((inv) -> {
 			try {
 				inv.openInventory(p, args);

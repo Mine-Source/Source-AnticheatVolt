@@ -1,0 +1,114 @@
+package com.sourcevolt.anticheatvolt.spigot.movement;
+
+import org.bukkit.GameMode;
+import org.bukkit.Input;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeInstance;
+import org.bukkit.block.Block;
+import org.bukkit.entity.Player;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
+import org.bukkit.util.Vector;
+
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
+import com.sourcevolt.anticheatvolt.api.movement.MovementCalibrationHistory;
+import com.sourcevolt.anticheatvolt.api.movement.MovementSimulator;
+
+/**
+ * Paper 1.21.11 shadow adapter for the deterministic movement simulator.
+ * Samples are calibration telemetry only and never trigger or raise VL.
+ */
+public final class PaperMovementPredictor {
+    private PaperMovementPredictor() {}
+
+    @SuppressWarnings("UnstableApiUsage")
+    public static boolean sample(Player player, Location from, Location to, VoltPlayer state) {
+        if (player == null || from == null || to == null || state == null
+                || from.getWorld() == null || to.getWorld() != from.getWorld()
+                || player.isDead() || player.isFlying() || player.isGliding()
+                || player.isRiptiding() || player.isInsideVehicle()
+                || player.isSwimming() || player.isInWater() || player.isInLava()
+                || player.isInPowderedSnow() || player.isFrozen()
+                || player.isClimbing()
+                || (player.getGameMode() != GameMode.SURVIVAL
+                    && player.getGameMode() != GameMode.ADVENTURE)
+                || player.hasPotionEffect(PotionEffectType.LEVITATION)
+                || player.hasPotionEffect(PotionEffectType.SLOW_FALLING)) return false;
+
+        long gameTick = player.getWorld().getGameTime();
+        if (state.lastMovementCalibrationGameTick == gameTick) return false;
+        Input input = player.getCurrentInput();
+        if (input == null) return false;
+        Vector velocity = player.getVelocity();
+        if (velocity == null) return false;
+
+        int supportX = floor(from.getX());
+        int supportY = floor(from.getY() - 0.01D);
+        int supportZ = floor(from.getZ());
+        if (!player.getWorld().isChunkLoaded(supportX >> 4, supportZ >> 4)
+                || supportY < player.getWorld().getMinHeight()
+                || supportY >= player.getWorld().getMaxHeight()) {
+            return false;
+        }
+        Block support = player.getWorld().getBlockAt(supportX, supportY, supportZ);
+        Material supportMaterial = support.getType();
+        double friction = Math.max(0.0D, Math.min(1.2D, supportMaterial.getSlipperiness()));
+
+        boolean onGround = player.isOnGround();
+        if (onGround && supportMaterial.isAir()) return false;
+        // Water travel has additional vanilla inputs (swim state, depth
+        // strider, dolphins grace and fluid flow) not represented by this
+        // model. Such frames are excluded above rather than calibrated as air. 
+        boolean inWater = false;
+        double forward = (input.isForward() ? 1.0D : 0.0D) - (input.isBackward() ? 1.0D : 0.0D);
+        double strafe = (input.isRight() ? 1.0D : 0.0D) - (input.isLeft() ? 1.0D : 0.0D);
+        boolean sprinting = player.isSprinting();
+        boolean sneaking = player.isSneaking();
+        int jumpBoost = -1;
+        PotionEffect effect = player.getPotionEffect(PotionEffectType.JUMP_BOOST);
+        if (effect != null) jumpBoost = effect.getAmplifier();
+
+        AttributeInstance speedAttribute = player.getAttribute(Attribute.MOVEMENT_SPEED);
+        double movementSpeed = speedAttribute == null ? 0.1D : speedAttribute.getValue();
+        MovementSimulator.Config base = MovementSimulator.Config.baseline();
+        MovementSimulator.Config config = new MovementSimulator.Config(
+                base.gravity, base.verticalDrag, base.airDrag, base.groundFriction,
+                movementSpeed, base.groundAcceleration, base.airAcceleration,
+                base.sprintMultiplier, base.sneakMultiplier, base.jumpVelocity, base.jumpBoostPerLevel,
+                base.waterSpeedMultiplier, base.waterVerticalDrag, base.waterJumpAcceleration,
+                base.climbHorizontalLimit, base.climbVerticalLimit);
+
+        try {
+            MovementSimulator.State current = new MovementSimulator.State(
+                    new MovementSimulator.Vec3(from.getX(), from.getY(), from.getZ()),
+                    new MovementSimulator.Vec3(velocity.getX(), velocity.getY(), velocity.getZ()),
+                    onGround, Math.max(0L, state.getTicks()));
+            MovementSimulator.Input movementInput = new MovementSimulator.Input(
+                    forward, strafe, to.getYaw(), input.isJump(), sprinting, sneaking, jumpBoost);
+            MovementSimulator.Environment environment = new MovementSimulator.Environment(
+                    onGround, inWater, false, friction);
+            MovementSimulator.StepResult prediction = MovementSimulator.step(current, movementInput,
+                    environment, config, new PaperCollisionResolver(player));
+
+            double observedX = to.getX() - from.getX();
+            double observedY = to.getY() - from.getY();
+            double observedZ = to.getZ() - from.getZ();
+            state.movementCalibrationHistory.add(new MovementCalibrationHistory.Sample(
+                    System.nanoTime(), from.getWorld().getName(), supportMaterial.name(),
+                    prediction.actualDelta.x, prediction.actualDelta.y, prediction.actualDelta.z,
+                    observedX, observedY, observedZ, friction, forward, strafe,
+                    onGround, inWater, false, sprinting, sneaking, input.isJump()));
+            state.lastMovementCalibrationGameTick = gameTick;
+            return true;
+        } catch (IllegalArgumentException | IllegalStateException ignored) {
+            // Invalid, unsupported or unloaded snapshots are omitted from calibration.
+            return false;
+        }
+    }
+
+    private static int floor(double value) {
+        return (int) Math.floor(value);
+    }
+}

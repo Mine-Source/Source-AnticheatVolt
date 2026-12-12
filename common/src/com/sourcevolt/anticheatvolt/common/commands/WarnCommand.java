@@ -25,7 +25,7 @@ public class WarnCommand implements CommandListeners, TabListeners {
 
 	@Override
 	public boolean onCommand(CommandSender sender, String[] arg, String prefix) {
-		if(!Perm.hasPerm(sender, Perm.MOD)) {
+		if(!Perm.hasPerm(sender, Perm.WARN)) {
 			Messages.sendMessage(sender, "not_permission");
 			return false;
 		}

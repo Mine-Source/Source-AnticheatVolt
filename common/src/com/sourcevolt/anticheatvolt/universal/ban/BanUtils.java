@@ -2,7 +2,7 @@ package com.sourcevolt.anticheatvolt.universal.ban;
 
 import java.sql.Timestamp;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.maths.Expression;
 import com.sourcevolt.anticheatvolt.universal.Adapter;
 import com.sourcevolt.anticheatvolt.universal.SanctionnerType;
@@ -13,7 +13,7 @@ import com.sourcevolt.anticheatvolt.universal.utils.UniversalUtils;
 
 public class BanUtils {
 
-	public static int computeBanDuration(NegativityPlayer player, int reliability, Cheat cheat) {
+	public static int computeBanDuration(VoltPlayer player, int reliability, Cheat cheat) {
 		try {
 			Expression expression = new Expression(UniversalUtils.replacePlaceholders(BanManager.getString(cheat, "time.calculator"), "%reliability%", reliability, "%alert%", player.getWarn(cheat), "%all_alert%", player.getAllWarn(cheat)));
 			return (int) expression.calculate();
@@ -30,9 +30,9 @@ public class BanUtils {
 	 * @param np the concerned player
 	 * @param relia the reliability of the alert
 	 * @return the result of the ban
-	 * @deprecated Use {@link #shouldBan(Cheat, NegativityPlayer, int, long)}
+	 * @deprecated Use {@link #shouldBan(Cheat, VoltPlayer, int, long)}
 	 */
-	public static BanResult shouldBan(Cheat cheat, NegativityPlayer np, int relia) {
+	public static BanResult shouldBan(Cheat cheat, VoltPlayer np, int relia) {
 		return shouldBan(cheat, np, relia, 0);
 	}
 
@@ -45,32 +45,37 @@ public class BanUtils {
 	 * @param oldWarnAmount old warn of warn before adding some of them
 	 * @return the result of the ban
 	 */
-	public static BanResult shouldBan(Cheat cheat, NegativityPlayer np, int relia, long oldWarnAmount) {
+	static boolean meetsReliabilityThreshold(int required, int actual) {
+        return actual >= required;
+    }
+
+    public static BanResult shouldBan(Cheat cheat, VoltPlayer np, int relia, long oldWarnAmount) {
 		if(!BanManager.banActive || !cheat.getConfig().getBoolean("ban.active", true))
 			return new BanResult(BanResultType.NOT_ENABLED);
 		if(np.getAccount().isInBanning())
 			return new BanResult(BanResultType.ALREADY_BANNED);
-		if (!cheat.isActive() || Perm.hasPerm(np, Perm.BYPASS_BAN) || BanManager.getInt(cheat, "reliability_need") <= relia)
+		if (!cheat.isActive() || Perm.hasPerm(np, Perm.BYPASS_BAN)
+                || !meetsReliabilityThreshold(BanManager.getInt(cheat, "reliability_need"), relia))
 			return new BanResult(BanResultType.BYPASS);
 		int alertNeeded = BanManager.getInt(cheat, "alert_need");
 		return new BanResult(((long) oldWarnAmount / alertNeeded) < ((long) np.getAllWarn(cheat) / alertNeeded) ? BanResultType.DONE : BanResultType.BYPASS);
 	}
 
 	/**
-	 * Basically common code for {@code SpigotNegativity#alertMod} and {@code SpongeNegativity#alertMod}.
+	 * Basically common code for {@code SpigotVolt#alertMod} and {@code SpongeSourceAnticheatVolt#alertMod}.
 	 * 
 	 * @param player the player to ban if need
 	 * @param cheat the cheat concerned by the try of need
 	 * @param reliability the reliability of the cheat
 	 * @return see {@link BanManager#executeBan}, null if banning was not needed
-	 * @deprecated Use {@link #banIfNeeded(NegativityPlayer, Cheat, int, long)}
+	 * @deprecated Use {@link #banIfNeeded(VoltPlayer, Cheat, int, long)}
 	 */
-	public static BanResult banIfNeeded(NegativityPlayer player, Cheat cheat, int reliability) {
+	public static BanResult banIfNeeded(VoltPlayer player, Cheat cheat, int reliability) {
 		return banIfNeeded(player, cheat, reliability, 0);
 	}
 
 	/**
-	 * Basically common code for {@code SpigotNegativity#alertMod} and {@code SpongeNegativity#alertMod}.
+	 * Basically common code for {@code SpigotVolt#alertMod} and {@code SpongeSourceAnticheatVolt#alertMod}.
 	 * 
 	 * @param player the player to ban if need
 	 * @param cheat the cheat concerned by the try of need
@@ -78,7 +83,7 @@ public class BanUtils {
 	 * @param oldWarnAmount old warn of warn before adding some of them
 	 * @return see {@link BanManager#executeBan}, null if banning was not needed
 	 */
-	public static BanResult banIfNeeded(NegativityPlayer player, Cheat cheat, int reliability, long oldWarnAmount) {
+	public static BanResult banIfNeeded(VoltPlayer player, Cheat cheat, int reliability, long oldWarnAmount) {
 		BanResult result = shouldBan(cheat, player, reliability, oldWarnAmount);
 		if (!result.isSuccess()) {
 			return result;
@@ -92,10 +97,10 @@ public class BanUtils {
 		if (!isDefinitive) {
 			banDuration = System.currentTimeMillis() + BanUtils.computeBanDuration(player, reliability, cheat);
 		}
-		return BanManager.executeBan(Ban.active(player.getUUID(), "Cheat (" + reason + ")", "Negativity", SanctionnerType.MOD, banDuration, reason, player.getPlayer().getIP()));
+		return BanManager.executeBan(Ban.active(player.getUUID(), "Cheat (" + reason + ")", "SourceAnticheatVolt", SanctionnerType.MOD, banDuration, reason, player.getPlayer().getIP()));
 	}
 
-	public static void kickForBan(NegativityPlayer player, Ban ban) {
+	public static void kickForBan(VoltPlayer player, Ban ban) {
 		if(player == null) // player offline
 			return;
 		player.banEffect();

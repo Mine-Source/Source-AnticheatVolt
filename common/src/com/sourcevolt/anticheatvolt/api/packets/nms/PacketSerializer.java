@@ -2,6 +2,9 @@ package com.sourcevolt.anticheatvolt.api.packets.nms;
 
 import java.io.DataInput;
 import java.nio.charset.StandardCharsets;
+import java.nio.ByteBuffer;
+import java.nio.charset.CharacterCodingException;
+import java.nio.charset.CodingErrorAction;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -30,6 +33,8 @@ public class PacketSerializer extends UnpooledHeapByteBuf {
 
 	private static final int CONTINUE_BIT = 0x80;
 	private static final int VALUE_BITS = 0x7F;
+	private static final int MAX_ARRAY_LENGTH = 2_097_152;
+	private static final int MAX_STRING_LENGTH = 32_767;
 	
 	static {
 		// Sanitize result: this is only to pre-load some class of OpenNBT
@@ -83,30 +88,43 @@ public class PacketSerializer extends UnpooledHeapByteBuf {
 
 	public int readVarInt() {
 		int result = 0;
-		for (int shift = 0;; shift += 7) {
-			byte b = readByte();
-			result |= (b & VALUE_BITS) << shift;
-			if (b >= 0) {
+		for (int byteIndex = 0; byteIndex < 5; byteIndex++) {
+			int current = readUnsignedByte();
+			if (byteIndex == 4 && (current & 0xF0) != 0) {
+				throw new DecoderException("VarInt exceeds 32 bits");
+			}
+			result |= (current & VALUE_BITS) << (byteIndex * 7);
+			if ((current & CONTINUE_BIT) == 0) {
 				return result;
 			}
 		}
+		throw new DecoderException("VarInt is longer than 5 bytes");
 	}
 
 	public int readInt(int byteAmount) {
+		if (byteAmount < 0 || byteAmount > 4) {
+			throw new DecoderException("Invalid integer byte count: " + byteAmount);
+		}
+		if (readableBytes() < byteAmount) {
+			throw new DecoderException("Incomplete integer: expected " + byteAmount + " bytes");
+		}
 		int result = 0;
 		for (int i = 0; i < byteAmount; i++) {
-			result |= (readByte() & VALUE_BITS) << i;
+			result |= readUnsignedByte() << (i * 8);
 		}
 		return result;
 	}
 
-	public <T extends Enum<T>> T getEnum(Class<T> oclass) {
-		try {
-			return (T) ((Enum[]) oclass.getEnumConstants())[readVarInt()];
-		} catch(ArrayIndexOutOfBoundsException e) {
-			Adapter.getAdapter().debug(Debug.GENERAL, "ArrayIndexOutOfBoundsException for " + e.getMessage() + ": " + e.getStackTrace()[0]);
+	public <T extends Enum<T>> T getEnum(Class<T> enumClass) {
+		T[] values = enumClass.getEnumConstants();
+		if (values == null) {
+			throw new DecoderException("Type is not an enum: " + enumClass.getName());
 		}
-		return null;
+		int ordinal = readVarInt();
+		if (ordinal < 0 || ordinal >= values.length) {
+			throw new DecoderException("Invalid " + enumClass.getSimpleName() + " ordinal: " + ordinal);
+		}
+		return values[ordinal];
 	}
 
 	public void writeEnum(Enum<?> oenum) {
@@ -115,14 +133,17 @@ public class PacketSerializer extends UnpooledHeapByteBuf {
 
 	public long readVarLong() {
 		long result = 0;
-		for (int shift = 0; shift < 56; shift += 7) {
-			byte b = readByte();
-			result |= (b & VALUE_BITS) << shift;
-			if (b >= 0) {
+		for (int byteIndex = 0; byteIndex < 10; byteIndex++) {
+			int current = readUnsignedByte();
+			if (byteIndex == 9 && (current & 0xFE) != 0) {
+				throw new DecoderException("VarLong exceeds 64 bits");
+			}
+			result |= (long) (current & VALUE_BITS) << (byteIndex * 7);
+			if ((current & CONTINUE_BIT) == 0) {
 				return result;
 			}
 		}
-		return result | (readByte() & 0xffL) << 56;
+		throw new DecoderException("VarLong is longer than 10 bytes");
 	}
 
 	public void write(UUID uuid) {
@@ -161,32 +182,40 @@ public class PacketSerializer extends UnpooledHeapByteBuf {
 	}
 
 	public String readString() {
-		int j = readVarInt();
-		if (j < 0)
-			throw new DecoderException("The received encoded string buffer length is less than zero! (" + j + ")");
-		byte[] bytes = new byte[j];
-		for (int i = 0; i < j; i++)
-			bytes[i] = readByte();
-		return new String(bytes, StandardCharsets.UTF_8);
+		return readString(MAX_STRING_LENGTH);
 	}
 
 	public String readString(int size) {
-		int j = readVarInt();
-		if (j < 0)
-			throw new DecoderException("The received encoded string buffer length is less than zero! (" + j + ")");
-		if (j > size * 4)
-			throw new DecoderException("The received encoded string buffer length is longer than maximum allowed (" + j + " > " + (size * 4) + ")");
-		byte[] bytes = new byte[j];
-		for (int i = 0; i < j; i++)
-			bytes[i] = readByte();
-		String s = new String(bytes, StandardCharsets.UTF_8);
-		if (s.length() > size)
-			throw new DecoderException("Received string length is longer than maximum allowed (" + j + " > " + size + ")");
-		return s;
+		if (size < 0) {
+			throw new DecoderException("Maximum string length cannot be negative");
+		}
+		int length = readVarInt();
+		long maxBytes = (long) size * 4L;
+		if (length < 0 || length > maxBytes) {
+			throw new DecoderException("Encoded string length exceeds maximum allowed (" + length + " > " + maxBytes + ")");
+		}
+		if (length > readableBytes()) {
+			throw new DecoderException("Incomplete encoded string: expected " + length + " bytes, have " + readableBytes());
+		}
+		byte[] bytes = new byte[length];
+		readBytes(bytes);
+		final String value;
+		try {
+			value = StandardCharsets.UTF_8.newDecoder()
+					.onMalformedInput(CodingErrorAction.REPORT)
+					.onUnmappableCharacter(CodingErrorAction.REPORT)
+					.decode(ByteBuffer.wrap(bytes)).toString();
+		} catch (CharacterCodingException malformedUtf8) {
+			throw new DecoderException("Malformed UTF-8 string in packet", malformedUtf8);
+		}
+		if (value.length() > size) {
+			throw new DecoderException("Decoded string length exceeds maximum allowed (" + value.length() + " > " + size + ")");
+		}
+		return value;
 	}
 
 	public void writeString(String s) {
-		byte[] bytes = s.getBytes();
+		byte[] bytes = s.getBytes(StandardCharsets.UTF_8);
 		writeVarInt(bytes.length);
 		writeBytes(bytes);
 	}
@@ -197,15 +226,17 @@ public class PacketSerializer extends UnpooledHeapByteBuf {
 	 * @return compound tag or null
 	 */
 	public CompoundTag readNBTTag() {
+		int startIndex = readerIndex();
+		byte first = readByte();
+		if (first == 0) {
+			return null;
+		}
+		readerIndex(startIndex);
 		try {
-			int readerIndex = readerIndex();
-			byte b = readByte();
-			if (b == 0)
-				return null;
-			readerIndex(readerIndex);
-			return NBTIO.readTag((DataInput) new ByteBufInputStream(this), TagLimiter.create(2097152, 512));
-		} catch (Exception e) {}
-		return null;
+			return NBTIO.readTag((DataInput) new ByteBufInputStream(this), TagLimiter.create(2_097_152, 512));
+		} catch (java.io.IOException malformedNbt) {
+			throw new DecoderException("Malformed or oversized NBT payload", malformedNbt);
+		}
 	}
 	
 	@Deprecated
@@ -283,15 +314,15 @@ public class PacketSerializer extends UnpooledHeapByteBuf {
 	}
 
 	public long[] readLongArray() {
-		return readLongArray(Integer.MAX_VALUE);
+		return readLongArray(MAX_ARRAY_LENGTH / Long.BYTES);
 	}
 
 	public long[] readLongArray(int maxSize) {
 		int length = readVarInt();
-		if (length <= 0)
-			return new long[0];
-		if (length > maxSize)
-			throw new RuntimeException("VarInt too high for long array reading.");
+		if (length < 0 || length > maxSize || length > MAX_ARRAY_LENGTH / Long.BYTES)
+			throw new DecoderException("Invalid long array length: " + length);
+		if ((long) length * Long.BYTES > readableBytes())
+			throw new DecoderException("Incomplete long array: " + length + " entries requested");
 		long[] longs = new long[length];
 		for (int i = 0; i < length; i++) {
 			longs[i] = readLong();
@@ -300,15 +331,15 @@ public class PacketSerializer extends UnpooledHeapByteBuf {
 	}
 
 	public byte[] readByteArray() {
-		return readByteArray(Integer.MAX_VALUE);
+		return readByteArray(MAX_ARRAY_LENGTH);
 	}
 
 	public byte[] readByteArray(int maxSize) {
 		int length = readVarInt();
-		if (length <= 0)
-			return new byte[0];
-		if (length > maxSize)
-			throw new RuntimeException("VarInt too high for byte array reading.");
+		if (length < 0 || length > maxSize || length > MAX_ARRAY_LENGTH)
+			throw new DecoderException("Invalid byte array length: " + length);
+		if (length > readableBytes())
+			throw new DecoderException("Incomplete byte array: expected " + length + " bytes, have " + readableBytes());
 		byte[] bytes = new byte[length];
 		readBytes(bytes);
 		return bytes;

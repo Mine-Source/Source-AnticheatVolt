@@ -6,7 +6,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
-public class ProxyPingMessage implements NegativityMessage {
+public class ProxyPingMessage implements VoltMessage {
 
 	public static final byte MESSAGE_ID = 1;
 
@@ -34,6 +34,9 @@ public class ProxyPingMessage implements NegativityMessage {
 	public void readFrom(DataInputStream input) throws IOException {
 		protocol = input.readInt();
 		int nbPlugins = input.readInt();
+		if (nbPlugins < 0 || nbPlugins > 4096) {
+			throw new IOException("Invalid proxy plugin count: " + nbPlugins);
+		}
 		for(int i = 0; i < nbPlugins; i++)
 			plugins.add(input.readUTF());
 	}
