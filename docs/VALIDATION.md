@@ -94,6 +94,6 @@ Version-name matching also requires a token boundary after the candidate version
 
 The versioned block-state tables are sourced from the `PrismarineJS/minecraft-data` PC data set (`data/pc/<version>/blocks.json`); each adapter loads only its explicitly selected version directory.
 
-Violation-ledger check identifiers allow up to 160 characters so the anticheat can safely store the combined detection key and check name without rejecting a valid internal identifier; the ledger remains bounded by its fixed maximum number of checks and evidence entries.
+Violation-ledger check identifiers retain a strict 96-character limit. Composite detection keys that exceed it are shortened with a stable UUID-derived suffix, preserving bounded storage without collapsing distinct long check names into the same prefix.
 
 Netty preflight validation also rejects inbound entity-action payloads with a negative entity ID or missing action, and block-dig payloads with a missing action, position or face. These malformed decoded values are rejected before reaching the server's gameplay decoder; unknown packet families remain pass-through.
