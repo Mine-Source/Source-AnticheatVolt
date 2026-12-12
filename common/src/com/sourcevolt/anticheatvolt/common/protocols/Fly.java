@@ -145,7 +145,8 @@ public class Fly extends Cheat implements Listeners {
 		if(p.getPlayerVersion().isNewerOrEquals(Version.V1_20))
 			return; // disable until the replacement of '0.015625' is not found
 		NPacket packet = e.getPacket();
-		if (packet.getPacketType().equals(PacketType.Client.POSITION) || packet.getPacketType().equals(PacketType.Client.POSITION_LOOK)) {
+		if ((packet.getPacketType().equals(PacketType.Client.POSITION) || packet.getPacketType().equals(PacketType.Client.POSITION_LOOK))
+				&& packet instanceof NPacketPlayInFlying) {
 			NPacketPlayInFlying flying = (NPacketPlayInFlying) packet;
 
 			boolean positionGround = Maths.isOnGround(flying.getY());
@@ -218,7 +219,7 @@ public class Fly extends Cheat implements Listeners {
 		Player p = e.getPlayer();
 
 		NPacket packet = e.getPacket();
-		if (!packet.getPacketType().isFlyingPacket())
+		if (!packet.getPacketType().isFlyingPacket() || !(packet instanceof NPacketPlayInFlying))
 			return;
 		NPacketPlayInFlying flying = (NPacketPlayInFlying) packet;
 
