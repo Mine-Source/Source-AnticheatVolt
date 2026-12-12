@@ -130,9 +130,20 @@ public class CompensatedWorld extends World {
                 : Optional.of(new CompensatedBlock(new Location(this, x, y, z), material));
     }
 
-    /** Complete historical BlockData properties for a block observed in this player's view. */
+    /**
+     * Complete historical BlockData properties when the source can prove they
+     * belong to this player's view.
+     *
+     * <p>The modern chunk journal currently retains exact protocol state IDs,
+     * but does not yet decode those IDs into complete BlockData properties.
+     * Do not fall back to the server-side mutation journal in that case: its
+     * before/after states are not proof of what this viewer had received.</p>
+     */
     public Optional<String> getBlockDataAtTime(int x, int y, int z, long timestampNanos) {
-        if (!replicationHistory.isWithinRetention(timestampNanos)) return Optional.empty();
+        if (!replicationHistory.isWithinRetention(timestampNanos)
+                || chunkSnapshots.hasBaselineOrCoverageGap(x, z)) {
+            return Optional.empty();
+        }
         return Optional.ofNullable(replicationHistory.blockDataAt(getName(), x, y, z, timestampNanos));
     }
 
