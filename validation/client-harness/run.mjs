@@ -1,8 +1,11 @@
 import mineflayer from "mineflayer";
+import { Rcon } from "rcon-client";
 import { writeFile } from "node:fs/promises";
 
 const host = process.env.MC_HOST ?? "127.0.0.1";
 const port = Number(process.env.MC_PORT ?? "25577");
+const rconPort = Number(process.env.RCON_PORT ?? "25575");
+const rconPassword = process.env.RCON_PASSWORD ?? "volt-ci-only";
 const timeoutMs = 30_000;
 const results = {
   schema: "source-anticheatvolt-client-run/v1",
@@ -11,6 +14,8 @@ const results = {
   port,
   startedAt: new Date().toISOString(),
   clients: [],
+  loadStages: [],
+  serverMetrics: [],
   failures: []
 };
 
@@ -39,9 +44,67 @@ function connect(username, label) {
   });
 }
 
+async function sampleServerMetrics(stage) {
+  let rcon;
+  const sample = { stage, capturedAt: new Date().toISOString(), tps: null, mspt: null, error: null };
+  try {
+    rcon = await Rcon.connect({ host: "127.0.0.1", port: rconPort, password: rconPassword });
+    sample.tps = await rcon.send("tps");
+    sample.mspt = await rcon.send("mspt");
+  } catch (error) {
+    sample.error = String(error?.message ?? error);
+  } finally {
+    try { rcon?.end(); } catch {}
+  }
+  results.serverMetrics.push(sample);
+}
+
+async function runLoadStage(count) {
+  const startedAt = Date.now();
+  const settled = await Promise.allSettled(
+    Array.from({ length: count }, (_, index) => connect(
+      "VoltLoad" + String(index).padStart(3, "0"), "load-" + count
+    ))
+  );
+  const clients = settled.filter(item => item.status === "fulfilled").map(item => item.value);
+  const failures = settled.filter(item => item.status === "rejected").map(item => String(item.reason));
+  for (let index = 0; index < clients.length; index++) {
+    const bot = clients[index].bot;
+    bot.setControlState("forward", true);
+    if (index % 2 === 0) bot.setControlState("sprint", true);
+    if (index % 3 === 0) bot.setControlState("jump", true);
+  }
+  await sleep(5_000);
+  for (const client of clients) {
+    client.bot.clearControlStates();
+  }
+  await sampleServerMetrics("load-" + count);
+  const stage = {
+    requestedClients: count,
+    spawnedClients: clients.length,
+    failedClients: failures.length,
+    failures,
+    durationMs: Date.now() - startedAt,
+    sampledPositions: clients.slice(0, 10).map(client => ({
+      username: client.record.username,
+      position: client.bot.entity?.position?.toArray?.() ?? null
+    }))
+  };
+  results.loadStages.push(stage);
+  for (const client of clients) {
+    try { client.bot.quit("load stage complete"); } catch {}
+  }
+  await sleep(750);
+  if (clients.length !== count) {
+    throw new Error("Load stage " + count + " spawned " + clients.length + "/" + count + " clients");
+  }
+}
+
 let legit;
 let adversarial;
 try {
+  await sampleServerMetrics("baseline-no-clients");
+
   legit = await connect("VoltLegitBot", "legitimate");
   results.clients.push(legit.record);
 
@@ -81,6 +144,11 @@ try {
     await sleep(50);
   }
   await sleep(1_000);
+  await sampleServerMetrics("after-adversarial-sequence");
+
+  const loadStages = (process.env.LOAD_STAGES ?? "1,20")
+    .split(",").map(value => Number(value.trim())).filter(value => Number.isInteger(value) && value > 0);
+  for (const count of loadStages) await runLoadStage(count);
 
   results.completed = true;
   results.legitimateSequence = "walk-sprint-jump-turn-reverse-idle";
