@@ -85,3 +85,5 @@ The 1.21.3, 1.21.4, 1.21.6, 1.21.8 and 1.21.11 adapters now load their matching 
 Each loaded block-state table records its source Minecraft version. Historical material and BlockData lookups compare that registry version with the running server version before decoding. Shared adapters or protocol versions that currently reuse another release's packet class but do not have a matching block registry fail closed instead of interpreting a state ID against a neighboring release's table.
 
 `NamedVersion.getPacketId` now searches the packet maps that actually contain the requested packet type. The previous membership condition skipped the matching map and could return `-1` for every registered packet type, breaking packet-ID lookup for outbound/serialization integrations.
+
+Version-name resolution now selects the longest matching supported version token. This prevents a broad prefix such as `1.21` or `1.20` from shadowing more specific releases such as `1.21.11` or `1.20.6`; null/blank names resolve to the unknown-version sentinel.
