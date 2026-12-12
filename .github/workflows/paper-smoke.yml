@@ -112,7 +112,7 @@ jobs:
               sample="$(ps -p "$server_pid" -o %cpu=,rss= 2>/dev/null || true)"
               if [ -n "$sample" ]; then
                 read -r cpu rss <<< "$sample"
-                printf '%s,%s,%s\\n' "$(date -u +%FT%TZ)" "$cpu" "$rss" >> server-process-metrics.csv
+                printf '%s,%s,%s\n' "$(date -u +%FT%TZ)" "$cpu" "$rss" >> server-process-metrics.csv
               fi
               sleep 1
             done
