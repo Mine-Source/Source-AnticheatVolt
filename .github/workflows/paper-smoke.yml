@@ -212,6 +212,7 @@ jobs:
           set -euo pipefail
           mkdir -p control-runtime
           cp "$PAPER_SERVER_JAR" control-runtime/paper.jar
+          printf 'eula=true\n' > control-runtime/eula.txt
           cat > control-runtime/server.properties <<'EOF'
           online-mode=false
           server-port=25577
