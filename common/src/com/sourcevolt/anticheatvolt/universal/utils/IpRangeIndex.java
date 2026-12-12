@@ -118,7 +118,7 @@ public final class IpRangeIndex {
         if (address == null || address.isEmpty() || !address.matches("[0-9a-fA-F:.]+")
                 || (address.indexOf(':') < 0 && count(address, '.') != 3)
                 || (address.indexOf(':') >= 0 && address.indexOf('.') >= 0
-                    && !address.startsWith("::ffff:"))) {
+                    && !address.regionMatches(true, 0, "::ffff:", 0, 7))) {
             throw new IllegalArgumentException("Not a numeric IP address");
         }
         try {
