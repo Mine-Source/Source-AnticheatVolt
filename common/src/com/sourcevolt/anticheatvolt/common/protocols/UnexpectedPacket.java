@@ -42,7 +42,7 @@ public class UnexpectedPacket extends Cheat implements Listeners {
 		} else if (e.getPacket().getPacketType().equals(Client.ENTITY_ACTION)
 				&& e.getPacket() instanceof NPacketPlayInEntityAction) {
 			NPacketPlayInEntityAction action = (NPacketPlayInEntityAction) e.getPacket();
-			if (action.action.equals(EnumPlayerAction.START_SNEAKING) && p.isInsideVehicle()) {
+			if (action.action == EnumPlayerAction.START_SNEAKING && p.isInsideVehicle()) {
 				data.waitGround = true;
 			}
 		}/* else if(e.getPacket().getPacketType().equals(Client.POSITION_LOOK)) {
