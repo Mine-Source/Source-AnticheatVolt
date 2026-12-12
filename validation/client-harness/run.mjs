@@ -25,6 +25,14 @@ const results = {
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
+function withTimeout(promise, ms, label) {
+  let timer;
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(label + " timed out after " + ms + "ms")), ms); })
+  ]).finally(() => clearTimeout(timer));
+}
+
 function connect(username, label) {
   return new Promise((resolve, reject) => {
     const bot = mineflayer.createBot({
@@ -53,9 +61,9 @@ async function sampleServerMetrics(stage) {
   let rcon;
   const sample = { stage, capturedAt: new Date().toISOString(), tps: null, mspt: null, error: null };
   try {
-    rcon = await Rcon.connect({ host: "127.0.0.1", port: rconPort, password: rconPassword });
-    sample.tps = await rcon.send("tps");
-    sample.mspt = await rcon.send("mspt");
+    rcon = await withTimeout(Rcon.connect({ host: "127.0.0.1", port: rconPort, password: rconPassword }), 5_000, "RCON connect");
+    sample.tps = await withTimeout(rcon.send("tps"), 5_000, "RCON TPS query");
+    sample.mspt = await withTimeout(rcon.send("mspt"), 5_000, "RCON MSPT query");
   } catch (error) {
     sample.error = String(error?.message ?? error);
   } finally {
@@ -65,9 +73,9 @@ async function sampleServerMetrics(stage) {
 }
 
 async function sendServerCommand(command) {
-  const rcon = await Rcon.connect({ host: "127.0.0.1", port: rconPort, password: rconPassword });
+  const rcon = await withTimeout(Rcon.connect({ host: "127.0.0.1", port: rconPort, password: rconPassword }), 5_000, "RCON connect");
   try {
-    return await rcon.send(command);
+    return await withTimeout(rcon.send(command), 5_000, "RCON command " + command);
   } finally {
     rcon.end();
   }
@@ -159,10 +167,12 @@ async function runLoadStage(count) {
 let legit;
 let adversarial;
 try {
+  console.log("[harness] collecting baseline server metrics");
   await sampleServerMetrics("baseline-no-clients");
   await sendServerCommand("op VoltLegitBot");
   await sendServerCommand("op VoltModifiedBot");
 
+  console.log("[harness] connecting legitimate client");
   legit = await connect("VoltLegitBot", "legitimate");
   results.clients.push(legit.record);
 
@@ -174,7 +184,8 @@ try {
   await sleep(500);
   const digTarget = legit.bot.blockAt(new Vec3(base.x + 1, base.y - 1, base.z));
   if (!digTarget || digTarget.name !== "dirt") throw new Error("Could not prepare block-break fixture");
-  await legit.bot.dig(digTarget);
+  console.log("[harness] breaking fixture block");
+  await withTimeout(legit.bot.dig(digTarget), 10_000, "legitimate block break");
   results.worldActions = { blockBreak: true, blockPlace: false };
   await sendServerCommand("give VoltLegitBot minecraft:stone 16");
   await sleep(500);
@@ -184,7 +195,8 @@ try {
     throw new Error("Could not prepare block-place fixture");
   }
   await legit.bot.equip(stoneItem, "hand");
-  await legit.bot.placeBlock(placementReference, new Vec3(0, 1, 0));
+  console.log("[harness] placing fixture block");
+  await withTimeout(legit.bot.placeBlock(placementReference, new Vec3(0, 1, 0)), 10_000, "legitimate block place");
   results.worldActions.blockPlace = true;
 
   // A small, repeatable survival movement sequence with pauses and direction changes.
@@ -204,9 +216,11 @@ try {
   await sleep(500);
   legit.bot.clearControlStates();
   await sleep(500);
+  console.log("[harness] exporting legitimate movement trace");
   await exportMovementTrace(legit, true);
   await captureViolationReview(legit);
 
+  console.log("[harness] connecting adversarial client");
   adversarial = await connect("VoltModifiedBot", "adversarial");
   results.clients.push(adversarial.record);
 
@@ -239,7 +253,10 @@ try {
 
   const loadStages = (process.env.LOAD_STAGES ?? "1,20")
     .split(",").map(value => Number(value.trim())).filter(value => Number.isInteger(value) && value > 0);
-  for (const count of loadStages) await runLoadStage(count);
+  for (const count of loadStages) {
+    console.log("[harness] running load stage: " + count + " clients");
+    await runLoadStage(count);
+  }
 
   results.completed = true;
   results.legitimateSequence = "walk-sprint-jump-turn-reverse-idle";
