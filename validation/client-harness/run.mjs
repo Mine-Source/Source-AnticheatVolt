@@ -59,6 +59,15 @@ async function sampleServerMetrics(stage) {
   results.serverMetrics.push(sample);
 }
 
+async function sendServerCommand(command) {
+  const rcon = await Rcon.connect({ host: "127.0.0.1", port: rconPort, password: rconPassword });
+  try {
+    return await rcon.send(command);
+  } finally {
+    rcon.end();
+  }
+}
+
 async function runLoadStage(count) {
   const startedAt = Date.now();
   const settled = await Promise.allSettled(
@@ -107,6 +116,27 @@ try {
 
   legit = await connect("VoltLegitBot", "legitimate");
   results.clients.push(legit.record);
+
+  // Exercise real Bukkit block break/place event paths on the disposable world.
+  const base = legit.bot.entity.position.floored();
+  const Vec3 = legit.bot.entity.position.constructor;
+  await sendServerCommand("setblock " + (base.x + 1) + " " + (base.y - 1) + " " + base.z + " minecraft:dirt");
+  await sendServerCommand("setblock " + (base.x - 1) + " " + (base.y - 1) + " " + base.z + " minecraft:stone");
+  await sleep(500);
+  const digTarget = legit.bot.blockAt(new Vec3(base.x + 1, base.y - 1, base.z));
+  if (!digTarget || digTarget.name !== "dirt") throw new Error("Could not prepare block-break fixture");
+  await legit.bot.dig(digTarget);
+  results.worldActions = { blockBreak: true, blockPlace: false };
+  await sendServerCommand("give VoltLegitBot minecraft:stone 16");
+  await sleep(500);
+  const stoneItem = legit.bot.inventory.items().find(item => item.name === "stone");
+  const placementReference = legit.bot.blockAt(new Vec3(base.x - 1, base.y - 1, base.z));
+  if (!stoneItem || !placementReference || placementReference.name !== "stone") {
+    throw new Error("Could not prepare block-place fixture");
+  }
+  await legit.bot.equip(stoneItem, "hand");
+  await legit.bot.placeBlock(placementReference, new Vec3(0, 1, 0));
+  results.worldActions.blockPlace = true;
 
   // A small, repeatable survival movement sequence with pauses and direction changes.
   legit.bot.setControlState("forward", true);
