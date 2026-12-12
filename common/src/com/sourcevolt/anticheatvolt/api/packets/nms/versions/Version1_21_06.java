@@ -10,6 +10,10 @@ import com.sourcevolt.anticheatvolt.api.packets.nms.NamedVersion;
 public class Version1_21_06 extends NamedVersion {
 
 	public Version1_21_06() {
+		this(true);
+	}
+
+	protected Version1_21_06(boolean logOnLoad) {
 		super("1.21.6");
 		int i = 0;
 		for (Client type : Arrays.asList(Client.TELEPORT_ACCEPT, Client.TILE_NBT_QUERY, Client.BUNDLE_ITEM_SELECTED, Client.DIFFICULTY_CHANGE, Client.CHAT_ACK, Client.CHAT_COMMAND,
@@ -64,6 +68,6 @@ public class Version1_21_06 extends NamedVersion {
 		}
 		loadPostFlattening("/versions/v1_21_6/");
 
-		log();
+		if (logOnLoad) log();
 	}
 }
