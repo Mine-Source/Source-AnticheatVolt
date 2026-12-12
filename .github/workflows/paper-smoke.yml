@@ -56,9 +56,20 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p runtime/plugins
+          mkdir -p runtime/plugins/SourceAnticheatVolt
           cp "$PAPER_SERVER_JAR" runtime/paper.jar
           cp spigot/build/libs/SourceAnticheatVoltPaper*.jar runtime/plugins/SourceAnticheatVolt.jar
+          cp common/resources/assets/sourceanticheatvolt/config.yml runtime/plugins/SourceAnticheatVolt/config.yml
+          python3 - <<'PY'
+          from pathlib import Path
+          config = Path("runtime/plugins/SourceAnticheatVolt/config.yml")
+          text = config.read_text()
+          old = "movement:\\n  prediction:\\n    shadow:\\n      enabled: false"
+          new = "movement:\\n  prediction:\\n    shadow:\\n      enabled: true"
+          if old not in text:
+              raise SystemExit("Could not enable shadow-only movement sampling in test config")
+          config.write_text(text.replace(old, new, 1))
+          PY
           printf 'eula=true\n' > runtime/eula.txt
           cat > runtime/server.properties <<'EOF'
           online-mode=false
@@ -97,7 +108,7 @@ jobs:
           fi
           test -f plugins/SourceAnticheatVolt/config.yml
           grep -A2 '^punishments:' plugins/SourceAnticheatVolt/config.yml | grep -q 'enabled: false'
-          grep -A3 '^movement:' plugins/SourceAnticheatVolt/config.yml | grep -q 'enabled: false'
+          grep -A3 '^movement:' plugins/SourceAnticheatVolt/config.yml | grep -q 'enabled: true'
           if grep -q 'Error occurred while enabling SourceAnticheatVolt' server.log; then
             echo "Source AnticheatVolt reported an enablement exception."
             exit 1
