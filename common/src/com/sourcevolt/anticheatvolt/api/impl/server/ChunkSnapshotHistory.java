@@ -44,7 +44,13 @@ final class ChunkSnapshotHistory {
         Entry previous = snapshots.get(key);
         if (previous != null && timestampNanos < previous.timestampNanos) return;
         long bytes = snapshot.estimatedStorageBytes();
-        if (bytes <= 0L || bytes > MAX_BYTES) return;
+        if (bytes <= 0L || bytes > MAX_BYTES) {
+            // A chunk-send event with an unusable decoded baseline is still a
+            // coverage boundary. Keeping an older snapshot would let rewind
+            // queries observe blocks the client may no longer have received.
+            invalidate(snapshot.getChunkX(), snapshot.getChunkZ(), timestampNanos);
+            return;
+        }
         previous = snapshots.remove(key);
         if (previous != null) storageBytes -= previous.bytes + previous.updateBytes;
         truncatedChunks.remove(key);
