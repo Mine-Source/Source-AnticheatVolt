@@ -169,16 +169,23 @@ public enum Version {
 		for (Version version : Version.values()) {
 			String versionName = version.getName().toLowerCase(Locale.ROOT);
 			String enumName = version.name().toLowerCase(Locale.ROOT);
-			if (normalized.startsWith(versionName) && versionName.length() > bestMatchLength) {
+			if (matchesVersionToken(normalized, versionName) && versionName.length() > bestMatchLength) {
 				bestMatch = version;
 				bestMatchLength = versionName.length();
 			}
-			if (normalized.startsWith(enumName) && enumName.length() > bestMatchLength) {
+			if (matchesVersionToken(normalized, enumName) && enumName.length() > bestMatchLength) {
 				bestMatch = version;
 				bestMatchLength = enumName.length();
 			}
 		}
 		return bestMatch;
+	}
+
+	private static boolean matchesVersionToken(String input, String token) {
+		if (!input.startsWith(token)) return false;
+		if (input.length() == token.length()) return true;
+		char boundary = input.charAt(token.length());
+		return boundary == '-' || boundary == '+' || boundary == ' ' || boundary == '(';
 	}
 	
 	/**
