@@ -27,7 +27,7 @@ public class Motion extends Cheat {
 	public void onReceivePacket(PacketReceiveEvent e, VoltPlayer np, MotionData data) {
 		NPacket pa = e.getPacket();
 		PacketType type = pa.getPacketType();
-		if (!type.isFlyingPacket())
+		if (!type.isFlyingPacket() || !(pa instanceof NPacketPlayInFlying))
 			return;
 		NPacketPlayInFlying flying = (NPacketPlayInFlying) pa;
 		if (!flying.hasPos)
