@@ -103,9 +103,13 @@ async function captureViolationReview(client) {
   client.bot.chat("/volt debug violations");
   await sleep(750);
   const messages = client.record.messages.slice(firstMessage);
+  const violationLines = messages.filter(message => /\bVL\s+[0-9]/.test(message));
   results.violationReviews.push({
     username: client.record.username,
-    hasEvidence: messages.some(message => /\bVL\s+[0-9]/.test(message)),
+    label: client.record.label,
+    violationCount: violationLines.length,
+    violationLines,
+    hasEvidence: violationLines.length > 0,
     noRetainedEvidence: messages.some(message => message.includes("No retained evidence")),
     messages
   });
