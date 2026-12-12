@@ -6,6 +6,7 @@
     "test": "node run.mjs"
   },
   "dependencies": {
-    "mineflayer": "latest"
+    "mineflayer": "latest",
+    "rcon-client": "latest"
   }
 }
