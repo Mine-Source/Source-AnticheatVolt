@@ -50,3 +50,6 @@ Temporary per-player block compensation overlays accept durations in millisecond
 
 
 The Paper player adapter returns `null` when Bukkit cannot expose a remote socket address (for example, before address resolution or on an address-less proxied connection). It must not synthesize `127.0.0.1`, because that value is a real loopback address and would conflate unrelated players in IP-based checks. Callers must treat an unavailable address as unknown.
+
+
+For 1.18+ worlds, the Paper adapter obtains the minimum build height from the actual world instance instead of assuming every dimension starts at Y=-64. This matters for Nether, End and custom dimensions; legacy versions retain their historical zero minimum.
