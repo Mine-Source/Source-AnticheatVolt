@@ -140,10 +140,21 @@ public class CompensatedWorld extends World {
      * before/after states are not proof of what this viewer had received.</p>
      */
     public Optional<String> getBlockDataAtTime(int x, int y, int z, long timestampNanos) {
-        if (!replicationHistory.isWithinRetention(timestampNanos)
-                || chunkSnapshots.hasBaselineOrCoverageGap(x, z)) {
-            return Optional.empty();
+        if (!replicationHistory.isWithinRetention(timestampNanos)) return Optional.empty();
+
+        // Exact per-viewer protocol states take precedence over server-side
+        // mutation history. The active version registry reconstructs all
+        // declared properties; unknown IDs remain unavailable.
+        OptionalInt stateId = chunkSnapshots.stateIdAt(x, y, z, timestampNanos);
+        if (stateId.isPresent()) {
+            com.sourcevolt.anticheatvolt.api.packets.nms.NamedVersion registry =
+                    Adapter.getAdapter().getServerVersion().getNamedVersion();
+            return Optional.ofNullable(registry.getBlockData(stateId.getAsInt()));
         }
+
+        // Do not substitute server-side BlockData when a modern viewer
+        // baseline existed but is invalid, missing or has been evicted.
+        if (chunkSnapshots.hasBaselineOrCoverageGap(x, z)) return Optional.empty();
         return Optional.ofNullable(replicationHistory.blockDataAt(getName(), x, y, z, timestampNanos));
     }
 
