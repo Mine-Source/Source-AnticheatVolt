@@ -27,13 +27,12 @@ This plan keeps validation inside GitHub Actions. CI provisions disposable Paper
 - Existing runtime workflow provisions disposable Paper and Velocity servers and verifies plugin enablement.
 - Existing world history tests include concurrent readers/writer and bounded journal checks.
 - Added seeded, model-based 5,000-transition world rewind coverage in WorldReplicationModelTest.
-- Added 20,000 seeded movement inputs with finite-state and deterministic-output assertions in MovementSimulatorPropertyTest.
 - Added entity removal and numeric entity-ID reuse timeline coverage in WorldReplicationEntityLifecycleTest.
 - Added 20,000 seeded movement inputs with finite-state and deterministic-output assertions in MovementSimulatorPropertyTest.
 - Added 10,000 seeded malformed payload samples across four packet primitive readers in PacketSerializerFuzzTest.
 - Added Paper redstone power BlockData transition capture, including numeric redstone-wire levels and binary powered states.
 - The Paper job runs real scripted player block-break and block-place actions, a labelled legitimate movement sequence and an adversarial position-packet sequence against disposable Paper with shadow-only movement sampling enabled. It exports per-client movement residual CSVs, captures each client's violation-ledger output for candidate false-positive review, supports configurable 1/20/50/100-client stages, captures TPS/MSPT through loopback RCON and samples JVM process CPU/RSS, then uploads JSON/CSV evidence and server logs.
-- Still to implement: full-observer packet fuzzing, wider event-family integration fixtures, movement-vs-server golden-trace residual analysis, heap/GC/allocation and packet-queue metrics, and a plugin-disabled performance control run. CI is not yet full false-positive calibration or a production capacity benchmark.
+- Still to implement: full-observer packet fuzzing, wider event-family integration fixtures, broader movement-vs-server residual stratification across fluids, climbing, vehicles, effects and dimensions, heap/GC/allocation and packet-queue metrics, and a plugin-disabled performance control run. CI is not yet full false-positive calibration or a production capacity benchmark.
 
 ## Safety and interpretation
 
