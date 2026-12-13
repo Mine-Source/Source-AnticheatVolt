@@ -62,6 +62,8 @@ try {
   await sendServerCommand("gamerule spawnRadius 0");
   await sendServerCommand("setworldspawn 0 64 0");
   const padBuilder = await connect("VoltControlPadBuilder");
+  const padBuilderMessages = [];
+  padBuilder.on("messagestr", message => padBuilderMessages.push(String(message)));
   const floorFill = await sendServerCommand("fill -32 63 -32 32 63 32 minecraft:stone");
   const airFill = await sendServerCommand("fill -32 64 -32 32 69 32 minecraft:air");
   const floorState = await sendServerCommand("data get block 0 63 0");
