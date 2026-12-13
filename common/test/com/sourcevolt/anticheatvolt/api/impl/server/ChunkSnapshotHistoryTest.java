@@ -222,7 +222,7 @@ class ChunkSnapshotHistoryTest {
     @Test
     void retainsNormalViewerRadiusInsteadOfEvictingSpawnChunksAfterSixtyFourSends() {
         ChunkSnapshotHistory history = new ChunkSnapshotHistory();
-        history.record(ChunkSnapshot.builder(0, 0, 0, 0, 16)
+        history.record(ChunkSnapshot.builder(0, 0, 0, 16)
                 .setBlockStateId(1, 1, 1, 73).build(), 1L);
         for (int chunkX = 1; chunkX <= 242; chunkX++) {
             history.record(ChunkSnapshot.builder(chunkX, 0, 0, 16)
