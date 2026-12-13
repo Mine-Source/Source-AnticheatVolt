@@ -312,6 +312,8 @@ try {
       + (placementReference?.name ?? "missing") + ", target=" + (placementCell?.name ?? "missing"));
   }
   await legit.bot.equip(stoneItem, "hand");
+  await legit.bot.lookAt(new Vec3(supportX + 0.5, supportY + 1.0, supportZ + 0.5), true);
+  await sleep(150);
   console.log("[harness] placing fixture block");
   let placementClientError = null;
   try {
@@ -346,6 +348,8 @@ try {
   const waterBucket = legit.bot.inventory.items().find(item => item.name === "water_bucket");
   if (!waterBucket) throw new Error("Water bucket was not delivered to the scripted player");
   await legit.bot.equip(waterBucket, "hand");
+  await legit.bot.lookAt(new Vec3(bucketX + 0.5, bucketY - 0.5, bucketZ + 0.5), true);
+  await sleep(150);
   await legit.bot.activateBlock(bucketSupport);
   await sleep(500);
   const emptyBucket = legit.bot.inventory.items().find(item => item.name === "bucket");
@@ -354,6 +358,8 @@ try {
     throw new Error("Water bucket placement did not update the client inventory/world");
   }
   await legit.bot.equip(emptyBucket, "hand");
+  await legit.bot.lookAt(new Vec3(bucketX + 0.5, bucketY + 0.5, bucketZ + 0.5), true);
+  await sleep(150);
   await legit.bot.activateBlock(waterSource);
   await sleep(500);
   await sleep(250);
