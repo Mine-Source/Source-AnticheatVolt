@@ -21,7 +21,7 @@ import io.netty.channel.ChannelPromise;
 public class NettyEncoderHandler extends ChannelOutboundHandlerAdapter {
 
 	private static final int MAX_INSPECTED_PACKET_SIZE = 3 * 1024 * 1024;
-	private static final int MAX_PENDING_INSPECTIONS = 512;
+	private static final int MAX_PENDING_INSPECTIONS = 2_048;
 	private static final int MAX_PACKETS_PER_DRAIN = 16;
 	private static final long MAX_PENDING_INSPECTION_BYTES = 16L * 1024L * 1024L;
 	private static final long MAX_GLOBAL_PENDING_INSPECTION_BYTES = 128L * 1024L * 1024L;
