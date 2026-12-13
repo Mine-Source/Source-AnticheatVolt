@@ -331,14 +331,6 @@ public class BlockListeners implements Listener {
             mergeChange(changes, piston, piston.getType().name(), piston.getType().name(),
                     pistonBefore.getAsString(), pistonAfter.getAsString());
         }
-        Block head = piston.getRelative(e.getDirection());
-        org.bukkit.block.data.BlockData headAfter = Bukkit.createBlockData(org.bukkit.Material.PISTON_HEAD);
-        if (headAfter instanceof org.bukkit.block.data.Directional directional) {
-            directional.setFacing(e.getDirection());
-        }
-        mergeChange(changes, head, head.getType().name(), org.bukkit.Material.PISTON_HEAD.name(),
-                head.getBlockData().getAsString(), headAfter.getAsString());
-
         List<Block> moved = new ArrayList<>(e.getBlocks());
         moved.sort(Comparator.<Block>comparingDouble(
                 block -> block.getLocation().distanceSquared(e.getBlock().getLocation())).reversed());
@@ -350,6 +342,14 @@ public class BlockListeners implements Listener {
             mergeChange(changes, destination, destination.getType().name(), block.getType().name(),
                     destination.getBlockData().getAsString(), movedData);
         }
+        // The first moved block's source becomes the piston head, not air.
+        Block head = piston.getRelative(e.getDirection());
+        org.bukkit.block.data.BlockData headAfter = Bukkit.createBlockData(org.bukkit.Material.PISTON_HEAD);
+        if (headAfter instanceof org.bukkit.block.data.Directional directional) {
+            directional.setFacing(e.getDirection());
+        }
+        mergeChange(changes, head, head.getType().name(), org.bukkit.Material.PISTON_HEAD.name(),
+                head.getBlockData().getAsString(), headAfter.getAsString());
         recordNearbyBlockChanges(changes.values());
     }
 
