@@ -445,14 +445,10 @@ public class VoltCommand implements CommandListeners, TabListeners {
 				Optional<String> visibleState = target.getWorld().getBlockDataAtTime(x, y, z, timestamp);
 				com.sourcevolt.anticheatvolt.api.impl.server.WorldReplicationHistory.BlockChange change =
 						target.getWorld().getBlockChangeAtOrBefore(x, y, z, timestamp);
+				String journalSummary = change == null ? "no retained event for this block"
+						: change.beforeState + " -> " + change.afterState + " at " + change.timestampNanos;
 				sender.sendMessage(ChatColor.GOLD + "Viewer block state " + x + "," + y + "," + z + ": "
-						+ visibleState.orElse("UNKNOWN"));
-				if (change == null) {
-					sender.sendMessage(ChatColor.GRAY + "Server mutation journal: no retained event for this block.");
-				} else {
-					sender.sendMessage(ChatColor.GRAY + "Server mutation journal: " + change.beforeState + " -> "
-							+ change.afterState + " at " + change.timestampNanos);
-				}
+						+ visibleState.orElse("UNKNOWN") + " | Server mutation journal: " + journalSummary);
 				return true;
 			}
 			if (entityMode) {
