@@ -316,7 +316,7 @@ jobs:
           show-max-players = 100
           online-mode = false
           player-info-forwarding-mode = "modern"
-          forwarding-secret = "$secret"
+          forwarding-secret-file = "forwarding.secret"
           compression-threshold = -1
           announce-forge = false
           kick-existing-players = false
