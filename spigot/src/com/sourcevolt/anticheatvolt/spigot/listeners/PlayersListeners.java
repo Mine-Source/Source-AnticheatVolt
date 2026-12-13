@@ -378,7 +378,8 @@ public class PlayersListeners implements Listener {
 			// A same-world teleport changes the movement baseline, not the
 			// viewer's delivered chunk state. Preserve block snapshots and
 			// mutation history unless the player actually changes dimensions.
-			if (e.getFrom().getWorld() != e.getTo().getWorld()
+			if (e.getFrom() != null && e.getTo() != null
+					&& e.getFrom().getWorld() != e.getTo().getWorld()
 					&& state.getPlayer().getWorld() != null) {
 				state.getPlayer().getWorld().clearBlockHistory();
 			}
