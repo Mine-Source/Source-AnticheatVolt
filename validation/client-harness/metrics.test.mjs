@@ -4,13 +4,13 @@ import { parseMspt, parseTps } from "./metrics.mjs";
 
 test("parses Paper four-field MSPT output without confusing min with p95", () => {
   assert.deepEqual(parseMspt("MSPT (min/median/95th percentile/max): 0.05/0.07/0.10/0.11"), {
-    min: 0.05, median: 0.07, p95: 0.10, max: 0.11
+    avg: null, min: 0.05, median: 0.07, p95: 0.10, max: 0.11
   });
 });
 
 test("parses Paper 1.21 tick-time output with glyph before the first value", () => {
   assert.deepEqual(parseMspt("§6Server tick times (avg/min/max) from last 5s, 10s, 1m:\\n§6◴ §a3.8§7/§a2.5§7/§a13.9§e, §a9.6/1.0/195.2"), {
-    min: 3.8, median: null, p95: 2.5, max: 13.9
+    avg: 3.8, min: 2.5, median: null, p95: null, max: 13.9
   });
 });
 
@@ -22,7 +22,7 @@ test("parses colored Paper MSPT output", () => {
 
 test("supports legacy three-field MSPT output conservatively", () => {
   assert.deepEqual(parseMspt("MSPT: 1.00/2.00/4.00"), {
-    min: 1, median: null, p95: 2, max: 4
+    avg: 1, min: 2, median: null, p95: null, max: 4
   });
 });
 
