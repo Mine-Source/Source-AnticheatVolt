@@ -204,7 +204,7 @@ async function captureViolationReview(client) {
   results.violationReviews.push(review);
   // The labelled legitimate corpus is a hard false-positive gate, not just
   // diagnostic output. A single retained violation must fail this scenario.
-  if (client.record.label === "legitimate" && violationCount > 0) {
+  if (client.record.label.startsWith("legitimate") && violationCount > 0) {
     throw new Error("Legitimate client produced retained cheat evidence: " + JSON.stringify(review));
   }
 }
@@ -289,7 +289,7 @@ async function runLoadStage(count) {
   for (let index = 0; index < count; index++) {
     try {
       clients.push(await connect(
-        "VoltLoad" + String(index).padStart(3, "0"), "load-" + count
+        "VoltLoad" + String(index).padStart(3, "0"), "legitimate-load"
       ));
     } catch (error) {
       failures.push(String(error));
@@ -300,10 +300,13 @@ async function runLoadStage(count) {
     const bot = clients[index].bot;
     bot.setControlState("forward", true);
     if (index % 2 === 0) bot.setControlState("sprint", true);
-    if (index % 3 === 0) bot.setControlState("jump", true);
   }
   if (count >= 20) await writeFile("load-stage-20-active", new Date().toISOString());
   await sleep(8_000);
+  // Review every synthetic legitimate load client, not only the single
+  // hand-driven baseline. Any retained movement evidence is a false-positive
+  // candidate and must fail this CI lane.
+  for (const client of clients) await captureViolationReview(client);
   for (const client of clients) client.bot.clearControlStates();
   await sampleServerMetrics("load-" + count);
   const finishedAt = Date.now();
@@ -347,10 +350,10 @@ try {
   await padBuilder.bot.waitForChunksToLoad();
   // Keep the pad inside the chunks loaded around the setup player. Large fills
   // into unloaded chunks silently fail with "That position is not loaded".
-  const floorFill = await sendServerCommand("fill -32 63 -32 32 63 32 minecraft:stone");
+  const floorFill = await sendServerCommand("fill -40 63 -40 40 63 40 minecraft:stone");
   const airFills = [];
   for (let y = 64; y <= 69; y++) {
-    airFills.push(await sendServerCommand("fill -32 " + y + " -32 32 " + y + " 32 minecraft:air"));
+    airFills.push(await sendServerCommand("fill -40 " + y + " -40 40 " + y + " 40 minecraft:air"));
   }
   // Verify the authoritative client-side chunk snapshot instead of relying
   // on chat delivery: RCON "say" output can be absent from Mineflayer's message
@@ -1122,8 +1125,11 @@ try {
     await sleep(50);
   }
   await sleep(1_000);
-  await exportMovementTrace(adversarial);
+  await exportMovementTrace(adversarial, true);
   await captureViolationReview(adversarial);
+  if (results.violationReviews.at(-1)?.violationCount <= 0) {
+    throw new Error("Modified movement client produced no retained anti-cheat evidence");
+  }
   await collectMovementResiduals();
   await sampleServerMetrics("after-adversarial-sequence");
 
@@ -1154,7 +1160,7 @@ try {
     try { item?.bot?.clearControlStates(); item?.bot?.quit("validation complete"); } catch {}
   }
   results.falsePositiveCandidateCount = results.violationReviews
-    .filter(review => review.label === "legitimate")
+    .filter(review => review.label.startsWith("legitimate"))
     .reduce((total, review) => total + review.violationCount, 0);
   results.adversarialViolationCount = results.violationReviews
     .filter(review => review.label === "adversarial")
