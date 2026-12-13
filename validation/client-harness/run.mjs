@@ -280,13 +280,22 @@ async function collectMovementResiduals() {
 
 async function runLoadStage(count) {
   const startedAt = Date.now();
-  const settled = await Promise.allSettled(
-    Array.from({ length: count }, (_, index) => connect(
-      "VoltLoad" + String(index).padStart(3, "0"), "load-" + count
-    ))
-  );
-  const clients = settled.filter(item => item.status === "fulfilled").map(item => item.value);
-  const failures = settled.filter(item => item.status === "rejected").map(item => String(item.reason));
+  const clients = [];
+  const failures = [];
+  // Paper applies a per-address login throttle. All CI bots share loopback
+  // (and behind Velocity they share the proxy address), so pace logins while
+  // keeping every successfully spawned client active together for the load.
+  await sleep(4_250);
+  for (let index = 0; index < count; index++) {
+    try {
+      clients.push(await connect(
+        "VoltLoad" + String(index).padStart(3, "0"), "load-" + count
+      ));
+    } catch (error) {
+      failures.push(String(error));
+    }
+    if (index + 1 < count) await sleep(4_250);
+  }
   for (let index = 0; index < clients.length; index++) {
     const bot = clients[index].bot;
     bot.setControlState("forward", true);
