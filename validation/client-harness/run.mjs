@@ -792,7 +792,7 @@ try {
   // Stand in the adjacent Z cell, not two cells away, while keeping the
   // target sponge cell outside the player bounding box.
   await sendServerCommand("setblock " + spongeX + " " + spongeWaterY + " " + spongeWaterZ + " minecraft:air");
-  await sendServerCommand("tp VoltLegitBot " + (spongeX + 0.5) + " " + spongeWaterY + " " + (spongeWaterZ - 0.5));
+  await sendServerCommand("tp VoltLegitBot " + (spongeX + 0.5) + " " + spongeWaterY + " " + (spongeWaterZ + 1.5));
   await sleep(250);
   await legit.bot.waitForChunksToLoad();
   const spongeItem = legit.bot.inventory.items().find(item => item.name === "sponge");
