@@ -63,6 +63,7 @@ try {
   await sendServerCommand("fill -32 98 -32 32 98 32 minecraft:stone");
   await sendServerCommand("fill -32 99 -32 32 99 32 minecraft:stone");
   await sendServerCommand("fill -32 100 -32 32 105 32 minecraft:air");
+  await sendServerCommand("gamerule spawnRadius 0");
   await sendServerCommand("setworldspawn 0 100 0");
   for (const count of stages) {
     const startedAt = Date.now();
