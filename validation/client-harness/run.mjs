@@ -849,7 +849,10 @@ try {
     const confirmation = String(await sendServerCommand(
       "execute if block " + spongeX + " " + spongeWaterY + " " + spongeWaterZ
         + " minecraft:sponge run say VOLT_SPONGE_PLACED"));
-    serverConfirmedSponge = confirmation.includes("VOLT_SPONGE_PLACED");
+    // RCON does not consistently echo output produced by a nested say command.
+    // Observe the server broadcast on the connected player instead.
+    serverConfirmedSponge = confirmation.includes("VOLT_SPONGE_PLACED")
+      || legit.record.messages.some(message => message.includes("VOLT_SPONGE_PLACED"));
     placedSponge = legit.bot.blockAt(new Vec3(spongeX, spongeWaterY, spongeWaterZ));
     if (serverConfirmedSponge) break;
     await sleep(100);
