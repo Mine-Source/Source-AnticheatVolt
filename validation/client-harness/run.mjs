@@ -1024,14 +1024,15 @@ try {
     && Math.abs(entity.position.z - entityZ) < 2);
   if (!trackedEntity) throw new Error("Tagged armor stand was not tracked by the legitimate client");
   results.entityLifecycle = { entityId: trackedEntity.id, spawned: true };
-  await queryEntityJournal(legit, "entity-spawn", trackedEntity.id, false, entityX);
+  // Summoned entities are centered in their block cell by the server.
+  await queryEntityJournal(legit, "entity-spawn", trackedEntity.id, false, entityX + 0.5);
   const teleportedEntity = await sendServerCommand(
     "tp @e[tag=volt_ci_entity,limit=1] " + (entityX + 1) + " " + entityY + " " + entityZ);
   if (!String(teleportedEntity).toLowerCase().includes("teleported")) {
     throw new Error("Could not teleport entity lifecycle fixture: " + teleportedEntity);
   }
   await sleep(500);
-  await queryEntityJournal(legit, "entity-teleport", trackedEntity.id, false, entityX + 1);
+  await queryEntityJournal(legit, "entity-teleport", trackedEntity.id, false, entityX + 1.5);
   const removedEntity = await sendServerCommand("kill @e[tag=volt_ci_entity,limit=1]");
   if (!String(removedEntity).toLowerCase().includes("killed")) {
     throw new Error("Could not remove entity lifecycle fixture: " + removedEntity);
