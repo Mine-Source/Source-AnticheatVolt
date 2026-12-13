@@ -96,7 +96,11 @@ public class NettyEncoderHandler extends ChannelOutboundHandlerAdapter {
 				}
 			}
 		} catch (Throwable e) {
-			invalidateReplicationCoverage(packetTimestampNanos);
+			try {
+				enqueueInvalidationMarker(packetTimestampNanos, direction == PacketDirection.SERVER_TO_CLIENT);
+			} catch (Throwable markerError) {
+				invalidateReplicationCoverage(packetTimestampNanos);
+			}
 			NettyHandlerCommon.manageError(ctx, e, "internal sending");
 		}
 		super.write(ctx, obj, promise);
