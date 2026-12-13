@@ -12,6 +12,7 @@ const results = {
   schema: "source-anticheatvolt-control-run/v1",
   kind: "paper-without-anticheat",
   startedAt: new Date().toISOString(),
+  worldSetup: null,
   stages: [],
   metrics: [],
   failures: []
@@ -60,8 +61,15 @@ async function sendServerCommand(command) {
 try {
   await sendServerCommand("gamerule spawnRadius 0");
   await sendServerCommand("setworldspawn 0 64 0");
-  await sendServerCommand("fill -32 63 -32 32 63 32 minecraft:stone");
-  await sendServerCommand("fill -32 64 -32 32 69 32 minecraft:air");
+  const floorFill = await sendServerCommand("fill -32 63 -32 32 63 32 minecraft:stone");
+  const airFill = await sendServerCommand("fill -32 64 -32 32 69 32 minecraft:air");
+  const floorState = await sendServerCommand("data get block 0 63 0");
+  const spawnState = await sendServerCommand("data get block 0 64 0");
+  results.worldSetup = { floorFill, airFill, floorState, spawnState };
+  if (!String(floorState).toLowerCase().includes("stone")
+      || !String(spawnState).toLowerCase().includes("air")) {
+    throw new Error("Control spawn pad was not prepared: " + JSON.stringify(results.worldSetup));
+  }
   await sampleMetrics("baseline-no-clients");
   for (const count of stages) {
     const startedAt = Date.now();
