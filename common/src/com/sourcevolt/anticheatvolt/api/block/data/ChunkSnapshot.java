@@ -59,7 +59,9 @@ public final class ChunkSnapshot {
         long bytes = 0L;
         for (Section section : sections) {
             bytes += (long) section.paletteStateIds.length * Integer.BYTES;
-            bytes += (long) section.paletteIndexes.length * Short.BYTES;
+            bytes += section.bytePaletteIndexes != null
+                    ? section.bytePaletteIndexes.length
+                    : (long) section.shortPaletteIndexes.length * Short.BYTES;
         }
         return bytes;
     }
@@ -70,15 +72,20 @@ public final class ChunkSnapshot {
 
     private static final class Section {
         private final int[] paletteStateIds;
-        private final short[] paletteIndexes;
+        private final byte[] bytePaletteIndexes;
+        private final short[] shortPaletteIndexes;
 
-        private Section(int[] paletteStateIds, short[] paletteIndexes) {
+        private Section(int[] paletteStateIds, byte[] bytePaletteIndexes, short[] shortPaletteIndexes) {
             this.paletteStateIds = paletteStateIds;
-            this.paletteIndexes = paletteIndexes;
+            this.bytePaletteIndexes = bytePaletteIndexes;
+            this.shortPaletteIndexes = shortPaletteIndexes;
         }
 
         private int stateIdAt(int packedIndex) {
-            return paletteStateIds[Short.toUnsignedInt(paletteIndexes[packedIndex])];
+            int paletteIndex = bytePaletteIndexes != null
+                    ? Byte.toUnsignedInt(bytePaletteIndexes[packedIndex])
+                    : Short.toUnsignedInt(shortPaletteIndexes[packedIndex]);
+            return paletteStateIds[paletteIndex];
         }
     }
 
@@ -144,7 +151,16 @@ public final class ChunkSnapshot {
                     }
                     packed[block] = (short) (int) paletteIndex;
                 }
-                compressed[section] = new Section(Arrays.copyOf(palette, paletteSize), packed);
+                int[] paletteStateIds = Arrays.copyOf(palette, paletteSize);
+                if (paletteSize <= 256) {
+                    byte[] compactIndexes = new byte[SECTION_BLOCKS];
+                    for (int block = 0; block < SECTION_BLOCKS; block++) {
+                        compactIndexes[block] = (byte) Short.toUnsignedInt(packed[block]);
+                    }
+                    compressed[section] = new Section(paletteStateIds, compactIndexes, null);
+                } else {
+                    compressed[section] = new Section(paletteStateIds, null, packed);
+                }
                 stateIds[section] = null;
             }
             return new ChunkSnapshot(chunkX, chunkZ, minHeight, maxHeight, compressed);
