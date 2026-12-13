@@ -431,6 +431,29 @@ try {
   }
   results.worldActions.explosion = true;
 
+  // Exercise tracked non-player entity spawn, teleport and removal lifecycle.
+  const entityX = base.x + 2;
+  const entityY = base.y + 1;
+  const entityZ = base.z + 2;
+  const spawnedEntity = await sendServerCommand(
+    "summon minecraft:armor_stand " + entityX + " " + entityY + " " + entityZ
+      + " {Tags:[\\"volt_ci_entity\\"]}");
+  if (!String(spawnedEntity).toLowerCase().includes("summoned")) {
+    throw new Error("Could not summon entity lifecycle fixture: " + spawnedEntity);
+  }
+  await sleep(500);
+  const teleportedEntity = await sendServerCommand(
+    "tp @e[tag=volt_ci_entity,limit=1] " + (entityX + 1) + " " + entityY + " " + entityZ);
+  if (!String(teleportedEntity).toLowerCase().includes("teleported")) {
+    throw new Error("Could not teleport entity lifecycle fixture: " + teleportedEntity);
+  }
+  await sleep(500);
+  const removedEntity = await sendServerCommand("kill @e[tag=volt_ci_entity,limit=1]");
+  if (!String(removedEntity).toLowerCase().includes("killed")) {
+    throw new Error("Could not remove entity lifecycle fixture: " + removedEntity);
+  }
+  results.entityLifecycle = { spawned: true, teleported: true, removed: true };
+
   // A small, repeatable survival movement sequence with pauses and direction changes.
   legit.bot.setControlState("forward", true);
   await driveWithInput(legit.bot, { forward: true }, 1_500);
