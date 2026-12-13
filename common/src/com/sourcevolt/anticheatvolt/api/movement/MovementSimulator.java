@@ -23,20 +23,16 @@ public final class MovementSimulator {
         double vx = state.velocity.x;
         double vy = state.velocity.y;
         double vz = state.velocity.z;
+        double horizontalDrag = environment.onGround
+                ? config.groundFriction * environment.surfaceFriction : config.airDrag;
+        horizontalDrag = clamp(horizontalDrag, 0.0D, 1.0D);
+        double verticalDrag = environment.inWater ? config.waterVerticalDrag : config.verticalDrag;
 
         if (environment.climbing) {
             vx = clamp(vx, -config.climbHorizontalLimit, config.climbHorizontalLimit);
             vz = clamp(vz, -config.climbHorizontalLimit, config.climbHorizontalLimit);
             vy = clamp(vy, -config.climbVerticalLimit, config.climbVerticalLimit);
         } else {
-            // Vanilla horizontal drag is block slipperiness multiplied by 0.91.
-            double friction = environment.onGround
-                    ? config.groundFriction * environment.surfaceFriction
-                    : config.airDrag;
-            friction = clamp(friction, 0.0D, 1.0D);
-            vx *= friction;
-            vz *= friction;
-
             double forward = clamp(input.forward, -1.0D, 1.0D);
             double strafe = clamp(input.strafe, -1.0D, 1.0D);
             double magnitude = Math.sqrt(forward * forward + strafe * strafe);
@@ -55,29 +51,28 @@ public final class MovementSimulator {
                     * (input.sprinting ? config.sprintMultiplier : 1.0D)
                     * (input.sneaking ? config.sneakMultiplier : 1.0D)
                     * (environment.inWater ? config.waterSpeedMultiplier : 1.0D);
-            // Ground acceleration is normalized by the current surface friction.
-            // Vanilla's 0.21600002 / slipperiness^3 factor is expressed
-            // against post-friction drag here, so include the 0.91 multiplier
-            // in the numerator: 0.21600002 * 0.91^3 = 0.16277136.
+            // Vanilla ground acceleration uses 0.216 / slipperiness^3. Since
+            // post-move drag is slipperiness * 0.91, the equivalent numerator
+            // in this convention is 0.216 * 0.91^3 = 0.16277136.
             double surfaceDrag = Math.max(0.1D, environment.surfaceFriction * 0.91D);
             double groundFactor = 0.16277136D / (surfaceDrag * surfaceDrag * surfaceDrag);
             double acceleration = environment.onGround
                     ? config.groundAcceleration * groundFactor : config.airAcceleration;
+            // Vanilla adds acceleration before moving, then applies friction
+            // to the resulting velocity for the next tick.
             vx += moveX * modifier * acceleration;
             vz += moveZ * modifier * acceleration;
 
             if (input.jump && environment.onGround && !environment.inWater) {
                 vy = config.jumpVelocity + Math.max(0, input.jumpBoostAmplifier + 1) * config.jumpBoostPerLevel;
-                // Vanilla adds a horizontal impulse in the facing direction on sprint-jump.
                 if (input.sprinting) {
                     vx -= Math.sin(radians) * 0.2D;
                     vz += Math.cos(radians) * 0.2D;
                 }
             } else if (environment.inWater) {
                 vy += input.jump ? config.waterJumpAcceleration : 0.0D;
-                vy *= config.waterVerticalDrag;
             } else {
-                vy = (vy - config.gravity) * config.verticalDrag;
+                vy -= config.gravity;
             }
         }
 
@@ -87,10 +82,13 @@ public final class MovementSimulator {
             throw new IllegalStateException("Collision resolver returned no result");
         }
         Vec3 actual = collision.actualDelta;
+        double nextHorizontalDrag = environment.climbing ? 1.0D
+                : environment.inWater ? config.waterVerticalDrag : horizontalDrag;
+        double nextVerticalDrag = environment.climbing ? 1.0D : verticalDrag;
         Vec3 nextVelocity = new Vec3(
-                collision.collidedX ? 0.0D : vx,
-                collision.collidedY ? 0.0D : vy,
-                collision.collidedZ ? 0.0D : vz);
+                collision.collidedX ? 0.0D : vx * nextHorizontalDrag,
+                collision.collidedY ? 0.0D : vy * nextVerticalDrag,
+                collision.collidedZ ? 0.0D : vz * nextHorizontalDrag);
         State next = new State(state.position.add(actual), nextVelocity, collision.onGround, state.tick + 1L);
         return new StepResult(next, requested, actual, collision);
     }
