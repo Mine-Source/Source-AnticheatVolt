@@ -106,7 +106,7 @@ try {
     results.serverHealth.tps = await rcon.send("tps");
     results.serverHealth.checked = true;
   } finally {
-    rcon.end();
+    await rcon.end();
   }
 } catch (error) {
   results.failures.push(String(error?.stack ?? error));
