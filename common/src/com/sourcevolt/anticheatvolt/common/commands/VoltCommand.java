@@ -465,11 +465,11 @@ public class VoltCommand implements CommandListeners, TabListeners {
 						+ " | chunkSnapshots=" + com.sourcevolt.anticheatvolt.common.server.VoltPacketOutListener.getChunkSnapshotsRecorded()
 						+ " | chunkSnapshotMissing=" + com.sourcevolt.anticheatvolt.common.server.VoltPacketOutListener.getChunkSnapshotsMissing()
 						+ " | chunkBulkOrUnsupported=" + com.sourcevolt.anticheatvolt.common.server.VoltPacketOutListener.getChunkBulkOrUnsupported()
-						+ " | oversizedPackets=" + com.sourcevolt.anticheatvolt.api.packets.nms.channels.netty.NettyEncoderHandler.getOversizedServerboundPackets()
-						+ " | budgetDrops=" + com.sourcevolt.anticheatvolt.api.packets.nms.channels.netty.NettyEncoderHandler.getBudgetDroppedServerboundPackets()
-						+ " | undecodedPackets=" + com.sourcevolt.anticheatvolt.api.packets.nms.channels.netty.NettyEncoderHandler.getUndecodedServerboundPackets()
-						+ " | decodeFailures=" + com.sourcevolt.anticheatvolt.api.packets.nms.channels.netty.NettyEncoderHandler.getDecodeFailedServerboundPackets()
-						+ " | largestPacketBytes=" + com.sourcevolt.anticheatvolt.api.packets.nms.channels.netty.NettyEncoderHandler.getLargestServerboundPacketBytes()
+						+ " | oversizedPackets=" + com.sourcevolt.anticheatvolt.api.packets.nms.channels.netty.NettyEncoderHandler.getOversizedServerToClientPackets()
+						+ " | budgetDrops=" + com.sourcevolt.anticheatvolt.api.packets.nms.channels.netty.NettyEncoderHandler.getBudgetDroppedServerToClientPackets()
+						+ " | undecodedPackets=" + com.sourcevolt.anticheatvolt.api.packets.nms.channels.netty.NettyEncoderHandler.getUndecodedServerToClientPackets()
+						+ " | decodeFailures=" + com.sourcevolt.anticheatvolt.api.packets.nms.channels.netty.NettyEncoderHandler.getDecodeFailedServerToClientPackets()
+						+ " | largestPacketBytes=" + com.sourcevolt.anticheatvolt.api.packets.nms.channels.netty.NettyEncoderHandler.getLargestServerToClientPacketBytes()
 						+ " | Server mutation journal: " + journalSummary);
 				return true;
 			}
