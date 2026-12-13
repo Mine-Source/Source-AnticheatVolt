@@ -406,18 +406,19 @@ public class BlockListeners implements Listener {
     public void recordPistonRetract(BlockPistonRetractEvent e) {
         Map<BlockKey, PendingBlockChange> changes = new LinkedHashMap<>();
         Block piston = e.getBlock();
+        String pistonBeforeState = null;
         org.bukkit.block.data.BlockData pistonAfter = piston.getBlockData().clone();
         if (pistonAfter instanceof org.bukkit.block.data.type.Piston pistonAfterData) {
-            // At MONITOR, implementations may already expose the post-retraction
-            // block data. The event itself proves the piston was extended before
-            // this transition, so reconstruct that before-state explicitly.
+            // The event proves this piston was extended before retraction.
+            // Capture that state explicitly, then reconcile the committed state
+            // one tick later because Paper may expose the old or new BlockData
+            // at MONITOR depending on the implementation's event timing.
             org.bukkit.block.data.BlockData pistonBefore = pistonAfter.clone();
             org.bukkit.block.data.type.Piston pistonBeforeData =
                     (org.bukkit.block.data.type.Piston) pistonBefore;
             pistonBeforeData.setExtended(true);
             pistonAfterData.setExtended(false);
-            mergeChange(changes, piston, piston.getType().name(), piston.getType().name(),
-                    pistonBefore.getAsString(), pistonAfter.getAsString());
+            pistonBeforeState = pistonBefore.getAsString();
         }
         Block head = piston.getRelative(e.getDirection());
         mergeChange(changes, head, head.getType().name(), "AIR",
@@ -435,6 +436,29 @@ public class BlockListeners implements Listener {
                     destination.getBlockData().getAsString(), movedData);
         }
         recordNearbyBlockChanges(changes.values());
+        if (pistonBeforeState != null) {
+            recordPistonBaseAfterOneTick(piston, pistonBeforeState);
+        }
+    }
+
+    private void recordPistonBaseAfterOneTick(Block piston, String beforeState) {
+        if (piston == null || piston.getWorld() == null) return;
+        org.bukkit.World world = piston.getWorld();
+        int x = piston.getX(), y = piston.getY(), z = piston.getZ();
+        com.sourcevolt.anticheatvolt.universal.Adapter adapter =
+                com.sourcevolt.anticheatvolt.universal.Adapter.getAdapter();
+        if (adapter == null || adapter.getScheduler() == null) return;
+        adapter.getScheduler().runDelayed(() -> {
+            if (!world.isChunkLoaded(x >> 4, z >> 4)) return;
+            Block committed = world.getBlockAt(x, y, z);
+            org.bukkit.block.data.BlockData after = committed.getBlockData();
+            if (!(after instanceof org.bukkit.block.data.type.Piston pistonData)
+                    || pistonData.isExtended()) return;
+            String afterState = after.getAsString();
+            if (beforeState.equals(afterState)) return;
+            recordNearbyBlockChange(committed, committed.getType().name(), committed.getType().name(),
+                    beforeState, afterState);
+        }, 1);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
