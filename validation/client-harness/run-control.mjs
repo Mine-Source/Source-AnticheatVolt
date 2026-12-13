@@ -76,7 +76,7 @@ try {
       if (index % 2 === 0) bot.setControlState("sprint", true);
       if (index % 3 === 0) bot.setControlState("jump", true);
     }
-    await sleep(5_000);
+    await sleep(8_000);
     for (const bot of clients) bot.clearControlStates();
     await sampleMetrics("load-" + count);
     results.stages.push({
