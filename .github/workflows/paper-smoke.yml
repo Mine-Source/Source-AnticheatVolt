@@ -357,6 +357,7 @@ jobs:
           ) &
           metrics_pid=$!
           npm --prefix validation/client-harness run test
+          npm --prefix validation/client-harness run fuzz
 
       - name: Upload Paper plus Velocity integration evidence
         if: always()
@@ -365,6 +366,7 @@ jobs:
           name: paper-velocity-integration-evidence
           path: |
             validation/client-harness/client-harness-results.json
+            validation/client-harness/packet-fuzz-results.json
             paper-runtime/server.log
             paper-runtime/server-process-metrics.csv
             paper-runtime/plugins/SourceAnticheatVolt/movement-traces/*.csv
