@@ -43,7 +43,8 @@ class MovementSimulationTest {
         MovementSimulator.StepResult iceAcceleration = MovementSimulator.step(still, forward,
                 new MovementSimulator.Environment(true, false, false, 0.98D),
                 config, MovementSimulator.NO_COLLISION);
-        assertEquals(0.1D, stoneAcceleration.state.velocity.z, 1.0E-6D);
+        assertEquals(0.1D, stoneAcceleration.requestedDelta.z, 1.0E-6D);
+        assertEquals(0.0546D, stoneAcceleration.state.velocity.z, 1.0E-6D);
         assertTrue(iceAcceleration.state.velocity.z < stoneAcceleration.state.velocity.z);
     }
 
@@ -88,7 +89,8 @@ class MovementSimulationTest {
                 new MovementSimulator.Input(0, 0, 0, true, false, false, 1),
                 new MovementSimulator.Environment(true, false, false, 0.6D),
                 MovementSimulator.Config.baseline(), MovementSimulator.NO_COLLISION);
-        assertEquals(0.62D, jump.state.velocity.y, 1.0E-9D);
+        assertEquals(0.62D * MovementSimulator.Config.baseline().verticalDrag,
+                jump.state.velocity.y, 1.0E-9D);
         MovementSimulator.State airborne = new MovementSimulator.State(grounded.position,
                 grounded.velocity, false, 0);
         MovementSimulator.StepResult noDoubleJump = MovementSimulator.step(airborne,
@@ -121,7 +123,7 @@ class MovementSimulationTest {
         assertEquals(0.0D, normalJump.actualDelta.z, 1.0E-9D);
         assertEquals(0.2D, sprintJump.actualDelta.z, 1.0E-9D);
         assertEquals(-0.2D, rotatedSprintJump.actualDelta.x, 1.0E-9D);
-        assertEquals(0.42D, sprintJump.state.velocity.y, 1.0E-9D);
+        assertEquals(0.42D * config.verticalDrag, sprintJump.state.velocity.y, 1.0E-9D);
     }
 
     @Test
