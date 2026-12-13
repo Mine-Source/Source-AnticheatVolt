@@ -469,11 +469,25 @@ public class BlockListeners implements Listener {
      */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void recordPistonPhysics(BlockPhysicsEvent e) {
-        Block piston = e.getBlock();
-        org.bukkit.block.data.BlockData data = piston.getBlockData();
+        Block changed = e.getBlock();
+        recordPistonPhysicsCandidate(changed);
+        // Depending on which neighbor initiated the update, Paper can report
+        // the redstone/adjacent block as the physics target rather than the
+        // piston itself. Inspect the six directly adjacent blocks as well.
+        for (org.bukkit.block.BlockFace face : new org.bukkit.block.BlockFace[] {
+                org.bukkit.block.BlockFace.NORTH, org.bukkit.block.BlockFace.SOUTH,
+                org.bukkit.block.BlockFace.EAST, org.bukkit.block.BlockFace.WEST,
+                org.bukkit.block.BlockFace.UP, org.bukkit.block.BlockFace.DOWN }) {
+            recordPistonPhysicsCandidate(changed.getRelative(face));
+        }
+    }
+
+    private void recordPistonPhysicsCandidate(Block candidate) {
+        if (candidate == null || candidate.getWorld() == null) return;
+        org.bukkit.block.data.BlockData data = candidate.getBlockData();
         if (!(data instanceof org.bukkit.block.data.type.Piston pistonData)
                 || !pistonData.isExtended()) return;
-        recordPistonLineAfterOneTick(piston, pistonData.getFacing());
+        recordPistonLineAfterOneTick(candidate, pistonData.getFacing());
     }
 
     private void recordPistonLineAfterOneTick(Block piston, org.bukkit.block.BlockFace facing) {
