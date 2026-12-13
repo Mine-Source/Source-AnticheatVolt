@@ -109,6 +109,18 @@ class MovementSimulatorTest {
     }
 
     @Test
+    void legacyConfigConstructorKeepsItsSingleWaterDragForBothAxes() {
+        MovementSimulator.Config config = new MovementSimulator.Config(
+                0.08D, 0.98D, 0.91D, 0.91D,
+                0.1D, 1.0D, 0.02D,
+                1.3D, 0.3D, 0.42D, 0.1D,
+                0.2D, 0.73D, 0.04D, 0.15D, 0.2D);
+
+        assertEquals(0.73D, config.waterHorizontalDrag, 0.0D);
+        assertEquals(0.73D, config.waterVerticalDrag, 0.0D);
+    }
+
+    @Test
     void movementPredictionIsPeriodicForEquivalentYawAngles() {
         MovementSimulator.State initial = new MovementSimulator.State(
                 new MovementSimulator.Vec3(0.0D, 64.0D, 0.0D),
