@@ -24,6 +24,17 @@ public class NettyEncoderHandler extends ChannelOutboundHandlerAdapter {
 	private static final long MAX_PENDING_INSPECTION_BYTES = 16L * 1024L * 1024L;
 	private static final long MAX_GLOBAL_PENDING_INSPECTION_BYTES = 128L * 1024L * 1024L;
 	private static final AtomicLong GLOBAL_PENDING_INSPECTION_BYTES = new AtomicLong();
+	private static final AtomicLong OVERSIZED_SERVERBOUND_PACKETS = new AtomicLong();
+	private static final AtomicLong BUDGET_DROPPED_SERVERBOUND_PACKETS = new AtomicLong();
+	private static final AtomicLong UNDECODED_SERVERBOUND_PACKETS = new AtomicLong();
+	private static final AtomicLong DECODE_FAILED_SERVERBOUND_PACKETS = new AtomicLong();
+	private static final AtomicLong LARGEST_SERVERBOUND_PACKET_BYTES = new AtomicLong();
+
+	public static long getOversizedServerboundPackets() { return OVERSIZED_SERVERBOUND_PACKETS.get(); }
+	public static long getBudgetDroppedServerboundPackets() { return BUDGET_DROPPED_SERVERBOUND_PACKETS.get(); }
+	public static long getUndecodedServerboundPackets() { return UNDECODED_SERVERBOUND_PACKETS.get(); }
+	public static long getDecodeFailedServerboundPackets() { return DECODE_FAILED_SERVERBOUND_PACKETS.get(); }
+	public static long getLargestServerboundPacketBytes() { return LARGEST_SERVERBOUND_PACKET_BYTES.get(); }
 
 	private final Player p;
 	private final PacketDirection direction;
@@ -56,7 +67,10 @@ public class NettyEncoderHandler extends ChannelOutboundHandlerAdapter {
 		try {
 			if (obj instanceof ByteBuf) {
 				int packetSize = ((ByteBuf) obj).readableBytes();
+				boolean serverbound = direction == PacketDirection.SERVER_TO_CLIENT;
+				if (serverbound) LARGEST_SERVERBOUND_PACKET_BYTES.accumulateAndGet(packetSize, Math::max);
 				if (packetSize > MAX_INSPECTED_PACKET_SIZE) {
+					if (serverbound) OVERSIZED_SERVERBOUND_PACKETS.incrementAndGet();
 					invalidateReplicationCoverage(packetTimestampNanos);
 				} else {
 				ByteBuf msg = ((ByteBuf) obj).copy();
@@ -65,6 +79,7 @@ public class NettyEncoderHandler extends ChannelOutboundHandlerAdapter {
 				long globalPendingBytes = GLOBAL_PENDING_INSPECTION_BYTES.addAndGet(packetSize);
 				if (pending > MAX_PENDING_INSPECTIONS || pendingBytes > MAX_PENDING_INSPECTION_BYTES
 						|| globalPendingBytes > MAX_GLOBAL_PENDING_INSPECTION_BYTES) {
+					if (serverbound) BUDGET_DROPPED_SERVERBOUND_PACKETS.incrementAndGet();
 					pendingInspections.decrementAndGet();
 					pendingInspectionBytes.addAndGet(-packetSize);
 					GLOBAL_PENDING_INSPECTION_BYTES.addAndGet(-packetSize);
@@ -87,10 +102,12 @@ public class NettyEncoderHandler extends ChannelOutboundHandlerAdapter {
 									return;
 								}
 							NPacket packet = NettyHandlerCommon.readPacketFromByteBuf(p, version, direction, msg, "encode");
+								if (packet == null && serverbound) UNDECODED_SERVERBOUND_PACKETS.incrementAndGet();
 								if (packet != null) {
 									EventManager.callEvent(new PacketSendEvent(packet, p, packetTimestampNanos));
 								}
 							} catch (Exception e) {
+								if (serverbound) DECODE_FAILED_SERVERBOUND_PACKETS.incrementAndGet();
 								Adapter.getAdapter().getLogger().printError("Failed to read packet and call event", e);
 								invalidateReplicationCoverageOnEntityThread(packetTimestampNanos);
 							} finally {
