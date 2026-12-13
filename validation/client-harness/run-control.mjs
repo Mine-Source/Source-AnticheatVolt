@@ -65,13 +65,8 @@ try {
   await sampleMetrics("baseline-no-clients");
   for (const count of stages) {
     const startedAt = Date.now();
-    const settled = await Promise.allSettled(Array.from({ length: count }, (_, index) => {
-      if (bootstrapAvailable && index === 0) {
-        bootstrapAvailable = false;
-        return Promise.resolve(bootstrap);
-      }
-      return connect("VoltControl" + String(index).padStart(3, "0"));
-    }));
+    const settled = await Promise.allSettled(Array.from({ length: count }, (_, index) =>
+      connect("VoltControl" + String(index).padStart(3, "0"))));
     const clients = settled.filter(item => item.status === "fulfilled").map(item => item.value);
     const failures = settled.filter(item => item.status === "rejected").map(item => String(item.reason));
     for (let index = 0; index < clients.length; index++) {
