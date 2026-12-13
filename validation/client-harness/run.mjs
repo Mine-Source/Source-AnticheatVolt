@@ -20,6 +20,7 @@ const results = {
   movementTraceExports: [],
   movementResiduals: [],
   worldJournal: [],
+  entityJournal: [],
   violationReviews: [],
   failures: []
 };
