@@ -232,9 +232,9 @@ try {
   await sampleServerMetrics("baseline-no-clients");
   // Prepare the flat spawn pad before the first login so the legitimate
   // client never starts on random leaves or falls before its first sample.
-  await sendServerCommand("fill -8 98 -8 8 98 8 minecraft:stone");
-  await sendServerCommand("fill -8 99 -8 8 99 8 minecraft:stone");
-  await sendServerCommand("fill -8 100 -8 8 105 8 minecraft:air");
+  await sendServerCommand("fill -32 98 -32 32 98 32 minecraft:stone");
+  await sendServerCommand("fill -32 99 -32 32 99 32 minecraft:stone");
+  await sendServerCommand("fill -32 100 -32 32 105 32 minecraft:air");
   await sendServerCommand("setworldspawn 0 100 0");
   await sendServerCommand("op VoltLegitBot");
   await sendServerCommand("op VoltModifiedBot");
