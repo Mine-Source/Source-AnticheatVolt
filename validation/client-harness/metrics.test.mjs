@@ -8,6 +8,12 @@ test("parses Paper four-field MSPT output without confusing min with p95", () =>
   });
 });
 
+test("parses Paper 1.21 tick-time output with glyph before the first value", () => {
+  assert.deepEqual(parseMspt("§6Server tick times (avg/min/max) from last 5s, 10s, 1m:\\n§6◴ §a3.8§7/§a2.5§7/§a13.9§e, §a9.6/1.0/195.2"), {
+    min: 3.8, median: null, p95: 2.5, max: 13.9
+  });
+});
+
 test("parses colored Paper MSPT output", () => {
   assert.deepEqual(parseMspt("§aMSPT: §f1.00/2.00/3.00/4.00"), {
     min: 1, median: 2, p95: 3, max: 4
