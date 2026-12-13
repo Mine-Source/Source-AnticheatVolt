@@ -4,7 +4,8 @@
   "type": "module",
   "scripts": {
     "test": "node run.mjs",
-    "control": "node run-control.mjs"
+    "control": "node run-control.mjs",
+    "fuzz": "node run-fuzz.mjs"
   },
   "dependencies": {
     "mineflayer": "latest",
