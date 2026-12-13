@@ -86,8 +86,8 @@ public final class PaperMovementPredictor {
                 base.gravity, base.verticalDrag, base.airDrag, base.groundFriction,
                 movementSpeed, base.groundAcceleration, base.airAcceleration,
                 base.sprintMultiplier, base.sneakMultiplier, base.jumpVelocity, base.jumpBoostPerLevel,
-                base.waterSpeedMultiplier, base.waterVerticalDrag, base.waterJumpAcceleration,
-                base.climbHorizontalLimit, base.climbVerticalLimit);
+                base.waterSpeedMultiplier, base.waterHorizontalDrag, base.waterVerticalDrag,
+                base.waterJumpAcceleration, base.climbHorizontalLimit, base.climbVerticalLimit);
 
         try {
             MovementSimulator.State current = new MovementSimulator.State(
