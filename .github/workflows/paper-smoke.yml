@@ -79,6 +79,12 @@ jobs:
           cp "$PAPER_SERVER_JAR" runtime/paper.jar
           cp spigot/build/libs/SourceAnticheatVoltPaper*.jar runtime/plugins/SourceAnticheatVolt.jar
           cp common/resources/assets/sourceanticheatvolt/config.yml runtime/plugins/SourceAnticheatVolt/config.yml
+          mkdir -p runtime/plugins/SourceAnticheatVolt/modules/special
+          cat > runtime/plugins/SourceAnticheatVolt/modules/special/max-player-by-ip.yml <<'EOF'
+          active: true
+          name: "Max Player/IP"
+          number: 100
+          EOF
           python3 - <<'PY'
           from pathlib import Path
           config = Path("runtime/plugins/SourceAnticheatVolt/config.yml")
@@ -277,6 +283,16 @@ jobs:
           cp velocity/build/libs/SourceAnticheatVoltVelocity*.jar velocity-runtime/plugins/SourceAnticheatVolt.jar
           cp common/resources/assets/sourceanticheatvolt/config.yml paper-runtime/plugins/SourceAnticheatVolt/config.yml
           cp common/resources/assets/sourceanticheatvolt/config_velocity.yml velocity-runtime/plugins/SourceAnticheatVolt/config.yml
+          mkdir -p paper-runtime/plugins/SourceAnticheatVolt/modules/special velocity-runtime/plugins/SourceAnticheatVolt/modules/special
+          for module_file in \
+            paper-runtime/plugins/SourceAnticheatVolt/modules/special/max-player-by-ip.yml \
+            velocity-runtime/plugins/SourceAnticheatVolt/modules/special/max-player-by-ip.yml; do
+            cat > "$module_file" <<'EOF'
+          active: true
+          name: "Max Player/IP"
+          number: 100
+          EOF
+          done
           python3 - <<'PY'
           from pathlib import Path
           secret = "sourceanticheatvolt-ci-shared-secret-32-bytes"
