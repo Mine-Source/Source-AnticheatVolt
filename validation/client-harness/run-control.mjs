@@ -58,6 +58,10 @@ async function sendServerCommand(command) {
 }
 
 try {
+  await sendServerCommand("gamerule spawnRadius 0");
+  await sendServerCommand("setworldspawn 0 64 0");
+  await sendServerCommand("fill -32 63 -32 32 63 32 minecraft:stone");
+  await sendServerCommand("fill -32 64 -32 32 69 32 minecraft:air");
   await sampleMetrics("baseline-no-clients");
   // Match the plugin-enabled lane: build the pad at the actual Paper spawn
   // height, then pin subsequent scripted clients to that safe world spawn.
