@@ -251,6 +251,7 @@ try {
     + " " + (spawn.x + 8) + " " + (spawn.y - 1) + " " + (spawn.z + 8) + " minecraft:stone");
   await sendServerCommand("fill " + (spawn.x - 8) + " " + spawn.y + " " + (spawn.z - 8)
     + " " + (spawn.x + 8) + " " + (spawn.y + 5) + " " + (spawn.z + 8) + " minecraft:air");
+  await sendServerCommand("setworldspawn " + spawn.x + " " + spawn.y + " " + spawn.z);
   await sendServerCommand("tp VoltLegitBot " + (spawn.x + 0.5) + " " + spawn.y + " " + (spawn.z + 0.5));
   await sleep(750);
 
