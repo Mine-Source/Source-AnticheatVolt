@@ -8,9 +8,9 @@ import com.sourcevolt.anticheatvolt.api.packets.packet.NPacketPlayOut;
 import com.sourcevolt.anticheatvolt.universal.Version;
 
 /**
- * This packet should not well read informations. You should not use it.
+ * Decodes the server chunk-data payload into the bounded per-viewer snapshot
+ * representation used by compensated world history.
  */
-@Deprecated
 public class NPacketPlayOutChunkData implements NPacketPlayOut {
 
 	public ChunkData chunk;
