@@ -222,6 +222,10 @@ public class Fly extends Cheat implements Listeners {
 		if (!packet.getPacketType().isFlyingPacket() || !(packet instanceof NPacketPlayInFlying))
 			return;
 		NPacketPlayInFlying flying = (NPacketPlayInFlying) packet;
+		// Only position-bearing packets can establish a repeated-Y sequence.
+		// Look-only/ground-only packets may expose a default or stale Y value.
+		if (!flying.hasLocation())
+			return;
 
 		BlockChecker blocksAround = p.getBoundingBox().expand(0.5, 0.5, 0.5).getBlocks(p.getWorld());
 		if (blocksAround.has("WATER", "LAVA")) {
@@ -250,7 +254,11 @@ public class Fly extends Cheat implements Listeners {
 					data.notMovingY = 0;
 			}
 		} else {
-			if ((data.lastY == flying.y) && p.getTheoricVelocity().length() < 0.1) {
+			// Corroborate the client's airborne flag with Paper's authoritative
+			// collision state. Teleports and invincibility windows can otherwise
+			// repeat a stale Y coordinate and accumulate a false Fly violation.
+			boolean authoritativeAirborne = !p.isOnGround() && !np.isTeleporting && np.invincibilityTicks <= 0;
+			if (authoritativeAirborne && data.lastY == flying.y && p.getTheoricVelocity().length() < 0.1) {
 				if (++data.notMovingY > 2) {
 					SourceAnticheatVolt.alertMod(ReportType.WARNING, p, this, parseInPorcent(90 + data.notMovingY), "not-moving-y",
 							"Last Y: " + data.lastY + ", threshold: " + data.notMovingY, null, data.notMovingY);
@@ -258,8 +266,7 @@ public class Fly extends Cheat implements Listeners {
 			} else
 				data.notMovingY = 0;
 		}
-		if (flying.hasLocation())
-			data.lastY = flying.y;
+		data.lastY = flying.y;
 	}
 
 	@Check(name = "no-ground-i", description = "When not moving Y", conditions = { CheckConditions.NO_ELYTRA, CheckConditions.NO_MID_ENTITY_AROUND, CheckConditions.NO_INSIDE_VEHICLE,
