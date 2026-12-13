@@ -124,14 +124,23 @@ jobs:
           }
           trap cleanup EXIT
           echo "timestamp_utc,cpu_percent,rss_kb" > server-process-metrics.csv
+          ticks_per_second="$(getconf CLK_TCK)"
+          previous_ticks="$(awk '{print $14 + $15}' "/proc/$server_pid/stat" 2>/dev/null || echo 0)"
+          previous_time="$(date +%s%N)"
           (
             while kill -0 "$server_pid" 2>/dev/null; do
-              sample="$(ps -p "$server_pid" -o %cpu=,rss= 2>/dev/null || true)"
-              if [ -n "$sample" ]; then
-                read -r cpu rss <<< "$sample"
-                printf '%s,%s,%s\n' "$(date -u +%FT%TZ)" "$cpu" "$rss" >> server-process-metrics.csv
-              fi
               sleep 1
+              if [ ! -r "/proc/$server_pid/stat" ]; then break; fi
+              current_ticks="$(awk '{print $14 + $15}' "/proc/$server_pid/stat")"
+              current_time="$(date +%s%N)"
+              delta_ticks=$((current_ticks - previous_ticks))
+              delta_time_ns=$((current_time - previous_time))
+              cpu="$(awk -v ticks="$delta_ticks" -v hz="$ticks_per_second" -v ns="$delta_time_ns" \
+                'BEGIN { if (ns > 0) printf "%.2f", (ticks / hz) * 1000000000 / ns * 100; else print "0.00" }')"
+              rss="$(awk '/VmRSS:/ {print $2}' "/proc/$server_pid/status")"
+              printf '%s,%s,%s\n' "$(date -u +%FT%TZ)" "$cpu" "$rss" >> server-process-metrics.csv
+              previous_ticks="$current_ticks"
+              previous_time="$current_time"
             done
           ) &
           metrics_pid=$!
@@ -478,14 +487,23 @@ jobs:
           }
           trap cleanup EXIT
           echo "timestamp_utc,cpu_percent,rss_kb" > server-process-metrics.csv
+          ticks_per_second="$(getconf CLK_TCK)"
+          previous_ticks="$(awk '{print $14 + $15}' "/proc/$server_pid/stat" 2>/dev/null || echo 0)"
+          previous_time="$(date +%s%N)"
           (
             while kill -0 "$server_pid" 2>/dev/null; do
-              sample="$(ps -p "$server_pid" -o %cpu=,rss= 2>/dev/null || true)"
-              if [ -n "$sample" ]; then
-                read -r cpu rss <<< "$sample"
-                printf '%s,%s,%s\n' "$(date -u +%FT%TZ)" "$cpu" "$rss" >> server-process-metrics.csv
-              fi
               sleep 1
+              if [ ! -r "/proc/$server_pid/stat" ]; then break; fi
+              current_ticks="$(awk '{print $14 + $15}' "/proc/$server_pid/stat")"
+              current_time="$(date +%s%N)"
+              delta_ticks=$((current_ticks - previous_ticks))
+              delta_time_ns=$((current_time - previous_time))
+              cpu="$(awk -v ticks="$delta_ticks" -v hz="$ticks_per_second" -v ns="$delta_time_ns" \
+                'BEGIN { if (ns > 0) printf "%.2f", (ticks / hz) * 1000000000 / ns * 100; else print "0.00" }')"
+              rss="$(awk '/VmRSS:/ {print $2}' "/proc/$server_pid/status")"
+              printf '%s,%s,%s\n' "$(date -u +%FT%TZ)" "$cpu" "$rss" >> server-process-metrics.csv
+              previous_ticks="$current_ticks"
+              previous_time="$current_time"
             done
           ) &
           metrics_pid=$!
