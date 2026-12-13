@@ -266,6 +266,10 @@ public class Fly extends Cheat implements Listeners {
 					}
 				} else
 					data.notMovingY = 0;
+			} else {
+				// A grounded client packet corroborated by Paper is a clean sample;
+				// clear any stale streak rather than carrying it across ground contact.
+				data.notMovingY = 0;
 			}
 		} else {
 			// Corroborate the client's airborne flag with Paper's authoritative
