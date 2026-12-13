@@ -1,7 +1,7 @@
 export function parseTps(value) {
   const source = String(value ?? "");
   const tail = source.slice(source.lastIndexOf(":") + 1);
-  const match = tail.match(/[0-9]+(?:\\.[0-9]+)?/);
+  const match = tail.match(/[0-9]+(?:\.[0-9]+)?/);
   return match ? Number(match[0]) : null;
 }
 
@@ -9,7 +9,7 @@ export function parseMspt(value) {
   const clean = String(value ?? "").replace(/§./g, "");
   // Paper 1.21.x tick-time output is avg/min/max and includes a glyph before
   // the values. Do not mislabel its minimum as p95.
-  const four = clean.match(/([0-9]+(?:\\.[0-9]+)?)\\s*\\/\\s*([0-9]+(?:\\.[0-9]+)?)\\s*\\/\\s*([0-9]+(?:\\.[0-9]+)?)\\s*\\/\\s*([0-9]+(?:\\.[0-9]+)?)/);
+  const four = clean.match(/([0-9]+(?:\.[0-9]+)?)\s*\/\s*([0-9]+(?:\.[0-9]+)?)\s*\/\s*([0-9]+(?:\.[0-9]+)?)\s*\/\s*([0-9]+(?:\.[0-9]+)?)/);
   if (four) {
     return {
       avg: null,
@@ -19,7 +19,7 @@ export function parseMspt(value) {
       max: Number(four[4])
     };
   }
-  const three = clean.match(/([0-9]+(?:\\.[0-9]+)?)\\s*\\/\\s*([0-9]+(?:\\.[0-9]+)?)\\s*\\/\\s*([0-9]+(?:\\.[0-9]+)?)/);
+  const three = clean.match(/([0-9]+(?:\.[0-9]+)?)\s*\/\s*([0-9]+(?:\.[0-9]+)?)\s*\/\s*([0-9]+(?:\.[0-9]+)?)/);
   return three ? {
     avg: Number(three[1]),
     min: Number(three[2]),
