@@ -298,16 +298,31 @@ async function runLoadStage(count) {
   }
   for (let index = 0; index < clients.length; index++) {
     const bot = clients[index].bot;
+    // Mineflayer emits both POSITION and POSITION_LOOK for the same simulated
+    // tick. Vanilla sends one movement packet per tick; retain POSITION_LOOK
+    // only so the Timer check sees a realistic 20-packet/second client.
+    const originalWrite = bot._client.write.bind(bot._client);
+    bot._client.write = (name, params) => {
+      if (name === "position") return;
+      return originalWrite(name, params);
+    };
     bot.setControlState("forward", true);
     if (index % 2 === 0) bot.setControlState("sprint", true);
   }
-  if (count >= 20) await writeFile("load-stage-20-active", new Date().toISOString());
-  await sleep(8_000);
-  // Review every synthetic legitimate load client, not only the single
-  // hand-driven baseline. Any retained movement evidence is a false-positive
-  // candidate and must fail this CI lane.
-  for (const client of clients) await captureViolationReview(client);
-  for (const client of clients) client.bot.clearControlStates();
+  try {
+    if (count >= 20) await writeFile("load-stage-20-active", new Date().toISOString());
+    await sleep(8_000);
+    // Review every synthetic legitimate load client, not only the single
+    // hand-driven baseline. Any retained movement evidence is a false-positive
+    // candidate and must fail this CI lane.
+    for (const client of clients) await captureViolationReview(client);
+  } finally {
+    // Always release sockets even when a false-positive assertion fails.
+    for (const client of clients) {
+      client.bot.clearControlStates();
+      try { client.bot.quit("load stage complete"); } catch {}
+    }
+  }
   await sampleServerMetrics("load-" + count);
   const finishedAt = Date.now();
   const stage = {
@@ -324,9 +339,6 @@ async function runLoadStage(count) {
     }))
   };
   results.loadStages.push(stage);
-  for (const client of clients) {
-    try { client.bot.quit("load stage complete"); } catch {}
-  }
   await sleep(750);
   if (clients.length !== count) {
     throw new Error("Load stage " + count + " spawned " + clients.length + "/" + count + " clients");
