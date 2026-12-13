@@ -35,6 +35,7 @@ import com.sourcevolt.anticheatvolt.api.packets.packet.playin.NPacketPlayInUseEn
 import com.sourcevolt.anticheatvolt.api.packets.packet.playin.NPacketPlayInUseItem;
 import com.sourcevolt.anticheatvolt.api.packets.packet.playout.NPacketPlayOutBlockBreakAnimation;
 import com.sourcevolt.anticheatvolt.api.packets.packet.playout.NPacketPlayOutBlockChange;
+import com.sourcevolt.anticheatvolt.api.packets.packet.playout.deprecated.NPacketPlayOutChunkData;
 import com.sourcevolt.anticheatvolt.api.packets.packet.playout.NPacketPlayOutCustomPayload;
 import com.sourcevolt.anticheatvolt.api.packets.packet.playout.NPacketPlayOutEntityDestroy;
 import com.sourcevolt.anticheatvolt.api.packets.packet.playout.NPacketPlayOutEntityEffect;
@@ -396,7 +397,7 @@ public interface PacketType {
 		LOOK_AT,
 		LOGIN,
 		MAP,
-		MAP_CHUNK,
+		MAP_CHUNK(NPacketPlayOutChunkData::new),
 		MAP_CHUNK_BULK,
 		MOUNT,
 		MOVE_MINECART_ALONG_TRACK,
