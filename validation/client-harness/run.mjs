@@ -1102,13 +1102,13 @@ try {
   adversarial = await connect("VoltModifiedBot", "adversarial");
   results.clients.push(adversarial.record);
 
-  // Send deliberately impossible, monotonically increasing position updates
-  // through the real protocol client. This is a synthetic adversarial trace,
-  // not a claim to emulate any particular commercial cheat client.
+  // Send sustained above-vanilla horizontal movement through the real
+  // protocol client. Keep each individual step below Paper's own gross
+  // moved-too-quickly rejection so SourceVolt, not vanilla Paper, is tested.
   const start = adversarial.bot.entity.position.clone();
   for (let i = 1; i <= 40; i++) {
     adversarial.bot._client.write("position", {
-      x: start.x + i * 3.0,
+      x: start.x + i * 0.6,
       y: start.y,
       z: start.z,
       flags: { onGround: false, hasHorizontalCollision: false }
@@ -1138,7 +1138,7 @@ try {
 
   results.completed = true;
   results.legitimateSequence = "walk-sprint-jump-turn-reverse-idle";
-  results.adversarialSequence = "40 position packets with 3-block horizontal increments";
+  results.adversarialSequence = "40 position packets with 0.6-block horizontal increments";
 } catch (error) {
   results.completed = false;
   results.failures.push(String(error?.stack ?? error));
