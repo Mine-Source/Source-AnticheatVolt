@@ -305,6 +305,7 @@ async function runLoadStage(count) {
 }
 
 let legit;
+let observer;
 let adversarial;
 try {
   await sendServerCommand("gamerule spawnRadius 0");
@@ -371,7 +372,7 @@ try {
   // A separate observer avoids confusing the actor client's local block prediction
   // with server-delivered block updates. The observer must receive the committed
   // mutation over the network before its per-viewer snapshot is queried.
-  const observer = await connect("VoltObserver", "observer");
+  observer = await connect("VoltObserver", "observer");
   results.clients.push(observer.record);
   await sendServerCommand("tp VoltObserver 0.5 64 0.5");
   await observer.bot.waitForChunksToLoad();
@@ -887,6 +888,10 @@ try {
   await sendServerCommand("tp VoltLegitBot 0.5 64 0.5");
   await sleep(500);
 
+  // World mutation checks are complete; release the observer before movement/load tests.
+  observer.bot.quit("world replication checks complete");
+  await sleep(500);
+
   // A small, repeatable survival movement sequence with pauses and direction changes.
   legit.bot.setControlState("forward", true);
   await driveWithInput(legit.bot, { forward: true }, 1_500);
@@ -934,7 +939,7 @@ try {
   await sampleServerMetrics("after-adversarial-sequence");
 
   // Free the two scenario slots before testing the full configured capacity.
-  for (const item of [legit, adversarial]) {
+  for (const item of [legit, observer, adversarial]) {
     item.bot.clearControlStates();
     item.bot.quit("scenario phase complete");
   }
