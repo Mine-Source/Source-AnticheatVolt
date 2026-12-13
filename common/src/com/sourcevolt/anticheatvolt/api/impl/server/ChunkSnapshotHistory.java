@@ -24,7 +24,6 @@ final class ChunkSnapshotHistory {
     private static final int MAX_INVALIDATED_CHUNKS = 256;
     private static final long APPROXIMATE_UPDATE_BYTES = 32L;
     private static final long MAX_BYTES = 8L * 1024L * 1024L;
-    private static final long MAX_AGE_NANOS = 2_000_000_000L;
 
     private final LinkedHashMap<Long, Entry> snapshots = new LinkedHashMap<>(16, 0.75f, true);
     private final Set<Long> truncatedChunks = new LinkedHashSet<>();
@@ -113,7 +112,6 @@ final class ChunkSnapshotHistory {
         Entry entry = snapshots.get(key(chunkX, chunkZ));
         Long invalidatedAt = invalidatedChunks.get(key(chunkX, chunkZ));
         if (entry == null || timestampNanos < entry.timestampNanos
-                || timestampNanos - entry.timestampNanos > MAX_AGE_NANOS
                 || (globalCoverageGapAt != Long.MIN_VALUE && timestampNanos >= globalCoverageGapAt
                         && entry.timestampNanos < globalCoverageGapAt)
                 || (invalidatedAt != null && timestampNanos >= invalidatedAt)

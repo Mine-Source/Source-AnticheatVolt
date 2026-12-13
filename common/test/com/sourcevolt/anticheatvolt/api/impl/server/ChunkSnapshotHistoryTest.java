@@ -67,7 +67,7 @@ class ChunkSnapshotHistoryTest {
         assertTrue(history.stateIdAt(0, 0, 0, 2L).isEmpty());
     }
     @Test
-    void expiresBaselinesOutsideTheRewindWindowAndRejectsOutOfOrderReplacement() {
+    void deliveredBaselineRemainsValidUntilAnObservedInvalidationAndRejectsOutOfOrderReplacement() {
         ChunkSnapshotHistory history = new ChunkSnapshotHistory();
         history.record(ChunkSnapshot.builder(0, 0, 0, 16)
                 .setBlockStateId(0, 0, 0, 5).build(), 100L);
@@ -75,7 +75,12 @@ class ChunkSnapshotHistoryTest {
                 .setBlockStateId(0, 0, 0, 9).build(), 90L);
 
         assertEquals(OptionalInt.of(5), history.stateIdAt(0, 0, 0, 101L));
-        assertTrue(history.stateIdAt(0, 0, 0, 2_000_000_101L).isEmpty());
+        // A quiet chunk remains the viewer's authoritative baseline even
+        // after the short movement-rewind window has elapsed.
+        assertEquals(OptionalInt.of(5), history.stateIdAt(0, 0, 0, 2_000_000_101L));
+
+        history.invalidate(0, 0, 2_000_000_102L);
+        assertTrue(history.stateIdAt(0, 0, 0, 2_000_000_102L).isEmpty());
     }
 
     @Test
