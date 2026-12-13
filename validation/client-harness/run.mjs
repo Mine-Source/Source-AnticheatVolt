@@ -291,6 +291,7 @@ try {
   await sendServerCommand("setworldspawn 0 64 0");
   const padBuilder = await connect("VoltPadBuilder", "setup");
   results.clients.push(padBuilder.record);
+  await padBuilder.bot.waitForChunksToLoad();
   const floorFill = await sendServerCommand("fill -32 63 -32 32 63 32 minecraft:stone");
   const airFill = await sendServerCommand("fill -32 64 -32 32 69 32 minecraft:air");
   await sendServerCommand("execute if block 0 63 0 minecraft:stone run say VOLT_PAD_FLOOR_OK");
@@ -318,7 +319,8 @@ try {
   await sleep(500);
 
   await sendServerCommand("tp VoltLegitBot 0.5 64 0.5");
-  await sleep(750);
+  await legit.bot.waitForChunksToLoad();
+  await sleep(500);
   const base = { x: 0, y: 64, z: 0 };
   const spawnPosition = legit.bot.entity.position;
   if (Math.abs(spawnPosition.x - 0.5) > 0.2 || Math.abs(spawnPosition.y - 64) > 0.2
