@@ -411,15 +411,16 @@ public class VoltCommand implements CommandListeners, TabListeners {
 			boolean violationMode = arg.length > 1 && (arg[1].equalsIgnoreCase("violations")
 					|| (arg.length > 2 && arg[2].equalsIgnoreCase("violations")));
 			boolean worldMode = arg.length > 1 && arg[1].equalsIgnoreCase("world");
+			boolean entityMode = arg.length > 1 && arg[1].equalsIgnoreCase("entity");
 			Player target = (arg.length == 1 || arg[1].equalsIgnoreCase("movement")
-					|| arg[1].equalsIgnoreCase("violations") || worldMode ? p : ada.getPlayer(arg[1]));
+					|| arg[1].equalsIgnoreCase("violations") || worldMode || entityMode ? p : ada.getPlayer(arg[1]));
 			if (target == null) {
 				Messages.sendMessage(sender, "invalid_player", "%arg%", arg[1]);
 				return false;
 			}
 			String name = (target == p ? "You" : target.getName());
 			
-			if (worldMode && p == null) {
+			if ((worldMode || entityMode) && p == null) {
 				sender.sendMessage(ChatColor.RED + "This debug query requires an in-game player.");
 				return true;
 			}
@@ -448,6 +449,27 @@ public class VoltCommand implements CommandListeners, TabListeners {
 				} else {
 					p.sendMessage(ChatColor.GRAY + "Server mutation journal: " + change.beforeState + " -> "
 							+ change.afterState + " at " + change.timestampNanos);
+				}
+				return true;
+			}
+			if (entityMode) {
+				if (!Perm.hasPerm(sender, Perm.ADMIN)) {
+					Messages.sendMessage(sender, "not_permission");
+					return false;
+				}
+				if (arg.length < 3 || !UniversalUtils.isInteger(arg[2])) {
+					p.sendMessage(ChatColor.RED + "Usage: /volt debug entity <entity-id>");
+					return true;
+				}
+				int entityId = Integer.parseInt(arg[2]);
+				com.sourcevolt.anticheatvolt.api.impl.server.WorldReplicationHistory.EntityChange change =
+						target.getWorld().getEntityChangeAtOrBefore(entityId, System.nanoTime());
+				if (change == null) {
+					p.sendMessage(ChatColor.GRAY + "Viewer entity journal: no retained state for " + entityId);
+				} else {
+					p.sendMessage(ChatColor.GOLD + "Viewer entity " + entityId + ": " + change.type
+							+ " at " + change.x + "," + change.y + "," + change.z
+							+ " removed=" + change.removed);
 				}
 				return true;
 			}
