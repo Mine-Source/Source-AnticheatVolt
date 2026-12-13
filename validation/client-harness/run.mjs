@@ -53,8 +53,8 @@ function connect(username, label) {
       record.spawned = true;
       resolve({ bot, record });
     });
-    bot.on("kicked", reason => { record.disconnectReason = String(reason); });
-    bot.on("end", reason => { record.disconnectReason ??= String(reason ?? "connection ended"); });
+    bot.on("kicked", reason => { record.disconnectReason = String(reason); if (!record.spawned) { clearTimeout(timer); reject(new Error(label + " kicked before spawn: " + record.disconnectReason)); } });
+    bot.on("end", reason => { record.disconnectReason ??= String(reason ?? "connection ended"); if (!record.spawned) { clearTimeout(timer); reject(new Error(label + " ended before spawn: " + record.disconnectReason)); } });
     bot.on("messagestr", message => { record.messages.push(String(message)); });
     bot.on("error", error => { record.error = String(error); });
   });
@@ -375,6 +375,8 @@ try {
   // A separate observer avoids confusing the actor client's local block prediction
   // with server-delivered block updates. The observer must receive the committed
   // mutation over the network before its per-viewer snapshot is queried.
+  // Velocity defaults to a 3-second login rate limit per source address.
+  await sleep(4_000);
   observer = await connect("VoltObserver", "observer");
   results.clients.push(observer.record);
   await sendServerCommand("tp VoltObserver 0.5 64 0.5");
