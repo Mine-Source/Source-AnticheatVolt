@@ -51,11 +51,11 @@ public final class MovementSimulator {
                     * (input.sprinting ? config.sprintMultiplier : 1.0D)
                     * (input.sneaking ? config.sneakMultiplier : 1.0D)
                     * (environment.inWater ? config.waterSpeedMultiplier : 1.0D);
-            // Vanilla ground acceleration uses 0.216 / slipperiness^3. Since
-            // post-move drag is slipperiness * 0.91, the equivalent numerator
-            // in this convention is 0.216 * 0.91^3 = 0.16277136.
-            double surfaceDrag = Math.max(0.1D, environment.surfaceFriction * 0.91D);
-            double groundFactor = 0.16277136D / (surfaceDrag * surfaceDrag * surfaceDrag);
+            // Vanilla ground acceleration is movementSpeed * 0.21600002
+            // divided by the supporting block's slipperiness cubed. The 0.91
+            // horizontal drag is applied separately after the move below.
+            double slipperiness = Math.max(0.1D, environment.surfaceFriction);
+            double groundFactor = 0.21600002D / (slipperiness * slipperiness * slipperiness);
             double acceleration = environment.onGround
                     ? config.groundAcceleration * groundFactor : config.airAcceleration;
             // Vanilla adds acceleration before moving, then applies friction
