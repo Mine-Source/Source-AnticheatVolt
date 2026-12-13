@@ -21,6 +21,9 @@ import com.sourcevolt.anticheatvolt.api.movement.MovementSimulator;
 public final class PaperCollisionResolver implements MovementSimulator.CollisionResolver {
     private static final double MAX_SUBSTEP = 0.25D;
     private static final double PLAYER_STEP_HEIGHT = 0.6D;
+    private static final double SUPPORT_PROBE_INSET = 0.02D;
+    private static final double SUPPORT_PROBE_DEPTH = 0.02D;
+    private static final double SUPPORT_PROBE_OVERLAP = 0.001D;
     private static final int MAX_SUBSTEPS = 64;
     private static final int BINARY_SEARCH_STEPS = 12;
     private final Player player;
@@ -101,12 +104,15 @@ public final class PaperCollisionResolver implements MovementSimulator.Collision
             }
         }
 
-        // Probe only the thin area immediately below the feet. Testing the
-        // full player box here incorrectly treats side-wall contact as ground.
-        BoundingBox shiftedSupport = moving.clone().shift(0, -0.01D, 0);
+        // Probe below the feet, not through the lower body. Inset the
+        // horizontal footprint so a low side-wall overlap cannot masquerade
+        // as support; retain a tiny vertical overlap with the floor surface.
+        double insetX = Math.min(SUPPORT_PROBE_INSET, (moving.getMaxX() - moving.getMinX()) * 0.1D);
+        double insetZ = Math.min(SUPPORT_PROBE_INSET, (moving.getMaxZ() - moving.getMinZ()) * 0.1D);
+        double feetY = moving.getMinY();
         BoundingBox supportProbe = new BoundingBox(
-                shiftedSupport.getMinX(), shiftedSupport.getMinY(), shiftedSupport.getMinZ(),
-                shiftedSupport.getMaxX(), shiftedSupport.getMinY() + 0.02D, shiftedSupport.getMaxZ());
+                moving.getMinX() + insetX, feetY - SUPPORT_PROBE_DEPTH, moving.getMinZ() + insetZ,
+                moving.getMaxX() - insetX, feetY + SUPPORT_PROBE_OVERLAP, moving.getMaxZ() - insetZ);
         boolean grounded = hasSupport.test(supportProbe);
         return new MovementSimulator.CollisionResult(
                 new MovementSimulator.Vec3(dx, dy, dz),
