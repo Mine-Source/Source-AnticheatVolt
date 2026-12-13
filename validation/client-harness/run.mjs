@@ -67,7 +67,7 @@ async function sampleServerMetrics(stage) {
   } catch (error) {
     sample.error = String(error?.message ?? error);
   } finally {
-    try { rcon?.end(); } catch {}
+    try { await rcon?.end(); } catch {}
   }
   results.serverMetrics.push(sample);
 }
@@ -77,7 +77,7 @@ async function sendServerCommand(command) {
   try {
     return await withTimeout(rcon.send(command), 5_000, "RCON command " + command);
   } finally {
-    rcon.end();
+    await rcon.end();
   }
 }
 
