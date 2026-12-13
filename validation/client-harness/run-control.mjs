@@ -67,17 +67,29 @@ try {
   padBuilder.once("end", () => { padBuilderEnded = true; });
   const padBuilderMessages = [];
   padBuilder.on("messagestr", message => padBuilderMessages.push(String(message)));
-  const floorFill = await sendServerCommand("fill -32 63 -32 32 63 160 minecraft:stone");
+  // Keep all fixture blocks inside the spawn chunk area loaded by the
+  // connected builder. Large RCON fill cuboids can cross into unloaded chunks
+  // even though the center spawn chunk is ready.
+  const floorFill = await sendServerCommand("fill -8 63 -8 8 63 8 minecraft:stone");
   const airFills = [];
   for (let y = 64; y <= 69; y++) {
-    airFills.push(await sendServerCommand("fill -32 " + y + " -32 32 " + y + " 160 minecraft:air"));
+    airFills.push(await sendServerCommand("fill -8 " + y + " -8 8 " + y + " 8 minecraft:air"));
   }
-  await sendServerCommand("execute if block 0 63 0 minecraft:stone run say VOLT_PAD_FLOOR_OK");
-  await sendServerCommand("execute if block 0 64 0 minecraft:air run say VOLT_PAD_AIR_OK");
-  await sleep(250);
-  const floorVerified = padBuilderMessages.some(message => message.includes("VOLT_PAD_FLOOR_OK"));
-  const airVerified = padBuilderMessages.some(message => message.includes("VOLT_PAD_AIR_OK"));
-  results.worldSetup = { floorFill, airFills, floorVerified, airVerified };
+  let floorBlock = null;
+  let airBlock = null;
+  for (let attempt = 0; attempt < 20; attempt++) {
+    floorBlock = padBuilder.blockAt(new (await import("vec3")).Vec3(0, 63, 0));
+    airBlock = padBuilder.blockAt(new (await import("vec3")).Vec3(0, 64, 0));
+    if (floorBlock?.name === "stone" && airBlock?.name === "air") break;
+    await sleep(100);
+  }
+  const floorVerified = floorBlock?.name === "stone";
+  const airVerified = airBlock?.name === "air";
+  results.worldSetup = {
+    floorFill, airFills, floorVerified, airVerified,
+    observedFloorBlock: floorBlock?.name ?? null,
+    observedAirBlock: airBlock?.name ?? null
+  };
   if (!floorVerified || !airVerified) {
     throw new Error("Control spawn pad was not prepared: " + JSON.stringify(results.worldSetup));
   }

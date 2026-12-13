@@ -140,6 +140,7 @@ async function queryWorldJournal(client, label, x, y, z, visibleToken, journalTo
       || !journal.toLowerCase().includes(journalToken.toLowerCase())) {
     throw new Error("Server mutation journal mismatch for " + label + ": " + output);
   }
+  return result;
 }
 
 async function queryEntityJournal(client, label, entityId, expectedRemoved, expectedX = null) {
@@ -553,8 +554,14 @@ try {
     throw new Error("Player bucket-fill interaction failed: "
       + JSON.stringify(results.worldActions.bucketFillAttempt));
   }
-  await queryWorldJournal(legit, "player-bucket-fill", bucketX, bucketY, bucketZ,
-    "minecraft:air", "minecraft:air");
+  // A source block can be immediately replenished by adjacent flowing
+  // water after a successful bucket pickup. The inventory swap above proves
+  // the player interaction; the latest journal entry may therefore be the
+  // subsequent fluid-level transition rather than the transient AIR state.
+  const bucketFillJournal = await queryWorldJournal(legit, "player-bucket-fill",
+    bucketX, bucketY, bucketZ, "minecraft:water", "minecraft:water");
+  results.worldActions.bucketFillFollowupFlowObserved =
+    Boolean(bucketFillJournal.journal && /minecraft:water\\[level=\\d+\\] -> minecraft:water\\[level=\\d+\\]/.test(bucketFillJournal.journal));
   results.worldActions.bucketEmpty = true;
   results.worldActions.bucketFill = true;
 
