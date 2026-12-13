@@ -599,14 +599,30 @@ try {
   await queryEntityJournal(legit, "entity-removal", trackedEntity.id, true);
   results.entityLifecycle = { ...results.entityLifecycle, teleported: true, removed: true };
 
-  // Reset the disposable fixture area so the later movement/load stages use
-  // the same clean flat pad as the plugin-disabled control run.
-  await sendServerCommand("fill " + (base.x - 32) + " " + base.y + " " + (base.z - 32)
-    + " " + (base.x + 32) + " " + (base.y + 5) + " " + (base.z + 32) + " minecraft:air");
-  await sendServerCommand("fill " + (base.x - 32) + " " + (base.y - 1) + " " + (base.z - 32)
-    + " " + (base.x + 32) + " " + (base.y - 1) + " " + (base.z + 32) + " minecraft:stone");
-  await sendServerCommand("setworldspawn " + base.x + " " + base.y + " " + base.z);
-  await sendServerCommand("tp VoltLegitBot " + (base.x + 0.5) + " " + base.y + " " + (base.z + 0.5));
+  // Restore only the touched fixture coordinates. Avoid a large fill here:
+  // mass block-update packets would evict the short per-viewer rewind history.
+  await sendServerCommand("setblock " + supportX + " " + (supportY + 1) + " " + supportZ + " minecraft:air");
+  await sendServerCommand("fill " + (bucketX - 1) + " " + bucketY + " " + (bucketZ - 1)
+    + " " + (bucketX + 1) + " " + bucketY + " " + (bucketZ + 1) + " minecraft:air");
+  await sendServerCommand("setblock " + pistonX + " " + pistonY + " " + pistonZ + " minecraft:stone");
+  await sendServerCommand("setblock " + (pistonX + 1) + " " + pistonY + " " + pistonZ + " minecraft:stone");
+  await sendServerCommand("setblock " + (pistonX + 2) + " " + pistonY + " " + pistonZ + " minecraft:stone");
+  await sendServerCommand("setblock " + pistonX + " " + pistonY + " " + (pistonZ - 1) + " minecraft:stone");
+  await sendServerCommand("setblock " + stickyX + " " + stickyY + " " + stickyZ + " minecraft:stone");
+  await sendServerCommand("setblock " + (stickyX + 1) + " " + stickyY + " " + stickyZ + " minecraft:stone");
+  await sendServerCommand("setblock " + (stickyX + 2) + " " + stickyY + " " + stickyZ + " minecraft:stone");
+  await sendServerCommand("setblock " + stickyX + " " + stickyY + " " + (stickyZ - 1) + " minecraft:stone");
+  await sendServerCommand("fill " + (spongeWaterX - 1) + " " + spongeWaterY + " " + (spongeWaterZ - 1)
+    + " " + (spongeWaterX + 1) + " " + spongeWaterY + " " + (spongeWaterZ + 1) + " minecraft:air");
+  await sendServerCommand("setblock " + fallingX + " " + base.y + " " + fallingZ + " minecraft:air");
+  await sendServerCommand("setblock " + fallingX + " " + fallingY + " " + fallingZ + " minecraft:air");
+  await sendServerCommand("setblock " + redstoneX + " " + redstoneY + " " + redstoneZ + " minecraft:air");
+  await sendServerCommand("setblock " + (redstoneX - 1) + " " + redstoneY + " " + redstoneZ + " minecraft:air");
+  await sendServerCommand("fill " + (waterX - 1) + " " + waterY + " " + (waterZ - 1)
+    + " " + (waterX + 1) + " " + waterY + " " + (waterZ + 1) + " minecraft:air");
+  await sendServerCommand("setblock " + blastX + " " + blastY + " " + blastZ + " minecraft:air");
+  await sendServerCommand("setworldspawn 0 64 0");
+  await sendServerCommand("tp VoltLegitBot 0.5 64 0.5");
   await sleep(500);
 
   // A small, repeatable survival movement sequence with pauses and direction changes.
