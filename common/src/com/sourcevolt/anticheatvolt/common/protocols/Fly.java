@@ -214,9 +214,10 @@ public class Fly extends Cheat implements Listeners {
 	}
 
 	static boolean shouldAccumulateAirborneY(boolean hasLocation, boolean packetOnGround, boolean serverOnGround,
-			boolean teleporting, int invincibilityTicks, double lastY, double packetY, double theoreticalVelocityLength) {
+			boolean teleporting, int invincibilityTicks, double lastY, double packetY,
+			double theoreticalVelocityLength, boolean hasSolidSupportBelow) {
 		return hasLocation && !packetOnGround && !serverOnGround && !teleporting && invincibilityTicks <= 0
-				&& lastY == packetY && theoreticalVelocityLength < 0.1;
+				&& !hasSolidSupportBelow && lastY == packetY && theoreticalVelocityLength < 0.1;
 	}
 
 	static boolean shouldEvaluateClientGroundClaim(boolean hasLocation, boolean packetOnGround, boolean serverOnGround,
@@ -275,8 +276,9 @@ public class Fly extends Cheat implements Listeners {
 			// Corroborate the client's airborne flag with Paper's authoritative
 			// collision state. Teleports and invincibility windows can otherwise
 			// repeat a stale Y coordinate and accumulate a false Fly violation.
+			boolean hasSolidSupportBelow = p.getLocation().clone().sub(0, 0.05, 0).getBlock().getType().isSolid();
 			if (shouldAccumulateAirborneY(flying.hasLocation(), flying.isGround, p.isOnGround(), np.isTeleporting,
-					np.invincibilityTicks, data.lastY, flying.y, p.getTheoricVelocity().length())) {
+					np.invincibilityTicks, data.lastY, flying.y, p.getTheoricVelocity().length(), hasSolidSupportBelow)) {
 				if (++data.notMovingY > 2) {
 					SourceAnticheatVolt.alertMod(ReportType.WARNING, p, this, parseInPorcent(90 + data.notMovingY), "not-moving-y",
 							"Last Y: " + data.lastY + ", threshold: " + data.notMovingY, null, data.notMovingY);
