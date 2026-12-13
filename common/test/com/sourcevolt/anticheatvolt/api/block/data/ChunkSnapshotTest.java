@@ -46,8 +46,8 @@ class ChunkSnapshotTest {
 
         ChunkSnapshot snapshot = builder.build();
         assertEquals(0, snapshot.getBlockStateId(0, 0, 0));
-        assertEquals(255, snapshot.getBlockStateId(15, 15, 0));
-        assertEquals(256, snapshot.getBlockStateId(0, 0, 1));
+        assertEquals(255, snapshot.getBlockStateId(15, 0, 15));
+        assertEquals(256, snapshot.getBlockStateId(0, 1, 0));
         assertEquals(4095, snapshot.getBlockStateId(15, 15, 15));
         assertEquals(24_576L, snapshot.estimatedStorageBytes());
     }
