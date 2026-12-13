@@ -199,6 +199,9 @@ async function runLoadStage(count) {
     if (index % 2 === 0) bot.setControlState("sprint", true);
     if (index % 3 === 0) bot.setControlState("jump", true);
   }
+  if (count >= 20) {
+    await writeFile("load-stage-20-active", new Date().toISOString());
+  }
   await sleep(5_000);
   for (const client of clients) {
     client.bot.clearControlStates();
