@@ -62,6 +62,8 @@ try {
   await sendServerCommand("gamerule spawnRadius 0");
   await sendServerCommand("setworldspawn 0 64 0");
   const padBuilder = await connect("VoltControlPadBuilder");
+  let padBuilderEnded = false;
+  padBuilder.once("end", () => { padBuilderEnded = true; });
   const padBuilderMessages = [];
   padBuilder.on("messagestr", message => padBuilderMessages.push(String(message)));
   const floorFill = await sendServerCommand("fill -32 63 -32 32 63 32 minecraft:stone");
@@ -78,6 +80,7 @@ try {
   await sendServerCommand("tp VoltControlPadBuilder 0.5 64 0.5");
   padBuilder.quit("pad setup complete");
   await sleep(500);
+  if (!padBuilderEnded) throw new Error("Control pad builder did not disconnect before baseline sampling");
   await sampleMetrics("baseline-no-clients");
   for (const count of stages) {
     const startedAt = Date.now();
