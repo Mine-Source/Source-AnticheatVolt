@@ -967,12 +967,25 @@ try {
   const waterX = base.x + 6;
   const waterY = base.y;
   const waterZ = base.z + 4;
+  // Clear and support both cells so residual terrain cannot block the
+  // horizontal flow, then wait for actual server ticks rather than a fixed
+  // wall-clock delay.
+  await sendServerCommand("setblock " + waterX + " " + (waterY - 1) + " " + waterZ + " minecraft:stone");
+  await sendServerCommand("setblock " + (waterX + 1) + " " + (waterY - 1) + " " + waterZ + " minecraft:stone");
+  await sendServerCommand("fill " + waterX + " " + waterY + " " + waterZ
+    + " " + (waterX + 1) + " " + (waterY + 3) + " " + waterZ + " minecraft:air");
   await sendServerCommand("setblock " + waterX + " " + waterY + " " + waterZ + " minecraft:water");
-  await sleep(1_500);
-  const flowedWater = legit.bot.blockAt(new Vec3(waterX + 1, waterY, waterZ));
+  let flowedWater = null;
+  let sourceWater = null;
+  for (let attempt = 0; attempt < 50; attempt++) {
+    flowedWater = legit.bot.blockAt(new Vec3(waterX + 1, waterY, waterZ));
+    sourceWater = legit.bot.blockAt(new Vec3(waterX, waterY, waterZ));
+    if (flowedWater?.name === "water") break;
+    await sleep(100);
+  }
   if (!flowedWater || flowedWater.name !== "water") {
-    throw new Error("Water flow fixture did not reach its adjacent cell: "
-      + (flowedWater?.name ?? "missing"));
+    throw new Error("Water flow fixture did not reach its adjacent cell: destination="
+      + (flowedWater?.name ?? "missing") + ", source=" + (sourceWater?.name ?? "missing"));
   }
   results.worldActions.fluidFlow = true;
   await queryWorldJournal(observer, "fluid-flow-destination", waterX + 1, waterY, waterZ,
