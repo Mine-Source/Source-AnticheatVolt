@@ -29,7 +29,27 @@ class ChunkSnapshotTest {
 
         assertEquals(0, snapshot.getBlockStateId(0, 0, 0));
         assertEquals(7, snapshot.getBlockStateId(1, 2, 3));
-        assertEquals(8200L, snapshot.estimatedStorageBytes());
+        assertEquals(4100L, snapshot.estimatedStorageBytes());
+    }
+
+    @Test
+    void keepsShortIndexesWhenASectionPaletteExceedsByteRange() {
+        ChunkSnapshot.Builder builder = ChunkSnapshot.builder(0, 0, 0, 16);
+        for (int x = 0; x < 16; x++) {
+            for (int z = 0; z < 16; z++) {
+                for (int y = 0; y < 16; y++) {
+                    int index = (y << 8) | (z << 4) | x;
+                    builder.setBlockStateId(x, y, z, index);
+                }
+            }
+        }
+
+        ChunkSnapshot snapshot = builder.build();
+        assertEquals(0, snapshot.getBlockStateId(0, 0, 0));
+        assertEquals(255, snapshot.getBlockStateId(15, 15, 0));
+        assertEquals(256, snapshot.getBlockStateId(0, 0, 1));
+        assertEquals(4095, snapshot.getBlockStateId(15, 15, 15));
+        assertEquals(24_576L, snapshot.estimatedStorageBytes());
     }
 
     @Test
