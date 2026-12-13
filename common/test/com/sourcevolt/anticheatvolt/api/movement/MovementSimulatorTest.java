@@ -18,8 +18,9 @@ class MovementSimulatorTest {
                 MovementSimulator.Input.idle(0.0F), MovementSimulator.Environment.air(),
                 MovementSimulator.Config.baseline(), MovementSimulator.NO_COLLISION);
 
-        assertEquals(-0.0784D, result.requestedDelta.y, 1.0E-12D);
-        assertEquals(79.9216D, result.state.position.y, 1.0E-12D);
+        assertEquals(-0.08D, result.requestedDelta.y, 1.0E-12D);
+        assertEquals(-0.0784D, result.state.velocity.y, 1.0E-12D);
+        assertEquals(79.92D, result.state.position.y, 1.0E-12D);
         assertEquals(11L, result.state.tick);
     }
 
@@ -78,7 +79,8 @@ class MovementSimulatorTest {
                 MovementSimulator.Config.baseline(), resolver);
 
         assertEquals(0.0D, result.state.velocity.x, 0.0D);
-        assertEquals(result.requestedDelta.y, result.state.velocity.y, 0.0D);
+        assertEquals(result.requestedDelta.y * MovementSimulator.Config.baseline().verticalDrag,
+                result.state.velocity.y, 1.0E-12D);
         assertEquals(0.0D, result.state.velocity.z, 0.0D);
         assertEquals(0.05D, result.state.position.x, 0.0D);
         assertTrue(result.collision.collidedX);
