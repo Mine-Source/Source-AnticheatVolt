@@ -138,7 +138,7 @@ class ChunkSnapshotHistoryTest {
     void evictedBaselinesLeaveAChunkCoverageGapUntilThatChunkIsResnapshotted() {
         ChunkSnapshotHistory history = new ChunkSnapshotHistory();
         history.record(ChunkSnapshot.builder(0, 0, 0, 16).build(), 1L);
-        for (int chunkX = 1; chunkX <= 64; chunkX++) {
+        for (int chunkX = 1; chunkX <= 512; chunkX++) {
             history.record(ChunkSnapshot.builder(chunkX, 0, 0, 16).build(), chunkX + 1L);
         }
 
@@ -195,7 +195,7 @@ class ChunkSnapshotHistoryTest {
         history.record(ChunkSnapshot.builder(0, 0, 0, 16).build(), 100L);
         history.recordStateChange(0, 0, 0, 10, 300L);
         history.recordStateChange(0, 0, 0, 11, 250L);
-        for (int chunkX = 1; chunkX <= 64; chunkX++) {
+        for (int chunkX = 1; chunkX <= 512; chunkX++) {
             history.record(ChunkSnapshot.builder(chunkX, 0, 0, 16).build(), 400L + chunkX);
         }
 
@@ -216,6 +216,21 @@ class ChunkSnapshotHistoryTest {
         history.record(ChunkSnapshot.builder(0, 0, 0, 16)
                 .setBlockStateId(4, 0, 4, 12).build(), 300L);
         assertEquals(OptionalInt.of(12), history.stateIdAt(4, 0, 4, 301L));
+    }
+
+
+    @Test
+    void retainsNormalViewerRadiusInsteadOfEvictingSpawnChunksAfterSixtyFourSends() {
+        ChunkSnapshotHistory history = new ChunkSnapshotHistory();
+        history.record(ChunkSnapshot.builder(0, 0, 0, 0, 16)
+                .setBlockStateId(1, 1, 1, 73).build(), 1L);
+        for (int chunkX = 1; chunkX <= 242; chunkX++) {
+            history.record(ChunkSnapshot.builder(chunkX, 0, 0, 16)
+                    .setBlockStateId(chunkX * 16, 0, 0, chunkX).build(), chunkX + 1L);
+        }
+
+        assertEquals(243, history.size());
+        assertEquals(OptionalInt.of(73), history.stateIdAt(1, 1, 1, 300L));
     }
 
     @Test
@@ -252,7 +267,7 @@ class ChunkSnapshotHistoryTest {
             pool.shutdownNow();
         }
 
-        assertTrue(history.size() <= 64);
+        assertTrue(history.size() <= 512);
         assertTrue(history.storageBytes() <= 8L * 1024L * 1024L);
     }
 
