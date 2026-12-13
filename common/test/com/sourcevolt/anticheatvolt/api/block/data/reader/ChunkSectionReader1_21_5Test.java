@@ -12,7 +12,7 @@ class ChunkSectionReader1_21_5Test {
     @Test
     void readsSingleValuePalettesWithoutPackedArrayLengths() {
         PacketSerializer writer = new PacketSerializer((com.sourcevolt.anticheatvolt.api.entity.Player) null);
-        writer.writeShort(1); writer.writeShort(0);
+        writer.writeShort(1);
         writer.writeByte(0); writer.writeVarInt(42);
         writer.writeByte(0); writer.writeVarInt(7);
         byte[] bytes = new byte[writer.readableBytes()]; writer.getBytes(0, bytes); writer.release();
@@ -28,7 +28,7 @@ class ChunkSectionReader1_21_5Test {
     @Test
     void readsIndirectBlockPaletteWithFixedPackedArrayLength() {
         PacketSerializer writer = new PacketSerializer((com.sourcevolt.anticheatvolt.api.entity.Player) null);
-        writer.writeShort(2); writer.writeShort(0);
+        writer.writeShort(2);
         writer.writeByte(4); writer.writeVarInt(2); writer.writeVarInt(10); writer.writeVarInt(20);
         writer.writeLong(1L);
         for (int i = 1; i < 256; i++) writer.writeLong(0L);
@@ -45,7 +45,7 @@ class ChunkSectionReader1_21_5Test {
 
     @Test
     void rejectsTruncatedPackedStorage() {
-        PacketSerializer reader = new PacketSerializer(null, new byte[] {0, 1, 0, 0, 4, 2, 10, 20});
+        PacketSerializer reader = new PacketSerializer(null, new byte[] {0, 1, 4, 2, 10, 20, 0});
         try {
             assertThrows(DecoderException.class, () -> ChunkSectionReader1_21_5.read(reader));
         } finally { reader.release(); }

@@ -8,16 +8,15 @@ import com.sourcevolt.anticheatvolt.api.block.palette.PaletteType;
 import com.sourcevolt.anticheatvolt.api.packets.nms.PacketSerializer;
 import io.netty.handler.codec.DecoderException;
 
-/** Decoder for the 1.21.5+ chunk-section format (fluid count; unprefixed packed arrays). */
+/** Decoder for the 1.21.5+ chunk-section format (unprefixed packed arrays). */
 public final class ChunkSectionReader1_21_5 {
     private ChunkSectionReader1_21_5() {}
 
     public static ChunkSection read(PacketSerializer serializer) {
         ChunkSection section = new ChunkSectionImpl();
         int nonAirBlocks = serializer.readUnsignedShort();
-        int fluidCount = serializer.readUnsignedShort();
-        if (nonAirBlocks > ChunkSection.SIZE || fluidCount > ChunkSection.SIZE) {
-            throw new DecoderException("Invalid chunk section block/fluid count");
+        if (nonAirBlocks > ChunkSection.SIZE) {
+            throw new DecoderException("Invalid chunk section block count: " + nonAirBlocks);
         }
         section.setNonAirBlocksCount((short) nonAirBlocks);
         section.setPalette(PaletteType.BLOCKS, readPalette(PaletteType.BLOCKS, serializer));
