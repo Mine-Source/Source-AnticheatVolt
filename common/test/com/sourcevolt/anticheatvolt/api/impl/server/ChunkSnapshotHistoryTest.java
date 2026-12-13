@@ -112,11 +112,26 @@ class ChunkSnapshotHistoryTest {
     void updateOverflowFailsClosedInsteadOfReturningAnIncompleteReplay() {
         ChunkSnapshotHistory history = new ChunkSnapshotHistory();
         history.record(ChunkSnapshot.builder(0, 0, 0, 16).build(), 1L);
-        for (int i = 0; i < 257; i++) {
+        for (int i = 0; i < 1_025; i++) {
             history.recordStateChange(i % 16, 0, (i / 16) % 16, i + 1, i + 2L);
         }
 
-        assertTrue(history.stateIdAt(0, 0, 0, 300L).isEmpty());
+        assertTrue(history.stateIdAt(0, 0, 0, 2_000L).isEmpty());
+    }
+
+    @Test
+    void retainsMoreThanFiveHundredUpdatesInAnActiveChunkBeforeFailingClosed() {
+        ChunkSnapshotHistory history = new ChunkSnapshotHistory();
+        history.record(ChunkSnapshot.builder(0, 0, 0, 16)
+                .setBlockStateId(0, 0, 0, 5).build(), 1L);
+        for (int i = 1; i <= 600; i++) {
+            int x = i % 16;
+            int z = (i / 16) % 16;
+            history.recordStateChange(x, 0, z, i + 5, i + 1L);
+        }
+
+        assertEquals(OptionalInt.of(605), history.stateIdAt(5, 0, 2, 700L));
+        assertTrue(history.storageBytes() < 8L * 1024L * 1024L);
     }
 
     @Test
