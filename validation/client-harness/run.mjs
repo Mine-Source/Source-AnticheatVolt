@@ -133,10 +133,19 @@ async function queryWorldJournal(client, label, x, y, z, visibleToken, journalTo
     const viewerSnapshotKnown = Boolean(viewerState && viewerState !== "UNKNOWN" && viewerStateId !== "UNKNOWN");
     visibleMatched = viewerSnapshotKnown
       && viewerState.toLowerCase().includes(visibleToken.toLowerCase());
+    // Match the committed AFTER state only. Searching the whole transition
+    // lets an old value in the before-state falsely satisfy a retraction
+    // assertion (for example, extended=false -> extended=true).
+    const journalTransition = journal?.split("Server mutation journal:").pop()
+      ?.split(" at ")[0] ?? "";
+    const journalStates = journalTransition.split(" -> ");
+    const journalAfterState = journalStates.length > 1
+      ? journalStates.slice(1).join(" -> ")
+      : "";
     journalMatched = Boolean(journal && !journal.toLowerCase().includes("no retained event")
-      && journal.toLowerCase().includes(journalToken.toLowerCase()));
+      && journalAfterState.toLowerCase().includes(journalToken.toLowerCase()));
     result = {
-      label, x, y, z, visible, journal, viewerState, viewerStateId, viewerSnapshotKnown,
+      label, x, y, z, visible, journal, journalAfterState, viewerState, viewerStateId, viewerSnapshotKnown,
       viewerSnapshotMatched: viewerSnapshotKnown ? visibleMatched : null,
       consoleOutput: output,
       pollAttempts: attempt + 1
