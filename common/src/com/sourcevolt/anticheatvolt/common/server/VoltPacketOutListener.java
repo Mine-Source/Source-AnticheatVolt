@@ -1,5 +1,7 @@
 package com.sourcevolt.anticheatvolt.common.server;
 
+import java.util.concurrent.atomic.AtomicLong;
+
 import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.entity.Player;
 import com.sourcevolt.anticheatvolt.api.events.EventListener;
@@ -20,6 +22,16 @@ import com.sourcevolt.anticheatvolt.universal.Adapter;
 import com.sourcevolt.anticheatvolt.universal.logger.Debug;
 
 public class VoltPacketOutListener implements Listeners {
+	private static final AtomicLong CHUNK_PACKETS_SEEN = new AtomicLong();
+	private static final AtomicLong CHUNK_SNAPSHOTS_RECORDED = new AtomicLong();
+	private static final AtomicLong CHUNK_SNAPSHOTS_MISSING = new AtomicLong();
+	private static final AtomicLong CHUNK_BULK_OR_UNSUPPORTED = new AtomicLong();
+
+	public static long getChunkPacketsSeen() { return CHUNK_PACKETS_SEEN.get(); }
+	public static long getChunkSnapshotsRecorded() { return CHUNK_SNAPSHOTS_RECORDED.get(); }
+	public static long getChunkSnapshotsMissing() { return CHUNK_SNAPSHOTS_MISSING.get(); }
+	public static long getChunkBulkOrUnsupported() { return CHUNK_BULK_OR_UNSUPPORTED.get(); }
+
 
 	@EventListener
 	public void onPacketPreSend(PacketSendEvent e) {
@@ -36,6 +48,7 @@ public class VoltPacketOutListener implements Listeners {
 		PacketType type = packet.getPacketType();
 		if (type.equals(PacketType.Server.MAP_CHUNK)
 				|| type.equals(PacketType.Server.MAP_CHUNK_BULK)) {
+			CHUNK_PACKETS_SEEN.incrementAndGet();
 			CompensatedWorld w = p.getWorld();
 			if (w == null) return;
 			if (type.equals(PacketType.Server.MAP_CHUNK)
@@ -45,11 +58,13 @@ public class VoltPacketOutListener implements Listeners {
 				com.sourcevolt.anticheatvolt.api.block.data.ChunkSnapshot snapshot =
 						chunk == null ? null : chunk.getChunkSnapshot();
 				if (snapshot != null) {
+					CHUNK_SNAPSHOTS_RECORDED.incrementAndGet();
 					long now = e.getTimestampNanos();
 					w.recordChunkSnapshot(snapshot, now);
 					w.getReplicationHistory().recordChunkBoundary(w.getName(),
 							chunk.chunkX, chunk.chunkZ, now);
 				} else {
+					CHUNK_SNAPSHOTS_MISSING.incrementAndGet();
 					w.getReplicationHistory().invalidateBlockHistory(e.getTimestampNanos());
 					if (chunk != null) {
 						w.invalidateChunkSnapshot(chunk.chunkX, chunk.chunkZ, e.getTimestampNanos());
@@ -59,6 +74,7 @@ public class VoltPacketOutListener implements Listeners {
 					}
 				}
 			} else {
+				CHUNK_BULK_OR_UNSUPPORTED.incrementAndGet();
 				// Bulk/legacy chunk packets may replace arbitrary client chunks;
 				// none of the previously decoded modern baselines remain provable.
 				w.getReplicationHistory().invalidateBlockHistory(e.getTimestampNanos());
