@@ -195,6 +195,7 @@ public class BlockListeners implements Listener {
     public void recordPlayerBlockInteraction(PlayerInteractEvent e) {
         if (e.getAction() != Action.RIGHT_CLICK_BLOCK || e.getClickedBlock() == null) return;
         Block block = e.getClickedBlock();
+        if (!(block.getBlockData() instanceof org.bukkit.block.data.Openable)) return;
         org.bukkit.World world = block.getWorld();
         int x = block.getX(), y = block.getY(), z = block.getZ();
         org.bukkit.block.data.BlockData before = block.getBlockData().clone();
