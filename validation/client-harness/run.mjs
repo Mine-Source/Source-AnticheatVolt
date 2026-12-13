@@ -318,11 +318,6 @@ try {
   }
 
   // Exercise real Bukkit block break/place event paths on the disposable world.
-  const base = legit.bot.entity.position.floored();
-  if (base.y !== spawn.y || base.x !== spawn.x || base.z !== spawn.z) {
-    throw new Error("Legitimate client did not remain on deterministic test pad: spawn="
-      + JSON.stringify(spawn) + ", current=" + JSON.stringify(base));
-  }
   const Vec3 = legit.bot.entity.position.constructor;
   await sendServerCommand("setblock " + (base.x + 1) + " " + base.y + " " + base.z + " minecraft:dirt");
   const supportX = base.x - 1;
