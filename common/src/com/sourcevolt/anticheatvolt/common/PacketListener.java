@@ -1,6 +1,5 @@
 package com.sourcevolt.anticheatvolt.common;
 
-import java.util.ArrayList;
 import java.util.concurrent.ThreadLocalRandom;
 
 import com.sourcevolt.anticheatvolt.api.VoltPlayer;
@@ -110,7 +109,11 @@ public class PacketListener implements Listeners {
 				np.idWaitingAppliedVelocity = -1;
 			}
 		}
-		new ArrayList<>(np.getCheckProcessors()).forEach((cp) -> cp.handlePacketReceived(e));
+		// Processors are created with VoltPlayer and remain stable until logout.
+		// Iterate directly to avoid one temporary list allocation per inbound packet.
+		for (var processor : np.getCheckProcessors()) {
+			processor.handlePacketReceived(e);
+		}
 	}
 
 	@EventListener(priority = EventPriority.PRE)
@@ -132,7 +135,10 @@ public class PacketListener implements Listeners {
 		Player p = e.getPlayer();
 		PacketType type = e.getPacket().getPacketType();
 		VoltPlayer np = VoltPlayer.getVoltPlayer(p);
-		new ArrayList<>(np.getCheckProcessors()).forEach((cp) -> cp.handlePacketSent(e));
+		// The processor collection is stable for the lifetime of this player.
+		for (var processor : np.getCheckProcessors()) {
+			processor.handlePacketSent(e);
+		}
 		if (e.getPacket().getPacketType().equals(PacketType.Server.ENTITY_EFFECT)) {
 			NPacketPlayOutEntityEffect packet = (NPacketPlayOutEntityEffect) e.getPacket();
 			if (packet.type.equals(PotionEffectType.JUMP))
