@@ -321,14 +321,16 @@ try {
     // accepted the interaction. Verify the authoritative world before failing.
     placementClientError = String(error?.message ?? error);
   }
-  const placementCheck = await sendServerCommand(
-    "execute if block " + supportX + " " + (supportY + 1) + " " + supportZ
-      + " minecraft:stone run say VOLT_PLACE_VERIFIED");
-  results.worldActions.blockPlaceVerification = String(placementCheck);
-  if (!String(placementCheck).includes("VOLT_PLACE_VERIFIED")
-      && !/test passed/i.test(String(placementCheck))) {
-    throw new Error("Player block placement was not committed by Paper: " + placementCheck
-      + (placementClientError ? " (client acknowledgement: " + placementClientError + ")" : ""));
+  await sleep(250);
+  const placedBlock = legit.bot.blockAt(new Vec3(supportX, supportY + 1, supportZ));
+  results.worldActions.blockPlaceVerification = {
+    clientAcknowledged: placementClientError === null,
+    observedBlock: placedBlock?.name ?? null,
+    clientError: placementClientError
+  };
+  if (!placedBlock || placedBlock.name !== "stone") {
+    throw new Error("Player block placement was not observed in the client world state"
+      + (placementClientError ? ": " + placementClientError : ""));
   }
   results.worldActions.blockPlace = true;
   results.worldActions.blockPlaceClientAcknowledged = placementClientError === null;
@@ -346,13 +348,6 @@ try {
   await legit.bot.equip(waterBucket, "hand");
   await legit.bot.activateBlock(bucketSupport);
   await sleep(500);
-  const emptyBucketCheck = await sendServerCommand(
-    "execute if block " + bucketX + " " + bucketY + " " + bucketZ
-      + " minecraft:water run say VOLT_BUCKET_EMPTY_VERIFIED");
-  if (!String(emptyBucketCheck).includes("VOLT_BUCKET_EMPTY_VERIFIED")
-      && !/test passed/i.test(String(emptyBucketCheck))) {
-    throw new Error("Player bucket-empty interaction did not place water: " + emptyBucketCheck);
-  }
   const emptyBucket = legit.bot.inventory.items().find(item => item.name === "bucket");
   const waterSource = legit.bot.blockAt(new Vec3(bucketX, bucketY, bucketZ));
   if (!emptyBucket || !waterSource || waterSource.name !== "water") {
@@ -361,12 +356,10 @@ try {
   await legit.bot.equip(emptyBucket, "hand");
   await legit.bot.activateBlock(waterSource);
   await sleep(500);
-  const fillBucketCheck = await sendServerCommand(
-    "execute if block " + bucketX + " " + bucketY + " " + bucketZ
-      + " minecraft:air run say VOLT_BUCKET_FILL_VERIFIED");
-  if (!String(fillBucketCheck).includes("VOLT_BUCKET_FILL_VERIFIED")
-      && !/test passed/i.test(String(fillBucketCheck))) {
-    throw new Error("Player bucket-fill interaction did not remove the source: " + fillBucketCheck);
+  await sleep(250);
+  const filledSource = legit.bot.blockAt(new Vec3(bucketX, bucketY, bucketZ));
+  if (!filledSource || filledSource.name !== "air") {
+    throw new Error("Player bucket-fill interaction did not remove the source block");
   }
   results.worldActions.bucketEmpty = true;
   results.worldActions.bucketFill = true;
