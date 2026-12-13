@@ -332,12 +332,13 @@ try {
   // foliage, and Mineflayer correctly refuses to replace occupied leaves.
   await sendServerCommand("setblock " + supportX + " " + supportY + " " + supportZ + " minecraft:stone");
   await sendServerCommand("setblock " + supportX + " " + (supportY + 1) + " " + supportZ + " minecraft:air");
+  await sendServerCommand("setblock " + (base.x + 1) + " " + (base.y - 1) + " " + base.z + " minecraft:stone");
   await sleep(750);
   const digTarget = legit.bot.blockAt(new Vec3(base.x + 1, base.y, base.z));
   if (!digTarget || digTarget.name !== "dirt") throw new Error("Could not prepare block-break fixture");
   console.log("[harness] breaking fixture block");
   await withTimeout(legit.bot.dig(digTarget), 10_000, "legitimate block break");
-  await queryWorldJournal(legit, "player-block-break", base.x + 1, base.y, base.z, "minecraft:air", "minecraft:air");
+  await queryWorldJournal(legit, "player-block-break", base.x + 1, base.y - 1, base.z, "minecraft:air", "minecraft:air");
   results.worldActions = { blockBreak: true, blockPlace: false };
   await sendServerCommand("give VoltLegitBot minecraft:stone 16");
   await sleep(500);
