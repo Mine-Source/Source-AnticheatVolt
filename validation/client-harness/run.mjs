@@ -202,7 +202,7 @@ async function runLoadStage(count) {
   if (count >= 20) {
     await writeFile("load-stage-20-active", new Date().toISOString());
   }
-  await sleep(5_000);
+  await sleep(8_000);
   for (const client of clients) {
     client.bot.clearControlStates();
   }
