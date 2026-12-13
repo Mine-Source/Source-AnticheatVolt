@@ -301,7 +301,6 @@ try {
   await sendServerCommand("fill -32 64 -32 32 69 32 minecraft:air");
   console.log("[harness] collecting baseline server metrics");
   await sampleServerMetrics("baseline-no-clients");
-  await sendServerCommand("gamerule spawnRadius 0");
   await sendServerCommand("op VoltLegitBot");
   await sendServerCommand("op VoltModifiedBot");
 
@@ -311,17 +310,12 @@ try {
   await sendServerCommand("gamemode survival VoltLegitBot");
   await sleep(500);
 
-  // Build a deterministic pad around the actual Paper spawn height. This
-  // avoids assuming that setworldspawn's Y coordinate is preserved by spawn
-  // placement and keeps every indirect-mutation fixture inside loaded chunks.
-  const spawn = legit.bot.entity.position.floored();
-  await sendServerCommand("fill " + (spawn.x - 32) + " " + (spawn.y - 1) + " " + (spawn.z - 32)
-    + " " + (spawn.x + 32) + " " + (spawn.y - 1) + " " + (spawn.z + 32) + " minecraft:stone");
-  await sendServerCommand("fill " + (spawn.x - 32) + " " + spawn.y + " " + (spawn.z - 32)
-    + " " + (spawn.x + 32) + " " + (spawn.y + 5) + " " + (spawn.z + 32) + " minecraft:air");
-  await sendServerCommand("setworldspawn " + spawn.x + " " + spawn.y + " " + spawn.z);
-  await sendServerCommand("tp VoltLegitBot " + (spawn.x + 0.5) + " " + spawn.y + " " + (spawn.z + 0.5));
+  await sendServerCommand("tp VoltLegitBot 0.5 64 0.5");
   await sleep(750);
+  const base = legit.bot.entity.position.floored();
+  if (base.x !== 0 || base.y !== 64 || base.z !== 0) {
+    throw new Error("Legitimate client did not reach deterministic test pad: " + JSON.stringify(base));
+  }
 
   // Exercise real Bukkit block break/place event paths on the disposable world.
   const base = legit.bot.entity.position.floored();
