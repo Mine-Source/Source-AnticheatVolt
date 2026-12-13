@@ -375,7 +375,13 @@ public class PlayersListeners implements Listener {
 		if (state != null) {
 			state.movementHistory.clear();
 			state.blockPlacementHistory.clear();
-			if (state.getPlayer().getWorld() != null) state.getPlayer().getWorld().clearBlockHistory();
+			// A same-world teleport changes the movement baseline, not the
+			// viewer's delivered chunk state. Preserve block snapshots and
+			// mutation history unless the player actually changes dimensions.
+			if (e.getFrom().getWorld() != e.getTo().getWorld()
+					&& state.getPlayer().getWorld() != null) {
+				state.getPlayer().getWorld().clearBlockHistory();
+			}
 			recordMovementBaseline(e.getPlayer(), state, e.getTo());
 		}
 		com.sourcevolt.anticheatvolt.api.entity.Player p = SpigotEntityManager.getPlayer(e.getPlayer());
