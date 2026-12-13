@@ -131,6 +131,25 @@ async function queryWorldJournal(client, label, x, y, z, visibleToken, journalTo
   }
 }
 
+async function queryEntityJournal(client, label, entityId, expectedRemoved, expectedX = null) {
+  const firstMessage = client.record.messages.length;
+  client.bot.chat("/volt debug entity " + entityId);
+  await sleep(300);
+  const messages = client.record.messages.slice(firstMessage);
+  const line = messages.find(message => message.includes("Viewer entity " + entityId + ":")) ?? null;
+  const result = { label, entityId, expectedRemoved, expectedX, line };
+  results.entityJournal.push(result);
+  if (!line || !line.includes("removed=" + expectedRemoved)) {
+    throw new Error("Per-viewer entity journal mismatch for " + label + ": " + line);
+  }
+  if (expectedX != null) {
+    const match = line.match(/ at (-?[0-9]+(?:\\.[0-9]+)?),(-?[0-9]+(?:\\.[0-9]+)?),(-?[0-9]+(?:\\.[0-9]+)?)/);
+    if (!match || Math.abs(Number(match[1]) - expectedX) > 0.01) {
+      throw new Error("Entity teleport was not retained for " + label + ": " + line);
+    }
+  }
+}
+
 async function captureViolationReview(client) {
   const firstMessage = client.record.messages.length;
   if (!client.record.disconnectReason) {
@@ -559,16 +578,26 @@ try {
     throw new Error("Could not summon entity lifecycle fixture: " + spawnedEntity);
   }
   await sleep(500);
+  const trackedEntity = Object.values(legit.bot.entities).find(entity => entity.name === "armor_stand"
+    && Math.abs(entity.position.x - entityX) < 2
+    && Math.abs(entity.position.y - entityY) < 2
+    && Math.abs(entity.position.z - entityZ) < 2);
+  if (!trackedEntity) throw new Error("Tagged armor stand was not tracked by the legitimate client");
+  results.entityLifecycle.entityId = trackedEntity.id;
+  await queryEntityJournal(legit, "entity-spawn", trackedEntity.id, false, entityX);
   const teleportedEntity = await sendServerCommand(
     "tp @e[tag=volt_ci_entity,limit=1] " + (entityX + 1) + " " + entityY + " " + entityZ);
   if (!String(teleportedEntity).toLowerCase().includes("teleported")) {
     throw new Error("Could not teleport entity lifecycle fixture: " + teleportedEntity);
   }
   await sleep(500);
+  await queryEntityJournal(legit, "entity-teleport", trackedEntity.id, false, entityX + 1);
   const removedEntity = await sendServerCommand("kill @e[tag=volt_ci_entity,limit=1]");
   if (!String(removedEntity).toLowerCase().includes("killed")) {
     throw new Error("Could not remove entity lifecycle fixture: " + removedEntity);
   }
+  await sleep(500);
+  await queryEntityJournal(legit, "entity-removal", trackedEntity.id, true);
   results.entityLifecycle = { spawned: true, teleported: true, removed: true };
 
   // Reset the disposable fixture area so the later movement/load stages use
