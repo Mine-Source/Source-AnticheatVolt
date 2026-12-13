@@ -104,12 +104,16 @@ async function captureViolationReview(client) {
   await sleep(750);
   const messages = client.record.messages.slice(firstMessage);
   const violationLines = messages.filter(message => /\bVL\s+[0-9]/.test(message));
+  const violationCount = violationLines.reduce((total, message) => {
+    const match = message.match(/\bevidence\s+(\d+)/i);
+    return total + (match ? Number(match[1]) : 0);
+  }, 0);
   results.violationReviews.push({
     username: client.record.username,
     label: client.record.label,
-    violationCount: violationLines.length,
+    violationCount,
     violationLines,
-    hasEvidence: violationLines.length > 0,
+    hasEvidence: violationCount > 0,
     noRetainedEvidence: messages.some(message => message.includes("No retained evidence")),
     messages
   });
