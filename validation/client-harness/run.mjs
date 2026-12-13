@@ -367,6 +367,15 @@ try {
   await sendServerCommand("tp VoltLegitBot 0.5 64 0.5");
   await legit.bot.waitForChunksToLoad();
   await sleep(500);
+
+  // A separate observer avoids confusing the actor client's local block prediction
+  // with server-delivered block updates. The observer must receive the committed
+  // mutation over the network before its per-viewer snapshot is queried.
+  const observer = await connect("VoltObserver", "observer");
+  results.clients.push(observer.record);
+  await sendServerCommand("tp VoltObserver 0.5 64 0.5");
+  await observer.bot.waitForChunksToLoad();
+  await sleep(500);
   const base = { x: 0, y: 64, z: 0 };
   const spawnPosition = legit.bot.entity.position;
   if (Math.abs(spawnPosition.x - 0.5) > 0.2 || Math.abs(spawnPosition.y - 64) > 0.2
@@ -390,7 +399,7 @@ try {
   if (!digTarget || digTarget.name !== "dirt") throw new Error("Could not prepare block-break fixture");
   console.log("[harness] breaking fixture block");
   await withTimeout(legit.bot.dig(digTarget), 10_000, "legitimate block break");
-  await queryWorldJournal(legit, "player-block-break", base.x + 1, base.y, base.z, "minecraft:air", "minecraft:air");
+  await queryWorldJournal(observer, "player-block-break", base.x + 1, base.y, base.z, "minecraft:air", "minecraft:air");
   results.worldActions = { blockBreak: true, blockPlace: false };
   await sendServerCommand("give VoltLegitBot minecraft:stone 16");
   await sleep(500);
@@ -427,7 +436,7 @@ try {
   }
   results.worldActions.blockPlace = true;
   results.worldActions.blockPlaceClientAcknowledged = placementClientError === null;
-  await queryWorldJournal(legit, "player-block-place", supportX, supportY + 1, supportZ,
+  await queryWorldJournal(observer, "player-block-place", supportX, supportY + 1, supportZ,
     "minecraft:stone", "minecraft:stone");
 
   // Exercise actual player bucket empty/fill events, not only server-side fluid commands.
@@ -488,7 +497,7 @@ try {
     throw new Error("Water bucket placement did not update the client inventory/world: "
       + JSON.stringify(results.worldActions.bucketEmptyAttempt));
   }
-  await queryWorldJournal(legit, "player-bucket-empty", bucketX, bucketY, bucketZ,
+  await queryWorldJournal(observer, "player-bucket-empty", bucketX, bucketY, bucketZ,
     "minecraft:water", "minecraft:water");
   await legit.bot.equip(emptyBucket, "hand");
   // The player is already within normal interaction reach of the water
@@ -558,7 +567,7 @@ try {
   // water after a successful bucket pickup. The inventory swap above proves
   // the player interaction; the latest journal entry may therefore be the
   // subsequent fluid-level transition rather than the transient AIR state.
-  const bucketFillJournal = await queryWorldJournal(legit, "player-bucket-fill",
+  const bucketFillJournal = await queryWorldJournal(observer, "player-bucket-fill",
     bucketX, bucketY, bucketZ, "minecraft:water", "minecraft:water");
   results.worldActions.bucketFillFollowupFlowObserved =
     Boolean(bucketFillJournal.journal && /minecraft:water\\[level=\\d+\\] -> minecraft:water\\[level=\\d+\\]/.test(bucketFillJournal.journal));
@@ -591,7 +600,7 @@ try {
       + (filledCauldron?.name ?? "missing") + " level=" + cauldronLevel);
   }
   results.worldActions.cauldronFill = true;
-  await queryWorldJournal(legit, "cauldron-water-fill", cauldronX, cauldronY, cauldronZ,
+  await queryWorldJournal(observer, "cauldron-water-fill", cauldronX, cauldronY, cauldronZ,
     "minecraft:water_cauldron", "water_cauldron");
 
   // Door and trapdoor toggles are player-driven BlockData changes rather than
@@ -615,7 +624,7 @@ try {
     throw new Error("Player interaction did not open the oak door");
   }
   results.worldActions.doorOpen = true;
-  await queryWorldJournal(legit, "player-door-open", doorX, doorY, doorZ, "open=true", "open=true");
+  await queryWorldJournal(observer, "player-door-open", doorX, doorY, doorZ, "open=true", "open=true");
 
   const trapdoorX = base.x + 6;
   const trapdoorY = base.y;
@@ -636,7 +645,7 @@ try {
     throw new Error("Player interaction did not open the oak trapdoor");
   }
   results.worldActions.trapdoorOpen = true;
-  await queryWorldJournal(legit, "player-trapdoor-open", trapdoorX, trapdoorY, trapdoorZ,
+  await queryWorldJournal(observer, "player-trapdoor-open", trapdoorX, trapdoorY, trapdoorZ,
     "open=true", "open=true");
 
   // Bonemeal a young crop to exercise BlockFertilizeEvent and BlockGrowEvent.
@@ -665,7 +674,7 @@ try {
     throw new Error("Bonemeal did not advance the wheat crop: age=" + cropAge);
   }
   results.worldActions.cropGrowth = true;
-  await queryWorldJournal(legit, "bonemeal-crop-growth", cropX, cropY, cropZ, "age=", "age=");
+  await queryWorldJournal(observer, "bonemeal-crop-growth", cropX, cropY, cropZ, "age=", "age=");
 
   // Trigger a server-side piston mutation, which must be observed as a
   // multi-coordinate indirect world change rather than a player placement.
@@ -689,11 +698,11 @@ try {
       + ", base=" + (pistonBaseBlock?.name ?? "missing") + ", extended=" + pistonExtended);
   }
   results.worldActions.pistonExtend = true;
-  await queryWorldJournal(legit, "piston-base-extend", pistonX, pistonY, pistonZ,
+  await queryWorldJournal(observer, "piston-base-extend", pistonX, pistonY, pistonZ,
     "minecraft:piston", "extended=true");
-  await queryWorldJournal(legit, "piston-head-extend", pistonX + 1, pistonY, pistonZ,
+  await queryWorldJournal(observer, "piston-head-extend", pistonX + 1, pistonY, pistonZ,
     "minecraft:piston_head", "minecraft:piston_head");
-  await queryWorldJournal(legit, "piston-payload-extend", pistonX + 2, pistonY, pistonZ,
+  await queryWorldJournal(observer, "piston-payload-extend", pistonX + 2, pistonY, pistonZ,
     "minecraft:stone", "minecraft:stone");
   // Remove the first fixture's power source so it cannot quasi-connect to
   // the separate sticky-piston regression case through the solid test pad.
@@ -717,9 +726,9 @@ try {
       || !stickyBase || String(stickyBase.getProperties?.().extended ?? false) !== "true") {
     throw new Error("Sticky piston did not extend its payload, head and base");
   }
-  await queryWorldJournal(legit, "sticky-piston-base-extend", stickyX, stickyY, stickyZ,
+  await queryWorldJournal(observer, "sticky-piston-base-extend", stickyX, stickyY, stickyZ,
     "minecraft:sticky_piston", "extended=true");
-  await queryWorldJournal(legit, "sticky-piston-head-extend", stickyX + 1, stickyY, stickyZ,
+  await queryWorldJournal(observer, "sticky-piston-head-extend", stickyX + 1, stickyY, stickyZ,
     "minecraft:piston_head", "minecraft:piston_head");
   await sendServerCommand("setblock " + stickyX + " " + stickyY + " " + (stickyZ - 1) + " minecraft:air");
   await sleep(1_000);
@@ -733,9 +742,9 @@ try {
     throw new Error("Sticky piston did not retract its payload and reset its base");
   }
   results.worldActions.pistonRetract = true;
-  await queryWorldJournal(legit, "sticky-piston-base-retract", stickyX, stickyY, stickyZ,
+  await queryWorldJournal(observer, "sticky-piston-base-retract", stickyX, stickyY, stickyZ,
     "minecraft:sticky_piston", "extended=false");
-  await queryWorldJournal(legit, "sticky-piston-payload-retract", stickyX + 1, stickyY, stickyZ,
+  await queryWorldJournal(observer, "sticky-piston-payload-retract", stickyX + 1, stickyY, stickyZ,
     "minecraft:stone", "minecraft:stone");
 
   // Exercise sponge absorption and its multi-coordinate world mutations.
@@ -751,9 +760,9 @@ try {
     throw new Error("Sponge absorption fixture did not complete");
   }
   results.worldActions.spongeAbsorption = true;
-  await queryWorldJournal(legit, "sponge-water-absorbed", spongeWaterX, spongeWaterY, spongeWaterZ,
+  await queryWorldJournal(observer, "sponge-water-absorbed", spongeWaterX, spongeWaterY, spongeWaterZ,
     "minecraft:air", "minecraft:air");
-  await queryWorldJournal(legit, "sponge-wet-state", spongeWaterX + 1, spongeWaterY, spongeWaterZ,
+  await queryWorldJournal(observer, "sponge-wet-state", spongeWaterX + 1, spongeWaterY, spongeWaterZ,
     "minecraft:wet_sponge", "minecraft:wet_sponge");
 
   // Exercise falling-block entity conversion and EntityChangeBlockEvent.
@@ -768,7 +777,7 @@ try {
       + (landedSand?.name ?? "missing"));
   }
   results.worldActions.fallingBlock = true;
-  await queryWorldJournal(legit, "falling-block-landed", fallingX, base.y, fallingZ,
+  await queryWorldJournal(observer, "falling-block-landed", fallingX, base.y, fallingZ,
     "minecraft:sand", "minecraft:sand");
 
   // Exercise redstone wire power propagation and its indirect BlockRedstoneEvent.
@@ -784,7 +793,7 @@ try {
     throw new Error("Redstone fixture did not become powered; observed power=" + wirePower);
   }
   results.worldActions.redstonePower = true;
-  await queryWorldJournal(legit, "redstone-wire-powered", redstoneX, redstoneY, redstoneZ,
+  await queryWorldJournal(observer, "redstone-wire-powered", redstoneX, redstoneY, redstoneZ,
     "minecraft:redstone_wire", "power=");
 
   // Exercise fluid spread and the server-side BlockFromToEvent.
@@ -799,7 +808,7 @@ try {
       + (flowedWater?.name ?? "missing"));
   }
   results.worldActions.fluidFlow = true;
-  await queryWorldJournal(legit, "fluid-flow-destination", waterX + 1, waterY, waterZ,
+  await queryWorldJournal(observer, "fluid-flow-destination", waterX + 1, waterY, waterZ,
     "minecraft:water", "minecraft:water");
 
   // Trigger a bounded TNT explosion on the disposable pad to cover indirect
@@ -816,7 +825,7 @@ try {
       + (explodedBlock?.name ?? "missing"));
   }
   results.worldActions.explosion = true;
-  await queryWorldJournal(legit, "explosion-destroyed-block", blastX, blastY, blastZ,
+  await queryWorldJournal(observer, "explosion-destroyed-block", blastX, blastY, blastZ,
     "minecraft:air", "minecraft:air");
 
   // Exercise tracked non-player entity spawn, teleport and removal lifecycle.
