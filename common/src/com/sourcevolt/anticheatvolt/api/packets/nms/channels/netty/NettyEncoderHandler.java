@@ -115,6 +115,7 @@ public class NettyEncoderHandler extends ChannelOutboundHandlerAdapter {
 		} catch (Throwable schedulingError) {
 			drainScheduled.set(false);
 			discardQueuedInspections();
+			invalidateReplicationCoverage(System.nanoTime());
 			throw schedulingError;
 		}
 	}
