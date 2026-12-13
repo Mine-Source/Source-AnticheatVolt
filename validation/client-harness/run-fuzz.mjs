@@ -103,7 +103,11 @@ try {
   await Promise.all(Array.from({ length: results.requestedClients }, (_, index) => fuzzClient(index)));
   const rcon = await Rcon.connect({ host: "127.0.0.1", port: rconPort, password: rconPassword });
   try {
-    results.serverHealth.tps = await rcon.send("tps");
+    const tps = await rcon.send("tps");
+    if (String(tps).startsWith("Error executing:")) {
+      throw new Error("Paper rejected post-fuzz health query: " + tps);
+    }
+    results.serverHealth.tps = tps;
     results.serverHealth.checked = true;
   } finally {
     await rcon.end();
