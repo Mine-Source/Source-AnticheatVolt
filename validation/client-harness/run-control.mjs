@@ -116,6 +116,12 @@ try {
     }
     for (let index = 0; index < clients.length; index++) {
       const bot = clients[index];
+      // Match the plugin-enabled harness's one movement packet per tick.
+      const originalWrite = bot._client.write.bind(bot._client);
+      bot._client.write = (name, params) => {
+        if (name === "position") return;
+        return originalWrite(name, params);
+      };
       bot.setControlState("forward", true);
       if (index % 2 === 0) bot.setControlState("sprint", true);
     }
