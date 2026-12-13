@@ -246,13 +246,14 @@ try {
   console.log("[harness] connecting legitimate client");
   legit = await connect("VoltLegitBot", "legitimate");
   results.clients.push(legit.record);
+  await sendServerCommand("gamemode survival VoltLegitBot");
 
   await sleep(750);
 
   // Exercise real Bukkit block break/place event paths on the disposable world.
   const base = legit.bot.entity.position.floored();
   const Vec3 = legit.bot.entity.position.constructor;
-  await sendServerCommand("setblock " + (base.x + 1) + " " + (base.y - 1) + " " + base.z + " minecraft:dirt");
+  await sendServerCommand("setblock " + (base.x + 1) + " " + base.y + " " + base.z + " minecraft:dirt");
   const supportX = base.x - 1;
   const supportY = base.y - 1;
   const supportZ = base.z;
@@ -261,7 +262,7 @@ try {
   await sendServerCommand("setblock " + supportX + " " + supportY + " " + supportZ + " minecraft:stone");
   await sendServerCommand("setblock " + supportX + " " + (supportY + 1) + " " + supportZ + " minecraft:air");
   await sleep(750);
-  const digTarget = legit.bot.blockAt(new Vec3(base.x + 1, base.y - 1, base.z));
+  const digTarget = legit.bot.blockAt(new Vec3(base.x + 1, base.y, base.z));
   if (!digTarget || digTarget.name !== "dirt") throw new Error("Could not prepare block-break fixture");
   console.log("[harness] breaking fixture block");
   await withTimeout(legit.bot.dig(digTarget), 10_000, "legitimate block break");
