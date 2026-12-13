@@ -449,12 +449,19 @@ public class VoltCommand implements CommandListeners, TabListeners {
 				int z = Integer.parseInt(arg[coordinateIndex + 2]);
 				long timestamp = System.nanoTime();
 				Optional<String> visibleState = target.getWorld().getBlockDataAtTime(x, y, z, timestamp);
+				java.util.OptionalInt visibleStateId = target.getWorld().getBlockStateIdAtTime(x, y, z, timestamp);
+				boolean chunkCoverage = target.getWorld().hasChunkSnapshotCoverageOrGap(x, z);
+				int trackedChunks = target.getWorld().getTrackedChunkSnapshotCount();
 				com.sourcevolt.anticheatvolt.api.impl.server.WorldReplicationHistory.BlockChange change =
 						target.getWorld().getBlockChangeAtOrBefore(x, y, z, timestamp);
 				String journalSummary = change == null ? "no retained event for this block"
 						: change.beforeState + " -> " + change.afterState + " at " + change.timestampNanos;
+				String stateIdSummary = visibleStateId.isPresent()
+						? Integer.toString(visibleStateId.getAsInt()) : "UNKNOWN";
 				sender.sendMessage(ChatColor.GOLD + "Viewer block state " + x + "," + y + "," + z + ": "
-						+ visibleState.orElse("UNKNOWN") + " | Server mutation journal: " + journalSummary);
+						+ visibleState.orElse("UNKNOWN") + " | stateId=" + stateIdSummary
+						+ " | chunkCoverage=" + chunkCoverage + " | trackedChunks=" + trackedChunks
+						+ " | Server mutation journal: " + journalSummary);
 				return true;
 			}
 			if (entityMode) {
