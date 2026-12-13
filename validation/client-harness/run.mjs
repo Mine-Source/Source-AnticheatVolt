@@ -349,7 +349,8 @@ try {
   const emptyBucketCheck = await sendServerCommand(
     "execute if block " + bucketX + " " + bucketY + " " + bucketZ
       + " minecraft:water run say VOLT_BUCKET_EMPTY_VERIFIED");
-  if (!String(emptyBucketCheck).includes("VOLT_BUCKET_EMPTY_VERIFIED")) {
+  if (!String(emptyBucketCheck).includes("VOLT_BUCKET_EMPTY_VERIFIED")
+      && !/test passed/i.test(String(emptyBucketCheck))) {
     throw new Error("Player bucket-empty interaction did not place water: " + emptyBucketCheck);
   }
   const emptyBucket = legit.bot.inventory.items().find(item => item.name === "bucket");
@@ -363,7 +364,8 @@ try {
   const fillBucketCheck = await sendServerCommand(
     "execute if block " + bucketX + " " + bucketY + " " + bucketZ
       + " minecraft:air run say VOLT_BUCKET_FILL_VERIFIED");
-  if (!String(fillBucketCheck).includes("VOLT_BUCKET_FILL_VERIFIED")) {
+  if (!String(fillBucketCheck).includes("VOLT_BUCKET_FILL_VERIFIED")
+      && !/test passed/i.test(String(fillBucketCheck))) {
     throw new Error("Player bucket-fill interaction did not remove the source: " + fillBucketCheck);
   }
   results.worldActions.bucketEmpty = true;
