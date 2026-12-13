@@ -14,6 +14,8 @@ import com.sourcevolt.anticheatvolt.universal.Adapter;
 import com.sourcevolt.anticheatvolt.universal.Minerate;
 import com.sourcevolt.anticheatvolt.universal.TranslatedMessages;
 import com.sourcevolt.anticheatvolt.universal.detections.Cheat;
+import com.sourcevolt.anticheatvolt.universal.detections.Special;
+import com.sourcevolt.anticheatvolt.universal.detections.keys.SpecialKeys;
 import com.sourcevolt.anticheatvolt.universal.detections.keys.CheatKeys;
 import com.sourcevolt.anticheatvolt.universal.report.Report;
 import com.sourcevolt.anticheatvolt.universal.utils.UniversalUtils;
@@ -55,9 +57,12 @@ public final class VoltAccount {
 		this.ip = ip;
 		this.creationTime = creationTime;
 		this.showAlert = showAlert;
-		UniversalUtils.isUsingMcLeaks(playerId).thenAccept(isUsingMcLeaks -> {
-			this.isMcLeaks = isUsingMcLeaks;
-		});
+		Special mcLeaks = Special.forKey(SpecialKeys.MC_LEAKS);
+		if (mcLeaks != null && mcLeaks.isActive()) {
+			UniversalUtils.isUsingMcLeaks(playerId).thenAccept(isUsingMcLeaks -> {
+				this.isMcLeaks = isUsingMcLeaks;
+			});
+		}
 	}
 
 	public UUID getPlayerId() {
