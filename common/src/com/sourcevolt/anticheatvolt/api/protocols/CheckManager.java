@@ -26,6 +26,8 @@ import com.sourcevolt.anticheatvolt.universal.monitor.cpu.CpuMonitor;
  */
 public class CheckManager implements Listeners {
 
+    private static final int CONDITION_COUNT = CheckConditions.values().length;
+
     private final List<CheckMethod> allChecks = new ArrayList<>();
     private final Map<Class<?>, List<CheckMethod>> checksByEvent;
     private final ConcurrentHashMap<Class<?>, List<CheckMethod>> dispatchCache = new ConcurrentHashMap<>();
@@ -134,7 +136,7 @@ public class CheckManager implements Listeners {
         // Cached predicates are shared by many checks for the same player event.
         // A compact tri-state array avoids a HashMap and per-condition nodes on
         // this hot path (0 = not evaluated, 1 = false, 2 = true).
-        byte[] conditionResults = new byte[CheckConditions.values().length];
+        byte[] conditionResults = new byte[CONDITION_COUNT];
         CpuMonitor cpu = MonitorType.CPU.getMonitor();
         for (CheckMethod check : eventChecks) {
             try {
