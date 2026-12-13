@@ -459,10 +459,11 @@ try {
   await queryWorldJournal(legit, "player-bucket-empty", bucketX, bucketY, bucketZ,
     "minecraft:water", "minecraft:water");
   await legit.bot.equip(emptyBucket, "hand");
-  await legit.bot.lookAt(new Vec3(bucketX + 0.5, bucketY + 0.5, bucketZ + 0.5), true);
-  await sleep(150);
-  await legit.bot.activateItem();
-  await sleep(500);
+  // Filling a bucket is a targeted use-on-block action. Send the protocol
+  // block_place packet against the source block's top face; activateItem()
+  // only emits the air-use packet and cannot collect a targeted fluid source.
+  await legit.bot._genericPlace(waterSource, new Vec3(0, 1, 0), { swingArm: "right" });
+  await sleep(700);
   await sleep(250);
   const filledSource = legit.bot.blockAt(new Vec3(bucketX, bucketY, bucketZ));
   if (!filledSource || filledSource.name !== "air") {
