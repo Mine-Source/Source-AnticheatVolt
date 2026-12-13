@@ -260,6 +260,9 @@ jobs:
               if placeholder not in text:
                   raise SystemExit("plugin-messaging secret placeholder missing in " + name)
               text = text.replace(placeholder, 'secret: "' + secret + '"', 1)
+              if ('secret: "' + secret + '"') not in text or len(secret.encode("utf-8")) < 32:
+                  raise SystemExit("plugin-messaging secret was not configured correctly in " + name)
+              print("Plugin messaging secret configured:", name, True)
               if name.startswith("paper-runtime/"):
                   shadow_index = text.find("shadow:")
                   enabled_index = text.find("enabled: false", shadow_index)
