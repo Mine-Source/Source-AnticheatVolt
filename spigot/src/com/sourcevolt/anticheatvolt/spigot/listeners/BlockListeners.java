@@ -515,10 +515,25 @@ public class BlockListeners implements Listener {
         Bukkit.getLogger().info("[SourceAnticheatVolt] Piston retract baseline captured at "
                 + world.getName() + " " + x + "," + y + "," + z);
         List<BlockSnapshot> baseline = new ArrayList<>(13);
+        boolean movementInProgress = false;
         for (int distance = 0; distance <= 12; distance++) {
             Block block = committedBase.getRelative(facing, distance);
+            if (block.getType() == org.bukkit.Material.MOVING_PISTON) {
+                movementInProgress = true;
+                break;
+            }
             baseline.add(new BlockSnapshot(block.getX(), block.getY(), block.getZ(),
                     block.getBlockData().clone()));
+        }
+        if (movementInProgress) {
+            com.sourcevolt.anticheatvolt.universal.Adapter adapter =
+                    com.sourcevolt.anticheatvolt.universal.Adapter.getAdapter();
+            if (adapter != null && adapter.getScheduler() != null) {
+                adapter.getScheduler().runDelayed(
+                        () -> capturePistonRetractionBaseline(
+                                key, world, x, y, z, facing, retriesRemaining - 1), 1);
+            }
+            return;
         }
         PendingPistonRetraction tracked = new PendingPistonRetraction(
                 world, x, y, z, baseline);
@@ -544,30 +559,30 @@ public class BlockListeners implements Listener {
             }
             Block base = tracked.world.getBlockAt(tracked.x, tracked.y, tracked.z);
             org.bukkit.block.data.BlockData currentBase = base.getBlockData();
-            boolean retracted = !(currentBase instanceof org.bukkit.block.data.type.Piston pistonData)
-                    || !pistonData.isExtended();
+            boolean retracted = currentBase instanceof org.bukkit.block.data.type.Piston pistonData
+                    && !pistonData.isExtended();
             if (retracted) {
-                Bukkit.getLogger().info("[SourceAnticheatVolt] Piston retract detected at "
-                        + tracked.world.getName() + " " + tracked.x + "," + tracked.y + "," + tracked.z);
                 Map<BlockKey, PendingBlockChange> changes = new LinkedHashMap<>();
+                boolean movementInProgress = false;
                 for (BlockSnapshot snapshot : tracked.baseline) {
                     if (!tracked.world.isChunkLoaded(snapshot.x >> 4, snapshot.z >> 4)) continue;
                     Block current = tracked.world.getBlockAt(snapshot.x, snapshot.y, snapshot.z);
+                    if (current.getType() == org.bukkit.Material.MOVING_PISTON) {
+                        movementInProgress = true;
+                        break;
+                    }
                     org.bukkit.block.data.BlockData after = current.getBlockData();
                     mergeChange(changes, current, snapshot.data.getMaterial().name(),
                             after.getMaterial().name(), snapshot.data.getAsString(), after.getAsString());
                 }
-                Bukkit.getLogger().info("[SourceAnticheatVolt] Piston retract diff count="
-                        + changes.size() + " at " + tracked.world.getName() + " "
-                        + tracked.x + "," + tracked.y + "," + tracked.z);
-                for (PendingBlockChange change : changes.values()) {
-                    Bukkit.getLogger().info("[SourceAnticheatVolt] Piston diff "
-                            + change.block.getX() + "," + change.block.getY() + "," + change.block.getZ()
-                            + " " + change.beforeState + " -> " + change.afterState);
+                if (!movementInProgress) {
+                    Bukkit.getLogger().info("[SourceAnticheatVolt] Piston retract committed at "
+                            + tracked.world.getName() + " " + tracked.x + "," + tracked.y + "," + tracked.z
+                            + " diffCount=" + changes.size());
+                    recordNearbyBlockChanges(changes.values());
+                    trackedPistons.remove(key);
+                    return;
                 }
-                recordNearbyBlockChanges(changes.values());
-                trackedPistons.remove(key);
-                return;
             }
             if (remainingChecks > 1) {
                 schedulePistonRetractionPoll(key, tracked, remainingChecks - 1);
