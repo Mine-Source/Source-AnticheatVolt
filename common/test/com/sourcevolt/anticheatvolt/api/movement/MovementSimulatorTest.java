@@ -46,6 +46,24 @@ class MovementSimulatorTest {
     }
 
     @Test
+    void groundedAccelerationUsesVanillaFrictionCoefficient() {
+        MovementSimulator.State initial = new MovementSimulator.State(
+                new MovementSimulator.Vec3(0.0D, 64.0D, 0.0D),
+                new MovementSimulator.Vec3(0.0D, 0.0D, 0.0D), true, 0L);
+        MovementSimulator.Input forward = new MovementSimulator.Input(
+                1.0D, 0.0D, 0.0D, false, false, false, -1);
+        MovementSimulator.Environment ground = new MovementSimulator.Environment(
+                true, false, false, 0.6D);
+
+        MovementSimulator.StepResult result = MovementSimulator.step(initial, forward,
+                ground, MovementSimulator.Config.baseline(), MovementSimulator.NO_COLLISION);
+
+        double friction = 0.6D * 0.91D;
+        double expectedAcceleration = 0.1D * (0.21600002D / (friction * friction * friction));
+        assertEquals(expectedAcceleration, result.requestedDelta.z, 1.0E-12D);
+    }
+
+    @Test
     void collisionClippingResetsOnlyTheBlockedVelocityAxes() {
         MovementSimulator.State initial = new MovementSimulator.State(
                 new MovementSimulator.Vec3(0.0D, 64.0D, 0.0D),
