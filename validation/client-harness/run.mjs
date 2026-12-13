@@ -115,38 +115,33 @@ async function exportMovementTrace(client, requireSamples = false) {
 }
 
 async function queryWorldJournal(client, label, x, y, z, visibleToken, journalToken) {
-  const firstMessage = client.record.messages.length;
-  client.bot.chat("/volt debug world " + x + " " + y + " " + z);
-  await sleep(300);
-  const messages = client.record.messages.slice(firstMessage);
-  const visible = messages.find(message => message.includes("Viewer block state")) ?? null;
-  const journal = messages.find(message => message.includes("Server mutation journal")) ?? null;
-  const result = { label, x, y, z, visible, journal };
+  const output = String(await sendServerCommand("volt debug world " + client.record.username
+    + " " + x + " " + y + " " + z));
+  const visible = output.split(/\\r?\\n/).find(message => message.includes("Viewer block state")) ?? null;
+  const journal = output.split(/\\r?\\n/).find(message => message.includes("Server mutation journal")) ?? null;
+  const result = { label, x, y, z, visible, journal, consoleOutput: output };
   results.worldJournal.push(result);
   if (!visible || !visible.toLowerCase().includes(visibleToken.toLowerCase())) {
-    throw new Error("Per-viewer block snapshot mismatch for " + label + ": " + visible);
+    throw new Error("Per-viewer block snapshot mismatch for " + label + ": " + output);
   }
   if (!journal || journal.toLowerCase().includes("no retained event")
       || !journal.toLowerCase().includes(journalToken.toLowerCase())) {
-    throw new Error("Server mutation journal mismatch for " + label + ": " + journal);
+    throw new Error("Server mutation journal mismatch for " + label + ": " + output);
   }
 }
 
 async function queryEntityJournal(client, label, entityId, expectedRemoved, expectedX = null) {
-  const firstMessage = client.record.messages.length;
-  client.bot.chat("/volt debug entity " + entityId);
-  await sleep(300);
-  const messages = client.record.messages.slice(firstMessage);
-  const line = messages.find(message => message.includes("Viewer entity " + entityId + ":")) ?? null;
-  const result = { label, entityId, expectedRemoved, expectedX, line };
+  const output = String(await sendServerCommand("volt debug entity " + client.record.username + " " + entityId));
+  const line = output.split(/\\r?\\n/).find(message => message.includes("Viewer entity " + entityId + ":")) ?? null;
+  const result = { label, entityId, expectedRemoved, expectedX, line, consoleOutput: output };
   results.entityJournal.push(result);
   if (!line || !line.includes("removed=" + expectedRemoved)) {
-    throw new Error("Per-viewer entity journal mismatch for " + label + ": " + line);
+    throw new Error("Per-viewer entity journal mismatch for " + label + ": " + output);
   }
   if (expectedX != null) {
     const match = line.match(/ at (-?[0-9]+(?:[.][0-9]+)?),(-?[0-9]+(?:[.][0-9]+)?),(-?[0-9]+(?:[.][0-9]+)?)/);
     if (!match || Math.abs(Number(match[1]) - expectedX) > 0.01) {
-      throw new Error("Entity teleport was not retained for " + label + ": " + line);
+      throw new Error("Entity teleport was not retained for " + label + ": " + output);
     }
   }
 }
