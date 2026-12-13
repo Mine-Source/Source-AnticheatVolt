@@ -311,6 +311,7 @@ async function runLoadStage(count) {
     );
     clients.push(...batch.filter(item => item.status === "fulfilled").map(item => item.value));
     failures.push(...batch.filter(item => item.status === "rejected").map(item => String(item.reason)));
+    if (offset + addresses.length < count) await sleep(4_250);
   }
   for (let index = 0; index < clients.length; index++) {
     const bot = clients[index].bot;
