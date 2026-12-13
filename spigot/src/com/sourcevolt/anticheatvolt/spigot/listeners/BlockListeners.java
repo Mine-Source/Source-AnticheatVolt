@@ -528,7 +528,7 @@ public class BlockListeners implements Listener {
         if (movementInProgress) {
             com.sourcevolt.anticheatvolt.universal.Adapter adapter =
                     com.sourcevolt.anticheatvolt.universal.Adapter.getAdapter();
-            if (adapter != null && adapter.getScheduler() != null) {
+            if (retriesRemaining > 0 && adapter != null && adapter.getScheduler() != null) {
                 adapter.getScheduler().runDelayed(
                         () -> capturePistonRetractionBaseline(
                                 key, world, x, y, z, facing, retriesRemaining - 1), 1);
