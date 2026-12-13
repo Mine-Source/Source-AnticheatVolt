@@ -260,11 +260,11 @@ jobs:
               if not secret_found:
                   raise SystemExit("Could not configure shared plugin-messaging.secret in " + name)
               if name.startswith("paper-runtime/"):
-                  movement_index = text.find("movement:")
-                  enabled_index = text.find("enabled: false", movement_index)
+                  movement_index = next((i for i, line in enumerate(lines) if line.strip() == "movement:"), -1)
+                  enabled_index = next((i for i in range(movement_index, len(lines)) if lines[i].strip() == "enabled: false"), -1) if movement_index >= 0 else -1
                   if movement_index < 0 or enabled_index < 0:
                       raise SystemExit("Could not enable Paper shadow movement sampling")
-                  text = text[:enabled_index] + "enabled: true" + text[enabled_index + len("enabled: false"):]
+                  lines[enabled_index] = lines[enabled_index].rsplit("false", 1)[0] + "true"
               path.write_text("\n".join(lines) + "\n", encoding="utf-8")
           PY
           printf 'eula=true\n' > paper-runtime/eula.txt
