@@ -305,6 +305,7 @@ try {
   await sendServerCommand("tp VoltPadBuilder 0.5 64 0.5");
   padBuilder.bot.quit("pad setup complete");
   await sleep(500);
+  if (!padBuilder.record.disconnectReason) throw new Error("Temporary pad builder did not disconnect before baseline sampling");
   console.log("[harness] collecting baseline server metrics");
   await sampleServerMetrics("baseline-no-clients");
   await sendServerCommand("op VoltLegitBot");
