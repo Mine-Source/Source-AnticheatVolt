@@ -4,11 +4,10 @@ import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.lang.reflect.Method;
 import java.lang.reflect.Type;
-import java.util.HashMap;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.Map.Entry;
 
 import com.sourcevolt.anticheatvolt.api.commands.CommandManager;
 import com.sourcevolt.anticheatvolt.api.inventory.InventoryManager;
