@@ -317,10 +317,14 @@ try {
   await sleep(1_500);
   const pistonMovedBlock = legit.bot.blockAt(new Vec3(pistonX + 2, pistonY, pistonZ));
   const pistonSourceBlock = legit.bot.blockAt(new Vec3(pistonX + 1, pistonY, pistonZ));
+  const pistonBaseBlock = legit.bot.blockAt(new Vec3(pistonX, pistonY, pistonZ));
+  const pistonExtended = String(pistonBaseBlock?.getProperties?.().extended ?? false) === "true";
   if (!pistonMovedBlock || pistonMovedBlock.name !== "stone"
-      || !pistonSourceBlock || pistonSourceBlock.name !== "piston_head") {
+      || !pistonSourceBlock || pistonSourceBlock.name !== "piston_head"
+      || !pistonBaseBlock || pistonBaseBlock.name !== "piston" || !pistonExtended) {
     throw new Error("Piston fixture did not complete: moved="
-      + (pistonMovedBlock?.name ?? "missing") + ", source=" + (pistonSourceBlock?.name ?? "missing"));
+      + (pistonMovedBlock?.name ?? "missing") + ", head=" + (pistonSourceBlock?.name ?? "missing")
+      + ", base=" + (pistonBaseBlock?.name ?? "missing") + ", extended=" + pistonExtended);
   }
   results.worldActions.pistonExtend = true;
   // Remove the first fixture's power source so it cannot quasi-connect to
