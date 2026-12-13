@@ -307,9 +307,11 @@ try {
 
   await sendServerCommand("tp VoltLegitBot 0.5 64 0.5");
   await sleep(750);
-  const base = legit.bot.entity.position.floored();
-  if (base.x !== 0 || base.y !== 64 || base.z !== 0) {
-    throw new Error("Legitimate client did not reach deterministic test pad: " + JSON.stringify(base));
+  const base = { x: 0, y: 64, z: 0 };
+  const spawnPosition = legit.bot.entity.position;
+  if (Math.abs(spawnPosition.x - 0.5) > 0.2 || Math.abs(spawnPosition.y - 64) > 0.2
+      || Math.abs(spawnPosition.z - 0.5) > 0.2) {
+    throw new Error("Legitimate client did not reach deterministic test pad: " + JSON.stringify(spawnPosition));
   }
 
   // Exercise real Bukkit block break/place event paths on the disposable world.
