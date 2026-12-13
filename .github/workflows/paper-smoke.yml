@@ -82,7 +82,7 @@ jobs:
                   break
           else:
               raise SystemExit("Could not enable shadow-only movement sampling in test config; movement block not found")
-          text = "\\n".join(lines) + "\\n"
+          text = "\n".join(lines) + "\n"
           config.write_text(text, encoding="utf-8")
           PY
           printf 'eula=true\n' > runtime/eula.txt
@@ -252,10 +252,14 @@ jobs:
               if count != 1:
                   raise SystemExit("Could not configure shared plugin-messaging.secret in " + name)
               if name.startswith("paper-runtime/"):
-                  pattern = re.compile(r"(?m)^movement:\r?\n  prediction:\r?\n    shadow:\r?\n      enabled:\s*false\s*$")
-                  text, shadow_count = pattern.subn("movement:\n  prediction:\n    shadow:\n      enabled: true", text, count=1)
-                  if shadow_count != 1:
+                  lines = text.splitlines()
+                  for index in range(len(lines) - 3):
+                      if [line.strip() for line in lines[index:index + 4]] == ["movement:", "prediction:", "shadow:", "enabled: false"]:
+                          lines[index + 3] = lines[index + 3].rsplit("false", 1)[0] + "true"
+                          break
+                  else:
                       raise SystemExit("Could not enable Paper shadow movement sampling")
+                  text = "\n".join(lines) + "\n"
               path.write_text(text, encoding="utf-8")
           PY
           printf 'eula=true\n' > paper-runtime/eula.txt
