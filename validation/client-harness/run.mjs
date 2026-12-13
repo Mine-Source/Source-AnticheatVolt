@@ -319,6 +319,7 @@ try {
   if (!digTarget || digTarget.name !== "dirt") throw new Error("Could not prepare block-break fixture");
   console.log("[harness] breaking fixture block");
   await withTimeout(legit.bot.dig(digTarget), 10_000, "legitimate block break");
+  await queryWorldJournal(legit, "player-block-break", base.x + 1, base.y, base.z, "minecraft:air", "minecraft:air");
   results.worldActions = { blockBreak: true, blockPlace: false };
   await sendServerCommand("give VoltLegitBot minecraft:stone 16");
   await sleep(500);
@@ -355,6 +356,8 @@ try {
   }
   results.worldActions.blockPlace = true;
   results.worldActions.blockPlaceClientAcknowledged = placementClientError === null;
+  await queryWorldJournal(legit, "player-block-place", supportX, supportY + 1, supportZ,
+    "minecraft:stone", "minecraft:stone");
 
   // Exercise actual player bucket empty/fill events, not only server-side fluid commands.
   const bucketX = base.x + 2;
@@ -376,6 +379,8 @@ try {
   if (!emptyBucket || !waterSource || waterSource.name !== "water") {
     throw new Error("Water bucket placement did not update the client inventory/world");
   }
+  await queryWorldJournal(legit, "player-bucket-empty", bucketX, bucketY, bucketZ,
+    "minecraft:water", "minecraft:water");
   await legit.bot.equip(emptyBucket, "hand");
   await legit.bot.lookAt(new Vec3(bucketX + 0.5, bucketY + 0.5, bucketZ + 0.5), true);
   await sleep(150);
@@ -386,6 +391,8 @@ try {
   if (!filledSource || filledSource.name !== "air") {
     throw new Error("Player bucket-fill interaction did not remove the source block");
   }
+  await queryWorldJournal(legit, "player-bucket-fill", bucketX, bucketY, bucketZ,
+    "minecraft:air", "minecraft:air");
   results.worldActions.bucketEmpty = true;
   results.worldActions.bucketFill = true;
 
