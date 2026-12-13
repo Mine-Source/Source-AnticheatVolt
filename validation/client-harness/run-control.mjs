@@ -71,6 +71,9 @@ try {
       || !String(spawnState).toLowerCase().includes("air")) {
     throw new Error("Control spawn pad was not prepared: " + JSON.stringify(results.worldSetup));
   }
+  await sendServerCommand("tp VoltControlPadBuilder 0.5 64 0.5");
+  padBuilder.quit("pad setup complete");
+  await sleep(500);
   await sampleMetrics("baseline-no-clients");
   for (const count of stages) {
     const startedAt = Date.now();
