@@ -274,6 +274,11 @@ public class BlockListeners implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void recordSpongeAbsorb(SpongeAbsorbEvent e) {
         Map<BlockKey, PendingBlockChange> changes = new LinkedHashMap<>();
+        Block sponge = e.getBlock();
+        org.bukkit.block.data.BlockData spongeBefore = sponge.getBlockData();
+        org.bukkit.block.data.BlockData spongeAfter = Bukkit.createBlockData(org.bukkit.Material.WET_SPONGE);
+        mergeChange(changes, sponge, sponge.getType().name(), org.bukkit.Material.WET_SPONGE.name(),
+                spongeBefore.getAsString(), spongeAfter.getAsString());
         for (BlockState absorbed : e.getBlocks()) {
             Block block = absorbed.getBlock();
             mergeChange(changes, block, absorbed.getType().name(), "AIR",
