@@ -122,9 +122,16 @@ public enum BlockFace {
 	}
 	
 	public static BlockFace getById(int id) {
-		for(BlockFace da : values())
-			if(da.getId() == id)
-				return da;
+		// SELF is the only protocol face using -1. Diagonal helper faces also
+		// use -1 internally, so resolve the protocol sentinel before scanning.
+		if (id == -1) {
+			return SELF;
+		}
+		for (BlockFace face : values()) {
+			if (face.getId() == id && face.getId() >= 0) {
+				return face;
+			}
+		}
 		return null;
 	}
 }
