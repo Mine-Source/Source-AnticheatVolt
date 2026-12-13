@@ -419,6 +419,10 @@ public class VoltCommand implements CommandListeners, TabListeners {
 			}
 			String name = (target == p ? "You" : target.getName());
 			
+			if (worldMode && p == null) {
+				sender.sendMessage(ChatColor.RED + "This debug query requires an in-game player.");
+				return true;
+			}
 			VoltPlayer np = VoltPlayer.getVoltPlayer(target);
 			if (worldMode) {
 				if (!Perm.hasPerm(sender, Perm.ADMIN)) {
