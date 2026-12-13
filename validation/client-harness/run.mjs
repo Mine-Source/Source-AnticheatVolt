@@ -771,17 +771,23 @@ try {
   if (!spongeSupport || spongeSupport.name !== "stone") {
     throw new Error("Sponge fixture support was not available: " + (spongeSupport?.name ?? "missing"));
   }
-  await sendServerCommand("setblock " + spongeWaterX + " " + spongeWaterY + " " + spongeWaterZ + " minecraft:water");
+  // Place the sponge on a dry target first. Placing it directly into water
+  // can turn it wet in the same server tick, racing Mineflayer's blockUpdate
+  // acknowledgement and making a successful interaction look like a timeout.
+  // Introduce adjacent water only after the real player placement is acknowledged,
+  // so placement and absorption are independently verified.
   await sendServerCommand("give VoltLegitBot minecraft:sponge 1");
-  // Stand in the adjacent Z cell, not two cells away, while keeping the\n  // target sponge cell outside the player bounding box.\n  await sendServerCommand("tp VoltLegitBot " + (spongeX + 0.5) + " " + spongeWaterY + " " + (spongeWaterZ - 0.5));
+  // Stand in the adjacent Z cell, not two cells away, while keeping the
+  // target sponge cell outside the player bounding box.
+  await sendServerCommand("tp VoltLegitBot " + (spongeX + 0.5) + " " + spongeWaterY + " " + (spongeWaterZ - 0.5));
+  await sleep(250);
   await legit.bot.waitForChunksToLoad();
   const spongeItem = legit.bot.inventory.items().find(item => item.name === "sponge");
   if (!spongeItem) throw new Error("Could not equip sponge for the real player-place fixture");
   await legit.bot.equip(spongeItem, "hand");
-  await legit.bot.lookAt(new Vec3(spongeX + 0.5, spongeWaterY, spongeWaterZ + 0.5), true);
-  await sleep(150);
   await withTimeout(legit.bot.placeBlock(spongeSupport, new Vec3(0, 1, 0)), 10_000,
-    "legitimate sponge placement");
+    "legitimate dry sponge placement");
+  await sendServerCommand("setblock " + spongeWaterX + " " + spongeWaterY + " " + spongeWaterZ + " minecraft:water");
   let wetSponge = null;
   let absorbedWater = null;
   for (let attempt = 0; attempt < 30; attempt++) {
