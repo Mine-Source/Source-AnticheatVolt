@@ -26,12 +26,25 @@ public class VoltPacketOutListener implements Listeners {
 	private static final AtomicLong CHUNK_SNAPSHOTS_RECORDED = new AtomicLong();
 	private static final AtomicLong CHUNK_SNAPSHOTS_MISSING = new AtomicLong();
 	private static final AtomicLong CHUNK_BULK_OR_UNSUPPORTED = new AtomicLong();
+	private static final AtomicLong BLOCK_CHANGE_PACKETS_SEEN = new AtomicLong();
+	private static final AtomicLong MULTI_BLOCK_CHANGE_PACKETS_SEEN = new AtomicLong();
+	private static final AtomicLong BLOCK_STATE_UPDATES_RECORDED = new AtomicLong();
+	private static volatile String LAST_BLOCK_STATE_UPDATE = "none";
 
 	public static long getChunkPacketsSeen() { return CHUNK_PACKETS_SEEN.get(); }
 	public static long getChunkSnapshotsRecorded() { return CHUNK_SNAPSHOTS_RECORDED.get(); }
 	public static long getChunkSnapshotsMissing() { return CHUNK_SNAPSHOTS_MISSING.get(); }
 	public static long getChunkBulkOrUnsupported() { return CHUNK_BULK_OR_UNSUPPORTED.get(); }
+	public static long getBlockChangePacketsSeen() { return BLOCK_CHANGE_PACKETS_SEEN.get(); }
+	public static long getMultiBlockChangePacketsSeen() { return MULTI_BLOCK_CHANGE_PACKETS_SEEN.get(); }
+	public static long getBlockStateUpdatesRecorded() { return BLOCK_STATE_UPDATES_RECORDED.get(); }
+	public static String getLastBlockStateUpdate() { return LAST_BLOCK_STATE_UPDATE; }
 
+	private static void recordBlockStateUpdate(Player player, int x, int y, int z, int stateId, long timestamp) {
+		BLOCK_STATE_UPDATES_RECORDED.incrementAndGet();
+		LAST_BLOCK_STATE_UPDATE = player.getName() + "@" + x + "," + y + "," + z
+				+ "=stateId:" + stateId + "@" + timestamp;
+	}
 
 	@EventListener
 	public void onPacketPreSend(PacketSendEvent e) {
@@ -81,6 +94,7 @@ public class VoltPacketOutListener implements Listeners {
 				w.invalidateAllChunkSnapshots(e.getTimestampNanos());
 			}
 		} else if(type.equals(PacketType.Server.BLOCK_CHANGE)) {
+			BLOCK_CHANGE_PACKETS_SEEN.incrementAndGet();
 			CompensatedWorld w = p.getWorld();
 			if (w == null) return;
 			if (!(packet instanceof NPacketPlayOutBlockChange change) || change.pos == null) {
@@ -91,6 +105,8 @@ public class VoltPacketOutListener implements Listeners {
 			long now = e.getTimestampNanos();
 			if (change.stateId >= 0L && change.stateId <= Integer.MAX_VALUE) {
 				w.recordBlockStateChange(change.pos.getX(), change.pos.getY(), change.pos.getZ(),
+						(int) change.stateId, now);
+				recordBlockStateUpdate(p, change.pos.getX(), change.pos.getY(), change.pos.getZ(),
 						(int) change.stateId, now);
 			} else {
 				w.invalidateChunkSnapshot(change.pos.getX() >> 4, change.pos.getZ() >> 4, now);
@@ -107,6 +123,7 @@ public class VoltPacketOutListener implements Listeners {
 			w.addTimingBlock(compensationWindow, change.type,
 					change.pos.getX(), change.pos.getY(), change.pos.getZ());
 		} else if(type.equals(PacketType.Server.MULTI_BLOCK_CHANGE)) {
+			MULTI_BLOCK_CHANGE_PACKETS_SEEN.incrementAndGet();
 			CompensatedWorld w = p.getWorld();
 			if (w == null) return;
 			if (!(packet instanceof NPacketPlayOutMultiBlockChange change)
@@ -129,6 +146,7 @@ public class VoltPacketOutListener implements Listeners {
 					continue;
 				}
 				w.recordBlockStateChange(pos.getX(), pos.getY(), pos.getZ(), stateId, now);
+				recordBlockStateUpdate(p, pos.getX(), pos.getY(), pos.getZ(), stateId, now);
 			}
 			if (change.blockStateIds.size() != change.blockStates.size()) {
 				incomplete = true;
