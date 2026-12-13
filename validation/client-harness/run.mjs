@@ -779,12 +779,17 @@ try {
   await sendServerCommand("give VoltLegitBot minecraft:sponge 1");
   // Stand in the adjacent Z cell, not two cells away, while keeping the
   // target sponge cell outside the player bounding box.
+  await sendServerCommand("setblock " + spongeX + " " + spongeWaterY + " " + spongeWaterZ + " minecraft:air");
   await sendServerCommand("tp VoltLegitBot " + (spongeX + 0.5) + " " + spongeWaterY + " " + (spongeWaterZ - 0.5));
   await sleep(250);
   await legit.bot.waitForChunksToLoad();
   const spongeItem = legit.bot.inventory.items().find(item => item.name === "sponge");
   if (!spongeItem) throw new Error("Could not equip sponge for the real player-place fixture");
   await legit.bot.equip(spongeItem, "hand");
+  // Match the known-good stone placement path: explicitly face the support
+  // block before sending the vanilla use-on-block interaction.
+  await legit.bot.lookAt(new Vec3(spongeX + 0.5, spongeWaterY, spongeWaterZ + 0.5), true);
+  await sleep(150);
   let spongePlacementError = null;
   try {
     await withTimeout(legit.bot.placeBlock(spongeSupport, new Vec3(0, 1, 0)), 10_000,
@@ -792,21 +797,41 @@ try {
   } catch (error) {
     spongePlacementError = error;
   }
-  // Mineflayer can miss the blockUpdate acknowledgement when a chunk update
-  // races the interaction response. Confirm the authoritative world state
-  // before treating that client-side timeout as a failed placement.
+  // The actor's Mineflayer cache is not authoritative. Verify the actual
+  // Paper world through RCON, then separately wait for the observer/client
+  // replication path used by the anticheat checks.
+  let serverConfirmedSponge = false;
   let placedSponge = null;
   for (let attempt = 0; attempt < 20; attempt++) {
+    const confirmation = String(await sendServerCommand(
+      "execute if block " + spongeX + " " + spongeWaterY + " " + spongeWaterZ
+        + " minecraft:sponge run say VOLT_SPONGE_PLACED"));
+    serverConfirmedSponge = confirmation.includes("VOLT_SPONGE_PLACED");
     placedSponge = legit.bot.blockAt(new Vec3(spongeX, spongeWaterY, spongeWaterZ));
-    if (placedSponge?.name === "sponge") break;
+    if (serverConfirmedSponge) break;
     await sleep(100);
   }
-  if (!placedSponge || placedSponge.name !== "sponge") {
+  results.worldActions.spongePlacementVerification = {
+    serverConfirmed: serverConfirmedSponge,
+    clientObserved: placedSponge?.name === "sponge",
+    clientError: spongePlacementError?.message ?? null
+  };
+  if (!serverConfirmedSponge) {
     const pos = legit.bot.entity?.position;
-    throw new Error("Legitimate sponge placement was not observed by the server: "
+    throw new Error("Paper did not accept legitimate sponge placement: "
       + (spongePlacementError?.message ?? "no block update")
-      + "; observed=" + (placedSponge?.name ?? "missing")
+      + "; clientObserved=" + (placedSponge?.name ?? "missing")
       + "; player=" + (pos ? pos.toString() : "unknown"));
+  }
+  if (!placedSponge || placedSponge.name !== "sponge") {
+    for (let attempt = 0; attempt < 20; attempt++) {
+      placedSponge = legit.bot.blockAt(new Vec3(spongeX, spongeWaterY, spongeWaterZ));
+      if (placedSponge?.name === "sponge") break;
+      await sleep(100);
+    }
+  }
+  if (!placedSponge || placedSponge.name !== "sponge") {
+    throw new Error("Paper accepted sponge placement but the actor did not receive the block update");
   }
   await sendServerCommand("setblock " + spongeWaterX + " " + spongeWaterY + " " + spongeWaterZ + " minecraft:water");
   let wetSponge = null;
