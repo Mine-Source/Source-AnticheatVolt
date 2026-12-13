@@ -72,13 +72,12 @@ jobs:
           cp common/resources/assets/sourceanticheatvolt/config.yml runtime/plugins/SourceAnticheatVolt/config.yml
           python3 - <<'PY'
           from pathlib import Path
-          import re
           config = Path("runtime/plugins/SourceAnticheatVolt/config.yml")
           text = config.read_text(encoding="utf-8-sig")
-          movement_index = text.find("movement:")
-          enabled_index = text.find("enabled: false", movement_index)
-          if movement_index < 0 or enabled_index < 0:
-              raise SystemExit("Could not enable shadow-only movement sampling in test config; movement block not found")
+          shadow_index = text.find("shadow:")
+          enabled_index = text.find("enabled: false", shadow_index)
+          if shadow_index < 0 or enabled_index < 0:
+              raise SystemExit("Could not enable shadow-only movement sampling; shadow config section missing")
           text = text[:enabled_index] + "enabled: true" + text[enabled_index + len("enabled: false"):]
           config.write_text(text, encoding="utf-8")
           PY
@@ -248,30 +247,18 @@ jobs:
               "velocity-runtime/plugins/SourceAnticheatVolt/config.yml",
           ):
               path = Path(name)
-              lines = path.read_text(encoding="utf-8-sig").splitlines()
-              section_index = next((i for i, line in enumerate(lines) if line.strip() == "plugin-messaging:"), -1)
-              if section_index < 0:
-                  raise SystemExit("plugin-messaging section missing in " + name)
-              section_indent = len(lines[section_index]) - len(lines[section_index].lstrip())
-              secret_found = False
-              for index in range(section_index + 1, len(lines)):
-                  line = lines[index]
-                  if line.strip() and len(line) - len(line.lstrip()) <= section_indent:
-                      break
-                  if line.strip().startswith("secret:"):
-                      indent = line[:len(line) - len(line.lstrip())]
-                      lines[index] = indent + 'secret: "' + secret + '"'
-                      secret_found = True
-                      break
-              if not secret_found:
-                  raise SystemExit("Could not configure shared plugin-messaging.secret in " + name)
+              text = path.read_text(encoding="utf-8-sig")
+              placeholder = 'secret: ""'
+              if placeholder not in text:
+                  raise SystemExit("plugin-messaging secret placeholder missing in " + name)
+              text = text.replace(placeholder, 'secret: "' + secret + '"', 1)
               if name.startswith("paper-runtime/"):
-                  movement_index = next((i for i, line in enumerate(lines) if line.strip() == "movement:"), -1)
-                  enabled_index = next((i for i in range(movement_index, len(lines)) if lines[i].strip() == "enabled: false"), -1) if movement_index >= 0 else -1
-                  if movement_index < 0 or enabled_index < 0:
+                  shadow_index = text.find("shadow:")
+                  enabled_index = text.find("enabled: false", shadow_index)
+                  if shadow_index < 0 or enabled_index < 0:
                       raise SystemExit("Could not enable Paper shadow movement sampling")
-                  lines[enabled_index] = lines[enabled_index].rsplit("false", 1)[0] + "true"
-              path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+                  text = text[:enabled_index] + "enabled: true" + text[enabled_index + len("enabled: false"):]
+              path.write_text(text, encoding="utf-8")
           PY
           printf 'eula=true\n' > paper-runtime/eula.txt
           cat > paper-runtime/server.properties <<'EOF'
