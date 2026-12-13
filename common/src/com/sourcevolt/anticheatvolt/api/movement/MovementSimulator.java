@@ -83,7 +83,7 @@ public final class MovementSimulator {
         }
         Vec3 actual = collision.actualDelta;
         double nextHorizontalDrag = environment.climbing ? 1.0D
-                : environment.inWater ? config.waterVerticalDrag : horizontalDrag;
+                : environment.inWater ? config.waterHorizontalDrag : horizontalDrag;
         double nextVerticalDrag = environment.climbing ? 1.0D : verticalDrag;
         Vec3 nextVelocity = new Vec3(
                 collision.collidedX ? 0.0D : vx * nextHorizontalDrag,
@@ -188,7 +188,7 @@ public final class MovementSimulator {
         public final double gravity, verticalDrag, airDrag, groundFriction;
         public final double movementSpeed, groundAcceleration, airAcceleration;
         public final double sprintMultiplier, sneakMultiplier, jumpVelocity, jumpBoostPerLevel;
-        public final double waterSpeedMultiplier, waterVerticalDrag, waterJumpAcceleration;
+        public final double waterSpeedMultiplier, waterHorizontalDrag, waterVerticalDrag, waterJumpAcceleration;
         public final double climbHorizontalLimit, climbVerticalLimit;
 
         public Config(double gravity, double verticalDrag, double airDrag, double groundFriction,
@@ -196,12 +196,25 @@ public final class MovementSimulator {
                       double sprintMultiplier, double sneakMultiplier, double jumpVelocity,
                       double jumpBoostPerLevel, double waterSpeedMultiplier, double waterVerticalDrag,
                       double waterJumpAcceleration, double climbHorizontalLimit, double climbVerticalLimit) {
+            this(gravity, verticalDrag, airDrag, groundFriction, movementSpeed, groundAcceleration,
+                    airAcceleration, sprintMultiplier, sneakMultiplier, jumpVelocity, jumpBoostPerLevel,
+                    waterSpeedMultiplier, waterVerticalDrag, waterVerticalDrag, waterJumpAcceleration,
+                    climbHorizontalLimit, climbVerticalLimit);
+        }
+
+        public Config(double gravity, double verticalDrag, double airDrag, double groundFriction,
+                      double movementSpeed, double groundAcceleration, double airAcceleration,
+                      double sprintMultiplier, double sneakMultiplier, double jumpVelocity,
+                      double jumpBoostPerLevel, double waterSpeedMultiplier, double waterHorizontalDrag,
+                      double waterVerticalDrag, double waterJumpAcceleration,
+                      double climbHorizontalLimit, double climbVerticalLimit) {
             this.gravity = gravity; this.verticalDrag = verticalDrag; this.airDrag = airDrag;
             this.groundFriction = groundFriction; this.movementSpeed = movementSpeed;
             this.groundAcceleration = groundAcceleration; this.airAcceleration = airAcceleration;
             this.sprintMultiplier = sprintMultiplier; this.sneakMultiplier = sneakMultiplier;
             this.jumpVelocity = jumpVelocity; this.jumpBoostPerLevel = jumpBoostPerLevel;
-            this.waterSpeedMultiplier = waterSpeedMultiplier; this.waterVerticalDrag = waterVerticalDrag;
+            this.waterSpeedMultiplier = waterSpeedMultiplier; this.waterHorizontalDrag = waterHorizontalDrag;
+            this.waterVerticalDrag = waterVerticalDrag;
             this.waterJumpAcceleration = waterJumpAcceleration;
             this.climbHorizontalLimit = climbHorizontalLimit; this.climbVerticalLimit = climbVerticalLimit;
         }
@@ -214,7 +227,7 @@ public final class MovementSimulator {
         private boolean isValid() {
             double[] values = { gravity, verticalDrag, airDrag, groundFriction, movementSpeed,
                     groundAcceleration, airAcceleration, sprintMultiplier, sneakMultiplier, jumpVelocity,
-                    jumpBoostPerLevel, waterSpeedMultiplier, waterVerticalDrag, waterJumpAcceleration,
+                    jumpBoostPerLevel, waterSpeedMultiplier, waterHorizontalDrag, waterVerticalDrag, waterJumpAcceleration,
                     climbHorizontalLimit, climbVerticalLimit };
             for (double value : values) if (!Double.isFinite(value) || value < 0.0D || value > 10.0D) return false;
             return true;
