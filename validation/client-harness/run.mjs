@@ -143,7 +143,7 @@ async function queryEntityJournal(client, label, entityId, expectedRemoved, expe
     throw new Error("Per-viewer entity journal mismatch for " + label + ": " + line);
   }
   if (expectedX != null) {
-    const match = line.match(/ at (-?[0-9]+(?:\\.[0-9]+)?),(-?[0-9]+(?:\\.[0-9]+)?),(-?[0-9]+(?:\\.[0-9]+)?)/);
+    const match = line.match(/ at (-?[0-9]+(?:[.][0-9]+)?),(-?[0-9]+(?:[.][0-9]+)?),(-?[0-9]+(?:[.][0-9]+)?)/);
     if (!match || Math.abs(Number(match[1]) - expectedX) > 0.01) {
       throw new Error("Entity teleport was not retained for " + label + ": " + line);
     }
@@ -583,7 +583,7 @@ try {
     && Math.abs(entity.position.y - entityY) < 2
     && Math.abs(entity.position.z - entityZ) < 2);
   if (!trackedEntity) throw new Error("Tagged armor stand was not tracked by the legitimate client");
-  results.entityLifecycle.entityId = trackedEntity.id;
+  results.entityLifecycle = { entityId: trackedEntity.id, spawned: true };
   await queryEntityJournal(legit, "entity-spawn", trackedEntity.id, false, entityX);
   const teleportedEntity = await sendServerCommand(
     "tp @e[tag=volt_ci_entity,limit=1] " + (entityX + 1) + " " + entityY + " " + entityZ);
@@ -598,7 +598,7 @@ try {
   }
   await sleep(500);
   await queryEntityJournal(legit, "entity-removal", trackedEntity.id, true);
-  results.entityLifecycle = { spawned: true, teleported: true, removed: true };
+  results.entityLifecycle = { ...results.entityLifecycle, teleported: true, removed: true };
 
   // Reset the disposable fixture area so the later movement/load stages use
   // the same clean flat pad as the plugin-disabled control run.
