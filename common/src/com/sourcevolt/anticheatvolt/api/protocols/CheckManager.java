@@ -131,7 +131,10 @@ public class CheckManager implements Listeners {
             return;
         }
 
-        Map<CheckConditions, Boolean> conditionResults = new HashMap<>();
+        // Cached predicates are shared by many checks for the same player event.
+        // A compact tri-state array avoids a HashMap and per-condition nodes on
+        // this hot path (0 = not evaluated, 1 = false, 2 = true).
+        byte[] conditionResults = new byte[CheckConditions.values().length];
         CpuMonitor cpu = MonitorType.CPU.getMonitor();
         for (CheckMethod check : eventChecks) {
             try {
@@ -142,12 +145,22 @@ public class CheckManager implements Listeners {
                 }
 
                 long beginTime = System.nanoTime();
-                if (!check.getCheck().ignoreCancel()) {
+                if (!check.isIgnoreCancel()) {
                     boolean conditionsPassed = true;
-                    for (CheckConditions condition : check.getCheck().conditions()) {
-                        boolean passed = condition.shouldBeCached()
-                                ? conditionResults.computeIfAbsent(condition, ignored -> condition.check(player))
-                                : condition.check(player);
+                    for (CheckConditions condition : check.getConditions()) {
+                        boolean passed;
+                        if (condition.shouldBeCached()) {
+                            int index = condition.ordinal();
+                            byte cached = conditionResults[index];
+                            if (cached == 0) {
+                                passed = condition.check(player);
+                                conditionResults[index] = passed ? (byte) 2 : (byte) 1;
+                            } else {
+                                passed = cached == 2;
+                            }
+                        } else {
+                            passed = condition.check(player);
+                        }
                         if (!passed) {
                             conditionsPassed = false;
                             break;
@@ -176,12 +189,26 @@ public class CheckManager implements Listeners {
         private final Check check;
         private final Method method;
         private final MethodArgument[] arguments;
+        private final CheckConditions[] conditions;
+        private final boolean ignoreCancel;
 
         public CheckMethod(Cheat cheat, Check check, Method method, MethodArgument... arguments) {
             this.cheat = cheat;
             this.check = check;
             this.method = method;
             this.arguments = arguments;
+            // Annotation array access returns a defensive copy. Snapshot once
+            // at registration instead of cloning it for every movement packet.
+            this.conditions = check.conditions();
+            this.ignoreCancel = check.ignoreCancel();
+        }
+
+        public CheckConditions[] getConditions() {
+            return conditions;
+        }
+
+        public boolean isIgnoreCancel() {
+            return ignoreCancel;
         }
 
         public Cheat getCheat() {
