@@ -478,6 +478,7 @@ jobs:
           rcon.port=25575
           rcon.ip=127.0.0.1
           rcon.password=volt-ci-only
+          network-compression-threshold=-1
           EOF
           cd control-runtime
           java -Xms1G -Xmx2G -jar paper.jar --nogui > server.log 2>&1 &
@@ -515,7 +516,27 @@ jobs:
           done
           cat server.log
           test "$ready" = true
-          npm --prefix ../validation/client-harness run control
+          npm --prefix ../validation/client-harness run control &
+          harness_pid=$!
+          marker="../validation/client-harness/load-stage-20-active"
+          fuzz_started=false
+          for attempt in $(seq 1 180); do
+            if [ -f "$marker" ]; then
+              npm --prefix ../validation/client-harness run fuzz &
+              fuzz_pid=$!
+              fuzz_started=true
+              break
+            fi
+            if ! kill -0 "$harness_pid" 2>/dev/null; then break; fi
+            sleep 1
+          done
+          if [ "$fuzz_started" = false ]; then
+            npm --prefix ../validation/client-harness run fuzz &
+            fuzz_pid=$!
+          fi
+          wait "$harness_pid"
+          wait "$fuzz_pid"
+          kill -0 "$server_pid"
 
       - name: Upload plugin-disabled control evidence
         if: always()
@@ -524,6 +545,7 @@ jobs:
           name: paper-plugin-disabled-control
           path: |
             validation/client-harness/control-results.json
+            validation/client-harness/packet-fuzz-results.json
             control-runtime/server.log
             control-runtime/server-process-metrics.csv
           if-no-files-found: warn
