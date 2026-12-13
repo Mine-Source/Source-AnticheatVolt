@@ -105,6 +105,26 @@ class PaperCollisionResolverTest {
     }
 
     @Test
+    void lowSideWallOverlapDoesNotCountAsGroundSupport() {
+        BoundingBox player = new BoundingBox(0, 0, 0, 0.6, 1.8, 0.6);
+        BoundingBox lowSideWall = new BoundingBox(0.59, -0.1, 0, 0.8, 0.3, 0.6);
+        var result = PaperCollisionResolver.resolveBoundingBox(player,
+                new com.sourcevolt.anticheatvolt.api.movement.MovementSimulator.Vec3(0, 0, 0),
+                false, ignored -> false, probe -> probe.overlaps(lowSideWall));
+        assertEquals(false, result.onGround);
+    }
+
+    @Test
+    void floorContactStillCountsAsGroundSupport() {
+        BoundingBox player = new BoundingBox(0, 0, 0, 0.6, 1.8, 0.6);
+        BoundingBox floor = new BoundingBox(-1, -1, -1, 1, 0, 1);
+        var result = PaperCollisionResolver.resolveBoundingBox(player,
+                new com.sourcevolt.anticheatvolt.api.movement.MovementSimulator.Vec3(0, 0, 0),
+                false, ignored -> false, probe -> probe.overlaps(floor));
+        assertEquals(true, result.onGround);
+    }
+
+    @Test
     void ignoresOrthogonalObstaclesAndDoesNotMoveAnAlreadyCollidingBox() {
         BoundingBox player = new BoundingBox(0, 0, 0, 1, 2, 1);
         BoundingBox distant = new BoundingBox(2, 4, 2, 3, 5, 3);
