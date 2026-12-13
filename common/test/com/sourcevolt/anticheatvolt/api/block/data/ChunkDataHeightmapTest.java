@@ -8,7 +8,7 @@ import com.sourcevolt.anticheatvolt.api.packets.nms.PacketSerializer;
 class ChunkDataHeightmapTest {
     @Test
     void decodes1215HeightmapMapAndFixedStorageLength() {
-        PacketSerializer writer = new PacketSerializer(null);
+        PacketSerializer writer = new PacketSerializer((com.sourcevolt.anticheatvolt.api.entity.Player) null);
         writer.writeVarInt(2);
         writer.writeVarInt(1); writer.writeVarInt(37);
         for (int i = 0; i < 37; i++) writer.writeLong(i);
