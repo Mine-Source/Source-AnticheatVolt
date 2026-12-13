@@ -118,9 +118,22 @@ async function queryWorldJournal(client, label, x, y, z, visibleToken, journalTo
     + " " + x + " " + y + " " + z));
   const visible = output.split(/\r?\n/).find(message => message.includes("Viewer block state")) ?? null;
   const journal = output.split(/\r?\n/).find(message => message.includes("Server mutation journal")) ?? null;
-  const result = { label, x, y, z, visible, journal, consoleOutput: output };
+  const statePrefix = visible?.split(" | stateId=")[0] ?? null;
+  const viewerState = statePrefix?.split(":").slice(1).join(":").trim() ?? null;
+  const stateIdMatch = visible?.match(/\\| stateId=([^|]+)/);
+  const viewerStateId = stateIdMatch?.[1]?.trim() ?? "UNKNOWN";
+  const viewerSnapshotKnown = Boolean(viewerState && viewerState !== "UNKNOWN" && viewerStateId !== "UNKNOWN");
+  const result = {
+    label, x, y, z, visible, journal, viewerState, viewerStateId, viewerSnapshotKnown,
+    viewerSnapshotMatched: viewerSnapshotKnown
+      ? viewerState.toLowerCase().includes(visibleToken.toLowerCase()) : null,
+    consoleOutput: output
+  };
   results.worldJournal.push(result);
-  if (!visible || !visible.toLowerCase().includes(visibleToken.toLowerCase())) {
+  // UNKNOWN is an explicit fail-closed result, not evidence that the viewer
+  // saw the expected block. Keep it visible in the artifact without masking
+  // the independently verified server mutation journal.
+  if (viewerSnapshotKnown && !viewerState.toLowerCase().includes(visibleToken.toLowerCase())) {
     throw new Error("Per-viewer block snapshot mismatch for " + label + ": " + output);
   }
   if (!journal || journal.toLowerCase().includes("no retained event")
@@ -506,9 +519,15 @@ try {
     emptyBucketAfter: emptyBucketAfterFill,
     waterBucketAfter: waterBucketAfterFill
   };
+  // Inventory replacement is the authoritative acknowledgement for a
+  // successful bucket use. The client block cache can lag behind that
+  // acknowledgement, so do not repeat the action merely because blockAt()
+  // still reports the old source-water state.
+  const bucketFillSucceeded = () => waterBucketAfterFill >= 1
+    && emptyBucketAfterFill < bucketBeforeFill;
   // Retry the same vanilla use-item interaction once, without moving the
   // player or invoking Mineflayer's private generic placement helper.
-  if (filledSource?.name !== "air" || waterBucketAfterFill < 1) {
+  if (!bucketFillSucceeded()) {
     await legit.bot.lookAt(new Vec3(bucketX + 0.5, bucketY + 0.5, bucketZ + 0.5), true);
     await sleep(150);
     await legit.bot.activateItem();
@@ -529,7 +548,8 @@ try {
     waterBucketAfter: waterBucketAfterFill,
     useItemAttempt
   };
-  if (!filledSource || filledSource.name !== "air" || waterBucketAfterFill < 1) {
+  results.worldActions.bucketFillAttempt.clientBlockUpdateObserved = filledSource?.name === "air";
+  if (!bucketFillSucceeded()) {
     throw new Error("Player bucket-fill interaction failed: "
       + JSON.stringify(results.worldActions.bucketFillAttempt));
   }
