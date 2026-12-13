@@ -95,6 +95,7 @@ jobs:
           rcon.port=25575
           rcon.ip=127.0.0.1
           rcon.password=volt-ci-only
+          network-compression-threshold=-1
           EOF
           cd runtime
           java -Xms1G -Xmx2G -jar paper.jar --nogui > server.log 2>&1 &
@@ -152,7 +153,11 @@ jobs:
 
           # Exercise the ephemeral server with labelled, scripted protocol clients.
           npm --prefix ../validation/client-harness test
-
+          npm --prefix ../validation/client-harness run fuzz
+          if grep -q 'Disabling SourceAnticheatVolt' server.log; then
+            echo "SourceAnticheatVolt disabled after malformed packet fuzzing."
+            exit 1
+          fi
 
       - name: Upload scripted client evidence
         if: always()
@@ -161,6 +166,7 @@ jobs:
           name: scripted-client-evidence
           path: |
             validation/client-harness/client-harness-results.json
+            validation/client-harness/packet-fuzz-results.json
             runtime/server.log
             runtime/server-process-metrics.csv
             runtime/plugins/SourceAnticheatVolt/movement-traces/*.csv
