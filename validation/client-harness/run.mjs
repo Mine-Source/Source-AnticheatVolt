@@ -36,13 +36,15 @@ function withTimeout(promise, ms, label) {
   ]).finally(() => clearTimeout(timer));
 }
 
-function connect(username, label) {
+function connect(username, label, localAddress = null) {
   return new Promise((resolve, reject) => {
-    const bot = mineflayer.createBot({
+    const options = {
       host, port, username, auth: "offline", version: false,
       hideErrors: false
-    });
-    const record = { username, label, connected: false, spawned: false, packetsSent: 0, disconnectReason: null, messages: [] };
+    };
+    if (localAddress) options.localAddress = localAddress;
+    const bot = mineflayer.createBot(options);
+    const record = { username, label, localAddress, connected: false, spawned: false, packetsSent: 0, disconnectReason: null, messages: [] };
     const timer = setTimeout(() => {
       bot.quit("validation timeout");
       reject(new Error(label + " did not spawn within " + timeoutMs + "ms"));
@@ -282,19 +284,25 @@ async function runLoadStage(count) {
   const startedAt = Date.now();
   const clients = [];
   const failures = [];
-  // Paper applies a per-address login throttle. All CI bots share loopback
-  // (and behind Velocity they share the proxy address), so pace logins while
-  // keeping every successfully spawned client active together for the load.
-  await sleep(4_250);
-  for (let index = 0; index < count; index++) {
-    try {
-      clients.push(await connect(
-        "VoltLoad" + String(index).padStart(3, "0"), "load-" + count
-      ));
-    } catch (error) {
-      failures.push(String(error));
-    }
-    if (index + 1 < count) await sleep(4_250);
+  const addresses = count >= 20
+    ? Array.from({ length: 5 }, (_, index) => "127.0.0." + (2 + index))
+    : ["127.0.0.10"];
+  // Use multiple loopback source addresses so the real Max Player/IP
+  // protection remains enabled and the synthetic load resembles distinct
+  // clients. Four clients per address are allowed by the bundled default.
+  for (let offset = 0; offset < count; offset += addresses.length) {
+    const batch = await Promise.allSettled(
+      addresses.slice(0, Math.min(addresses.length, count - offset)).map((address, slot) => {
+        const index = offset + slot;
+        return connect(
+          "VoltLoad" + String(index).padStart(3, "0"),
+          "load-" + count,
+          address
+        );
+      })
+    );
+    clients.push(...batch.filter(item => item.status === "fulfilled").map(item => item.value));
+    failures.push(...batch.filter(item => item.status === "rejected").map(item => String(item.reason)));
   }
   for (let index = 0; index < clients.length; index++) {
     const bot = clients[index].bot;
@@ -304,6 +312,21 @@ async function runLoadStage(count) {
   }
   if (count >= 20) {
     await writeFile("load-stage-20-active", new Date().toISOString());
+    // Four clients from this source address are now online. A fifth must be
+    // denied by Max Player/IP; wait out the server's independent login throttle.
+    await sleep(4_250);
+    try {
+      const probe = await connect("VoltIpLimitProbe", "max-player-ip-probe", addresses[0]);
+      probe.bot.quit("unexpectedly bypassed Max Player/IP");
+      results.ipLimitProbe = { rejected: false, reason: "fifth client spawned" };
+      throw new Error("Max Player/IP allowed a fifth client from the same address");
+    } catch (error) {
+      const reason = String(error?.message ?? error);
+      results.ipLimitProbe = { rejected: reason.includes("Max Player/IP"), reason };
+      if (!results.ipLimitProbe.rejected) {
+        throw new Error("Max Player/IP probe failed for an unexpected reason: " + reason);
+      }
+    }
   }
   await sleep(8_000);
   for (const client of clients) {
@@ -321,6 +344,7 @@ async function runLoadStage(count) {
     durationMs: finishedAt - startedAt,
     sampledPositions: clients.slice(0, 10).map(client => ({
       username: client.record.username,
+      localAddress: client.record.localAddress,
       position: client.bot.entity?.position?.toArray?.() ?? null
     }))
   };
