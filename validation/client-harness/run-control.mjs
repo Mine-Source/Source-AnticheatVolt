@@ -101,10 +101,20 @@ try {
   await sampleMetrics("baseline-no-clients");
   for (const count of stages) {
     const startedAt = Date.now();
-    const settled = await Promise.allSettled(Array.from({ length: count }, (_, index) =>
-      connect("VoltControl" + String(index).padStart(3, "0"))));
-    const clients = settled.filter(item => item.status === "fulfilled").map(item => item.value);
-    const failures = settled.filter(item => item.status === "rejected").map(item => String(item.reason));
+    const clients = [];
+    const failures = [];
+    // Match the plugin-enabled harness login cadence. The enabled plugin's
+    // Max Player/IP guard intentionally rate-limits one shared source address;
+    // both runs must use the same paced arrivals before concurrent movement.
+    await sleep(4_250);
+    for (let index = 0; index < count; index++) {
+      try {
+        clients.push(await connect("VoltControl" + String(index).padStart(3, "0")));
+      } catch (error) {
+        failures.push(String(error));
+      }
+      if (index + 1 < count) await sleep(4_250);
+    }
     for (let index = 0; index < clients.length; index++) {
       const bot = clients[index];
       bot.setControlState("forward", true);
