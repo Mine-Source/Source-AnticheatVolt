@@ -36,6 +36,10 @@ jobs:
         working-directory: validation/client-harness
         run: npm install --no-audit --no-fund
 
+      - name: Test Paper metric parsers
+        working-directory: validation/client-harness
+        run: npm run test:metrics
+
       - name: Build Paper plugin
         run: |
           chmod +x gradlew
@@ -217,6 +221,10 @@ jobs:
       - name: Install scripted protocol client
         working-directory: validation/client-harness
         run: npm install --no-audit --no-fund
+
+      - name: Test Paper metric parsers
+        working-directory: validation/client-harness
+        run: npm run test:metrics
 
       - name: Build Paper and Velocity plugins
         run: |
@@ -441,6 +449,10 @@ jobs:
       - name: Install scripted protocol client
         working-directory: validation/client-harness
         run: npm install --no-audit --no-fund
+
+      - name: Test Paper metric parsers
+        working-directory: validation/client-harness
+        run: npm run test:metrics
 
       - name: Download Paper 1.21.11
         shell: bash
