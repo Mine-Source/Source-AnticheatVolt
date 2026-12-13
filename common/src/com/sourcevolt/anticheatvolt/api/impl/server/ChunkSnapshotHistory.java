@@ -19,7 +19,7 @@ import com.sourcevolt.anticheatvolt.api.block.data.ChunkSnapshot;
  */
 final class ChunkSnapshotHistory {
     private static final int MAX_CHUNKS = 512;
-    private static final int MAX_UPDATES_PER_CHUNK = 256;
+    private static final int MAX_UPDATES_PER_CHUNK = 1024;
     private static final int MAX_TRUNCATED_CHUNKS = 128;
     private static final int MAX_INVALIDATED_CHUNKS = 256;
     private static final long APPROXIMATE_UPDATE_BYTES = 32L;
