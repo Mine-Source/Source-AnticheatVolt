@@ -219,6 +219,11 @@ public class Fly extends Cheat implements Listeners {
 				&& lastY == packetY && theoreticalVelocityLength < 0.1;
 	}
 
+	static boolean shouldEvaluateClientGroundClaim(boolean hasLocation, boolean packetOnGround, boolean serverOnGround,
+			boolean teleporting, int invincibilityTicks) {
+		return hasLocation && packetOnGround && !serverOnGround && !teleporting && invincibilityTicks <= 0;
+	}
+
 	@Check(name = "not-moving-y", description = "When not moving Y", conditions = { CheckConditions.NO_ELYTRA, CheckConditions.NO_MID_ENTITY_AROUND, CheckConditions.NO_INSIDE_VEHICLE,
 			CheckConditions.NO_FLY, CheckConditions.SURVIVAL })
 	public void onNotMovingY(PacketReceiveEvent e, VoltPlayer np, FlyData data) {
@@ -242,7 +247,10 @@ public class Fly extends Cheat implements Listeners {
 		}
 
 		if (flying.isGround) {
-			if(flying.hasLocation()) {
+			// A grounded packet is only suspicious when Paper independently says
+			// the player is airborne. Stable grounded samples must not build VL.
+			if (shouldEvaluateClientGroundClaim(flying.hasLocation(), flying.isGround, p.isOnGround(),
+					np.isTeleporting, np.invincibilityTicks)) {
 				Location from = p.getLocation(), to = flying.getLocation(p.getWorld());
 	
 				double y = from.getY() - to.getY();
