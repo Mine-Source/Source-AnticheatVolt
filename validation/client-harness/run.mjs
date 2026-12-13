@@ -247,11 +247,16 @@ try {
   legit = await connect("VoltLegitBot", "legitimate");
   results.clients.push(legit.record);
   await sendServerCommand("gamemode survival VoltLegitBot");
-
-  await sleep(750);
+  // setworldspawn only affects the spawn point; explicitly teleport this
+  // already-connected offline-mode test client onto the deterministic pad.
+  await sendServerCommand("tp VoltLegitBot 0 100 0");
+  await sleep(1_000);
 
   // Exercise real Bukkit block break/place event paths on the disposable world.
   const base = legit.bot.entity.position.floored();
+  if (Math.abs(base.x) > 1 || Math.abs(base.z) > 1 || base.y < 99 || base.y > 101) {
+    throw new Error("Legitimate client did not reach deterministic test pad: " + JSON.stringify(base));
+  }
   const Vec3 = legit.bot.entity.position.constructor;
   await sendServerCommand("setblock " + (base.x + 1) + " " + base.y + " " + base.z + " minecraft:dirt");
   const supportX = base.x - 1;
