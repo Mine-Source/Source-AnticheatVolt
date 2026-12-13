@@ -534,6 +534,34 @@ jobs:
             control-runtime/server-process-metrics.csv
           if-no-files-found: warn
 
+  paper-performance-compare:
+    needs: [paper-runtime, paper-control]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v7
+        with:
+          name: scripted-client-evidence
+          path: evidence/plugin
+      - uses: actions/download-artifact@v7
+        with:
+          name: paper-plugin-disabled-control
+          path: evidence/control
+      - name: Compare Paper load stages
+        run: |
+          node validation/client-harness/compare-control.mjs evidence/plugin/validation/client-harness/client-harness-results.json evidence/plugin/runtime/server-process-metrics.csv evidence/control/validation/client-harness/control-results.json evidence/control/control-runtime/server-process-metrics.csv
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: paper-performance-comparison
+          path: |
+            performance-comparison.json
+            performance-comparison.csv
+          if-no-files-found: warn
+
   velocity-runtime:
     runs-on: ubuntu-latest
     timeout-minutes: 8
