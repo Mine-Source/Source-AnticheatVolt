@@ -767,16 +767,34 @@ try {
   await queryWorldJournal(observer, "sticky-piston-head-extend", stickyX + 1, stickyY, stickyZ,
     "minecraft:piston_head", "minecraft:piston_head");
   await sendServerCommand("setblock " + stickyX + " " + stickyY + " " + (stickyZ - 1) + " minecraft:air");
-  await sleep(1_000);
-  const stickyRetractedBlock = legit.bot.blockAt(new Vec3(stickyX + 1, stickyY, stickyZ));
-  const stickyDestination = legit.bot.blockAt(new Vec3(stickyX + 2, stickyY, stickyZ));
-  const stickyRetractedBase = legit.bot.blockAt(new Vec3(stickyX, stickyY, stickyZ));
+  let stickyRetractedBlock = null;
+  let stickyDestination = null;
+  let stickyRetractedBase = null;
+  // Wait for the actual server tick transition instead of assuming that a
+  // one-second wall-clock delay always contains a completed Paper tick.
+  for (let attempt = 0; attempt < 50; attempt++) {
+    stickyRetractedBlock = legit.bot.blockAt(new Vec3(stickyX + 1, stickyY, stickyZ));
+    stickyDestination = legit.bot.blockAt(new Vec3(stickyX + 2, stickyY, stickyZ));
+    stickyRetractedBase = legit.bot.blockAt(new Vec3(stickyX, stickyY, stickyZ));
+    if (stickyRetractedBlock?.name === "stone"
+        && stickyDestination?.name === "air"
+        && String(stickyRetractedBase?.getProperties?.().extended ?? true) === "false") break;
+    await sleep(100);
+  }
+  results.worldActions.stickyPistonRetractState = {
+    base: stickyRetractedBase?.name ?? null,
+    extended: stickyRetractedBase?.getProperties?.().extended ?? null,
+    pulledPayload: stickyRetractedBlock?.name ?? null,
+    destination: stickyDestination?.name ?? null
+  };
   if (!stickyRetractedBlock || stickyRetractedBlock.name !== "stone"
       || !stickyDestination || stickyDestination.name !== "air"
       || !stickyRetractedBase
       || String(stickyRetractedBase.getProperties?.().extended ?? true) !== "false") {
-    throw new Error("Sticky piston did not retract its payload and reset its base");
+    throw new Error("Sticky piston did not retract its payload and reset its base: "
+      + JSON.stringify(results.worldActions.stickyPistonRetractState));
   }
+  await sleep(500);
   results.worldActions.pistonRetract = true;
   await queryWorldJournal(observer, "sticky-piston-base-retract", stickyX, stickyY, stickyZ,
     "minecraft:sticky_piston", "extended=false");
