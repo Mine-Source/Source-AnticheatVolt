@@ -363,6 +363,8 @@ jobs:
           metrics_pid=$!
           npm --prefix validation/client-harness run test
           npm --prefix validation/client-harness run fuzz
+          kill -0 "$paper_pid"
+          kill -0 "$proxy_pid"
 
       - name: Upload Paper plus Velocity integration evidence
         if: always()
