@@ -295,6 +295,10 @@ async function runLoadStage(count) {
 let legit;
 let adversarial;
 try {
+  await sendServerCommand("gamerule spawnRadius 0");
+  await sendServerCommand("setworldspawn 0 64 0");
+  await sendServerCommand("fill -32 63 -32 32 63 32 minecraft:stone");
+  await sendServerCommand("fill -32 64 -32 32 69 32 minecraft:air");
   console.log("[harness] collecting baseline server metrics");
   await sampleServerMetrics("baseline-no-clients");
   await sendServerCommand("gamerule spawnRadius 0");
