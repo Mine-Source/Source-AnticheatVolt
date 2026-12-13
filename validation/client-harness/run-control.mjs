@@ -67,13 +67,12 @@ try {
   padBuilder.once("end", () => { padBuilderEnded = true; });
   const padBuilderMessages = [];
   padBuilder.on("messagestr", message => padBuilderMessages.push(String(message)));
-  // Keep all fixture blocks inside the spawn chunk area loaded by the
-  // connected builder. Large RCON fill cuboids can cross into unloaded chunks
-  // even though the center spawn chunk is ready.
-  const floorFill = await sendServerCommand("fill -8 63 -8 8 63 8 minecraft:stone");
+  // Match the plugin-enabled runtime's exact 65x65 movement arena so the
+  // performance comparison uses the same spawn and collision geometry.
+  const floorFill = await sendServerCommand("fill -32 63 -32 32 63 32 minecraft:stone");
   const airFills = [];
   for (let y = 64; y <= 69; y++) {
-    airFills.push(await sendServerCommand("fill -8 " + y + " -8 8 " + y + " 8 minecraft:air"));
+    airFills.push(await sendServerCommand("fill -32 " + y + " -32 32 " + y + " 32 minecraft:air"));
   }
   let floorBlock = null;
   let airBlock = null;
