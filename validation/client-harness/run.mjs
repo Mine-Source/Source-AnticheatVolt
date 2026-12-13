@@ -19,6 +19,7 @@ const results = {
   serverMetrics: [],
   movementTraceExports: [],
   movementResiduals: [],
+  worldJournal: [],
   violationReviews: [],
   failures: []
 };
@@ -109,6 +110,24 @@ async function exportMovementTrace(client, requireSamples = false) {
   });
   if ((!message || (requireSamples && sampleCount === 0)) && requireSamples) {
     throw new Error("Movement trace export did not contain usable samples for " + client.record.username);
+  }
+}
+
+async function queryWorldJournal(client, label, x, y, z, visibleToken, journalToken) {
+  const firstMessage = client.record.messages.length;
+  client.bot.chat("/volt debug world " + x + " " + y + " " + z);
+  await sleep(300);
+  const messages = client.record.messages.slice(firstMessage);
+  const visible = messages.find(message => message.includes("Viewer block state")) ?? null;
+  const journal = messages.find(message => message.includes("Server mutation journal")) ?? null;
+  const result = { label, x, y, z, visible, journal };
+  results.worldJournal.push(result);
+  if (!visible || !visible.toLowerCase().includes(visibleToken.toLowerCase())) {
+    throw new Error("Per-viewer block snapshot mismatch for " + label + ": " + visible);
+  }
+  if (!journal || journal.toLowerCase().includes("no retained event")
+      || !journal.toLowerCase().includes(journalToken.toLowerCase())) {
+    throw new Error("Server mutation journal mismatch for " + label + ": " + journal);
   }
 }
 
