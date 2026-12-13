@@ -145,9 +145,9 @@ public class CheckManager implements Listeners {
                 }
 
                 long beginTime = System.nanoTime();
-                if (!check.isIgnoreCancel()) {
+                if (!check.ignoreCancel) {
                     boolean conditionsPassed = true;
-                    for (CheckConditions condition : check.getConditions()) {
+                    for (CheckConditions condition : check.conditions) {
                         boolean passed;
                         if (condition.shouldBeCached()) {
                             int index = condition.ordinal();
@@ -203,13 +203,6 @@ public class CheckManager implements Listeners {
             this.ignoreCancel = check.ignoreCancel();
         }
 
-        public CheckConditions[] getConditions() {
-            return conditions;
-        }
-
-        public boolean isIgnoreCancel() {
-            return ignoreCancel;
-        }
 
         public Cheat getCheat() {
             return cheat;
