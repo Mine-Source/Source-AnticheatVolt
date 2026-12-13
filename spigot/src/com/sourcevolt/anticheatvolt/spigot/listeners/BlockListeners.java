@@ -321,22 +321,24 @@ public class BlockListeners implements Listener {
     public void recordSpongeAbsorb(SpongeAbsorbEvent e) {
         Map<BlockKey, PendingBlockChange> changes = new LinkedHashMap<>();
         Block sponge = e.getBlock();
-        Bukkit.getLogger().info("[SourceAnticheatVolt] SpongeAbsorbEvent at "
-                + sponge.getX() + "," + sponge.getY() + "," + sponge.getZ()
-                + " absorbedBlocks=" + e.getBlocks().size());
-        org.bukkit.block.data.BlockData spongeBefore = sponge.getBlockData();
-        org.bukkit.block.data.BlockData spongeAfter = Bukkit.createBlockData(org.bukkit.Material.WET_SPONGE);
-        mergeChange(changes, sponge, sponge.getType().name(), org.bukkit.Material.WET_SPONGE.name(),
+        // Paper fires SpongeAbsorbEvent after the absorbed blocks have already
+        // been cleared, so the supplied BlockState objects may expose AIR.
+        // Reconstruct the event's known pre-state instead of treating that
+        // committed state as the before-state.
+        org.bukkit.block.data.BlockData spongeBefore =
+                Bukkit.createBlockData(org.bukkit.Material.SPONGE);
+        org.bukkit.block.data.BlockData spongeAfter =
+                Bukkit.createBlockData(org.bukkit.Material.WET_SPONGE);
+        mergeChange(changes, sponge, org.bukkit.Material.SPONGE.name(),
+                org.bukkit.Material.WET_SPONGE.name(),
                 spongeBefore.getAsString(), spongeAfter.getAsString());
+        org.bukkit.block.data.BlockData absorbedWater =
+                Bukkit.createBlockData(org.bukkit.Material.WATER);
         for (BlockState absorbed : e.getBlocks()) {
             Block block = absorbed.getBlock();
-            Bukkit.getLogger().info("[SourceAnticheatVolt] Sponge absorbed "
-                    + block.getX() + "," + block.getY() + "," + block.getZ()
-                    + " before=" + absorbed.getBlockData().getAsString());
-            mergeChange(changes, block, absorbed.getType().name(), "AIR",
-                    absorbed.getBlockData().getAsString(), "minecraft:air");
+            mergeChange(changes, block, org.bukkit.Material.WATER.name(), "AIR",
+                    absorbedWater.getAsString(), "minecraft:air");
         }
-        Bukkit.getLogger().info("[SourceAnticheatVolt] Sponge absorb journal batch size=" + changes.size());
         recordNearbyBlockChanges(changes.values());
     }
 
