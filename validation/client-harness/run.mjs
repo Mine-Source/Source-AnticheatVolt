@@ -328,7 +328,7 @@ try {
   // multi-block destruction. The player remains outside the blast radius.
   const blastX = base.x + 7;
   const blastY = base.y;
-  const blastZ = base.z + 7;
+  const blastZ = base.z - 7;
   await sendServerCommand("setblock " + blastX + " " + blastY + " " + blastZ + " minecraft:stone");
   await sendServerCommand("summon minecraft:tnt " + (blastX + 0.5) + " " + (blastY + 1) + " " + (blastZ + 0.5));
   await sleep(5_000);
