@@ -75,6 +75,14 @@ jobs:
           from pathlib import Path
           config = Path("runtime/plugins/SourceAnticheatVolt/config.yml")
           text = config.read_text(encoding="utf-8-sig")
+          secret = "sourceanticheatvolt-ci-shared-secret-32-bytes"
+          placeholder = 'secret: ""'
+          if placeholder not in text:
+              raise SystemExit("plugin-messaging secret placeholder missing from " + str(config))
+          text = text.replace(placeholder, 'secret: "' + secret + '"', 1)
+          if ('secret: "' + secret + '"') not in text or len(secret.encode("utf-8")) < 32:
+              raise SystemExit("plugin-messaging secret was not configured correctly")
+          print("Plugin messaging secret configured:", True)
           shadow_index = text.find("shadow:")
           enabled_index = text.find("enabled: false", shadow_index)
           already_enabled = text.find("enabled: true", shadow_index)
