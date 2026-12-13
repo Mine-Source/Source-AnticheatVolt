@@ -22,6 +22,8 @@ import org.bukkit.event.block.CauldronLevelChangeEvent;
 import org.bukkit.event.block.BlockFertilizeEvent;
 import org.bukkit.event.block.FluidLevelChangeEvent;
 import org.bukkit.event.block.MoistureChangeEvent;
+import org.bukkit.event.player.PlayerBucketEmptyEvent;
+import org.bukkit.event.player.PlayerBucketFillEvent;
 import org.bukkit.event.block.BlockRedstoneEvent;
 import org.bukkit.block.data.Powerable;
 import org.bukkit.block.data.type.RedstoneWire;
@@ -211,6 +213,37 @@ public class BlockListeners implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void recordMoistureChange(MoistureChangeEvent e) {
         recordBlockTransition(e.getBlock(), e.getNewState());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void recordBucketEmpty(PlayerBucketEmptyEvent e) {
+        org.bukkit.Material placedMaterial;
+        if (e.getBucket() == org.bukkit.Material.WATER_BUCKET) {
+            placedMaterial = org.bukkit.Material.WATER;
+        } else if (e.getBucket() == org.bukkit.Material.LAVA_BUCKET) {
+            placedMaterial = org.bukkit.Material.LAVA;
+        } else if (e.getBucket() == org.bukkit.Material.POWDER_SNOW_BUCKET) {
+            placedMaterial = org.bukkit.Material.POWDER_SNOW;
+        } else {
+            return;
+        }
+        Block target = e.getBlockClicked().getRelative(e.getBlockFace());
+        org.bukkit.block.data.BlockData before = target.getBlockData();
+        org.bukkit.block.data.BlockData after = Bukkit.createBlockData(placedMaterial);
+        recordNearbyBlockChange(target, before.getMaterial().name(), placedMaterial.name(),
+                before.getAsString(), after.getAsString());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void recordBucketFill(PlayerBucketFillEvent e) {
+        Block target = e.getBlockClicked();
+        org.bukkit.Material current = target.getType();
+        if (current != org.bukkit.Material.WATER && current != org.bukkit.Material.LAVA
+                && current != org.bukkit.Material.POWDER_SNOW) {
+            return;
+        }
+        org.bukkit.block.data.BlockData before = target.getBlockData();
+        recordNearbyBlockChange(target, current.name(), "AIR", before.getAsString(), "minecraft:air");
     }
 
     /** Redstone power is a BlockData property on powerable blocks and wires. */
