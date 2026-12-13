@@ -409,7 +409,7 @@ try {
     observedBlock: waterSource?.name ?? null
   };
   if ((!emptyBucket || !waterSource || waterSource.name !== "water") && legit.bot.inventory.items().some(item => item.name === "water_bucket")) {
-    await sendServerCommand("tp VoltLegitBot " + (bucketX + 0.5) + " " + bucketY + " " + (bucketZ - 1.5));
+    await sendServerCommand("tp VoltLegitBot " + (bucketX + 0.5) + " " + bucketY + " " + (bucketZ - 0.5));
     await legit.bot.waitForChunksToLoad();
     await sleep(300);
     const remainingWaterBucket = legit.bot.inventory.items().find(item => item.name === "water_bucket");
