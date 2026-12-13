@@ -54,6 +54,15 @@ public final class PaperMovementPredictor {
         }
         Block support = player.getWorld().getBlockAt(supportX, supportY, supportZ);
         Material supportMaterial = support.getType();
+        // These blocks apply movement modifiers or impulses that are not part
+        // of this predictor's current input model. Exclude them from calibration
+        // rather than teaching the baseline an incorrect vanilla expectation.
+        if (supportMaterial == Material.SOUL_SAND || supportMaterial == Material.SOUL_SOIL
+                || supportMaterial == Material.HONEY_BLOCK || supportMaterial == Material.SLIME_BLOCK
+                || supportMaterial == Material.COBWEB || supportMaterial == Material.SWEET_BERRY_BUSH
+                || supportMaterial == Material.BUBBLE_COLUMN) {
+            return false;
+        }
         double friction = Math.max(0.0D, Math.min(1.2D, supportMaterial.getSlipperiness()));
 
         boolean onGround = player.isOnGround();
