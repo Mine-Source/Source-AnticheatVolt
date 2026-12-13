@@ -74,6 +74,7 @@ class PacketPreflightPolicyTest {
     @Test
     void rejectsInvalidBlockHitVector() {
         NPacketPlayInBlockPlace packet = new NPacketPlayInBlockPlace();
+        packet.hand = com.sourcevolt.anticheatvolt.api.inventory.Hand.MAIN;
         packet.cursorX = 1.25F;
         packet.cursorY = 0.5F;
         packet.cursorZ = 0.5F;
@@ -87,6 +88,7 @@ class PacketPreflightPolicyTest {
     @Test
     void rejectsNonFiniteModernBlockUseRotation() {
         NPacketPlayInBlockPlace packet = new NPacketPlayInBlockPlace();
+        packet.hand = com.sourcevolt.anticheatvolt.api.inventory.Hand.MAIN;
         packet.yaw = Float.NaN;
 
         assertFalse(PacketPreflightPolicy.isAllowed(packet));
@@ -94,8 +96,27 @@ class PacketPreflightPolicyTest {
 
 
     @Test
+    void acceptsValidLegacyAndModernBlockUseForms() {
+        NPacketPlayInBlockPlace legacy = new NPacketPlayInBlockPlace();
+        legacy.hand = com.sourcevolt.anticheatvolt.api.inventory.Hand.MAIN;
+        legacy.pos = new com.sourcevolt.anticheatvolt.api.block.BlockPosition(0, 64, 0);
+        legacy.face = BlockFace.UP;
+        legacy.cursorX = 0.5F;
+        legacy.cursorY = 0.5F;
+        legacy.cursorZ = 0.5F;
+        assertTrue(PacketPreflightPolicy.isAllowed(legacy));
+
+        NPacketPlayInBlockPlace modern = new NPacketPlayInBlockPlace();
+        modern.hand = com.sourcevolt.anticheatvolt.api.inventory.Hand.MAIN;
+        modern.yaw = 90.0F;
+        modern.pitch = 45.0F;
+        assertTrue(PacketPreflightPolicy.isAllowed(modern));
+    }
+
+    @Test
     void rejectsInvalidLegacyBlockFace() {
         NPacketPlayInBlockPlace packet = new NPacketPlayInBlockPlace();
+        packet.hand = com.sourcevolt.anticheatvolt.api.inventory.Hand.MAIN;
         packet.pos = new com.sourcevolt.anticheatvolt.api.block.BlockPosition(0, 64, 0);
         packet.face = null;
         packet.cursorX = 0.5F;
