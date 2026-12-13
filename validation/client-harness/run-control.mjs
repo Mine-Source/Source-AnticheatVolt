@@ -95,12 +95,15 @@ try {
     await sleep(8_000);
     for (const bot of clients) bot.clearControlStates();
     await sampleMetrics("load-" + count);
+    const finishedAt = Date.now();
     results.stages.push({
       requestedClients: count,
       spawnedClients: clients.length,
       failedClients: failures.length,
       failures,
-      durationMs: Date.now() - startedAt,
+      startedAtUtc: new Date(startedAt).toISOString(),
+      finishedAtUtc: new Date(finishedAt).toISOString(),
+      durationMs: finishedAt - startedAt,
       sampledPositions: clients.slice(0, 10).map(bot => ({
         position: bot.entity?.position?.toArray?.() ?? null
       }))
