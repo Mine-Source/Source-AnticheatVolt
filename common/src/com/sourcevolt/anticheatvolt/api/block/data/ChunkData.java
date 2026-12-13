@@ -6,6 +6,7 @@ import com.sourcevolt.anticheatvolt.api.block.BlockPosition;
 import com.sourcevolt.anticheatvolt.api.block.chunks.ChunkSection;
 import com.sourcevolt.anticheatvolt.api.block.data.reader.ChunkSectionReader1_16;
 import com.sourcevolt.anticheatvolt.api.block.data.reader.ChunkSectionReader1_18;
+import com.sourcevolt.anticheatvolt.api.block.data.reader.ChunkSectionReader1_21_5;
 import com.sourcevolt.anticheatvolt.api.block.data.reader.ChunkSectionReader1_8;
 import com.sourcevolt.anticheatvolt.api.block.palette.Palette;
 import com.sourcevolt.anticheatvolt.api.block.palette.PaletteType;
@@ -77,7 +78,7 @@ public class ChunkData {
 
 	private void read1_18() {
 		NamedVersion nv = version.getNamedVersion();
-		this.heightmaps = serializer.readNBTTag();
+		this.heightmaps = readHeightmaps();
 
 		// The 1.18+ chunk packet carries every section in the active dimension.
 		// Never assume the old 0..255 / sixteen-section world height.
@@ -102,7 +103,9 @@ public class ChunkData {
 			if (!sectionsBuf.isReadable()) {
 				throw new io.netty.handler.codec.DecoderException("Truncated modern chunk section payload");
 			}
-			ChunkSection section = ChunkSectionReader1_18.read(sectionsBuf, version);
+			ChunkSection section = version.isNewerOrEquals(Version.V1_21_5)
+                    ? ChunkSectionReader1_21_5.read(sectionsBuf)
+                    : ChunkSectionReader1_18.read(sectionsBuf, version);
 			Palette palette = section.getPalette(PaletteType.BLOCKS);
 			if (palette == null || palette.getValues().length != ChunkSection.SIZE) {
 				throw new io.netty.handler.codec.DecoderException("Invalid modern chunk block palette");
@@ -132,7 +135,41 @@ public class ChunkData {
 		readBlockEntities();
 	}
 
-	static int sectionCount(int minHeight, int maxHeight) {
+	private Object readHeightmaps() {
+        if (!version.isNewerOrEquals(Version.V1_21_5)) return serializer.readNBTTag();
+        com.sourcevolt.anticheatvolt.api.entity.Player player = serializer.getPlayer();
+        if (player == null || player.getWorld() == null) {
+            throw new io.netty.handler.codec.DecoderException(
+                    "Cannot decode modern chunk heightmaps without the receiving player's dimension");
+        }
+        int worldHeight = player.getWorld().getMaxHeight() - player.getWorld().getMinHeight();
+        return readHeightmaps1_21_5(serializer, worldHeight);
+    }
+
+    static HashMap<Integer, long[]> readHeightmaps1_21_5(PacketSerializer serializer, int worldHeight) {
+        if (worldHeight <= 0) throw new io.netty.handler.codec.DecoderException("Invalid world height for chunk heightmaps");
+        int count = serializer.readVarInt();
+        if (count < 0 || count > 16) throw new io.netty.handler.codec.DecoderException("Invalid chunk heightmap count: " + count);
+        int bitsPerEntry = 32 - Integer.numberOfLeadingZeros(worldHeight);
+        int entriesPerLong = Long.SIZE / bitsPerEntry;
+        int expectedLongCount = (256 + entriesPerLong - 1) / entriesPerLong;
+        HashMap<Integer, long[]> decoded = new HashMap<>();
+        for (int i = 0; i < count; i++) {
+            int type = serializer.readVarInt();
+            if (type < 0 || type > 255 || decoded.containsKey(type)) {
+                throw new io.netty.handler.codec.DecoderException("Invalid or duplicate chunk heightmap type: " + type);
+            }
+            long[] values = serializer.readLongArray(expectedLongCount);
+            if (values.length != expectedLongCount) {
+                throw new io.netty.handler.codec.DecoderException("Invalid chunk heightmap storage length: "
+                        + values.length + " (expected " + expectedLongCount + ")");
+            }
+            decoded.put(type, values);
+        }
+        return decoded;
+    }
+
+    static int sectionCount(int minHeight, int maxHeight) {
 		if (minHeight >= maxHeight || Math.floorMod(minHeight, 16) != 0
 				|| Math.floorMod(maxHeight, 16) != 0) {
 			throw new IllegalArgumentException("Dimension height must be a positive multiple of 16");
