@@ -16,7 +16,7 @@ test("parses Paper 1.21 tick-time output with glyph before the first value", () 
 
 test("parses colored Paper MSPT output", () => {
   assert.deepEqual(parseMspt("§aMSPT: §f1.00/2.00/3.00/4.00"), {
-    min: 1, median: 2, p95: 3, max: 4
+    avg: null, min: 1, median: 2, p95: 3, max: 4
   });
 });
 
