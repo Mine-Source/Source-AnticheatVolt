@@ -308,6 +308,9 @@ let legit;
 let observer;
 let adversarial;
 try {
+  // Keep the synthetic world deterministic: no hostile mobs may kill or obstruct clients.
+  await sendServerCommand("difficulty peaceful");
+  await sendServerCommand("gamerule doMobSpawning false");
   await sendServerCommand("gamerule spawnRadius 0");
   await sendServerCommand("setworldspawn 0 64 0");
   const padBuilder = await connect("VoltPadBuilder", "setup");
