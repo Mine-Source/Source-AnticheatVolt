@@ -459,28 +459,12 @@ try {
   await queryWorldJournal(legit, "player-bucket-empty", bucketX, bucketY, bucketZ,
     "minecraft:water", "minecraft:water");
   await legit.bot.equip(emptyBucket, "hand");
-  // Wait for the authoritative teleport to reach a stable adjacent position.
-  // Fluid collection is a use-item ray trace (not a block placement); aim at
-  // the source and send the normal use-item packet first.
-  const approachX = bucketX + 0.5;
-  const approachY = bucketY;
-  const approachZ = bucketZ - 0.7;
-  await sendServerCommand("tp VoltLegitBot " + approachX + " " + approachY + " " + approachZ);
+  // The player is already within normal interaction reach of the water
+  // source from the position used to empty the bucket. Avoid an RCON teleport:
+  // the scripted client's local physics can continue integrating stale
+  // velocity after a server-side teleport and move it out of reach.
   legit.bot.clearControlStates();
-  let positioned = false;
-  for (let attempt = 0; attempt < 30; attempt++) {
-    await sleep(100);
-    const p = legit.bot.entity.position;
-    if (Math.abs(p.x - approachX) < 0.15 && Math.abs(p.y - approachY) < 0.15
-        && Math.abs(p.z - approachZ) < 0.15) {
-      positioned = true;
-      break;
-    }
-  }
-  if (!positioned) {
-    throw new Error("Player did not reach bucket-fill interaction position: "
-      + legit.bot.entity.position.toString());
-  }
+  const playerPositionBeforeFill = legit.bot.entity.position.toString();
   waterSource = legit.bot.blockAt(new Vec3(bucketX, bucketY, bucketZ));
   if (!waterSource || waterSource.name !== "water") {
     throw new Error("Water source disappeared before bucket-fill interaction: "
@@ -489,7 +473,7 @@ try {
   const bucketBeforeFill = legit.bot.inventory.items().filter(item => item.name === "bucket")
     .reduce((sum, item) => sum + item.count, 0);
   await legit.bot.lookAt(new Vec3(bucketX + 0.5, bucketY + 0.5, bucketZ + 0.5), true);
-  await sleep(100);
+  await sleep(150);
   await legit.bot.activateItem();
   await sleep(900);
   let filledSource = legit.bot.blockAt(new Vec3(bucketX, bucketY, bucketZ));
@@ -498,16 +482,18 @@ try {
   let emptyBucketAfterFill = legit.bot.inventory.items().filter(item => item.name === "bucket")
     .reduce((sum, item) => sum + item.count, 0);
   const useItemAttempt = {
-    playerPosition: legit.bot.entity.position.toString(),
+    playerPositionBefore: playerPositionBeforeFill,
+    playerPositionAfter: legit.bot.entity.position.toString(),
     sourceAfter: filledSource?.name ?? null,
     emptyBucketAfter: emptyBucketAfterFill,
     waterBucketAfter: waterBucketAfterFill
   };
-  // Retain a protocol-level use-on-block fallback for versions that require
-  // the targeted interaction packet for fluid collection.
+  // Retry the same vanilla use-item interaction once, without moving the
+  // player or invoking Mineflayer's private generic placement helper.
   if (filledSource?.name !== "air" || waterBucketAfterFill < 1) {
-    waterSource = legit.bot.blockAt(new Vec3(bucketX, bucketY, bucketZ));
-    await legit.bot._genericPlace(waterSource, new Vec3(0, 0, -1), { swingArm: "right" });
+    await legit.bot.lookAt(new Vec3(bucketX + 0.5, bucketY + 0.5, bucketZ + 0.5), true);
+    await sleep(150);
+    await legit.bot.activateItem();
     await sleep(900);
     filledSource = legit.bot.blockAt(new Vec3(bucketX, bucketY, bucketZ));
     waterBucketAfterFill = legit.bot.inventory.items().filter(item => item.name === "water_bucket")
