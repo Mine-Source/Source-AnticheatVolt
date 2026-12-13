@@ -161,6 +161,16 @@ class PacketPreflightPolicyTest {
     }
 
     @Test
+    void acceptsBlockDigWithUnspecifiedSignedFace() {
+        NPacketPlayInBlockDig packet = new NPacketPlayInBlockDig();
+        packet.action = NPacketPlayInBlockDig.DigAction.START_DIGGING;
+        packet.pos = new com.sourcevolt.anticheatvolt.api.block.BlockPosition(0, 64, 0);
+        packet.face = BlockFace.SELF;
+
+        assertTrue(PacketPreflightPolicy.isAllowed(packet));
+    }
+
+    @Test
     void allowsUnknownAndNonMovementPackets() {
         NPacketPlayInHeldItemSlot packet = new NPacketPlayInHeldItemSlot();
         packet.slot = 8;
