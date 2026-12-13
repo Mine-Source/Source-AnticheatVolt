@@ -139,12 +139,48 @@ async function driveWithInput(bot, flags, durationMs) {
 async function collectMovementResiduals() {
   const traceDirectory = process.env.MOVEMENT_TRACE_DIR ?? resolve(process.cwd(), "../../runtime/plugins/SourceAnticheatVolt/movement-traces");
   const files = await readdir(traceDirectory);
+  const summarize = values => {
+    const sorted = values.filter(Number.isFinite).sort((a, b) => a - b);
+    return {
+      sampleCount: sorted.length,
+      mean: sorted.length ? sorted.reduce((sum, value) => sum + value, 0) / sorted.length : null,
+      p95: sorted.length ? sorted[Math.min(sorted.length - 1, Math.ceil(sorted.length * 0.95) - 1)] : null,
+      max: sorted.length ? sorted[sorted.length - 1] : null
+    };
+  };
   for (const file of files.filter(name => name.endsWith(".csv"))) {
     const rows = (await readFile(resolve(traceDirectory, file), "utf8")).trim().split(/\r?\n/);
-    const residuals = rows.slice(1).map(row => Number(row.split(",")[9])).filter(Number.isFinite).sort((a, b) => a - b);
-    const mean = residuals.length ? residuals.reduce((sum, value) => sum + value, 0) / residuals.length : null;
-    const p95 = residuals.length ? residuals[Math.min(residuals.length - 1, Math.ceil(residuals.length * 0.95) - 1)] : null;
-    results.movementResiduals.push({ file, sampleCount: residuals.length, mean, p95 });
+    const samples = rows.slice(1).map(row => {
+      const columns = row.split(",");
+      return {
+        residual: Number(columns[9]),
+        forward: Number(columns[11]),
+        strafe: Number(columns[12]),
+        onGround: columns[13] === "true",
+        inWater: columns[14] === "true",
+        climbing: columns[15] === "true",
+        sprinting: columns[16] === "true",
+        sneaking: columns[17] === "true",
+        jumping: columns[18] === "true"
+      };
+    }).filter(sample => Number.isFinite(sample.residual));
+    const groups = {
+      grounded: samples.filter(sample => sample.onGround),
+      airborne: samples.filter(sample => !sample.onGround),
+      inWater: samples.filter(sample => sample.inWater),
+      climbing: samples.filter(sample => sample.climbing),
+      sprinting: samples.filter(sample => sample.sprinting),
+      sneaking: samples.filter(sample => sample.sneaking),
+      jumping: samples.filter(sample => sample.jumping),
+      forwardInput: samples.filter(sample => sample.forward > 0),
+      strafeInput: samples.filter(sample => Math.abs(sample.strafe) > 0)
+    };
+    results.movementResiduals.push({
+      file,
+      ...summarize(samples.map(sample => sample.residual)),
+      groups: Object.fromEntries(Object.entries(groups).map(([name, group]) =>
+        [name, summarize(group.map(sample => sample.residual))]))
+    });
   }
 }
 
