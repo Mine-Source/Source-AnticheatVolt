@@ -67,14 +67,17 @@ try {
   padBuilder.once("end", () => { padBuilderEnded = true; });
   const padBuilderMessages = [];
   padBuilder.on("messagestr", message => padBuilderMessages.push(String(message)));
-  const floorFill = await sendServerCommand("fill -32 63 -32 32 63 32 minecraft:stone");
-  const airFill = await sendServerCommand("fill -32 64 -32 32 69 32 minecraft:air");
+  const floorFill = await sendServerCommand("fill -32 63 -32 32 63 160 minecraft:stone");
+  const airFills = [];
+  for (let y = 64; y <= 69; y++) {
+    airFills.push(await sendServerCommand("fill -32 " + y + " -32 32 " + y + " 160 minecraft:air"));
+  }
   await sendServerCommand("execute if block 0 63 0 minecraft:stone run say VOLT_PAD_FLOOR_OK");
   await sendServerCommand("execute if block 0 64 0 minecraft:air run say VOLT_PAD_AIR_OK");
   await sleep(250);
   const floorVerified = padBuilderMessages.some(message => message.includes("VOLT_PAD_FLOOR_OK"));
   const airVerified = padBuilderMessages.some(message => message.includes("VOLT_PAD_AIR_OK"));
-  results.worldSetup = { floorFill, airFill, floorVerified, airVerified };
+  results.worldSetup = { floorFill, airFills, floorVerified, airVerified };
   if (!floorVerified || !airVerified) {
     throw new Error("Control spawn pad was not prepared: " + JSON.stringify(results.worldSetup));
   }
