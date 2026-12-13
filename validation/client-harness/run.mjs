@@ -333,6 +333,19 @@ try {
   }
   results.worldActions.spongeAbsorption = true;
 
+  // Exercise falling-block entity conversion and EntityChangeBlockEvent.
+  const fallingX = base.x + 6;
+  const fallingY = base.y + 1;
+  const fallingZ = base.z - 15;
+  await sendServerCommand("setblock " + fallingX + " " + fallingY + " " + fallingZ + " minecraft:sand");
+  await sleep(1_000);
+  const landedSand = legit.bot.blockAt(new Vec3(fallingX, base.y, fallingZ));
+  if (!landedSand || landedSand.name !== "sand") {
+    throw new Error("Falling-block fixture did not settle on the test pad: "
+      + (landedSand?.name ?? "missing"));
+  }
+  results.worldActions.fallingBlock = true;
+
   // Exercise redstone wire power propagation and its indirect BlockRedstoneEvent.
   const redstoneX = base.x + 4;
   const redstoneY = base.y;
