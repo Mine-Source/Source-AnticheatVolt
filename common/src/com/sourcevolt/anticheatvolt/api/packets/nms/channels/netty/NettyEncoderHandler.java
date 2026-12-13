@@ -19,9 +19,11 @@ import io.netty.channel.ChannelPromise;
 
 public class NettyEncoderHandler extends ChannelOutboundHandlerAdapter {
 
-	private static final int MAX_INSPECTED_PACKET_SIZE = 262_144;
+	private static final int MAX_INSPECTED_PACKET_SIZE = 3 * 1024 * 1024;
 	private static final int MAX_PENDING_INSPECTIONS = 512;
-	private static final long MAX_PENDING_INSPECTION_BYTES = 1L * 1024L * 1024L;
+	private static final long MAX_PENDING_INSPECTION_BYTES = 16L * 1024L * 1024L;
+	private static final long MAX_GLOBAL_PENDING_INSPECTION_BYTES = 128L * 1024L * 1024L;
+	private static final AtomicLong GLOBAL_PENDING_INSPECTION_BYTES = new AtomicLong();
 
 	private final Player p;
 	private final PacketDirection direction;
@@ -60,9 +62,12 @@ public class NettyEncoderHandler extends ChannelOutboundHandlerAdapter {
 				ByteBuf msg = ((ByteBuf) obj).copy();
 				int pending = pendingInspections.incrementAndGet();
 				long pendingBytes = pendingInspectionBytes.addAndGet(packetSize);
-				if (pending > MAX_PENDING_INSPECTIONS || pendingBytes > MAX_PENDING_INSPECTION_BYTES) {
+				long globalPendingBytes = GLOBAL_PENDING_INSPECTION_BYTES.addAndGet(packetSize);
+				if (pending > MAX_PENDING_INSPECTIONS || pendingBytes > MAX_PENDING_INSPECTION_BYTES
+						|| globalPendingBytes > MAX_GLOBAL_PENDING_INSPECTION_BYTES) {
 					pendingInspections.decrementAndGet();
 					pendingInspectionBytes.addAndGet(-packetSize);
+					GLOBAL_PENDING_INSPECTION_BYTES.addAndGet(-packetSize);
 					msg.release();
 					invalidateReplicationCoverage(packetTimestampNanos);
 				} else {
@@ -71,6 +76,7 @@ public class NettyEncoderHandler extends ChannelOutboundHandlerAdapter {
 						if (completed.compareAndSet(false, true)) {
 							pendingInspections.decrementAndGet();
 							pendingInspectionBytes.addAndGet(-packetSize);
+							GLOBAL_PENDING_INSPECTION_BYTES.addAndGet(-packetSize);
 							msg.release();
 						}
 					};
