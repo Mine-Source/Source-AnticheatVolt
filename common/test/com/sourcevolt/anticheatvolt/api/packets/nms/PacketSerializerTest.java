@@ -63,6 +63,33 @@ class PacketSerializerTest {
 
 
     @Test
+    void decodesSignedUnspecifiedFaceInMinecraft12111BlockDigPacket() {
+        long packed = ((1L & 0x3FFFFFFL) << 38)
+                | ((-2L & 0x3FFFFFFL) << 12)
+                | (64L & 0xFFFL);
+        byte[] payload = java.nio.ByteBuffer.allocate(1 + Long.BYTES + 1 + 1)
+                .put((byte) 0x00) // START_DIGGING
+                .putLong(packed)
+                .put((byte) 0xFF) // signed face -1 / SELF
+                .put((byte) 0x2A) // sequence 42
+                .array();
+        PacketSerializer serializer = new PacketSerializer(null, payload);
+        try {
+            com.sourcevolt.anticheatvolt.api.packets.packet.playin.NPacketPlayInBlockDig packet =
+                    new com.sourcevolt.anticheatvolt.api.packets.packet.playin.NPacketPlayInBlockDig();
+            packet.read(serializer, com.sourcevolt.anticheatvolt.universal.Version.V1_21_11);
+            assertEquals(com.sourcevolt.anticheatvolt.api.packets.packet.playin.NPacketPlayInBlockDig.DigAction.START_DIGGING,
+                    packet.action);
+            assertEquals(1, packet.pos.getX());
+            assertEquals(64, packet.pos.getY());
+            assertEquals(-2, packet.pos.getZ());
+            assertEquals(com.sourcevolt.anticheatvolt.api.block.BlockFace.SELF, packet.face);
+        } finally {
+            serializer.release();
+        }
+    }
+
+    @Test
     void decodesCompactLpVec3VelocityValues() {
         PacketSerializer serializer = new PacketSerializer(null,
                 new byte[] {(byte) 0xF1, (byte) 0xFF, (byte) 0xFF, (byte) 0xFC, (byte) 0xBF, (byte) 0xFE});
