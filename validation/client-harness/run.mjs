@@ -412,9 +412,11 @@ try {
   await sleep(300);
   const equippedWaterBucket = legit.bot.heldItem?.name === "water_bucket";
   const selectedItemBeforeUse = String(await sendServerCommand("data get entity VoltLegitBot SelectedItem"));
-  await legit.bot.lookAt(new Vec3(bucketX + 0.5, bucketY, bucketZ + 0.5), true);
+  await legit.bot.lookAt(new Vec3(bucketX + 0.5, bucketY + 0.5, bucketZ + 0.5), true);
   await sleep(150);
-  await legit.bot.activateBlock(bucketSupport, new Vec3(0, 1, 0), new Vec3(0.5, 1, 0.5));
+  // Buckets are item-use actions against the ray-traced target, not generic
+  // block activations. Mineflayer's activateItem emits the correct use packet.
+  await legit.bot.activateItem();
   await sleep(600);
   let emptyBucket = legit.bot.inventory.items().find(item => item.name === "bucket");
   let waterSource = legit.bot.blockAt(new Vec3(bucketX, bucketY, bucketZ));
@@ -431,9 +433,9 @@ try {
     const remainingWaterBucket = legit.bot.inventory.items().find(item => item.name === "water_bucket");
     if (remainingWaterBucket) {
       await legit.bot.equip(remainingWaterBucket, "hand");
-      await legit.bot.lookAt(new Vec3(bucketX + 0.5, bucketY, bucketZ + 0.5), true);
+      await legit.bot.lookAt(new Vec3(bucketX + 0.5, bucketY + 0.5, bucketZ + 0.5), true);
       await sleep(150);
-      await legit.bot.activateBlock(bucketSupport, new Vec3(0, 1, 0), new Vec3(0.5, 1, 0.5));
+      await legit.bot.activateItem();
       await sleep(700);
       emptyBucket = legit.bot.inventory.items().find(item => item.name === "bucket");
       waterSource = legit.bot.blockAt(new Vec3(bucketX, bucketY, bucketZ));
@@ -459,7 +461,7 @@ try {
   await legit.bot.equip(emptyBucket, "hand");
   await legit.bot.lookAt(new Vec3(bucketX + 0.5, bucketY + 0.5, bucketZ + 0.5), true);
   await sleep(150);
-  await legit.bot.activateBlock(waterSource);
+  await legit.bot.activateItem();
   await sleep(500);
   await sleep(250);
   const filledSource = legit.bot.blockAt(new Vec3(bucketX, bucketY, bucketZ));
