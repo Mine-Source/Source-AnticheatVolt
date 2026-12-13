@@ -64,14 +64,32 @@ for (const enabledStage of plugin.loadStages ?? []) {
   const baselineMspt = parseMspt(baselineMetric?.mspt);
   const enabledProcess = summarizeProcess(pluginRows, enabledStage);
   const baselineProcess = summarizeProcess(controlRows, baselineStage);
-  if (!enabledMetric || !baselineMetric || enabledMetric.error || baselineMetric.error
+  const enabledDurationMs = Date.parse(enabledStage.finishedAtUtc) - Date.parse(enabledStage.startedAtUtc);
+  const baselineDurationMs = Date.parse(baselineStage.finishedAtUtc) - Date.parse(baselineStage.startedAtUtc);
+  const durationRatio = Math.max(enabledDurationMs, baselineDurationMs) / Math.max(1, Math.min(enabledDurationMs, baselineDurationMs));
+  if (enabledStage.spawnedClients !== enabledStage.requestedClients
+      || baselineStage.spawnedClients !== baselineStage.requestedClients
+      || enabledStage.spawnedClients !== baselineStage.spawnedClients
+      || !Number.isFinite(enabledDurationMs) || !Number.isFinite(baselineDurationMs)
+      || durationRatio > 1.25
+      || !enabledMetric || !baselineMetric || enabledMetric.error || baselineMetric.error
       || enabledTps == null || baselineTps == null || !enabledMspt || !baselineMspt
       || enabledMspt.avg == null || baselineMspt.avg == null
-      || enabledProcess.sampleCount === 0 || baselineProcess.sampleCount === 0) {
-    throw new Error("Incomplete performance evidence for " + label);
+      || enabledProcess.sampleCount < 5 || baselineProcess.sampleCount < 5) {
+    throw new Error("Incomplete or mismatched performance evidence for " + label
+      + " (clients " + enabledStage.spawnedClients + "/" + baselineStage.spawnedClients
+      + ", duration ratio " + durationRatio.toFixed(2)
+      + ", samples " + enabledProcess.sampleCount + "/" + baselineProcess.sampleCount + ")");
   }
   comparisons.push({
     clients: enabledStage.requestedClients,
+    workload: {
+      pluginDurationMs: enabledDurationMs,
+      controlDurationMs: baselineDurationMs,
+      durationRatio,
+      pluginMetricSamples: enabledProcess.sampleCount,
+      controlMetricSamples: baselineProcess.sampleCount
+    },
     pluginEnabled: {
       spawnedClients: enabledStage.spawnedClients,
       tps: enabledTps,
