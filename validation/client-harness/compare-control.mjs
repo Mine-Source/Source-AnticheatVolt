@@ -66,6 +66,7 @@ for (const enabledStage of plugin.loadStages ?? []) {
   const baselineProcess = summarizeProcess(controlRows, baselineStage);
   if (!enabledMetric || !baselineMetric || enabledMetric.error || baselineMetric.error
       || enabledTps == null || baselineTps == null || !enabledMspt || !baselineMspt
+      || enabledMspt.avg == null || baselineMspt.avg == null
       || enabledProcess.sampleCount === 0 || baselineProcess.sampleCount === 0) {
     throw new Error("Incomplete performance evidence for " + label);
   }
@@ -74,18 +75,18 @@ for (const enabledStage of plugin.loadStages ?? []) {
     pluginEnabled: {
       spawnedClients: enabledStage.spawnedClients,
       tps: enabledTps,
-      msptP95: enabledMspt.p95,
+      msptAverage: enabledMspt.avg,
       process: enabledProcess
     },
     pluginDisabled: {
       spawnedClients: baselineStage.spawnedClients,
       tps: baselineTps,
-      msptP95: baselineMspt.p95,
+      msptAverage: baselineMspt.avg,
       process: baselineProcess
     },
     delta: {
       tps: delta(enabledTps, baselineTps),
-      msptP95: delta(enabledMspt.p95, baselineMspt.p95),
+      msptAverage: delta(enabledMspt.avg, baselineMspt.avg),
       cpuPercentMean: delta(enabledProcess.cpuPercentMean, baselineProcess.cpuPercentMean),
       cpuPercentMeanPercent: deltaPercent(enabledProcess.cpuPercentMean, baselineProcess.cpuPercentMean),
       rssKbMean: delta(enabledProcess.rssKbMean, baselineProcess.rssKbMean),
@@ -105,15 +106,15 @@ const report = {
 };
 await writeFile(outputPath, JSON.stringify(report, null, 2) + "\n");
 const csv = [
-  "clients,plugin_tps,control_tps,tps_delta,plugin_mspt_p95,control_mspt_p95,mspt_p95_delta,plugin_cpu_mean,control_cpu_mean,cpu_delta,cpu_delta_percent,plugin_rss_mean_kb,control_rss_mean_kb,rss_delta_kb,rss_delta_percent",
+  "clients,plugin_tps,control_tps,tps_delta,plugin_mspt_avg,control_mspt_avg,mspt_avg_delta,plugin_cpu_mean,control_cpu_mean,cpu_delta,cpu_delta_percent,plugin_rss_mean_kb,control_rss_mean_kb,rss_delta_kb,rss_delta_percent",
   ...comparisons.map(row => [
     row.clients,
     row.pluginEnabled.tps,
     row.pluginDisabled.tps,
     row.delta.tps,
-    row.pluginEnabled.msptP95,
-    row.pluginDisabled.msptP95,
-    row.delta.msptP95,
+    row.pluginEnabled.msptAverage,
+    row.pluginDisabled.msptAverage,
+    row.delta.msptAverage,
     row.pluginEnabled.process.cpuPercentMean,
     row.pluginDisabled.process.cpuPercentMean,
     row.delta.cpuPercentMean,
