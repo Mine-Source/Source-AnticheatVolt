@@ -395,14 +395,23 @@ try {
   const waterBucket = legit.bot.inventory.items().find(item => item.name === "water_bucket");
   if (!waterBucket) throw new Error("Water bucket was not delivered to the scripted player");
   await legit.bot.equip(waterBucket, "hand");
-  await legit.bot.lookAt(new Vec3(bucketX + 0.5, bucketY - 0.5, bucketZ + 0.5), true);
-  await sleep(150);
-  await legit.bot.activateBlock(bucketSupport);
-  await sleep(500);
+  await sleep(300);
+  const equippedWaterBucket = legit.bot.heldItem?.name === "water_bucket";
+  await legit.bot.activateBlock(bucketSupport, new Vec3(0, 1, 0), new Vec3(0.5, 1, 0.5));
+  await sleep(1_000);
   const emptyBucket = legit.bot.inventory.items().find(item => item.name === "bucket");
   const waterSource = legit.bot.blockAt(new Vec3(bucketX, bucketY, bucketZ));
-  if (!emptyBucket || !waterSource || waterSource.name !== "water") {
-    throw new Error("Water bucket placement did not update the client inventory/world");
+  results.worldActions.bucketEmptyAttempt = {
+    equippedWaterBucket,
+    heldItem: legit.bot.heldItem?.name ?? null,
+    emptyBucketCount: legit.bot.inventory.items().filter(item => item.name === "bucket").reduce((sum, item) => sum + item.count, 0),
+    waterBucketCount: legit.bot.inventory.items().filter(item => item.name === "water_bucket").reduce((sum, item) => sum + item.count, 0),
+    observedBlock: waterSource?.name ?? null,
+    supportBlock: bucketSupport.name
+  };
+  if (!equippedWaterBucket || !emptyBucket || !waterSource || waterSource.name !== "water") {
+    throw new Error("Water bucket placement did not update the client inventory/world: "
+      + JSON.stringify(results.worldActions.bucketEmptyAttempt));
   }
   await queryWorldJournal(legit, "player-bucket-empty", bucketX, bucketY, bucketZ,
     "minecraft:water", "minecraft:water");
