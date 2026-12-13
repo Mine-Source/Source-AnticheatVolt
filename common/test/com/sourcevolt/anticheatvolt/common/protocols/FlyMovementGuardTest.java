@@ -34,6 +34,19 @@ class FlyMovementGuardTest {
     }
 
     @Test
+    void onlyEvaluatesGroundClaimsWhenPaperConfirmsAirborneState() {
+        assertTrue(Fly.shouldEvaluateClientGroundClaim(true, true, false, false, 0));
+        assertFalse(Fly.shouldEvaluateClientGroundClaim(true, true, true, false, 0));
+        assertFalse(Fly.shouldEvaluateClientGroundClaim(false, true, false, false, 0));
+    }
+
+    @Test
+    void ignoresGroundClaimsDuringTeleportAndInvincibilityWindows() {
+        assertFalse(Fly.shouldEvaluateClientGroundClaim(true, true, false, true, 0));
+        assertFalse(Fly.shouldEvaluateClientGroundClaim(true, true, false, false, 1));
+    }
+
+    @Test
     void requiresRepeatedYAndNearZeroTheoreticalVelocity() {
         assertFalse(Fly.shouldAccumulateAirborneY(true, false, false, false, 0, 64.0D, 64.01D, 0.05D));
         assertFalse(Fly.shouldAccumulateAirborneY(true, false, false, false, 0, 64.0D, 64.0D, 0.1D));
