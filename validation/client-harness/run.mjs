@@ -207,12 +207,15 @@ async function runLoadStage(count) {
     client.bot.clearControlStates();
   }
   await sampleServerMetrics("load-" + count);
+  const finishedAt = Date.now();
   const stage = {
     requestedClients: count,
     spawnedClients: clients.length,
     failedClients: failures.length,
     failures,
-    durationMs: Date.now() - startedAt,
+    startedAtUtc: new Date(startedAt).toISOString(),
+    finishedAtUtc: new Date(finishedAt).toISOString(),
+    durationMs: finishedAt - startedAt,
     sampledPositions: clients.slice(0, 10).map(client => ({
       username: client.record.username,
       position: client.bot.entity?.position?.toArray?.() ?? null
