@@ -2,6 +2,7 @@ package com.sourcevolt.anticheatvolt.api.packets.nms.channels.netty;
 
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.ConcurrentLinkedQueue;
 
 import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.entity.Player;
@@ -21,6 +22,7 @@ public class NettyEncoderHandler extends ChannelOutboundHandlerAdapter {
 
 	private static final int MAX_INSPECTED_PACKET_SIZE = 3 * 1024 * 1024;
 	private static final int MAX_PENDING_INSPECTIONS = 512;
+	private static final int MAX_PACKETS_PER_DRAIN = 64;
 	private static final long MAX_PENDING_INSPECTION_BYTES = 16L * 1024L * 1024L;
 	private static final long MAX_GLOBAL_PENDING_INSPECTION_BYTES = 128L * 1024L * 1024L;
 	private static final AtomicLong GLOBAL_PENDING_INSPECTION_BYTES = new AtomicLong();
@@ -42,6 +44,8 @@ public class NettyEncoderHandler extends ChannelOutboundHandlerAdapter {
 	private final VoltPlayer np;
 	private final java.util.concurrent.atomic.AtomicInteger pendingInspections = new java.util.concurrent.atomic.AtomicInteger();
 	private final AtomicLong pendingInspectionBytes = new AtomicLong();
+	private final ConcurrentLinkedQueue<PendingPacket> inspectionQueue = new ConcurrentLinkedQueue<>();
+	private final AtomicBoolean drainScheduled = new AtomicBoolean();
 	
 	public NettyEncoderHandler(Player p, PacketDirection direction, Version version) {
 		this.p = p;
@@ -73,59 +77,111 @@ public class NettyEncoderHandler extends ChannelOutboundHandlerAdapter {
 					if (serverToClient) OVERSIZED_SERVER_TO_CLIENT_PACKETS.incrementAndGet();
 					invalidateReplicationCoverage(packetTimestampNanos);
 				} else {
-				ByteBuf msg = ((ByteBuf) obj).copy();
-				int pending = pendingInspections.incrementAndGet();
-				long pendingBytes = pendingInspectionBytes.addAndGet(packetSize);
-				long globalPendingBytes = GLOBAL_PENDING_INSPECTION_BYTES.addAndGet(packetSize);
-				if (pending > MAX_PENDING_INSPECTIONS || pendingBytes > MAX_PENDING_INSPECTION_BYTES
-						|| globalPendingBytes > MAX_GLOBAL_PENDING_INSPECTION_BYTES) {
-					if (serverToClient) BUDGET_DROPPED_SERVER_TO_CLIENT_PACKETS.incrementAndGet();
-					pendingInspections.decrementAndGet();
-					pendingInspectionBytes.addAndGet(-packetSize);
-					GLOBAL_PENDING_INSPECTION_BYTES.addAndGet(-packetSize);
-					msg.release();
-					invalidateReplicationCoverage(packetTimestampNanos);
-				} else {
-					AtomicBoolean completed = new AtomicBoolean();
-					Runnable release = () -> {
-						if (completed.compareAndSet(false, true)) {
-							pendingInspections.decrementAndGet();
-							pendingInspectionBytes.addAndGet(-packetSize);
-							GLOBAL_PENDING_INSPECTION_BYTES.addAndGet(-packetSize);
-							msg.release();
-						}
-					};
-					try {
-						Adapter.getAdapter().getScheduler().runEntity(p, () -> {
-							try {
-								if (np.isDisconnecting()) {
-									return;
-								}
-							NPacket packet = NettyHandlerCommon.readPacketFromByteBuf(p, version, direction, msg, "encode");
-								if (packet == null && serverToClient) UNDECODED_SERVER_TO_CLIENT_PACKETS.incrementAndGet();
-								if (packet != null) {
-									EventManager.callEvent(new PacketSendEvent(packet, p, packetTimestampNanos));
-								}
-							} catch (Exception e) {
-								if (serverToClient) DECODE_FAILED_SERVER_TO_CLIENT_PACKETS.incrementAndGet();
-								Adapter.getAdapter().getLogger().printError("Failed to read packet and call event", e);
-								invalidateReplicationCoverageOnEntityThread(packetTimestampNanos);
-							} finally {
-								release.run();
-							}
-						}, release);
-					} catch (Throwable schedulingError) {
-						release.run();
-						throw schedulingError;
+					ByteBuf copy = ((ByteBuf) obj).copy();
+					int pending = pendingInspections.incrementAndGet();
+					long pendingBytes = pendingInspectionBytes.addAndGet(packetSize);
+					long globalPendingBytes = GLOBAL_PENDING_INSPECTION_BYTES.addAndGet(packetSize);
+					if (pending > MAX_PENDING_INSPECTIONS || pendingBytes > MAX_PENDING_INSPECTION_BYTES
+							|| globalPendingBytes > MAX_GLOBAL_PENDING_INSPECTION_BYTES) {
+						if (serverToClient) BUDGET_DROPPED_SERVER_TO_CLIENT_PACKETS.incrementAndGet();
+						pendingInspections.decrementAndGet();
+						pendingInspectionBytes.addAndGet(-packetSize);
+						GLOBAL_PENDING_INSPECTION_BYTES.addAndGet(-packetSize);
+						copy.release();
+						invalidateReplicationCoverage(packetTimestampNanos);
+					} else {
+						inspectionQueue.add(new PendingPacket(copy, packetTimestampNanos, packetSize, serverToClient));
+						scheduleInspectionDrain();
 					}
 				}
-				}
 			}
-		} catch (Throwable e) { // manage error myself to let everything continue
+		} catch (Throwable e) {
 			invalidateReplicationCoverage(packetTimestampNanos);
 			NettyHandlerCommon.manageError(ctx, e, "internal sending");
 		}
-		super.write(ctx, obj, promise); // let server manage it
+		super.write(ctx, obj, promise);
+	}
+
+	/**
+	 * Drain one player's outbound packet copies in Netty write order. Scheduling
+	 * one task per packet can reorder a large chunk baseline behind later block
+	 * updates on entity schedulers; a single FIFO drain preserves the protocol
+	 * history order while still keeping Bukkit-backed decoding on the entity thread.
+	 */
+	private void scheduleInspectionDrain() {
+		if (!drainScheduled.compareAndSet(false, true)) return;
+		try {
+			Adapter.getAdapter().getScheduler().runEntity(p, this::drainInspectionQueue, this::onInspectionDrainCancelled);
+		} catch (Throwable schedulingError) {
+			drainScheduled.set(false);
+			discardQueuedInspections();
+			throw schedulingError;
+		}
+	}
+
+	private void drainInspectionQueue() {
+		int processed = 0;
+		try {
+			while (processed < MAX_PACKETS_PER_DRAIN) {
+				PendingPacket pending = inspectionQueue.poll();
+				if (pending == null) break;
+				try {
+					if (np.isDisconnecting()) {
+						discardQueuedInspections();
+						break;
+					}
+					NPacket packet = NettyHandlerCommon.readPacketFromByteBuf(
+							p, version, direction, pending.buffer, "encode");
+					if (packet == null && pending.serverToClient) {
+						UNDECODED_SERVER_TO_CLIENT_PACKETS.incrementAndGet();
+					}
+					if (packet != null) {
+						EventManager.callEvent(new PacketSendEvent(packet, p, pending.timestampNanos));
+					}
+				} catch (Exception e) {
+					if (pending.serverToClient) DECODE_FAILED_SERVER_TO_CLIENT_PACKETS.incrementAndGet();
+					Adapter.getAdapter().getLogger().printError("Failed to read packet and call event", e);
+					invalidateReplicationCoverageOnEntityThread(pending.timestampNanos);
+				} finally {
+					releaseInspection(pending);
+				}
+				processed++;
+			}
+		} finally {
+			drainScheduled.set(false);
+			if (!inspectionQueue.isEmpty() && !np.isDisconnecting()) scheduleInspectionDrain();
+		}
+	}
+
+	private void onInspectionDrainCancelled() {
+		discardQueuedInspections();
+		drainScheduled.set(false);
+	}
+
+	private void discardQueuedInspections() {
+		PendingPacket pending;
+		while ((pending = inspectionQueue.poll()) != null) releaseInspection(pending);
+	}
+
+	private void releaseInspection(PendingPacket pending) {
+		pendingInspections.decrementAndGet();
+		pendingInspectionBytes.addAndGet(-pending.packetSize);
+		GLOBAL_PENDING_INSPECTION_BYTES.addAndGet(-pending.packetSize);
+		pending.buffer.release();
+	}
+
+	private static final class PendingPacket {
+		private final ByteBuf buffer;
+		private final long timestampNanos;
+		private final int packetSize;
+		private final boolean serverToClient;
+
+		private PendingPacket(ByteBuf buffer, long timestampNanos, int packetSize, boolean serverToClient) {
+			this.buffer = buffer;
+			this.timestampNanos = timestampNanos;
+			this.packetSize = packetSize;
+			this.serverToClient = serverToClient;
+		}
 	}
 
 	/**
