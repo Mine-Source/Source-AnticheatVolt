@@ -857,11 +857,11 @@ try {
   for (let attempt = 0; attempt < 20; attempt++) {
     const confirmation = String(await sendServerCommand(
       "execute if block " + spongeX + " " + spongeWaterY + " " + spongeWaterZ
-        + " minecraft:sponge run say VOLT_SPONGE_PLACED"));
-    // RCON does not consistently echo output produced by a nested say command.
-    // Observe the server broadcast on the connected player instead.
-    serverConfirmedSponge = confirmation.includes("VOLT_SPONGE_PLACED")
-      || legit.record.messages.some(message => message.includes("VOLT_SPONGE_PLACED"));
+        + " minecraft:sponge run data get entity VoltLegitBot Pos"));
+    // A nested data query returns an RCON response only when the block
+    // predicate succeeds, unlike nested say output which RCON may not echo.
+    serverConfirmedSponge = confirmation.includes("has the following entity data")
+      || confirmation.includes("Pos:");
     placedSponge = legit.bot.blockAt(new Vec3(spongeX, spongeWaterY, spongeWaterZ));
     if (serverConfirmedSponge) break;
     await sleep(100);
