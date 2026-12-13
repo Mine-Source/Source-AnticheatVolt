@@ -117,8 +117,8 @@ async function exportMovementTrace(client, requireSamples = false) {
 async function queryWorldJournal(client, label, x, y, z, visibleToken, journalToken) {
   const output = String(await sendServerCommand("volt debug world " + client.record.username
     + " " + x + " " + y + " " + z));
-  const visible = output.split(/\\r?\\n/).find(message => message.includes("Viewer block state")) ?? null;
-  const journal = output.split(/\\r?\\n/).find(message => message.includes("Server mutation journal")) ?? null;
+  const visible = output.split(/\r?\n/).find(message => message.includes("Viewer block state")) ?? null;
+  const journal = output.split(/\r?\n/).find(message => message.includes("Server mutation journal")) ?? null;
   const result = { label, x, y, z, visible, journal, consoleOutput: output };
   results.worldJournal.push(result);
   if (!visible || !visible.toLowerCase().includes(visibleToken.toLowerCase())) {
@@ -132,7 +132,7 @@ async function queryWorldJournal(client, label, x, y, z, visibleToken, journalTo
 
 async function queryEntityJournal(client, label, entityId, expectedRemoved, expectedX = null) {
   const output = String(await sendServerCommand("volt debug entity " + client.record.username + " " + entityId));
-  const line = output.split(/\\r?\\n/).find(message => message.includes("Viewer entity " + entityId + ":")) ?? null;
+  const line = output.split(/\r?\n/).find(message => message.includes("Viewer entity " + entityId + ":")) ?? null;
   const result = { label, entityId, expectedRemoved, expectedX, line, consoleOutput: output };
   results.entityJournal.push(result);
   if (!line || !line.includes("removed=" + expectedRemoved)) {
