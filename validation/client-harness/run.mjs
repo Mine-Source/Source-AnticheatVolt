@@ -437,7 +437,7 @@ try {
   const entityZ = base.z + 2;
   const spawnedEntity = await sendServerCommand(
     "summon minecraft:armor_stand " + entityX + " " + entityY + " " + entityZ
-      + " {Tags:[\\"volt_ci_entity\\"]}");
+      + ' {Tags:["volt_ci_entity"]}')
   if (!String(spawnedEntity).toLowerCase().includes("summoned")) {
     throw new Error("Could not summon entity lifecycle fixture: " + spawnedEntity);
   }
