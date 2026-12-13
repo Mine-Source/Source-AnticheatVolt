@@ -458,6 +458,16 @@ try {
   }
   results.entityLifecycle = { spawned: true, teleported: true, removed: true };
 
+  // Reset the disposable fixture area so the later movement/load stages use
+  // the same clean flat pad as the plugin-disabled control run.
+  await sendServerCommand("fill " + (base.x - 8) + " " + base.y + " " + (base.z - 8)
+    + " " + (base.x + 8) + " " + (base.y + 5) + " " + (base.z + 8) + " minecraft:air");
+  await sendServerCommand("fill " + (base.x - 8) + " " + (base.y - 1) + " " + (base.z - 8)
+    + " " + (base.x + 8) + " " + (base.y - 1) + " " + (base.z + 8) + " minecraft:stone");
+  await sendServerCommand("setworldspawn " + base.x + " " + base.y + " " + base.z);
+  await sendServerCommand("tp VoltLegitBot " + (base.x + 0.5) + " " + base.y + " " + (base.z + 0.5));
+  await sleep(500);
+
   // A small, repeatable survival movement sequence with pauses and direction changes.
   legit.bot.setControlState("forward", true);
   await driveWithInput(legit.bot, { forward: true }, 1_500);
