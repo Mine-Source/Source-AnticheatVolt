@@ -296,6 +296,10 @@ jobs:
           [servers]
           lobby = "127.0.0.1:25577"
           try = ["lobby"]
+
+          [forced-hosts]
+          "factions.example.com" = ["lobby"]
+          "minigames.example.com" = ["lobby"]
           EOF
           cd paper-runtime
           java -Xms1G -Xmx2G -jar paper.jar --nogui > server.log 2>&1 &
