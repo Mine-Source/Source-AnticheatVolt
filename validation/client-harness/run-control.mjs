@@ -48,8 +48,22 @@ async function sampleMetrics(stage) {
   results.metrics.push(sample);
 }
 
+async function sendServerCommand(command) {
+  const rcon = await Rcon.connect({ host: "127.0.0.1", port: rconPort, password: rconPassword });
+  try {
+    return await rcon.send(command);
+  } finally {
+    rcon.end();
+  }
+}
+
 try {
   await sampleMetrics("baseline-no-clients");
+  // Match the plugin-enabled Paper lane's deterministic spawn and movement pad.
+  await sendServerCommand("fill -32 98 -32 32 98 32 minecraft:stone");
+  await sendServerCommand("fill -32 99 -32 32 99 32 minecraft:stone");
+  await sendServerCommand("fill -32 100 -32 32 105 32 minecraft:air");
+  await sendServerCommand("setworldspawn 0 100 0");
   for (const count of stages) {
     const startedAt = Date.now();
     const settled = await Promise.allSettled(Array.from({ length: count }, (_, index) =>
