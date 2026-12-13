@@ -199,4 +199,12 @@ class PacketSerializerTest {
         }
     }
 
+
+    @Test
+    void resolvesProtocolSelfFaceWithoutMatchingDiagonalHelpers() {
+        assertEquals(com.sourcevolt.anticheatvolt.api.block.BlockFace.SELF,
+                com.sourcevolt.anticheatvolt.api.block.BlockFace.getById(-1));
+        assertEquals(com.sourcevolt.anticheatvolt.api.block.BlockFace.NORTH,
+                com.sourcevolt.anticheatvolt.api.block.BlockFace.getById(2));
+    }
 }
