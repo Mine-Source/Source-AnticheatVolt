@@ -287,8 +287,23 @@ try {
   }
   await legit.bot.equip(stoneItem, "hand");
   console.log("[harness] placing fixture block");
-  await withTimeout(legit.bot.placeBlock(placementReference, new Vec3(0, 1, 0)), 10_000, "legitimate block place");
+  let placementClientError = null;
+  try {
+    await withTimeout(legit.bot.placeBlock(placementReference, new Vec3(0, 1, 0)), 10_000, "legitimate block place");
+  } catch (error) {
+    // Mineflayer can miss a block-update acknowledgement even when the server
+    // accepted the interaction. Verify the authoritative world before failing.
+    placementClientError = String(error?.message ?? error);
+  }
+  const placementCheck = await sendServerCommand(
+    "execute if block " + supportX + " " + (supportY + 1) + " " + supportZ
+      + " minecraft:stone run say VOLT_PLACE_VERIFIED");
+  if (!String(placementCheck).includes("VOLT_PLACE_VERIFIED")) {
+    throw new Error("Player block placement was not committed by Paper"
+      + (placementClientError ? ": " + placementClientError : ""));
+  }
   results.worldActions.blockPlace = true;
+  results.worldActions.blockPlaceClientAcknowledged = placementClientError === null;
 
   // Trigger a server-side piston mutation, which must be observed as a
   // multi-coordinate indirect world change rather than a player placement.
