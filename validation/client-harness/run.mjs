@@ -156,7 +156,7 @@ async function captureViolationReview(client) {
     const match = message.match(/\bevidence\s+(\d+)/i);
     return total + (match ? Number(match[1]) : 0);
   }, 0);
-  results.violationReviews.push({
+  const review = {
     username: client.record.username,
     label: client.record.label,
     violationCount,
@@ -165,7 +165,13 @@ async function captureViolationReview(client) {
     noRetainedEvidence: messages.some(message => message.includes("No retained evidence")),
     messages,
     consoleOutput: output
-  });
+  };
+  results.violationReviews.push(review);
+  // The labelled legitimate corpus is a hard false-positive gate, not just
+  // diagnostic output. A single retained violation must fail this scenario.
+  if (client.record.label === "legitimate" && violationCount > 0) {
+    throw new Error("Legitimate client produced retained cheat evidence: " + JSON.stringify(review));
+  }
 }
 
 async function driveWithInput(bot, flags, durationMs) {
