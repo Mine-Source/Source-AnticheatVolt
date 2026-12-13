@@ -362,7 +362,11 @@ jobs:
           cd ..
           proxy_ready=false
           for attempt in $(seq 1 90); do
-            if grep -q 'Source AnticheatVolt enabled for server version' velocity-runtime/proxy.log; then proxy_ready=true; break; fi
+            if grep -q 'Source AnticheatVolt enabled for server version' velocity-runtime/proxy.log \
+              && grep -q 'Listening on /127.0.0.1:25565' velocity-runtime/proxy.log; then
+              proxy_ready=true
+              break
+            fi
             if ! kill -0 "$proxy_pid" 2>/dev/null; then cat velocity-runtime/proxy.log; exit 1; fi
             sleep 1
           done
