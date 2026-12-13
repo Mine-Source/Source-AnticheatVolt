@@ -418,6 +418,12 @@ try {
       + ", base=" + (pistonBaseBlock?.name ?? "missing") + ", extended=" + pistonExtended);
   }
   results.worldActions.pistonExtend = true;
+  await queryWorldJournal(legit, "piston-base-extend", pistonX, pistonY, pistonZ,
+    "minecraft:piston", "extended=true");
+  await queryWorldJournal(legit, "piston-head-extend", pistonX + 1, pistonY, pistonZ,
+    "minecraft:piston_head", "minecraft:piston_head");
+  await queryWorldJournal(legit, "piston-payload-extend", pistonX + 2, pistonY, pistonZ,
+    "minecraft:stone", "minecraft:stone");
   // Remove the first fixture's power source so it cannot quasi-connect to
   // the separate sticky-piston regression case through the solid test pad.
   await sendServerCommand("setblock " + pistonX + " " + pistonY + " " + (pistonZ - 1) + " minecraft:air");
@@ -440,6 +446,10 @@ try {
       || !stickyBase || String(stickyBase.getProperties?.().extended ?? false) !== "true") {
     throw new Error("Sticky piston did not extend its payload, head and base");
   }
+  await queryWorldJournal(legit, "sticky-piston-base-extend", stickyX, stickyY, stickyZ,
+    "minecraft:sticky_piston", "extended=true");
+  await queryWorldJournal(legit, "sticky-piston-head-extend", stickyX + 1, stickyY, stickyZ,
+    "minecraft:piston_head", "minecraft:piston_head");
   await sendServerCommand("setblock " + stickyX + " " + stickyY + " " + (stickyZ - 1) + " minecraft:air");
   await sleep(1_000);
   const stickyRetractedBlock = legit.bot.blockAt(new Vec3(stickyX + 1, stickyY, stickyZ));
@@ -452,6 +462,10 @@ try {
     throw new Error("Sticky piston did not retract its payload and reset its base");
   }
   results.worldActions.pistonRetract = true;
+  await queryWorldJournal(legit, "sticky-piston-base-retract", stickyX, stickyY, stickyZ,
+    "minecraft:sticky_piston", "extended=false");
+  await queryWorldJournal(legit, "sticky-piston-payload-retract", stickyX + 1, stickyY, stickyZ,
+    "minecraft:stone", "minecraft:stone");
 
   // Exercise sponge absorption and its multi-coordinate world mutations.
   const spongeWaterX = base.x + 6;
