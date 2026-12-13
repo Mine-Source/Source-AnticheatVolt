@@ -256,6 +256,7 @@ jobs:
           set -euo pipefail
           secret="sourceanticheatvolt-ci-shared-secret-32-bytes"
           mkdir -p paper-runtime/plugins/SourceAnticheatVolt paper-runtime/config velocity-runtime/plugins/SourceAnticheatVolt
+          printf '%s' "$secret" > velocity-runtime/forwarding.secret
           cp "$PAPER_SERVER_JAR" paper-runtime/paper.jar
           cp "$VELOCITY_SERVER_JAR" velocity-runtime/velocity.jar
           cp spigot/build/libs/SourceAnticheatVoltPaper*.jar paper-runtime/plugins/SourceAnticheatVolt.jar
