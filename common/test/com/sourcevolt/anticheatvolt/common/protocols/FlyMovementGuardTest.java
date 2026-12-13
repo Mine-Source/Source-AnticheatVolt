@@ -9,28 +9,34 @@ class FlyMovementGuardTest {
 
     @Test
     void onlyRepeatedPositionPacketsFromAuthoritativelyAirbornePlayersCanAccumulate() {
-        assertTrue(Fly.shouldAccumulateAirborneY(true, false, false, false, 0, 64.0D, 64.0D, 0.05D));
+        assertTrue(Fly.shouldAccumulateAirborneY(true, false, false, false, 0, 64.0D, 64.0D, 0.05D, false));
     }
 
     @Test
     void ignoresLookOnlyOrGroundOnlyPackets() {
-        assertFalse(Fly.shouldAccumulateAirborneY(false, false, false, false, 0, 64.0D, 64.0D, 0.05D));
+        assertFalse(Fly.shouldAccumulateAirborneY(false, false, false, false, 0, 64.0D, 64.0D, 0.05D, false));
     }
 
     @Test
     void ignoresClientGroundClaims() {
-        assertFalse(Fly.shouldAccumulateAirborneY(true, true, false, false, 0, 64.0D, 64.0D, 0.05D));
+        assertFalse(Fly.shouldAccumulateAirborneY(true, true, false, false, 0, 64.0D, 64.0D, 0.05D, false));
     }
 
     @Test
     void ignoresPacketsWhenPaperConfirmsGroundContact() {
-        assertFalse(Fly.shouldAccumulateAirborneY(true, false, true, false, 0, 64.0D, 64.0D, 0.05D));
+        assertFalse(Fly.shouldAccumulateAirborneY(true, false, true, false, 0, 64.0D, 64.0D, 0.05D, false));
     }
 
     @Test
     void ignoresTeleportAndInvincibilityWindows() {
-        assertFalse(Fly.shouldAccumulateAirborneY(true, false, false, true, 0, 64.0D, 64.0D, 0.05D));
-        assertFalse(Fly.shouldAccumulateAirborneY(true, false, false, false, 1, 64.0D, 64.0D, 0.05D));
+        assertFalse(Fly.shouldAccumulateAirborneY(true, false, false, true, 0, 64.0D, 64.0D, 0.05D, false));
+        assertFalse(Fly.shouldAccumulateAirborneY(true, false, false, false, 1, 64.0D, 64.0D, 0.05D, false));
+    }
+
+    @Test
+    void ignoresRepeatedYWhenSolidSupportRemainsImmediatelyBelowFeet() {
+        assertFalse(Fly.shouldAccumulateAirborneY(true, false, false, false,
+                0, 64.0D, 64.0D, 0.05D, true));
     }
 
     @Test
@@ -48,7 +54,7 @@ class FlyMovementGuardTest {
 
     @Test
     void requiresRepeatedYAndNearZeroTheoreticalVelocity() {
-        assertFalse(Fly.shouldAccumulateAirborneY(true, false, false, false, 0, 64.0D, 64.01D, 0.05D));
-        assertFalse(Fly.shouldAccumulateAirborneY(true, false, false, false, 0, 64.0D, 64.0D, 0.1D));
+        assertFalse(Fly.shouldAccumulateAirborneY(true, false, false, false, 0, 64.0D, 64.01D, 0.05D, false));
+        assertFalse(Fly.shouldAccumulateAirborneY(true, false, false, false, 0, 64.0D, 64.0D, 0.1D, false));
     }
 }
