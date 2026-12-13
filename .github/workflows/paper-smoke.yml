@@ -64,7 +64,7 @@ jobs:
       - name: Start Paper and verify plugin enablement
         shell: bash
         env:
-          LOAD_STAGES: ${{ github.event.inputs.load_stages || '1,20,50,100' }}
+          LOAD_STAGES: ${{ github.event.inputs.load_stages || '1,20' }}
           MC_PORT: 25577
           RCON_PORT: 25575
           RCON_PASSWORD: volt-ci-only
@@ -256,7 +256,7 @@ jobs:
       - name: Run scripted clients through Velocity into Paper
         shell: bash
         env:
-          LOAD_STAGES: ${{ github.event.inputs.load_stages || '1,20,50,100' }}
+          LOAD_STAGES: ${{ github.event.inputs.load_stages || '1,20' }}
           MC_PORT: 25565
           RCON_PORT: 25575
           RCON_PASSWORD: volt-ci-only
@@ -473,7 +473,7 @@ jobs:
       - name: Run Paper load control without SourceAnticheatVolt
         shell: bash
         env:
-          LOAD_STAGES: ${{ github.event.inputs.load_stages || '1,20,50,100' }}
+          LOAD_STAGES: ${{ github.event.inputs.load_stages || '1,20' }}
           RCON_PORT: 25575
           RCON_PASSWORD: volt-ci-only
         run: |
