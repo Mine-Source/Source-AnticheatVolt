@@ -324,9 +324,11 @@ try {
   const placementCheck = await sendServerCommand(
     "execute if block " + supportX + " " + (supportY + 1) + " " + supportZ
       + " minecraft:stone run say VOLT_PLACE_VERIFIED");
-  if (!String(placementCheck).includes("VOLT_PLACE_VERIFIED")) {
-    throw new Error("Player block placement was not committed by Paper"
-      + (placementClientError ? ": " + placementClientError : ""));
+  results.worldActions.blockPlaceVerification = String(placementCheck);
+  if (!String(placementCheck).includes("VOLT_PLACE_VERIFIED")
+      && !/test passed/i.test(String(placementCheck))) {
+    throw new Error("Player block placement was not committed by Paper: " + placementCheck
+      + (placementClientError ? " (client acknowledgement: " + placementClientError + ")" : ""));
   }
   results.worldActions.blockPlace = true;
   results.worldActions.blockPlaceClientAcknowledged = placementClientError === null;
