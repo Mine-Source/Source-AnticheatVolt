@@ -296,9 +296,6 @@ public class BlockListeners implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void recordRedstonePowerChange(BlockRedstoneEvent e) {
         Block block = e.getBlock();
-        Bukkit.getLogger().info("[SourceAnticheatVolt] BlockRedstoneEvent "
-                + block.getType() + " at " + block.getX() + "," + block.getY() + "," + block.getZ()
-                + " current=" + e.getOldCurrent() + "->" + e.getNewCurrent());
         org.bukkit.block.data.BlockData before = block.getBlockData();
         org.bukkit.block.data.BlockData after = before.clone();
         if (after instanceof RedstoneWire wire) {
@@ -419,9 +416,6 @@ public class BlockListeners implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void recordPistonRetract(BlockPistonRetractEvent e) {
-        Bukkit.getLogger().info("[SourceAnticheatVolt] Bukkit piston retract event at "
-                + e.getBlock().getWorld().getName() + " " + e.getBlock().getX() + ","
-                + e.getBlock().getY() + "," + e.getBlock().getZ());
         Block piston = e.getBlock();
         BlockKey pistonKey = new BlockKey(piston.getWorld().getName(),
                 piston.getX(), piston.getY(), piston.getZ());
@@ -497,8 +491,6 @@ public class BlockListeners implements Listener {
         org.bukkit.World world = piston.getWorld();
         int x = piston.getX(), y = piston.getY(), z = piston.getZ();
         BlockKey key = new BlockKey(world.getName(), x, y, z);
-        Bukkit.getLogger().info("[SourceAnticheatVolt] Piston retract watch requested at "
-                + world.getName() + " " + x + "," + y + "," + z + " facing=" + facing);
         com.sourcevolt.anticheatvolt.universal.Adapter adapter =
                 com.sourcevolt.anticheatvolt.universal.Adapter.getAdapter();
         if (adapter == null || adapter.getScheduler() == null) return;
@@ -524,8 +516,6 @@ public class BlockListeners implements Listener {
             }
             return;
         }
-        Bukkit.getLogger().info("[SourceAnticheatVolt] Piston retract baseline captured at "
-                + world.getName() + " " + x + "," + y + "," + z);
         List<BlockSnapshot> baseline = new ArrayList<>(13);
         boolean movementInProgress = false;
         for (int distance = 0; distance <= 12; distance++) {
@@ -588,9 +578,6 @@ public class BlockListeners implements Listener {
                             after.getMaterial().name(), snapshot.data.getAsString(), after.getAsString());
                 }
                 if (!movementInProgress) {
-                    Bukkit.getLogger().info("[SourceAnticheatVolt] Piston retract committed at "
-                            + tracked.world.getName() + " " + tracked.x + "," + tracked.y + "," + tracked.z
-                            + " diffCount=" + changes.size());
                     recordNearbyBlockChanges(changes.values());
                     trackedPistons.remove(key);
                     return;
