@@ -162,6 +162,7 @@ public class NettyEncoderHandler extends ChannelOutboundHandlerAdapter {
 	private void onInspectionDrainCancelled() {
 		discardQueuedInspections();
 		drainScheduled.set(false);
+		if (!inspectionQueue.isEmpty() && !np.isDisconnecting()) scheduleInspectionDrain();
 	}
 
 	private void discardQueuedInspections() {
