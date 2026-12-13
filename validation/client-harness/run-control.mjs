@@ -77,9 +77,10 @@ try {
   }
   let floorBlock = null;
   let airBlock = null;
+  const Vec3 = padBuilder.entity.position.constructor;
   for (let attempt = 0; attempt < 20; attempt++) {
-    floorBlock = padBuilder.blockAt(new (await import("vec3")).Vec3(0, 63, 0));
-    airBlock = padBuilder.blockAt(new (await import("vec3")).Vec3(0, 64, 0));
+    floorBlock = padBuilder.blockAt(new Vec3(0, 63, 0));
+    airBlock = padBuilder.blockAt(new Vec3(0, 64, 0));
     if (floorBlock?.name === "stone" && airBlock?.name === "air") break;
     await sleep(100);
   }
