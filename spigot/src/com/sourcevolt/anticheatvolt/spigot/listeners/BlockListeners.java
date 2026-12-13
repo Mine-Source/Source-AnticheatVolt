@@ -290,6 +290,22 @@ public class BlockListeners implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void recordPistonExtend(BlockPistonExtendEvent e) {
         Map<BlockKey, PendingBlockChange> changes = new LinkedHashMap<>();
+        Block piston = e.getBlock();
+        org.bukkit.block.data.BlockData pistonBefore = piston.getBlockData();
+        org.bukkit.block.data.BlockData pistonAfter = pistonBefore.clone();
+        if (pistonAfter instanceof org.bukkit.block.data.type.Piston pistonData) {
+            pistonData.setExtended(true);
+            mergeChange(changes, piston, piston.getType().name(), piston.getType().name(),
+                    pistonBefore.getAsString(), pistonAfter.getAsString());
+        }
+        Block head = piston.getRelative(e.getDirection());
+        org.bukkit.block.data.BlockData headAfter = Bukkit.createBlockData(org.bukkit.Material.PISTON_HEAD);
+        if (headAfter instanceof org.bukkit.block.data.Directional directional) {
+            directional.setFacing(e.getDirection());
+        }
+        mergeChange(changes, head, head.getType().name(), org.bukkit.Material.PISTON_HEAD.name(),
+                head.getBlockData().getAsString(), headAfter.getAsString());
+
         List<Block> moved = new ArrayList<>(e.getBlocks());
         moved.sort(Comparator.<Block>comparingDouble(
                 block -> block.getLocation().distanceSquared(e.getBlock().getLocation())).reversed());
@@ -307,6 +323,18 @@ public class BlockListeners implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void recordPistonRetract(BlockPistonRetractEvent e) {
         Map<BlockKey, PendingBlockChange> changes = new LinkedHashMap<>();
+        Block piston = e.getBlock();
+        org.bukkit.block.data.BlockData pistonBefore = piston.getBlockData();
+        org.bukkit.block.data.BlockData pistonAfter = pistonBefore.clone();
+        if (pistonAfter instanceof org.bukkit.block.data.type.Piston pistonData) {
+            pistonData.setExtended(false);
+            mergeChange(changes, piston, piston.getType().name(), piston.getType().name(),
+                    pistonBefore.getAsString(), pistonAfter.getAsString());
+        }
+        Block head = piston.getRelative(e.getDirection());
+        mergeChange(changes, head, head.getType().name(), "AIR",
+                head.getBlockData().getAsString(), "minecraft:air");
+
         List<Block> moved = new ArrayList<>(e.getBlocks());
         moved.sort(Comparator.<Block>comparingDouble(
                 block -> block.getLocation().distanceSquared(e.getBlock().getLocation())));
