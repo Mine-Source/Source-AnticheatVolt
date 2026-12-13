@@ -157,26 +157,9 @@ jobs:
           fi
 
           # Exercise the ephemeral server with labelled, scripted protocol clients.
-          npm --prefix ../validation/client-harness test &
-          harness_pid=$!
-          marker="../validation/client-harness/load-stage-20-active"
-          fuzz_started=false
-          for attempt in $(seq 1 180); do
-            if [ -f "$marker" ]; then
-              npm --prefix ../validation/client-harness run fuzz &
-              fuzz_pid=$!
-              fuzz_started=true
-              break
-            fi
-            if ! kill -0 "$harness_pid" 2>/dev/null; then break; fi
-            sleep 1
-          done
-          if [ "$fuzz_started" = false ]; then
-            npm --prefix ../validation/client-harness run fuzz &
-            fuzz_pid=$!
-          fi
-          wait "$harness_pid"
-          wait "$fuzz_pid"
+          npm --prefix ../validation/client-harness test
+          # Only fuzz a live server after the scripted gameplay lane passes.
+          npm --prefix ../validation/client-harness run fuzz
           if grep -q 'Disabling SourceAnticheatVolt' server.log; then
             echo "SourceAnticheatVolt disabled after malformed packet fuzzing."
             exit 1
@@ -386,26 +369,10 @@ jobs:
             done
           ) &
           metrics_pid=$!
-          npm --prefix validation/client-harness run test &
-          harness_pid=$!
-          marker="validation/client-harness/load-stage-20-active"
-          fuzz_started=false
-          for attempt in $(seq 1 180); do
-            if [ -f "$marker" ]; then
-              npm --prefix validation/client-harness run fuzz &
-              fuzz_pid=$!
-              fuzz_started=true
-              break
-            fi
-            if ! kill -0 "$harness_pid" 2>/dev/null; then break; fi
-            sleep 1
-          done
-          if [ "$fuzz_started" = false ]; then
-            npm --prefix validation/client-harness run fuzz &
-            fuzz_pid=$!
-          fi
-          wait "$harness_pid"
-          wait "$fuzz_pid"
+          npm --prefix validation/client-harness run test
+          # Keep packet fuzzing after the gameplay run so a failed fixture
+          # cannot shut down Paper underneath a second background process.
+          npm --prefix validation/client-harness run fuzz
           kill -0 "$paper_pid"
           kill -0 "$proxy_pid"
 
@@ -522,26 +489,8 @@ jobs:
           done
           cat server.log
           test "$ready" = true
-          npm --prefix ../validation/client-harness run control &
-          harness_pid=$!
-          marker="../validation/client-harness/load-stage-20-active"
-          fuzz_started=false
-          for attempt in $(seq 1 180); do
-            if [ -f "$marker" ]; then
-              npm --prefix ../validation/client-harness run fuzz &
-              fuzz_pid=$!
-              fuzz_started=true
-              break
-            fi
-            if ! kill -0 "$harness_pid" 2>/dev/null; then break; fi
-            sleep 1
-          done
-          if [ "$fuzz_started" = false ]; then
-            npm --prefix ../validation/client-harness run fuzz &
-            fuzz_pid=$!
-          fi
-          wait "$harness_pid"
-          wait "$fuzz_pid"
+          npm --prefix ../validation/client-harness run control
+          npm --prefix ../validation/client-harness run fuzz
           kill -0 "$server_pid"
 
       - name: Upload plugin-disabled control evidence
