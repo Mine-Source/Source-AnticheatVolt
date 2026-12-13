@@ -1102,6 +1102,11 @@ try {
   adversarial = await connect("VoltModifiedBot", "adversarial");
   results.clients.push(adversarial.record);
 
+  // Put the adversarial client above the known test pad. This isolates the
+  // movement detector from natural-spawn falling and gives Paper a stable,
+  // loaded collision fixture before the synthetic speed trace begins.
+  await sendServerCommand("tp VoltModifiedBot 0.5 65.5 0.5");
+  await sleep(500);
   // Send sustained above-vanilla horizontal movement through the real
   // protocol client. Keep each individual step below Paper's own gross
   // moved-too-quickly rejection so SourceVolt, not vanilla Paper, is tested.
