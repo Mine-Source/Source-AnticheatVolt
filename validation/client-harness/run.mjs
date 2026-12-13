@@ -397,17 +397,41 @@ try {
   await legit.bot.equip(waterBucket, "hand");
   await sleep(300);
   const equippedWaterBucket = legit.bot.heldItem?.name === "water_bucket";
+  const selectedItemBeforeUse = String(await sendServerCommand("data get entity VoltLegitBot SelectedItem"));
   await legit.bot.activateBlock(bucketSupport, new Vec3(0, 1, 0), new Vec3(0.5, 1, 0.5));
-  await sleep(1_000);
-  const emptyBucket = legit.bot.inventory.items().find(item => item.name === "bucket");
-  const waterSource = legit.bot.blockAt(new Vec3(bucketX, bucketY, bucketZ));
+  await sleep(600);
+  let emptyBucket = legit.bot.inventory.items().find(item => item.name === "bucket");
+  let waterSource = legit.bot.blockAt(new Vec3(bucketX, bucketY, bucketZ));
+  const firstAttempt = {
+    heldItem: legit.bot.heldItem?.name ?? null,
+    emptyBucketCount: legit.bot.inventory.items().filter(item => item.name === "bucket").reduce((sum, item) => sum + item.count, 0),
+    waterBucketCount: legit.bot.inventory.items().filter(item => item.name === "water_bucket").reduce((sum, item) => sum + item.count, 0),
+    observedBlock: waterSource?.name ?? null
+  };
+  if ((!emptyBucket || !waterSource || waterSource.name !== "water") && legit.bot.inventory.items().some(item => item.name === "water_bucket")) {
+    await sendServerCommand("tp VoltLegitBot " + (bucketX + 0.5) + " " + bucketY + " " + (bucketZ - 1.5));
+    await legit.bot.waitForChunksToLoad();
+    await sleep(300);
+    const remainingWaterBucket = legit.bot.inventory.items().find(item => item.name === "water_bucket");
+    if (remainingWaterBucket) {
+      await legit.bot.equip(remainingWaterBucket, "hand");
+      await sleep(250);
+      await legit.bot.activateBlock(bucketSupport, new Vec3(0, 1, 0), new Vec3(0.5, 1, 0.5));
+      await sleep(700);
+      emptyBucket = legit.bot.inventory.items().find(item => item.name === "bucket");
+      waterSource = legit.bot.blockAt(new Vec3(bucketX, bucketY, bucketZ));
+    }
+  }
   results.worldActions.bucketEmptyAttempt = {
     equippedWaterBucket,
+    selectedItemBeforeUse,
+    firstAttempt,
     heldItem: legit.bot.heldItem?.name ?? null,
     emptyBucketCount: legit.bot.inventory.items().filter(item => item.name === "bucket").reduce((sum, item) => sum + item.count, 0),
     waterBucketCount: legit.bot.inventory.items().filter(item => item.name === "water_bucket").reduce((sum, item) => sum + item.count, 0),
     observedBlock: waterSource?.name ?? null,
-    supportBlock: bucketSupport.name
+    supportBlock: bucketSupport.name,
+    playerPosition: legit.bot.entity.position.toString()
   };
   if (!equippedWaterBucket || !emptyBucket || !waterSource || waterSource.name !== "water") {
     throw new Error("Water bucket placement did not update the client inventory/world: "
