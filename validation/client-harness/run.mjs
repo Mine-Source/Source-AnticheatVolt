@@ -309,6 +309,42 @@ try {
   results.worldActions.blockPlace = true;
   results.worldActions.blockPlaceClientAcknowledged = placementClientError === null;
 
+  // Exercise actual player bucket empty/fill events, not only server-side fluid commands.
+  const bucketX = base.x + 2;
+  const bucketY = base.y;
+  const bucketZ = base.z + 1;
+  const bucketSupport = legit.bot.blockAt(new Vec3(bucketX, bucketY - 1, bucketZ));
+  if (!bucketSupport || bucketSupport.name !== "stone") throw new Error("Bucket fixture has no solid support");
+  await sendServerCommand("give VoltLegitBot minecraft:water_bucket 1");
+  await sleep(300);
+  const waterBucket = legit.bot.inventory.items().find(item => item.name === "water_bucket");
+  if (!waterBucket) throw new Error("Water bucket was not delivered to the scripted player");
+  await legit.bot.equip(waterBucket, "hand");
+  await legit.bot.activateBlock(bucketSupport);
+  await sleep(500);
+  const emptyBucketCheck = await sendServerCommand(
+    "execute if block " + bucketX + " " + bucketY + " " + bucketZ
+      + " minecraft:water run say VOLT_BUCKET_EMPTY_VERIFIED");
+  if (!String(emptyBucketCheck).includes("VOLT_BUCKET_EMPTY_VERIFIED")) {
+    throw new Error("Player bucket-empty interaction did not place water: " + emptyBucketCheck);
+  }
+  const emptyBucket = legit.bot.inventory.items().find(item => item.name === "bucket");
+  const waterSource = legit.bot.blockAt(new Vec3(bucketX, bucketY, bucketZ));
+  if (!emptyBucket || !waterSource || waterSource.name !== "water") {
+    throw new Error("Water bucket placement did not update the client inventory/world");
+  }
+  await legit.bot.equip(emptyBucket, "hand");
+  await legit.bot.activateBlock(waterSource);
+  await sleep(500);
+  const fillBucketCheck = await sendServerCommand(
+    "execute if block " + bucketX + " " + bucketY + " " + bucketZ
+      + " minecraft:air run say VOLT_BUCKET_FILL_VERIFIED");
+  if (!String(fillBucketCheck).includes("VOLT_BUCKET_FILL_VERIFIED")) {
+    throw new Error("Player bucket-fill interaction did not remove the source: " + fillBucketCheck);
+  }
+  results.worldActions.bucketEmpty = true;
+  results.worldActions.bucketFill = true;
+
   // Trigger a server-side piston mutation, which must be observed as a
   // multi-coordinate indirect world change rather than a player placement.
   const pistonX = base.x + 4;
