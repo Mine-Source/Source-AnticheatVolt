@@ -276,9 +276,16 @@ public class Fly extends Cheat implements Listeners {
 			// Corroborate the client's airborne flag with Paper's authoritative
 			// collision state. Teleports and invincibility windows can otherwise
 			// repeat a stale Y coordinate and accumulate a false Fly violation.
-			boolean hasSolidSupportBelow = p.getLocation().clone().sub(0, 0.05, 0).getBlock().getType().isSolid();
+			double theoreticalVelocityLength = p.getTheoricVelocity().length();
+			boolean airborneYCandidate = flying.hasLocation() && !flying.isGround && !p.isOnGround()
+					&& !np.isTeleporting && np.invincibilityTicks <= 0
+					&& data.lastY == flying.y && theoreticalVelocityLength < 0.1;
+			// Avoid a world/block lookup on ordinary movement packets; inspect
+			// support only when every cheaper signal already matches the pattern.
+			boolean hasSolidSupportBelow = airborneYCandidate
+					&& p.getLocation().clone().sub(0, 0.05, 0).getBlock().getType().isSolid();
 			if (shouldAccumulateAirborneY(flying.hasLocation(), flying.isGround, p.isOnGround(), np.isTeleporting,
-					np.invincibilityTicks, data.lastY, flying.y, p.getTheoricVelocity().length(), hasSolidSupportBelow)) {
+					np.invincibilityTicks, data.lastY, flying.y, theoreticalVelocityLength, hasSolidSupportBelow)) {
 				if (++data.notMovingY > 2) {
 					SourceAnticheatVolt.alertMod(ReportType.WARNING, p, this, parseInPorcent(90 + data.notMovingY), "not-moving-y",
 							"Last Y: " + data.lastY + ", threshold: " + data.notMovingY, null, data.notMovingY);
