@@ -406,10 +406,16 @@ public class BlockListeners implements Listener {
     public void recordPistonRetract(BlockPistonRetractEvent e) {
         Map<BlockKey, PendingBlockChange> changes = new LinkedHashMap<>();
         Block piston = e.getBlock();
-        org.bukkit.block.data.BlockData pistonBefore = piston.getBlockData();
-        org.bukkit.block.data.BlockData pistonAfter = pistonBefore.clone();
-        if (pistonAfter instanceof org.bukkit.block.data.type.Piston pistonData) {
-            pistonData.setExtended(false);
+        org.bukkit.block.data.BlockData pistonAfter = piston.getBlockData().clone();
+        if (pistonAfter instanceof org.bukkit.block.data.type.Piston pistonAfterData) {
+            // At MONITOR, implementations may already expose the post-retraction
+            // block data. The event itself proves the piston was extended before
+            // this transition, so reconstruct that before-state explicitly.
+            org.bukkit.block.data.BlockData pistonBefore = pistonAfter.clone();
+            org.bukkit.block.data.type.Piston pistonBeforeData =
+                    (org.bukkit.block.data.type.Piston) pistonBefore;
+            pistonBeforeData.setExtended(true);
+            pistonAfterData.setExtended(false);
             mergeChange(changes, piston, piston.getType().name(), piston.getType().name(),
                     pistonBefore.getAsString(), pistonAfter.getAsString());
         }
