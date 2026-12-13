@@ -775,10 +775,13 @@ try {
     "minecraft:stone", "minecraft:stone");
 
   // Exercise sponge absorption and its multi-coordinate world mutations.
-  const spongeWaterX = base.x + 6;
-  const spongeWaterY = base.y;
-  const spongeWaterZ = base.z - 4;
-  const spongeX = spongeWaterX + 1;
+  // Reuse the exact support/target geometry that already passed the
+  // legitimate stone-place interaction above. This isolates sponge-item
+  // behavior from reach, collision, and ray-tracing differences.
+  const spongeX = supportX;
+  const spongeWaterX = spongeX - 1;
+  const spongeWaterY = supportY + 1;
+  const spongeWaterZ = supportZ;
   // Rebuild this fixture explicitly instead of relying on the shared pad:
   // the prior world-action cases may have changed neighboring blocks.
   await sendServerCommand("gamemode survival VoltLegitBot");
@@ -799,7 +802,7 @@ try {
   // Stand in the adjacent Z cell, not two cells away, while keeping the
   // target sponge cell outside the player bounding box.
   await sendServerCommand("setblock " + spongeX + " " + spongeWaterY + " " + spongeWaterZ + " minecraft:air");
-  await sendServerCommand("tp VoltLegitBot " + (spongeX + 0.5) + " " + spongeWaterY + " " + (spongeWaterZ + 1.5));
+  await sendServerCommand("tp VoltLegitBot " + (spongeX + 1.5) + " " + spongeWaterY + " " + (spongeWaterZ + 0.5));
   await sleep(500);
   await legit.bot.waitForChunksToLoad();
   // RCON teleports can leave a short-lived local velocity in the synthetic
