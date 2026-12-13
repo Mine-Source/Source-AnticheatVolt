@@ -86,8 +86,13 @@ async function fuzzClient(index, bot) {
     if (!socket || socket.destroyed) throw new Error("Mineflayer raw socket is unavailable");
     socket.write(frame);
     record.sent = true;
+    // Keep every fuzzed socket alive for the same observation window so the
+    // malformed frames reach the server concurrently before clients close.
+    await new Promise(resolve => setTimeout(resolve, 500));
   } catch (error) {
     record.error = String(error?.stack ?? error);
+  } finally {
+    try { bot.quit("fuzz sample complete"); } catch {}
   }
   results.clients.push(record);
 }
