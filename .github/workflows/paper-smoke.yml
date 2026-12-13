@@ -336,6 +336,14 @@ jobs:
           rcon.ip=127.0.0.1
           rcon.password=volt-ci-only
           EOF
+          # CI-only: let SourceAnticheatVolt inspect synthetic movement
+          # packets instead of Paper's independent movement guard rejecting
+          # the test client first. Production server defaults are untouched.
+          cat > paper-runtime/spigot.yml <<'EOF'
+          settings:
+            moved-too-quickly-multiplier: 1000000.0
+            moved-wrongly-threshold: 1000.0
+          EOF
           cat > paper-runtime/config/paper-global.yml <<EOF
           proxies:
             velocity:
