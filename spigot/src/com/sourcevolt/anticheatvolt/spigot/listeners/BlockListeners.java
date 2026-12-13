@@ -34,6 +34,7 @@ import org.bukkit.event.block.LeavesDecayEvent;
 import org.bukkit.event.block.SpongeAbsorbEvent;
 import org.bukkit.event.block.BlockMultiPlaceEvent;
 import org.bukkit.event.block.BlockFromToEvent;
+import org.bukkit.event.block.BlockPhysicsEvent;
 import org.bukkit.event.block.BlockPistonExtendEvent;
 import org.bukkit.event.block.BlockPistonRetractEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
@@ -460,6 +461,49 @@ public class BlockListeners implements Listener {
                     beforeState, afterState);
         }, 1);
     }
+
+    /**
+     * Physics notifications are the fallback for piston state changes initiated
+     * by redstone updates. Snapshot the piston and its push line before physics
+     * commits, then journal every coordinate that actually changed.
+     */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void recordPistonPhysics(BlockPhysicsEvent e) {
+        Block piston = e.getBlock();
+        org.bukkit.block.data.BlockData data = piston.getBlockData();
+        if (!(data instanceof org.bukkit.block.data.type.Piston pistonData)
+                || !pistonData.isExtended()) return;
+        recordPistonLineAfterOneTick(piston, pistonData.getFacing());
+    }
+
+    private void recordPistonLineAfterOneTick(Block piston, org.bukkit.block.BlockFace facing) {
+        if (piston == null || piston.getWorld() == null) return;
+        org.bukkit.World world = piston.getWorld();
+        int baseX = piston.getX(), baseY = piston.getY(), baseZ = piston.getZ();
+        List<BlockSnapshot> before = new ArrayList<>(13);
+        for (int distance = 0; distance <= 12; distance++) {
+            Block block = world.getBlockAt(baseX, baseY, baseZ).getRelative(facing, distance);
+            before.add(new BlockSnapshot(block.getX(), block.getY(), block.getZ(),
+                    block.getBlockData().clone()));
+        }
+        com.sourcevolt.anticheatvolt.universal.Adapter adapter =
+                com.sourcevolt.anticheatvolt.universal.Adapter.getAdapter();
+        if (adapter == null || adapter.getScheduler() == null) return;
+        adapter.getScheduler().runDelayed(() -> {
+            if (!world.isChunkLoaded(baseX >> 4, baseZ >> 4)) return;
+            for (BlockSnapshot snapshot : before) {
+                Block committed = world.getBlockAt(snapshot.x, snapshot.y, snapshot.z);
+                org.bukkit.block.data.BlockData after = committed.getBlockData();
+                String beforeState = snapshot.data.getAsString();
+                String afterState = after.getAsString();
+                if (beforeState.equals(afterState)) continue;
+                recordNearbyBlockChange(committed, snapshot.data.getMaterial().name(),
+                        after.getMaterial().name(), beforeState, afterState);
+            }
+        }, 1);
+    }
+
+    private record BlockSnapshot(int x, int y, int z, org.bukkit.block.data.BlockData data) {}
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void recordFluidFlow(BlockFromToEvent e) {
