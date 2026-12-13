@@ -7,24 +7,24 @@ export function parseTps(value) {
 
 export function parseMspt(value) {
   const clean = String(value ?? "").replace(/§./g, "");
-  // Paper 1.21.x prefixes its first numeric triplet with a glyph after the
-  // label colon; match the first numeric sequence instead of anchoring to ':'.
+  // Paper 1.21.x tick-time output is avg/min/max and includes a glyph before
+  // the values. Do not mislabel its minimum as p95.
   const four = clean.match(/([0-9]+(?:\\.[0-9]+)?)\\s*\\/\\s*([0-9]+(?:\\.[0-9]+)?)\\s*\\/\\s*([0-9]+(?:\\.[0-9]+)?)\\s*\\/\\s*([0-9]+(?:\\.[0-9]+)?)/);
   if (four) {
     return {
+      avg: null,
       min: Number(four[1]),
       median: Number(four[2]),
       p95: Number(four[3]),
       max: Number(four[4])
     };
   }
-  // Older Paper versions exposed only three values; treat the middle value as
-  // the best available tail-latency proxy and preserve the raw source in CI.
-  const legacy = clean.match(/([0-9]+(?:\\.[0-9]+)?)\\s*\\/\\s*([0-9]+(?:\\.[0-9]+)?)\\s*\\/\\s*([0-9]+(?:\\.[0-9]+)?)/);
-  return legacy ? {
-    min: Number(legacy[1]),
+  const three = clean.match(/([0-9]+(?:\\.[0-9]+)?)\\s*\\/\\s*([0-9]+(?:\\.[0-9]+)?)\\s*\\/\\s*([0-9]+(?:\\.[0-9]+)?)/);
+  return three ? {
+    avg: Number(three[1]),
+    min: Number(three[2]),
     median: null,
-    p95: Number(legacy[2]),
-    max: Number(legacy[3])
+    p95: null,
+    max: Number(three[3])
   } : null;
 }
