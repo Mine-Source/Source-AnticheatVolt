@@ -480,6 +480,10 @@ try {
     throw new Error("Sponge absorption fixture did not complete");
   }
   results.worldActions.spongeAbsorption = true;
+  await queryWorldJournal(legit, "sponge-water-absorbed", spongeWaterX, spongeWaterY, spongeWaterZ,
+    "minecraft:air", "minecraft:air");
+  await queryWorldJournal(legit, "sponge-wet-state", spongeWaterX + 1, spongeWaterY, spongeWaterZ,
+    "minecraft:wet_sponge", "minecraft:wet_sponge");
 
   // Exercise falling-block entity conversion and EntityChangeBlockEvent.
   const fallingX = base.x + 6;
@@ -493,6 +497,8 @@ try {
       + (landedSand?.name ?? "missing"));
   }
   results.worldActions.fallingBlock = true;
+  await queryWorldJournal(legit, "falling-block-landed", fallingX, base.y, fallingZ,
+    "minecraft:sand", "minecraft:sand");
 
   // Exercise redstone wire power propagation and its indirect BlockRedstoneEvent.
   const redstoneX = base.x + 4;
@@ -507,6 +513,8 @@ try {
     throw new Error("Redstone fixture did not become powered; observed power=" + wirePower);
   }
   results.worldActions.redstonePower = true;
+  await queryWorldJournal(legit, "redstone-wire-powered", redstoneX, redstoneY, redstoneZ,
+    "minecraft:redstone_wire", "power=");
 
   // Exercise fluid spread and the server-side BlockFromToEvent.
   const waterX = base.x + 6;
@@ -520,6 +528,8 @@ try {
       + (flowedWater?.name ?? "missing"));
   }
   results.worldActions.fluidFlow = true;
+  await queryWorldJournal(legit, "fluid-flow-destination", waterX + 1, waterY, waterZ,
+    "minecraft:water", "minecraft:water");
 
   // Trigger a bounded TNT explosion on the disposable pad to cover indirect
   // multi-block destruction. The player remains outside the blast radius.
@@ -535,6 +545,8 @@ try {
       + (explodedBlock?.name ?? "missing"));
   }
   results.worldActions.explosion = true;
+  await queryWorldJournal(legit, "explosion-destroyed-block", blastX, blastY, blastZ,
+    "minecraft:air", "minecraft:air");
 
   // Exercise tracked non-player entity spawn, teleport and removal lifecycle.
   const entityX = base.x + 2;
