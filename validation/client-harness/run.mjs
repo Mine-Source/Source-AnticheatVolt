@@ -95,11 +95,8 @@ async function exportMovementTrace(client, requireSamples = false) {
     if (requireSamples) throw new Error("Legitimate client disconnected before movement trace export");
     return;
   }
-  try { client.bot.chat("/volt debug movement export"); } catch (error) {
-    client.record.error = String(error?.message ?? error);
-  }
-  await sleep(750);
-  const message = client.record.messages.find(value => value.includes("Movement trace exported"));
+  const output = String(await sendServerCommand("volt debug movement " + client.record.username + " export"));
+  const message = output.split(/\r?\n/).find(value => value.includes("Movement trace exported")) ?? null;
   const sampleMatch = message?.match(/\((\d+) samples\)/);
   const sampleCount = sampleMatch ? Number(sampleMatch[1]) : 0;
   results.movementTraceExports.push({
@@ -107,10 +104,11 @@ async function exportMovementTrace(client, requireSamples = false) {
     exported: Boolean(message),
     disconnected: Boolean(client.record.disconnectReason),
     sampleCount,
-    message: message ?? client.record.disconnectReason ?? null
+    message: message ?? output,
+    consoleOutput: output
   });
-  if ((!message || (requireSamples && sampleCount === 0)) && requireSamples) {
-    throw new Error("Movement trace export did not contain usable samples for " + client.record.username);
+  if (!message || (requireSamples && sampleCount === 0)) {
+    throw new Error("Movement trace export did not contain usable samples for " + client.record.username + ": " + output);
   }
 }
 
@@ -147,14 +145,11 @@ async function queryEntityJournal(client, label, entityId, expectedRemoved, expe
 }
 
 async function captureViolationReview(client) {
-  const firstMessage = client.record.messages.length;
+  let output = "";
   if (!client.record.disconnectReason) {
-    try { client.bot.chat("/volt debug violations"); } catch (error) {
-      client.record.error = String(error?.message ?? error);
-    }
-    await sleep(750);
+    output = String(await sendServerCommand("volt debug violations " + client.record.username));
   }
-  const messages = client.record.messages.slice(firstMessage);
+  const messages = output.split(/\r?\n/).filter(Boolean);
   const violationLines = messages.filter(message => /\bVL\s+[0-9]/.test(message));
   const violationCount = violationLines.reduce((total, message) => {
     const match = message.match(/\bevidence\s+(\d+)/i);
@@ -167,7 +162,8 @@ async function captureViolationReview(client) {
     violationLines,
     hasEvidence: violationCount > 0,
     noRetainedEvidence: messages.some(message => message.includes("No retained evidence")),
-    messages
+    messages,
+    consoleOutput: output
   });
 }
 
