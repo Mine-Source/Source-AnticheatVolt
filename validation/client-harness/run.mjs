@@ -82,7 +82,20 @@ async function sendServerCommand(command) {
 }
 
 async function exportMovementTrace(client, requireSamples = false) {
-  client.bot.chat("/volt debug movement export");
+  if (client.record.disconnectReason) {
+    results.movementTraceExports.push({
+      username: client.record.username,
+      exported: false,
+      disconnected: true,
+      sampleCount: 0,
+      message: client.record.disconnectReason
+    });
+    if (requireSamples) throw new Error("Legitimate client disconnected before movement trace export");
+    return;
+  }
+  try { client.bot.chat("/volt debug movement export"); } catch (error) {
+    client.record.error = String(error?.message ?? error);
+  }
   await sleep(750);
   const message = client.record.messages.find(value => value.includes("Movement trace exported"));
   const sampleMatch = message?.match(/\((\d+) samples\)/);
@@ -90,18 +103,23 @@ async function exportMovementTrace(client, requireSamples = false) {
   results.movementTraceExports.push({
     username: client.record.username,
     exported: Boolean(message),
+    disconnected: Boolean(client.record.disconnectReason),
     sampleCount,
-    message: message ?? null
+    message: message ?? client.record.disconnectReason ?? null
   });
-  if (!message || (requireSamples && sampleCount === 0)) {
+  if ((!message || (requireSamples && sampleCount === 0)) && requireSamples) {
     throw new Error("Movement trace export did not contain usable samples for " + client.record.username);
   }
 }
 
 async function captureViolationReview(client) {
   const firstMessage = client.record.messages.length;
-  client.bot.chat("/volt debug violations");
-  await sleep(750);
+  if (!client.record.disconnectReason) {
+    try { client.bot.chat("/volt debug violations"); } catch (error) {
+      client.record.error = String(error?.message ?? error);
+    }
+    await sleep(750);
+  }
   const messages = client.record.messages.slice(firstMessage);
   const violationLines = messages.filter(message => /\bVL\s+[0-9]/.test(message));
   const violationCount = violationLines.reduce((total, message) => {
