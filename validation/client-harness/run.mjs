@@ -779,9 +779,16 @@ try {
   const spongeWaterY = base.y;
   const spongeWaterZ = base.z - 4;
   const spongeX = spongeWaterX + 1;
+  // Rebuild this fixture explicitly instead of relying on the shared pad:
+  // the prior world-action cases may have changed neighboring blocks.
+  await sendServerCommand("gamemode survival VoltLegitBot");
+  await sendServerCommand("setblock " + spongeX + " " + (spongeWaterY - 1) + " " + spongeWaterZ + " minecraft:stone");
+  await sendServerCommand("setblock " + spongeX + " " + spongeWaterY + " " + spongeWaterZ + " minecraft:air");
+  await sendServerCommand("fill " + spongeX + " " + (spongeWaterY + 1) + " " + spongeWaterZ
+    + " " + spongeX + " " + (spongeWaterY + 3) + " " + spongeWaterZ + " minecraft:air");
   const spongeSupport = legit.bot.blockAt(new Vec3(spongeX, spongeWaterY - 1, spongeWaterZ));
   if (!spongeSupport || spongeSupport.name !== "stone") {
-    throw new Error("Sponge fixture support was not available: " + (spongeSupport?.name ?? "missing"));
+    throw new Error("Sponge fixture support was not available after reset: " + (spongeSupport?.name ?? "missing"));
   }
   // Place the sponge on a dry target first. Placing it directly into water
   // can turn it wet in the same server tick, racing Mineflayer's blockUpdate
@@ -793,15 +800,36 @@ try {
   // target sponge cell outside the player bounding box.
   await sendServerCommand("setblock " + spongeX + " " + spongeWaterY + " " + spongeWaterZ + " minecraft:air");
   await sendServerCommand("tp VoltLegitBot " + (spongeX + 0.5) + " " + spongeWaterY + " " + (spongeWaterZ + 1.5));
-  await sleep(250);
+  await sleep(500);
   await legit.bot.waitForChunksToLoad();
+  // RCON teleports can leave a short-lived local velocity in the synthetic
+  // client. Stop all controls and allow the authoritative position to settle
+  // before attempting the interaction.
+  legit.bot.clearControlStates();
+  await sleep(500);
   const spongeItem = legit.bot.inventory.items().find(item => item.name === "sponge");
   if (!spongeItem) throw new Error("Could not equip sponge for the real player-place fixture");
   await legit.bot.equip(spongeItem, "hand");
-  // Match the known-good stone placement path: explicitly face the support
-  // block before sending the vanilla use-on-block interaction.
-  await legit.bot.lookAt(new Vec3(spongeX + 0.5, spongeWaterY, spongeWaterZ + 0.5), true);
   await sleep(150);
+  if (legit.bot.heldItem?.name !== "sponge") {
+    throw new Error("Sponge was not selected in the player's active hand: "
+      + (legit.bot.heldItem?.name ?? "empty"));
+  }
+  const spongePreflight = {
+    playerPosition: legit.bot.entity.position.toString(),
+    heldItem: legit.bot.heldItem.name,
+    support: legit.bot.blockAt(new Vec3(spongeX, spongeWaterY - 1, spongeWaterZ))?.name ?? null,
+    target: legit.bot.blockAt(new Vec3(spongeX, spongeWaterY, spongeWaterZ))?.name ?? null,
+    selectedItem: String(await sendServerCommand("data get entity VoltLegitBot SelectedItem"))
+  };
+  results.worldActions.spongePlacementPreflight = spongePreflight;
+  if (spongePreflight.support !== "stone" || spongePreflight.target !== "air") {
+    throw new Error("Sponge fixture preflight failed: " + JSON.stringify(spongePreflight));
+  }
+  // Aim at the center of the support's top face (the actual click surface),
+  // not the center of the air cell above it.
+  await legit.bot.lookAt(new Vec3(spongeX + 0.5, spongeWaterY, spongeWaterZ + 0.5), true);
+  await sleep(250);
   let spongePlacementError = null;
   try {
     await withTimeout(legit.bot.placeBlock(spongeSupport, new Vec3(0, 1, 0)), 10_000,
