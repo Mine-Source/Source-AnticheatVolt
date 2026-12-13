@@ -296,6 +296,9 @@ public class BlockListeners implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void recordRedstonePowerChange(BlockRedstoneEvent e) {
         Block block = e.getBlock();
+        Bukkit.getLogger().info("[SourceAnticheatVolt] BlockRedstoneEvent "
+                + block.getType() + " at " + block.getX() + "," + block.getY() + "," + block.getZ()
+                + " current=" + e.getOldCurrent() + "->" + e.getNewCurrent());
         org.bukkit.block.data.BlockData before = block.getBlockData();
         org.bukkit.block.data.BlockData after = before.clone();
         if (after instanceof RedstoneWire wire) {
