@@ -298,6 +298,10 @@ try {
       + (pistonMovedBlock?.name ?? "missing") + ", source=" + (pistonSourceBlock?.name ?? "missing"));
   }
   results.worldActions.pistonExtend = true;
+  // Remove the first fixture's power source so it cannot quasi-connect to
+  // the separate sticky-piston regression case through the solid test pad.
+  await sendServerCommand("setblock " + pistonX + " " + pistonY + " " + (pistonZ - 1) + " minecraft:air");
+  await sleep(500);
 
   // Exercise sticky-piston retraction, which reverses a prior multi-block move.
   const stickyX = base.x + 4;
