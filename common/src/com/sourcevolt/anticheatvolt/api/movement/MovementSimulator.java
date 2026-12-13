@@ -56,10 +56,10 @@ public final class MovementSimulator {
                     * (input.sneaking ? config.sneakMultiplier : 1.0D)
                     * (environment.inWater ? config.waterSpeedMultiplier : 1.0D);
             // Ground acceleration is normalized by the current surface friction.
-            // 0.16277136 / (slipperiness * 0.91)^3 yields the vanilla ground
-            // acceleration factor for the player's movement-speed attribute.
+            // Vanilla ground acceleration uses 0.21600002 / friction^3,
+            // where friction is block slipperiness multiplied by 0.91.
             double surfaceDrag = Math.max(0.1D, environment.surfaceFriction * 0.91D);
-            double groundFactor = 0.16277136D / (surfaceDrag * surfaceDrag * surfaceDrag);
+            double groundFactor = 0.21600002D / (surfaceDrag * surfaceDrag * surfaceDrag);
             double acceleration = environment.onGround
                     ? config.groundAcceleration * groundFactor : config.airAcceleration;
             vx += moveX * modifier * acceleration;
