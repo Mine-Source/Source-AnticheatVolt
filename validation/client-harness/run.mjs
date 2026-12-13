@@ -924,6 +924,11 @@ try {
     .filter(review => review.label === "adversarial")
     .reduce((total, review) => total + review.violationCount, 0);
   results.finishedAt = new Date().toISOString();
+  if (results.failures.length) {
+    await writeFile("client-harness-failure.txt", results.failures.join("\\n\\n") + "\\n");
+  } else {
+    await writeFile("client-harness-failure.txt", "No harness failure recorded.\\n");
+  }
   await writeFile("client-harness-results.json", JSON.stringify(results, null, 2) + "\n");
 }
 

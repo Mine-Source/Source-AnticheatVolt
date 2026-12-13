@@ -198,6 +198,7 @@ jobs:
           path: |
             validation/client-harness/client-harness-results.json
             validation/client-harness/packet-fuzz-results.json
+            validation/client-harness/client-harness-failure.txt
             runtime/server.log
             runtime/server-process-metrics.csv
             runtime/plugins/SourceAnticheatVolt/movement-traces/*.csv
