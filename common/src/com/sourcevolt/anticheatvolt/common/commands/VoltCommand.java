@@ -470,6 +470,10 @@ public class VoltCommand implements CommandListeners, TabListeners {
 						+ " | undecodedPackets=" + com.sourcevolt.anticheatvolt.api.packets.nms.channels.netty.NettyEncoderHandler.getUndecodedServerToClientPackets()
 						+ " | decodeFailures=" + com.sourcevolt.anticheatvolt.api.packets.nms.channels.netty.NettyEncoderHandler.getDecodeFailedServerToClientPackets()
 						+ " | largestPacketBytes=" + com.sourcevolt.anticheatvolt.api.packets.nms.channels.netty.NettyEncoderHandler.getLargestServerToClientPacketBytes()
+						+ " | blockChangePackets=" + com.sourcevolt.anticheatvolt.common.server.VoltPacketOutListener.getBlockChangePacketsSeen()
+						+ " | multiBlockChangePackets=" + com.sourcevolt.anticheatvolt.common.server.VoltPacketOutListener.getMultiBlockChangePacketsSeen()
+						+ " | blockStateUpdatesRecorded=" + com.sourcevolt.anticheatvolt.common.server.VoltPacketOutListener.getBlockStateUpdatesRecorded()
+						+ " | lastBlockStateUpdate=" + com.sourcevolt.anticheatvolt.common.server.VoltPacketOutListener.getLastBlockStateUpdate()
 						+ " | Server mutation journal: " + journalSummary);
 				return true;
 			}
