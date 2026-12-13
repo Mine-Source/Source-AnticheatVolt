@@ -114,35 +114,47 @@ async function exportMovementTrace(client, requireSamples = false) {
 }
 
 async function queryWorldJournal(client, label, x, y, z, visibleToken, journalToken) {
-  const output = String(await sendServerCommand("volt debug world " + client.record.username
-    + " " + x + " " + y + " " + z));
-  const visible = output.split(/\r?\n/).find(message => message.includes("Viewer block state")) ?? null;
-  const journal = output.split(/\r?\n/).find(message => message.includes("Server mutation journal")) ?? null;
-  const statePrefix = visible?.split(" | stateId=")[0] ?? null;
-  const viewerState = statePrefix?.split(":").slice(1).join(":").trim() ?? null;
-  const stateIdMatch = visible?.match(/\\| stateId=([^|]+)/);
-  const viewerStateId = stateIdMatch?.[1]?.trim() ?? "UNKNOWN";
-  const viewerSnapshotKnown = Boolean(viewerState && viewerState !== "UNKNOWN" && viewerStateId !== "UNKNOWN");
-  const result = {
-    label, x, y, z, visible, journal, viewerState, viewerStateId, viewerSnapshotKnown,
-    viewerSnapshotMatched: viewerSnapshotKnown
-      ? viewerState.toLowerCase().includes(visibleToken.toLowerCase()) : null,
-    consoleOutput: output
-  };
+  let output = "";
+  let result = null;
+  let visibleMatched = false;
+  let journalMatched = false;
+  // Packet delivery and the server-side MONITOR journal are asynchronous
+  // relative to Mineflayer's dig/place promise. Poll briefly so this assertion
+  // tests the eventual per-viewer state rather than a same-tick race.
+  for (let attempt = 0; attempt < 30; attempt++) {
+    output = String(await sendServerCommand("volt debug world " + client.record.username
+      + " " + x + " " + y + " " + z));
+    const visible = output.split(/\r?\n/).find(message => message.includes("Viewer block state")) ?? null;
+    const journal = output.split(/\r?\n/).find(message => message.includes("Server mutation journal")) ?? null;
+    const statePrefix = visible?.split(" | stateId=")[0] ?? null;
+    const viewerState = statePrefix?.split(":").slice(1).join(":").trim() ?? null;
+    const stateIdMatch = visible?.match(/\\| stateId=([^|]+)/);
+    const viewerStateId = stateIdMatch?.[1]?.trim() ?? "UNKNOWN";
+    const viewerSnapshotKnown = Boolean(viewerState && viewerState !== "UNKNOWN" && viewerStateId !== "UNKNOWN");
+    visibleMatched = viewerSnapshotKnown
+      && viewerState.toLowerCase().includes(visibleToken.toLowerCase());
+    journalMatched = Boolean(journal && !journal.toLowerCase().includes("no retained event")
+      && journal.toLowerCase().includes(journalToken.toLowerCase()));
+    result = {
+      label, x, y, z, visible, journal, viewerState, viewerStateId, viewerSnapshotKnown,
+      viewerSnapshotMatched: viewerSnapshotKnown ? visibleMatched : null,
+      consoleOutput: output,
+      pollAttempts: attempt + 1
+    };
+    if (visibleMatched && journalMatched) break;
+    await sleep(100);
+  }
   results.worldJournal.push(result);
-  // UNKNOWN is an explicit fail-closed result, not evidence that the viewer
-  // saw the expected block. Keep it visible in the artifact without masking
-  // the independently verified server mutation journal.
-  if (viewerSnapshotKnown && !viewerState.toLowerCase().includes(visibleToken.toLowerCase())) {
+  // UNKNOWN remains fail-closed: retrying does not turn missing coverage into
+  // evidence. A known but stale viewer state is a real replication mismatch.
+  if (!result?.viewerSnapshotKnown || !visibleMatched) {
     throw new Error("Per-viewer block snapshot mismatch for " + label + ": " + output);
   }
-  if (!journal || journal.toLowerCase().includes("no retained event")
-      || !journal.toLowerCase().includes(journalToken.toLowerCase())) {
+  if (!journalMatched) {
     throw new Error("Server mutation journal mismatch for " + label + ": " + output);
   }
   return result;
 }
-
 async function queryEntityJournal(client, label, entityId, expectedRemoved, expectedX = null) {
   const output = String(await sendServerCommand("volt debug entity " + client.record.username + " " + entityId));
   const line = output.split(/\r?\n/).find(message => message.includes("Viewer entity " + entityId + ":")) ?? null;
