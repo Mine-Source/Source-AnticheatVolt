@@ -407,6 +407,9 @@ public class BlockListeners implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void recordPistonRetract(BlockPistonRetractEvent e) {
+        Bukkit.getLogger().info("[SourceAnticheatVolt] Bukkit piston retract event at "
+                + e.getBlock().getWorld().getName() + " " + e.getBlock().getX() + ","
+                + e.getBlock().getY() + "," + e.getBlock().getZ());
         Map<BlockKey, PendingBlockChange> changes = new LinkedHashMap<>();
         Block piston = e.getBlock();
         trackedPistons.remove(new BlockKey(piston.getWorld().getName(),
@@ -477,6 +480,8 @@ public class BlockListeners implements Listener {
         org.bukkit.World world = piston.getWorld();
         int x = piston.getX(), y = piston.getY(), z = piston.getZ();
         BlockKey key = new BlockKey(world.getName(), x, y, z);
+        Bukkit.getLogger().info("[SourceAnticheatVolt] Piston retract watch requested at "
+                + world.getName() + " " + x + "," + y + "," + z + " facing=" + facing);
         com.sourcevolt.anticheatvolt.universal.Adapter adapter =
                 com.sourcevolt.anticheatvolt.universal.Adapter.getAdapter();
         if (adapter == null || adapter.getScheduler() == null) return;
@@ -502,6 +507,8 @@ public class BlockListeners implements Listener {
             }
             return;
         }
+        Bukkit.getLogger().info("[SourceAnticheatVolt] Piston retract baseline captured at "
+                + world.getName() + " " + x + "," + y + "," + z);
         List<BlockSnapshot> baseline = new ArrayList<>(13);
         for (int distance = 0; distance <= 12; distance++) {
             Block block = committedBase.getRelative(facing, distance);
@@ -535,6 +542,8 @@ public class BlockListeners implements Listener {
             boolean retracted = !(currentBase instanceof org.bukkit.block.data.type.Piston pistonData)
                     || !pistonData.isExtended();
             if (retracted) {
+                Bukkit.getLogger().info("[SourceAnticheatVolt] Piston retract detected at "
+                        + tracked.world.getName() + " " + tracked.x + "," + tracked.y + "," + tracked.z);
                 Map<BlockKey, PendingBlockChange> changes = new LinkedHashMap<>();
                 for (BlockSnapshot snapshot : tracked.baseline) {
                     if (!tracked.world.isChunkLoaded(snapshot.x >> 4, snapshot.z >> 4)) continue;
