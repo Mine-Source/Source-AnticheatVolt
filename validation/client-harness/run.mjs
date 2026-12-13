@@ -308,12 +308,30 @@ try {
   for (let y = 64; y <= 69; y++) {
     airFills.push(await sendServerCommand("fill -32 " + y + " -32 32 " + y + " 32 minecraft:air"));
   }
-  await sendServerCommand("execute if block 0 63 0 minecraft:stone run say VOLT_PAD_FLOOR_OK");
-  await sendServerCommand("execute if block 0 64 0 minecraft:air run say VOLT_PAD_AIR_OK");
-  await sleep(250);
-  const floorVerified = padBuilder.record.messages.some(message => message.includes("VOLT_PAD_FLOOR_OK"));
-  const airVerified = padBuilder.record.messages.some(message => message.includes("VOLT_PAD_AIR_OK"));
-  results.worldSetup = { floorFill, airFills, floorVerified, airVerified };
+  // Verify the authoritative client-side chunk snapshot instead of relying
+  // on chat delivery: RCON "say" output can be absent from Mineflayer's message
+  // stream even when the conditional command succeeds.
+  const setupVec = padBuilder.bot.entity.position.constructor;
+  const floorPosition = new setupVec(0, 63, 0);
+  const airPosition = new setupVec(0, 64, 0);
+  let floorBlock = null;
+  let airBlock = null;
+  for (let attempt = 0; attempt < 20; attempt++) {
+    floorBlock = padBuilder.bot.blockAt(floorPosition);
+    airBlock = padBuilder.bot.blockAt(airPosition);
+    if (floorBlock?.name === "stone" && airBlock?.name === "air") break;
+    await sleep(100);
+  }
+  const floorVerified = floorBlock?.name === "stone";
+  const airVerified = airBlock?.name === "air";
+  results.worldSetup = {
+    floorFill,
+    airFills,
+    floorVerified,
+    airVerified,
+    observedFloorBlock: floorBlock?.name ?? null,
+    observedAirBlock: airBlock?.name ?? null
+  };
   if (!floorVerified || !airVerified) {
     throw new Error("Deterministic spawn pad was not prepared: " + JSON.stringify(results.worldSetup));
   }
