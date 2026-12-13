@@ -336,6 +336,9 @@ jobs:
           player-info-forwarding-mode = "modern"
           forwarding-secret-file = "forwarding.secret"
           compression-threshold = -1
+          # CI clients share one loopback address; do not let Velocity's
+          # per-IP login throttle serialize the synthetic 20-client stage.
+          login-ratelimit = 0
           announce-forge = false
           kick-existing-players = false
 
