@@ -457,6 +457,35 @@ try {
   results.worldActions.bucketEmpty = true;
   results.worldActions.bucketFill = true;
 
+  // Exercise CauldronLevelChangeEvent through a real player water-bucket action.
+  const cauldronX = base.x + 3;
+  const cauldronY = base.y;
+  const cauldronZ = base.z + 1;
+  await sendServerCommand("setblock " + cauldronX + " " + cauldronY + " " + cauldronZ + " minecraft:cauldron");
+  await sendServerCommand("give VoltLegitBot minecraft:water_bucket 1");
+  await sendServerCommand("tp VoltLegitBot " + (cauldronX + 0.5) + " " + cauldronY + " " + (cauldronZ - 0.5));
+  await legit.bot.waitForChunksToLoad();
+  await sleep(300);
+  const cauldronBucket = legit.bot.inventory.items().find(item => item.name === "water_bucket");
+  if (!cauldronBucket) throw new Error("Cauldron fixture water bucket was not delivered");
+  await legit.bot.equip(cauldronBucket, "hand");
+  await sleep(200);
+  const emptyCauldron = legit.bot.blockAt(new Vec3(cauldronX, cauldronY, cauldronZ));
+  if (!emptyCauldron || emptyCauldron.name !== "cauldron") {
+    throw new Error("Could not prepare empty cauldron fixture");
+  }
+  await legit.bot.activateBlock(emptyCauldron, new Vec3(0, 1, 0), new Vec3(0.5, 1, 0.5));
+  await sleep(700);
+  const filledCauldron = legit.bot.blockAt(new Vec3(cauldronX, cauldronY, cauldronZ));
+  const cauldronLevel = Number(filledCauldron?.getProperties?.().level ?? 0);
+  if (!filledCauldron || filledCauldron.name !== "water_cauldron" || cauldronLevel !== 3) {
+    throw new Error("Player water-bucket cauldron fill did not reach level 3: "
+      + (filledCauldron?.name ?? "missing") + " level=" + cauldronLevel);
+  }
+  results.worldActions.cauldronFill = true;
+  await queryWorldJournal(legit, "cauldron-water-fill", cauldronX, cauldronY, cauldronZ,
+    "minecraft:water_cauldron", "water_cauldron");
+
   // Trigger a server-side piston mutation, which must be observed as a
   // multi-coordinate indirect world change rather than a player placement.
   const pistonX = base.x + 4;
