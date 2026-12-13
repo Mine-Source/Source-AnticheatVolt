@@ -479,6 +479,13 @@ try {
   const bucketX = base.x + 2;
   const bucketY = base.y;
   const bucketZ = base.z + 1;
+  // Rebuild the bucket target column so falling terrain cannot occupy the
+  // placement cell between setup and the scripted player's interaction.
+  await sendServerCommand("setblock " + bucketX + " " + (bucketY - 1) + " " + bucketZ + " minecraft:stone");
+  await sendServerCommand("fill " + bucketX + " " + bucketY + " " + bucketZ
+    + " " + bucketX + " " + (bucketY + 7) + " " + bucketZ + " minecraft:air");
+  await sleep(250);
+  await legit.bot.waitForChunksToLoad();
   const bucketSupport = legit.bot.blockAt(new Vec3(bucketX, bucketY - 1, bucketZ));
   if (!bucketSupport || bucketSupport.name !== "stone") throw new Error("Bucket fixture has no solid support");
   await sendServerCommand("give VoltLegitBot minecraft:water_bucket 1");
