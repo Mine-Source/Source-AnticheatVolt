@@ -400,9 +400,10 @@ public class VoltCommand implements CommandListeners, TabListeners {
 			return true;
 		} else if (arg[0].equalsIgnoreCase("debug")) {
 			boolean playerSender = sender instanceof Player;
-			boolean consoleWorldQuery = arg.length > 1
-					&& (arg[1].equalsIgnoreCase("world") || arg[1].equalsIgnoreCase("entity"));
-			if (!playerSender && !consoleWorldQuery) {
+			boolean consoleDebugQuery = arg.length > 1
+					&& (arg[1].equalsIgnoreCase("world") || arg[1].equalsIgnoreCase("entity")
+					|| arg[1].equalsIgnoreCase("movement") || arg[1].equalsIgnoreCase("violations"));
+			if (!playerSender && !consoleDebugQuery) {
 				Messages.sendMessage(sender, "only_player");
 				return true;
 			}
@@ -416,8 +417,10 @@ public class VoltCommand implements CommandListeners, TabListeners {
 			boolean worldMode = arg.length > 1 && arg[1].equalsIgnoreCase("world");
 			boolean entityMode = arg.length > 1 && arg[1].equalsIgnoreCase("entity");
 			Player target;
-			if (worldMode || entityMode) {
-				target = p != null ? p : (arg.length > 2 ? ada.getPlayer(arg[2]) : null);
+			if (p == null && consoleDebugQuery) {
+				target = arg.length > 2 ? ada.getPlayer(arg[2]) : null;
+			} else if (worldMode || entityMode) {
+				target = p;
 			} else {
 				target = (arg.length == 1 || arg[1].equalsIgnoreCase("movement")
 						|| arg[1].equalsIgnoreCase("violations") ? p : ada.getPlayer(arg[1]));
@@ -483,7 +486,8 @@ public class VoltCommand implements CommandListeners, TabListeners {
 				}
 				com.sourcevolt.anticheatvolt.api.movement.MovementCalibrationHistory history = np.movementCalibrationHistory;
 				List<com.sourcevolt.anticheatvolt.api.movement.MovementCalibrationHistory.Sample> samples = history.snapshot();
-				int movementOptionIndex = arg.length > 1 && arg[1].equalsIgnoreCase("movement") ? 2 : 3;
+								int movementOptionIndex = p == null ? 3
+						: (arg.length > 1 && arg[1].equalsIgnoreCase("movement") ? 2 : 3);
 				if (arg.length > movementOptionIndex && arg[movementOptionIndex].equalsIgnoreCase("export")) {
 					try {
 						File folder = new File(ada.getDataFolder(), "movement-traces");
@@ -504,30 +508,30 @@ public class VoltCommand implements CommandListeners, TabListeners {
 						}
 						Files.writeString(trace.toPath(), String.join(System.lineSeparator(), rows) + System.lineSeparator(),
 								StandardCharsets.UTF_8);
-						p.sendMessage(ChatColor.GREEN + "Movement trace exported: movement-traces/" + trace.getName()
+						sender.sendMessage(ChatColor.GREEN + "Movement trace exported: movement-traces/" + trace.getName()
 								+ " (" + samples.size() + " samples)");
 					} catch (Exception failure) {
-						p.sendMessage(ChatColor.RED + "Could not export movement trace: " + failure.getMessage());
+						sender.sendMessage(ChatColor.RED + "Could not export movement trace: " + failure.getMessage());
 					}
 					return true;
 				}
-				p.sendMessage(ChatColor.YELLOW + "--- Shadow movement calibration: " + target.getName() + " ---");
-				p.sendMessage(ChatColor.GOLD + "Samples: " + samples.size() + "/" + history.capacity());
-				p.sendMessage(ChatColor.GRAY + "Ping RTT: " + target.getPing() + " ms | estimated one-way rewind: "
+				sender.sendMessage(ChatColor.YELLOW + "--- Shadow movement calibration: " + target.getName() + " ---");
+				sender.sendMessage(ChatColor.GOLD + "Samples: " + samples.size() + "/" + history.capacity());
+				sender.sendMessage(ChatColor.GRAY + "Ping RTT: " + target.getPing() + " ms | estimated one-way rewind: "
 						+ np.getEstimatedOneWayLatencyMillis() + " ms");
-				p.sendMessage(ChatColor.GRAY + "World journal: "
+				sender.sendMessage(ChatColor.GRAY + "World journal: "
 						+ np.getPlayer().getWorld().getReplicationHistory().size() + "/"
 						+ np.getPlayer().getWorld().getReplicationHistory().capacity());
 				if (samples.isEmpty()) {
-					p.sendMessage(ChatColor.GRAY + "No samples. Enable movement.prediction.shadow.enabled and collect normal-play traces.");
+					sender.sendMessage(ChatColor.GRAY + "No samples. Enable movement.prediction.shadow.enabled and collect normal-play traces.");
 				} else {
 					com.sourcevolt.anticheatvolt.api.movement.MovementCalibrationHistory.Sample latest = samples.get(samples.size() - 1);
-					p.sendMessage(ChatColor.GOLD + String.format(Locale.ROOT, "Residual mean: %.4f | p95: %.4f blocks",
+					sender.sendMessage(ChatColor.GOLD + String.format(Locale.ROOT, "Residual mean: %.4f | p95: %.4f blocks",
 							history.meanResidual(), history.percentileResidual(0.95D)));
-					p.sendMessage(ChatColor.GRAY + "Latest: world=" + latest.world + ", surface=" + latest.supportMaterial
+					sender.sendMessage(ChatColor.GRAY + "Latest: world=" + latest.world + ", surface=" + latest.supportMaterial
 							+ ", friction=" + String.format(Locale.ROOT, "%.3f", latest.surfaceFriction)
 							+ ", ground=" + latest.onGround + ", water=" + latest.inWater + ", climb=" + latest.climbing);
-					p.sendMessage(ChatColor.GRAY + String.format(Locale.ROOT,
+					sender.sendMessage(ChatColor.GRAY + String.format(Locale.ROOT,
 							"Input fwd=%.1f strafe=%.1f sprint=%s sneak=%s jump=%s",
 							latest.forwardInput, latest.strafeInput, latest.sprinting, latest.sneaking, latest.jumping));
 				}
@@ -542,19 +546,19 @@ public class VoltCommand implements CommandListeners, TabListeners {
 						new ArrayList<>(np.violationLedger.snapshot(System.nanoTime()).values());
 				snapshots.sort(Comparator.comparingDouble(
 						(com.sourcevolt.anticheatvolt.api.protocols.ViolationLedger.Snapshot value) -> value.violationLevel).reversed());
-				p.sendMessage(ChatColor.YELLOW + "--- Evidence and VL: " + target.getName() + " ---");
+				sender.sendMessage(ChatColor.YELLOW + "--- Evidence and VL: " + target.getName() + " ---");
 				if (snapshots.isEmpty()) {
-					p.sendMessage(ChatColor.GRAY + "No retained evidence for this session.");
+					sender.sendMessage(ChatColor.GRAY + "No retained evidence for this session.");
 				} else {
 					for (com.sourcevolt.anticheatvolt.api.protocols.ViolationLedger.Snapshot snapshot : snapshots.stream().limit(10).toList()) {
-						p.sendMessage(ChatColor.GOLD + String.format(Locale.ROOT,
+						sender.sendMessage(ChatColor.GOLD + String.format(Locale.ROOT,
 								"%s | VL %.2f | confidence %d | evidence %d",
 								snapshot.checkName, snapshot.violationLevel, snapshot.confidence, snapshot.evidence.size()));
 						if (!snapshot.evidence.isEmpty()) {
 							com.sourcevolt.anticheatvolt.api.protocols.ViolationLedger.Evidence latest =
 									snapshot.evidence.get(snapshot.evidence.size() - 1);
 							String proof = latest.proof.length() > 140 ? latest.proof.substring(0, 140) : latest.proof;
-							p.sendMessage(ChatColor.GRAY + "  " + proof);
+							sender.sendMessage(ChatColor.GRAY + "  " + proof);
 						}
 					}
 				}
