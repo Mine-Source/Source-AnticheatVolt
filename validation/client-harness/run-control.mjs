@@ -59,16 +59,28 @@ async function sendServerCommand(command) {
 
 try {
   await sampleMetrics("baseline-no-clients");
-  // Match the plugin-enabled Paper lane's deterministic spawn and movement pad.
-  await sendServerCommand("fill -32 98 -32 32 98 32 minecraft:stone");
-  await sendServerCommand("fill -32 99 -32 32 99 32 minecraft:stone");
-  await sendServerCommand("fill -32 100 -32 32 105 32 minecraft:air");
+  // Match the plugin-enabled lane: build the pad at the actual Paper spawn
+  // height, then pin subsequent scripted clients to that safe world spawn.
   await sendServerCommand("gamerule spawnRadius 0");
-  await sendServerCommand("setworldspawn 0 100 0");
+  const bootstrap = await connect("VoltControl000");
+  const spawn = bootstrap.entity.position.floored();
+  await sendServerCommand("fill " + (spawn.x - 8) + " " + (spawn.y - 1) + " " + (spawn.z - 8)
+    + " " + (spawn.x + 8) + " " + (spawn.y - 1) + " " + (spawn.z + 8) + " minecraft:stone");
+  await sendServerCommand("fill " + (spawn.x - 8) + " " + spawn.y + " " + (spawn.z - 8)
+    + " " + (spawn.x + 8) + " " + (spawn.y + 5) + " " + (spawn.z + 8) + " minecraft:air");
+  await sendServerCommand("setworldspawn " + spawn.x + " " + spawn.y + " " + spawn.z);
+  await sendServerCommand("tp VoltControl000 " + (spawn.x + 0.5) + " " + spawn.y + " " + (spawn.z + 0.5));
+  await sleep(750);
+  let bootstrapAvailable = true;
   for (const count of stages) {
     const startedAt = Date.now();
-    const settled = await Promise.allSettled(Array.from({ length: count }, (_, index) =>
-      connect("VoltControl" + String(index).padStart(3, "0"))));
+    const settled = await Promise.allSettled(Array.from({ length: count }, (_, index) => {
+      if (bootstrapAvailable && index === 0) {
+        bootstrapAvailable = false;
+        return Promise.resolve(bootstrap);
+      }
+      return connect("VoltControl" + String(index).padStart(3, "0"));
+    }));
     const clients = settled.filter(item => item.status === "fulfilled").map(item => item.value);
     const failures = settled.filter(item => item.status === "rejected").map(item => String(item.reason));
     for (let index = 0; index < clients.length; index++) {
