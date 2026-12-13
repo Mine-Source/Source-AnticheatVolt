@@ -233,13 +233,7 @@ let adversarial;
 try {
   console.log("[harness] collecting baseline server metrics");
   await sampleServerMetrics("baseline-no-clients");
-  // Prepare the flat spawn pad before the first login so the legitimate
-  // client never starts on random leaves or falls before its first sample.
-  await sendServerCommand("fill -32 98 -32 32 98 32 minecraft:stone");
-  await sendServerCommand("fill -32 99 -32 32 99 32 minecraft:stone");
-  await sendServerCommand("fill -32 100 -32 32 105 32 minecraft:air");
   await sendServerCommand("gamerule spawnRadius 0");
-  await sendServerCommand("setworldspawn 0 100 0");
   await sendServerCommand("op VoltLegitBot");
   await sendServerCommand("op VoltModifiedBot");
 
@@ -247,15 +241,24 @@ try {
   legit = await connect("VoltLegitBot", "legitimate");
   results.clients.push(legit.record);
   await sendServerCommand("gamemode survival VoltLegitBot");
-  // setworldspawn only affects the spawn point; explicitly teleport this
-  // already-connected offline-mode test client onto the deterministic pad.
-  await sendServerCommand("tp VoltLegitBot 0 100 0");
-  await sleep(1_000);
+  await sleep(500);
+
+  // Build a deterministic pad around the actual Paper spawn height. This
+  // avoids assuming that setworldspawn's Y coordinate is preserved by spawn
+  // placement and keeps every indirect-mutation fixture inside loaded chunks.
+  const spawn = legit.bot.entity.position.floored();
+  await sendServerCommand("fill " + (spawn.x - 8) + " " + (spawn.y - 1) + " " + (spawn.z - 8)
+    + " " + (spawn.x + 8) + " " + (spawn.y - 1) + " " + (spawn.z + 8) + " minecraft:stone");
+  await sendServerCommand("fill " + (spawn.x - 8) + " " + spawn.y + " " + (spawn.z - 8)
+    + " " + (spawn.x + 8) + " " + (spawn.y + 5) + " " + (spawn.z + 8) + " minecraft:air");
+  await sendServerCommand("tp VoltLegitBot " + (spawn.x + 0.5) + " " + spawn.y + " " + (spawn.z + 0.5));
+  await sleep(750);
 
   // Exercise real Bukkit block break/place event paths on the disposable world.
   const base = legit.bot.entity.position.floored();
-  if (Math.abs(base.x) > 1 || Math.abs(base.z) > 1 || base.y < 99 || base.y > 101) {
-    throw new Error("Legitimate client did not reach deterministic test pad: " + JSON.stringify(base));
+  if (base.y !== spawn.y || base.x !== spawn.x || base.z !== spawn.z) {
+    throw new Error("Legitimate client did not remain on deterministic test pad: spawn="
+      + JSON.stringify(spawn) + ", current=" + JSON.stringify(base));
   }
   const Vec3 = legit.bot.entity.position.constructor;
   await sendServerCommand("setblock " + (base.x + 1) + " " + base.y + " " + base.z + " minecraft:dirt");
@@ -350,7 +353,7 @@ try {
   // Exercise falling-block entity conversion and EntityChangeBlockEvent.
   const fallingX = base.x + 6;
   const fallingY = base.y + 1;
-  const fallingZ = base.z - 15;
+  const fallingZ = base.z - 6;
   await sendServerCommand("setblock " + fallingX + " " + fallingY + " " + fallingZ + " minecraft:sand");
   await sleep(1_000);
   const landedSand = legit.bot.blockAt(new Vec3(fallingX, base.y, fallingZ));
