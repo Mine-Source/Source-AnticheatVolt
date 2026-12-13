@@ -28,8 +28,18 @@ const parseTps = value => {
 };
 const parseMspt = value => {
   const clean = String(value ?? "").replace(/§./g, "");
-  const match = clean.match(/([0-9]+(?:\.[0-9]+)?)\s*\/\s*([0-9]+(?:\.[0-9]+)?)\s*\/\s*([0-9]+(?:\.[0-9]+)?)/);
-  return match ? { average: Number(match[1]), min: Number(match[2]), max: Number(match[3]) } : null;
+  const match = clean.match(/(?:^|:)\s*([0-9]+(?:\.[0-9]+)?)\s*\/\s*([0-9]+(?:\.[0-9]+)?)\s*\/\s*([0-9]+(?:\.[0-9]+)?)\s*\/\s*([0-9]+(?:\.[0-9]+)?)/);
+  if (match) {
+    return {
+      min: Number(match[1]),
+      median: Number(match[2]),
+      p95: Number(match[3]),
+      max: Number(match[4])
+    };
+  }
+  // Keep compatibility with older Paper output that exposed only three values.
+  const legacy = clean.match(/(?:^|:)\s*([0-9]+(?:\.[0-9]+)?)\s*\/\s*([0-9]+(?:\.[0-9]+)?)\s*\/\s*([0-9]+(?:\.[0-9]+)?)/);
+  return legacy ? { min: Number(legacy[1]), median: null, p95: Number(legacy[2]), max: Number(legacy[3]) } : null;
 };
 const summarizeProcess = (rows, stage) => {
   const start = Date.parse(stage.startedAtUtc);
@@ -84,18 +94,18 @@ for (const enabledStage of plugin.loadStages ?? []) {
     pluginEnabled: {
       spawnedClients: enabledStage.spawnedClients,
       tps: enabledTps,
-      msptAverage: enabledMspt.average,
+      msptP95: enabledMspt.p95,
       process: enabledProcess
     },
     pluginDisabled: {
       spawnedClients: baselineStage.spawnedClients,
       tps: baselineTps,
-      msptAverage: baselineMspt.average,
+      msptP95: baselineMspt.p95,
       process: baselineProcess
     },
     delta: {
       tps: delta(enabledTps, baselineTps),
-      msptAverage: delta(enabledMspt.average, baselineMspt.average),
+      msptP95: delta(enabledMspt.p95, baselineMspt.p95),
       cpuPercentMean: delta(enabledProcess.cpuPercentMean, baselineProcess.cpuPercentMean),
       cpuPercentMeanPercent: deltaPercent(enabledProcess.cpuPercentMean, baselineProcess.cpuPercentMean),
       rssKbMean: delta(enabledProcess.rssKbMean, baselineProcess.rssKbMean),
@@ -115,15 +125,15 @@ const report = {
 };
 await writeFile(outputPath, JSON.stringify(report, null, 2) + "\n");
 const csv = [
-  "clients,plugin_tps,control_tps,tps_delta,plugin_mspt_avg,control_mspt_avg,mspt_delta,plugin_cpu_mean,control_cpu_mean,cpu_delta,cpu_delta_percent,plugin_rss_mean_kb,control_rss_mean_kb,rss_delta_kb,rss_delta_percent",
+  "clients,plugin_tps,control_tps,tps_delta,plugin_mspt_p95,control_mspt_p95,mspt_p95_delta,plugin_cpu_mean,control_cpu_mean,cpu_delta,cpu_delta_percent,plugin_rss_mean_kb,control_rss_mean_kb,rss_delta_kb,rss_delta_percent",
   ...comparisons.map(row => [
     row.clients,
     row.pluginEnabled.tps,
     row.pluginDisabled.tps,
     row.delta.tps,
-    row.pluginEnabled.msptAverage,
-    row.pluginDisabled.msptAverage,
-    row.delta.msptAverage,
+    row.pluginEnabled.msptP95,
+    row.pluginDisabled.msptP95,
+    row.delta.msptP95,
     row.pluginEnabled.process.cpuPercentMean,
     row.pluginDisabled.process.cpuPercentMean,
     row.delta.cpuPercentMean,
