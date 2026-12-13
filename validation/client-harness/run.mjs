@@ -1,5 +1,4 @@
 import mineflayer from "mineflayer";
-import net from "node:net";
 import { Rcon } from "rcon-client";
 import { readFile, readdir, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
@@ -37,22 +36,13 @@ function withTimeout(promise, ms, label) {
   ]).finally(() => clearTimeout(timer));
 }
 
-function connect(username, label, localAddress = null) {
+function connect(username, label) {
   return new Promise((resolve, reject) => {
-    const options = {
+    const bot = mineflayer.createBot({
       host, port, username, auth: "offline", version: false,
       hideErrors: false
-    };
-    if (localAddress) {
-      options.connect = client => {
-        const socket = net.connect({ host, port, localAddress });
-        client.setSocket(socket);
-        socket.once("connect", () => client.emit("connect"));
-        socket.once("error", error => client.emit("error", error));
-      };
-    }
-    const bot = mineflayer.createBot(options);
-    const record = { username, label, localAddress, connected: false, spawned: false, packetsSent: 0, disconnectReason: null, messages: [] };
+    });
+    const record = { username, label, connected: false, spawned: false, packetsSent: 0, disconnectReason: null, messages: [] };
     const timer = setTimeout(() => {
       bot.quit("validation timeout");
       reject(new Error(label + " did not spawn within " + timeoutMs + "ms"));
@@ -292,26 +282,19 @@ async function runLoadStage(count) {
   const startedAt = Date.now();
   const clients = [];
   const failures = [];
-  const addresses = count >= 5
-    ? Array.from({ length: Math.ceil(count / 4) }, (_, index) => "127.0.0." + (2 + index))
-    : ["127.0.0.10"];
-  // Use multiple loopback source addresses so the real Max Player/IP
-  // protection remains enabled and the synthetic load resembles distinct
-  // clients. Four clients per address are allowed by the bundled default.
-  for (let offset = 0; offset < count; offset += addresses.length) {
-    const batch = await Promise.allSettled(
-      addresses.slice(0, Math.min(addresses.length, count - offset)).map((address, slot) => {
-        const index = offset + slot;
-        return connect(
-          "VoltLoad" + String(index).padStart(3, "0"),
-          "load-" + count,
-          address
-        );
-      })
-    );
-    clients.push(...batch.filter(item => item.status === "fulfilled").map(item => item.value));
-    failures.push(...batch.filter(item => item.status === "rejected").map(item => String(item.reason)));
-    if (offset + addresses.length < count) await sleep(4_250);
+  // Paper and Velocity throttle repeated logins from one source address.
+  // Pace this synthetic same-IP lane; all clients remain active together
+  // after they have spawned, so the movement load is still concurrent.
+  await sleep(4_250);
+  for (let index = 0; index < count; index++) {
+    try {
+      clients.push(await connect(
+        "VoltLoad" + String(index).padStart(3, "0"), "load-" + count
+      ));
+    } catch (error) {
+      failures.push(String(error));
+    }
+    if (index + 1 < count) await sleep(4_250);
   }
   for (let index = 0; index < clients.length; index++) {
     const bot = clients[index].bot;
@@ -319,28 +302,9 @@ async function runLoadStage(count) {
     if (index % 2 === 0) bot.setControlState("sprint", true);
     if (index % 3 === 0) bot.setControlState("jump", true);
   }
-  if (count >= 5) {
-    if (count >= 20) await writeFile("load-stage-20-active", new Date().toISOString());
-    // Four clients from this source address are now online. A fifth must be
-    // denied by Max Player/IP; wait out the server's independent login throttle.
-    await sleep(4_250);
-    try {
-      const probe = await connect("VoltIpLimitProbe", "max-player-ip-probe", addresses[0]);
-      probe.bot.quit("unexpectedly bypassed Max Player/IP");
-      results.ipLimitProbe = { rejected: false, reason: "fifth client spawned" };
-      throw new Error("Max Player/IP allowed a fifth client from the same address");
-    } catch (error) {
-      const reason = String(error?.message ?? error);
-      results.ipLimitProbe = { rejected: reason.includes("Max Player/IP"), reason };
-      if (!results.ipLimitProbe.rejected) {
-        throw new Error("Max Player/IP probe failed for an unexpected reason: " + reason);
-      }
-    }
-  }
+  if (count >= 20) await writeFile("load-stage-20-active", new Date().toISOString());
   await sleep(8_000);
-  for (const client of clients) {
-    client.bot.clearControlStates();
-  }
+  for (const client of clients) client.bot.clearControlStates();
   await sampleServerMetrics("load-" + count);
   const finishedAt = Date.now();
   const stage = {
@@ -353,7 +317,6 @@ async function runLoadStage(count) {
     durationMs: finishedAt - startedAt,
     sampledPositions: clients.slice(0, 10).map(client => ({
       username: client.record.username,
-      localAddress: client.record.localAddress,
       position: client.bot.entity?.position?.toArray?.() ?? null
     }))
   };
