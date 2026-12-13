@@ -186,16 +186,19 @@ public class BlockListeners implements Listener {
     }
 
     /**
-     * Capture stateful right-click interactions (doors, trapdoors, gates and
-     * other Openable blocks) after vanilla has applied the interaction.
-     * PlayerInteractEvent is fired before the block's use action, so snapshot
-     * first and compare one tick later on the server scheduler.
+     * Capture stateful right-click interactions (doors, trapdoors, gates,
+     * buttons, levers, candles and other toggleable blocks) after vanilla has
+     * applied the interaction. PlayerInteractEvent is fired before the block's
+     * use action, so snapshot first and compare one tick later on the server scheduler.
      */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void recordPlayerBlockInteraction(PlayerInteractEvent e) {
         if (e.getAction() != Action.RIGHT_CLICK_BLOCK || e.getClickedBlock() == null) return;
         Block block = e.getClickedBlock();
-        if (!(block.getBlockData() instanceof org.bukkit.block.data.Openable)) return;
+        org.bukkit.block.data.BlockData initialData = block.getBlockData();
+        if (!(initialData instanceof org.bukkit.block.data.Openable)
+                && !(initialData instanceof Powerable)
+                && !(initialData instanceof org.bukkit.block.data.Lightable)) return;
         org.bukkit.World world = block.getWorld();
         int x = block.getX(), y = block.getY(), z = block.getZ();
         org.bukkit.block.data.BlockData before = block.getBlockData().clone();
