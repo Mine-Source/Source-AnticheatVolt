@@ -297,11 +297,16 @@ try {
   await sendServerCommand("setworldspawn 0 64 0");
   const padBuilder = await connect("VoltPadBuilder", "setup");
   results.clients.push(padBuilder.record);
+  // The bot may spawn in a chunk outside the deterministic arena. Teleport
+  // into the arena first, then wait for its chunk data before issuing fills.
+  await sendServerCommand("tp VoltPadBuilder 0.5 64 0.5");
   await padBuilder.bot.waitForChunksToLoad();
-  const floorFill = await sendServerCommand("fill -32 63 -32 32 63 160 minecraft:stone");
+  // Keep the pad inside the chunks loaded around the setup player. Large fills
+  // into unloaded chunks silently fail with "That position is not loaded".
+  const floorFill = await sendServerCommand("fill -32 63 -32 32 63 32 minecraft:stone");
   const airFills = [];
   for (let y = 64; y <= 69; y++) {
-    airFills.push(await sendServerCommand("fill -32 " + y + " -32 32 " + y + " 160 minecraft:air"));
+    airFills.push(await sendServerCommand("fill -32 " + y + " -32 32 " + y + " 32 minecraft:air"));
   }
   await sendServerCommand("execute if block 0 63 0 minecraft:stone run say VOLT_PAD_FLOOR_OK");
   await sendServerCommand("execute if block 0 64 0 minecraft:air run say VOLT_PAD_AIR_OK");
