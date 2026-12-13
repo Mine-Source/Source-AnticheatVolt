@@ -272,10 +272,10 @@ try {
   // avoids assuming that setworldspawn's Y coordinate is preserved by spawn
   // placement and keeps every indirect-mutation fixture inside loaded chunks.
   const spawn = legit.bot.entity.position.floored();
-  await sendServerCommand("fill " + (spawn.x - 8) + " " + (spawn.y - 1) + " " + (spawn.z - 8)
-    + " " + (spawn.x + 8) + " " + (spawn.y - 1) + " " + (spawn.z + 8) + " minecraft:stone");
-  await sendServerCommand("fill " + (spawn.x - 8) + " " + spawn.y + " " + (spawn.z - 8)
-    + " " + (spawn.x + 8) + " " + (spawn.y + 5) + " " + (spawn.z + 8) + " minecraft:air");
+  await sendServerCommand("fill " + (spawn.x - 32) + " " + (spawn.y - 1) + " " + (spawn.z - 32)
+    + " " + (spawn.x + 32) + " " + (spawn.y - 1) + " " + (spawn.z + 32) + " minecraft:stone");
+  await sendServerCommand("fill " + (spawn.x - 32) + " " + spawn.y + " " + (spawn.z - 32)
+    + " " + (spawn.x + 32) + " " + (spawn.y + 5) + " " + (spawn.z + 32) + " minecraft:air");
   await sendServerCommand("setworldspawn " + spawn.x + " " + spawn.y + " " + spawn.z);
   await sendServerCommand("tp VoltLegitBot " + (spawn.x + 0.5) + " " + spawn.y + " " + (spawn.z + 0.5));
   await sleep(750);
@@ -522,10 +522,10 @@ try {
 
   // Reset the disposable fixture area so the later movement/load stages use
   // the same clean flat pad as the plugin-disabled control run.
-  await sendServerCommand("fill " + (base.x - 8) + " " + base.y + " " + (base.z - 8)
-    + " " + (base.x + 8) + " " + (base.y + 5) + " " + (base.z + 8) + " minecraft:air");
-  await sendServerCommand("fill " + (base.x - 8) + " " + (base.y - 1) + " " + (base.z - 8)
-    + " " + (base.x + 8) + " " + (base.y - 1) + " " + (base.z + 8) + " minecraft:stone");
+  await sendServerCommand("fill " + (base.x - 32) + " " + base.y + " " + (base.z - 32)
+    + " " + (base.x + 32) + " " + (base.y + 5) + " " + (base.z + 32) + " minecraft:air");
+  await sendServerCommand("fill " + (base.x - 32) + " " + (base.y - 1) + " " + (base.z - 32)
+    + " " + (base.x + 32) + " " + (base.y - 1) + " " + (base.z + 32) + " minecraft:stone");
   await sendServerCommand("setworldspawn " + base.x + " " + base.y + " " + base.z);
   await sendServerCommand("tp VoltLegitBot " + (base.x + 0.5) + " " + base.y + " " + (base.z + 0.5));
   await sleep(500);
