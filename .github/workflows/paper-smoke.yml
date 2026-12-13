@@ -376,16 +376,26 @@ jobs:
           cat velocity-runtime/proxy.log
           test "$proxy_ready" = true
           echo "timestamp_utc,paper_cpu_percent,paper_rss_kb,velocity_cpu_percent,velocity_rss_kb" > paper-runtime/server-process-metrics.csv
+          ticks_per_second="$(getconf CLK_TCK)"
+          paper_previous_ticks="$(awk '{print $14 + $15}' "/proc/$paper_pid/stat")"
+          velocity_previous_ticks="$(awk '{print $14 + $15}' "/proc/$proxy_pid/stat")"
+          previous_time="$(date +%s%N)"
           (
             while kill -0 "$paper_pid" 2>/dev/null && kill -0 "$proxy_pid" 2>/dev/null; do
-              paper_sample="$(ps -p "$paper_pid" -o %cpu=,rss= 2>/dev/null || true)"
-              velocity_sample="$(ps -p "$proxy_pid" -o %cpu=,rss= 2>/dev/null || true)"
-              if [ -n "$paper_sample" ] && [ -n "$velocity_sample" ]; then
-                read -r paper_cpu paper_rss <<< "$paper_sample"
-                read -r velocity_cpu velocity_rss <<< "$velocity_sample"
-                printf '%s,%s,%s,%s,%s\n' "$(date -u +%FT%TZ)" "$paper_cpu" "$paper_rss" "$velocity_cpu" "$velocity_rss" >> paper-runtime/server-process-metrics.csv
-              fi
               sleep 1
+              if [ ! -r "/proc/$paper_pid/stat" ] || [ ! -r "/proc/$proxy_pid/stat" ]; then break; fi
+              paper_current_ticks="$(awk '{print $14 + $15}' "/proc/$paper_pid/stat")"
+              velocity_current_ticks="$(awk '{print $14 + $15}' "/proc/$proxy_pid/stat")"
+              current_time="$(date +%s%N)"
+              delta_time_ns=$((current_time - previous_time))
+              paper_cpu="$(awk -v ticks="$((paper_current_ticks - paper_previous_ticks))" -v hz="$ticks_per_second" -v ns="$delta_time_ns" 'BEGIN { if (ns > 0) printf "%.2f", (ticks / hz) * 1000000000 / ns * 100; else print "0.00" }')"
+              velocity_cpu="$(awk -v ticks="$((velocity_current_ticks - velocity_previous_ticks))" -v hz="$ticks_per_second" -v ns="$delta_time_ns" 'BEGIN { if (ns > 0) printf "%.2f", (ticks / hz) * 1000000000 / ns * 100; else print "0.00" }')"
+              paper_rss="$(awk '/VmRSS:/ {print $2}' "/proc/$paper_pid/status")"
+              velocity_rss="$(awk '/VmRSS:/ {print $2}' "/proc/$proxy_pid/status")"
+              printf '%s,%s,%s,%s,%s\n' "$(date -u +%FT%TZ)" "$paper_cpu" "$paper_rss" "$velocity_cpu" "$velocity_rss" >> paper-runtime/server-process-metrics.csv
+              paper_previous_ticks="$paper_current_ticks"
+              velocity_previous_ticks="$velocity_current_ticks"
+              previous_time="$current_time"
             done
           ) &
           metrics_pid=$!
