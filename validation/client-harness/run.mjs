@@ -398,7 +398,10 @@ try {
   // Clear both the support block and its placement cell: spawn may be under
   // foliage, and Mineflayer correctly refuses to replace occupied leaves.
   await sendServerCommand("setblock " + supportX + " " + supportY + " " + supportZ + " minecraft:stone");
-  await sendServerCommand("setblock " + supportX + " " + (supportY + 1) + " " + supportZ + " minecraft:air");
+  // Clear the entire placement column so gravity blocks cannot fall back into
+  // the target between the RCON edit and the client's block-state check.
+  await sendServerCommand("fill " + supportX + " " + (supportY + 1) + " " + supportZ
+    + " " + supportX + " " + (supportY + 7) + " " + supportZ + " minecraft:air");
   await sendServerCommand("setblock " + (base.x + 1) + " " + (base.y - 1) + " " + base.z + " minecraft:stone");
   await sleep(750);
   const digTarget = legit.bot.blockAt(new Vec3(base.x + 1, base.y, base.z));
@@ -411,7 +414,13 @@ try {
   await sleep(500);
   const stoneItem = legit.bot.inventory.items().find(item => item.name === "stone");
   const placementReference = legit.bot.blockAt(new Vec3(supportX, supportY, supportZ));
-  const placementCell = legit.bot.blockAt(new Vec3(supportX, supportY + 1, supportZ));
+  let placementCell = null;
+  for (let attempt = 0; attempt < 30; attempt++) {
+    placementCell = legit.bot.blockAt(new Vec3(supportX, supportY + 1, supportZ));
+    if (placementCell?.name === "air") break;
+    await sendServerCommand("setblock " + supportX + " " + (supportY + 1) + " " + supportZ + " minecraft:air");
+    await sleep(100);
+  }
   if (!stoneItem || !placementReference || placementReference.name !== "stone"
       || !placementCell || placementCell.name !== "air") {
     throw new Error("Could not prepare block-place fixture: support="
@@ -757,13 +766,33 @@ try {
   const spongeWaterX = base.x + 6;
   const spongeWaterY = base.y;
   const spongeWaterZ = base.z - 4;
+  const spongeX = spongeWaterX + 1;
+  const spongeSupport = legit.bot.blockAt(new Vec3(spongeX, spongeWaterY - 1, spongeWaterZ));
+  if (!spongeSupport || spongeSupport.name !== "stone") {
+    throw new Error("Sponge fixture support was not available: " + (spongeSupport?.name ?? "missing"));
+  }
   await sendServerCommand("setblock " + spongeWaterX + " " + spongeWaterY + " " + spongeWaterZ + " minecraft:water");
-  await sendServerCommand("setblock " + (spongeWaterX + 1) + " " + spongeWaterY + " " + spongeWaterZ + " minecraft:sponge");
-  await sleep(750);
-  const wetSponge = legit.bot.blockAt(new Vec3(spongeWaterX + 1, spongeWaterY, spongeWaterZ));
-  const absorbedWater = legit.bot.blockAt(new Vec3(spongeWaterX, spongeWaterY, spongeWaterZ));
+  await sendServerCommand("give VoltLegitBot minecraft:sponge 1");
+  await sendServerCommand("tp VoltLegitBot " + (spongeX + 0.5) + " " + spongeWaterY + " " + (spongeWaterZ - 1.5));
+  await legit.bot.waitForChunksToLoad();
+  const spongeItem = legit.bot.inventory.items().find(item => item.name === "sponge");
+  if (!spongeItem) throw new Error("Could not equip sponge for the real player-place fixture");
+  await legit.bot.equip(spongeItem, "hand");
+  await legit.bot.lookAt(new Vec3(spongeX + 0.5, spongeWaterY, spongeWaterZ + 0.5), true);
+  await sleep(150);
+  await withTimeout(legit.bot.placeBlock(spongeSupport, new Vec3(0, 1, 0)), 10_000,
+    "legitimate sponge placement");
+  let wetSponge = null;
+  let absorbedWater = null;
+  for (let attempt = 0; attempt < 30; attempt++) {
+    wetSponge = legit.bot.blockAt(new Vec3(spongeX, spongeWaterY, spongeWaterZ));
+    absorbedWater = legit.bot.blockAt(new Vec3(spongeWaterX, spongeWaterY, spongeWaterZ));
+    if (wetSponge?.name === "wet_sponge" && absorbedWater?.name === "air") break;
+    await sleep(100);
+  }
   if (!wetSponge || wetSponge.name !== "wet_sponge" || !absorbedWater || absorbedWater.name !== "air") {
-    throw new Error("Sponge absorption fixture did not complete");
+    throw new Error("Sponge absorption fixture did not complete: sponge="
+      + (wetSponge?.name ?? "missing") + ", water=" + (absorbedWater?.name ?? "missing"));
   }
   results.worldActions.spongeAbsorption = true;
   await queryWorldJournal(observer, "sponge-water-absorbed", spongeWaterX, spongeWaterY, spongeWaterZ,
@@ -964,7 +993,9 @@ try {
   results.completed = false;
   results.failures.push(String(error?.stack ?? error));
 } finally {
-  for (const item of [legit, adversarial]) {
+  // Close every protocol client even after an early assertion. Leaving the
+  // observer alive kept Node's event loop open until the CI job timeout.
+  for (const item of [legit, observer, adversarial]) {
     try { item?.bot?.clearControlStates(); item?.bot?.quit("validation complete"); } catch {}
   }
   results.falsePositiveCandidateCount = results.violationReviews
