@@ -107,8 +107,8 @@ if (!comparisons.length) throw new Error("No matching client-count stages were a
 
 const report = {
   schema: "source-anticheatvolt-performance-comparison/v1",
-  kind: "synthetic-same-runner-comparison",
-  limitation: "Paper process metrics are interval CPU/RSS samples. Results are CI-relative and not production capacity claims.",
+  kind: "synthetic-same-runner-class-comparison",
+  limitation: "Paper process metrics are interval CPU/RSS samples. Jobs use the same GitHub-hosted runner class, not the same physical host; results are CI-relative and not production capacity claims.",
   pluginRun: { startedAt: plugin.startedAt, finishedAt: plugin.finishedAt },
   controlRun: { startedAt: control.startedAt, finishedAt: control.finishedAt },
   comparisons
