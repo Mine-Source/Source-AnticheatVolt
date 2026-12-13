@@ -1,3 +1,4 @@
+import { parseMspt, parseTps } from "./metrics.mjs";
 import { readFile, writeFile } from "node:fs/promises";
 
 const [pluginJsonPath, pluginCsvPath, controlJsonPath, controlCsvPath, outputPath = "performance-comparison.json"] =
@@ -19,27 +20,6 @@ const percentile = (values, p) => {
   if (!values.length) return null;
   const sorted = [...values].sort((a, b) => a - b);
   return sorted[Math.max(0, Math.min(sorted.length - 1, Math.ceil(p * sorted.length) - 1))];
-};
-const parseTps = value => {
-  const source = String(value ?? "");
-  const tail = source.slice(source.lastIndexOf(":") + 1);
-  const match = tail.match(/[0-9]+(?:\.[0-9]+)?/);
-  return match ? Number(match[0]) : null;
-};
-const parseMspt = value => {
-  const clean = String(value ?? "").replace(/§./g, "");
-  const match = clean.match(/(?:^|:)\s*([0-9]+(?:\.[0-9]+)?)\s*\/\s*([0-9]+(?:\.[0-9]+)?)\s*\/\s*([0-9]+(?:\.[0-9]+)?)\s*\/\s*([0-9]+(?:\.[0-9]+)?)/);
-  if (match) {
-    return {
-      min: Number(match[1]),
-      median: Number(match[2]),
-      p95: Number(match[3]),
-      max: Number(match[4])
-    };
-  }
-  // Keep compatibility with older Paper output that exposed only three values.
-  const legacy = clean.match(/(?:^|:)\s*([0-9]+(?:\.[0-9]+)?)\s*\/\s*([0-9]+(?:\.[0-9]+)?)\s*\/\s*([0-9]+(?:\.[0-9]+)?)/);
-  return legacy ? { min: Number(legacy[1]), median: null, p95: Number(legacy[2]), max: Number(legacy[3]) } : null;
 };
 const summarizeProcess = (rows, stage) => {
   const start = Date.parse(stage.startedAtUtc);
