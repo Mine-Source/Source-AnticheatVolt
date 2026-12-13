@@ -1,10 +1,13 @@
 package com.sourcevolt.anticheatvolt.api.packets.nms;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 
 import org.junit.jupiter.api.Test;
 
 import com.sourcevolt.anticheatvolt.api.packets.PacketDirection;
+import com.sourcevolt.anticheatvolt.api.packets.PacketType.Server;
+import com.sourcevolt.anticheatvolt.api.packets.packet.playout.deprecated.NPacketPlayOutChunkData;
 import com.sourcevolt.anticheatvolt.universal.Version;
 
 /** Guards the manually maintained 1.21.11 packet ID tables against protocol drift. */
@@ -52,6 +55,15 @@ class Version1_21_11PacketMappingTest {
             assertEquals(CLIENT[id], named.getPacketType(PacketDirection.CLIENT_TO_SERVER, id).name(),
                     "clientbound packet ID " + id);
         }
+    }
+
+    @Test
+    void mapChunkPacketCreatesTheChunkDataDecoder() {
+        var named = Version.V1_21_11.getNamedVersion();
+        int packetId = named.getPacketId(Server.MAP_CHUNK);
+
+        assertInstanceOf(NPacketPlayOutChunkData.class,
+                named.getPacket(PacketDirection.SERVER_TO_CLIENT, packetId));
     }
 
     @Test
