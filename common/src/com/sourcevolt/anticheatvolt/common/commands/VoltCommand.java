@@ -399,13 +399,16 @@ public class VoltCommand implements CommandListeners, TabListeners {
 			}
 			return true;
 		} else if (arg[0].equalsIgnoreCase("debug")) {
-			if (!(sender instanceof Player)) {
+			boolean playerSender = sender instanceof Player;
+			boolean consoleWorldQuery = arg.length > 1
+					&& (arg[1].equalsIgnoreCase("world") || arg[1].equalsIgnoreCase("entity"));
+			if (!playerSender && !consoleWorldQuery) {
 				Messages.sendMessage(sender, "only_player");
 				return true;
 			}
 			Adapter ada = Adapter.getAdapter();
 
-			Player p = (Player) sender;
+			Player p = playerSender ? (Player) sender : null;
 			boolean movementMode = arg.length > 1 && (arg[1].equalsIgnoreCase("movement")
 					|| (arg.length > 2 && arg[2].equalsIgnoreCase("movement")));
 			boolean violationMode = arg.length > 1 && (arg[1].equalsIgnoreCase("violations")
