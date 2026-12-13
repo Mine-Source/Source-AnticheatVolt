@@ -486,6 +486,51 @@ try {
   await queryWorldJournal(legit, "cauldron-water-fill", cauldronX, cauldronY, cauldronZ,
     "minecraft:water_cauldron", "water_cauldron");
 
+  // Door and trapdoor toggles are player-driven BlockData changes rather than
+  // block-place/break events. Verify the delayed interaction observer journals them.
+  const doorX = base.x + 5;
+  const doorY = base.y;
+  const doorZ = base.z + 1;
+  await sendServerCommand("setblock " + doorX + " " + doorY + " " + doorZ
+    + " minecraft:oak_door[facing=north,half=lower,hinge=left,open=false,powered=false]");
+  await sendServerCommand("setblock " + doorX + " " + (doorY + 1) + " " + doorZ
+    + " minecraft:oak_door[facing=north,half=upper,hinge=left,open=false,powered=false]");
+  await sendServerCommand("tp VoltLegitBot " + (doorX + 0.5) + " " + doorY + " " + (doorZ - 0.5));
+  await legit.bot.waitForChunksToLoad();
+  await sleep(300);
+  const closedDoor = legit.bot.blockAt(new Vec3(doorX, doorY, doorZ));
+  if (!closedDoor || closedDoor.name !== "oak_door") throw new Error("Could not prepare oak door fixture");
+  await legit.bot.activateBlock(closedDoor, new Vec3(0, 1, 0), new Vec3(0.5, 1, 0.5));
+  await sleep(350);
+  const openedDoor = legit.bot.blockAt(new Vec3(doorX, doorY, doorZ));
+  if (String(openedDoor?.getProperties?.().open) !== "true") {
+    throw new Error("Player interaction did not open the oak door");
+  }
+  results.worldActions.doorOpen = true;
+  await queryWorldJournal(legit, "player-door-open", doorX, doorY, doorZ, "open=true", "open=true");
+
+  const trapdoorX = base.x + 6;
+  const trapdoorY = base.y;
+  const trapdoorZ = base.z + 1;
+  await sendServerCommand("setblock " + trapdoorX + " " + trapdoorY + " " + trapdoorZ
+    + " minecraft:oak_trapdoor[facing=north,half=bottom,open=false,powered=false,waterlogged=false]");
+  await sendServerCommand("tp VoltLegitBot " + (trapdoorX + 0.5) + " " + trapdoorY + " " + (trapdoorZ - 0.5));
+  await legit.bot.waitForChunksToLoad();
+  await sleep(250);
+  const closedTrapdoor = legit.bot.blockAt(new Vec3(trapdoorX, trapdoorY, trapdoorZ));
+  if (!closedTrapdoor || closedTrapdoor.name !== "oak_trapdoor") {
+    throw new Error("Could not prepare oak trapdoor fixture");
+  }
+  await legit.bot.activateBlock(closedTrapdoor, new Vec3(0, 1, 0), new Vec3(0.5, 1, 0.5));
+  await sleep(350);
+  const openedTrapdoor = legit.bot.blockAt(new Vec3(trapdoorX, trapdoorY, trapdoorZ));
+  if (String(openedTrapdoor?.getProperties?.().open) !== "true") {
+    throw new Error("Player interaction did not open the oak trapdoor");
+  }
+  results.worldActions.trapdoorOpen = true;
+  await queryWorldJournal(legit, "player-trapdoor-open", trapdoorX, trapdoorY, trapdoorZ,
+    "open=true", "open=true");
+
   // Trigger a server-side piston mutation, which must be observed as a
   // multi-coordinate indirect world change rather than a player placement.
   const pistonX = base.x + 4;
