@@ -293,7 +293,7 @@ try {
   const pistonMovedBlock = legit.bot.blockAt(new Vec3(pistonX + 2, pistonY, pistonZ));
   const pistonSourceBlock = legit.bot.blockAt(new Vec3(pistonX + 1, pistonY, pistonZ));
   if (!pistonMovedBlock || pistonMovedBlock.name !== "stone"
-      || !pistonSourceBlock || pistonSourceBlock.name !== "air") {
+      || !pistonSourceBlock || pistonSourceBlock.name !== "piston_head") {
     throw new Error("Piston fixture did not complete: moved="
       + (pistonMovedBlock?.name ?? "missing") + ", source=" + (pistonSourceBlock?.name ?? "missing"));
   }
