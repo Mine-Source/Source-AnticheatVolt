@@ -75,14 +75,11 @@ jobs:
           import re
           config = Path("runtime/plugins/SourceAnticheatVolt/config.yml")
           text = config.read_text(encoding="utf-8-sig")
-          lines = text.splitlines()
-          for index in range(len(lines) - 3):
-              if [line.strip() for line in lines[index:index + 4]] == ["movement:", "prediction:", "shadow:", "enabled: false"]:
-                  lines[index + 3] = lines[index + 3].rsplit("false", 1)[0] + "true"
-                  break
-          else:
+          movement_index = text.find("movement:")
+          enabled_index = text.find("enabled: false", movement_index)
+          if movement_index < 0 or enabled_index < 0:
               raise SystemExit("Could not enable shadow-only movement sampling in test config; movement block not found")
-          text = "\n".join(lines) + "\n"
+          text = text[:enabled_index] + "enabled: true" + text[enabled_index + len("enabled: false"):]
           config.write_text(text, encoding="utf-8")
           PY
           printf 'eula=true\n' > runtime/eula.txt
@@ -263,12 +260,11 @@ jobs:
               if not secret_found:
                   raise SystemExit("Could not configure shared plugin-messaging.secret in " + name)
               if name.startswith("paper-runtime/"):
-                  for index in range(len(lines) - 3):
-                      if [line.strip() for line in lines[index:index + 4]] == ["movement:", "prediction:", "shadow:", "enabled: false"]:
-                          lines[index + 3] = lines[index + 3].rsplit("false", 1)[0] + "true"
-                          break
-                  else:
+                  movement_index = text.find("movement:")
+                  enabled_index = text.find("enabled: false", movement_index)
+                  if movement_index < 0 or enabled_index < 0:
                       raise SystemExit("Could not enable Paper shadow movement sampling")
+                  text = text[:enabled_index] + "enabled: true" + text[enabled_index + len("enabled: false"):]
               path.write_text("\n".join(lines) + "\n", encoding="utf-8")
           PY
           printf 'eula=true\n' > paper-runtime/eula.txt
