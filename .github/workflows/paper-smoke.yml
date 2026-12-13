@@ -307,13 +307,6 @@ jobs:
               path.write_text(text, encoding="utf-8")
           PY
           printf 'eula=true\n' > paper-runtime/eula.txt
-          # Velocity presents all synthetic clients to Paper as one loopback
-          # address. Disable only Paper's per-address connection throttle in
-          # this disposable CI server so the 20-client stage tests concurrency.
-          cat > paper-runtime/spigot.yml <<'EOF'
-          settings:
-            connection-throttle: -1
-          EOF
           cat > paper-runtime/server.properties <<'EOF'
           online-mode=false
           server-port=25577
@@ -343,9 +336,6 @@ jobs:
           player-info-forwarding-mode = "modern"
           forwarding-secret-file = "forwarding.secret"
           compression-threshold = -1
-          # CI clients share one loopback address; do not let Velocity's
-          # per-IP login throttle serialize the synthetic 20-client stage.
-          login-ratelimit = 0
           announce-forge = false
           kick-existing-players = false
 
