@@ -22,6 +22,8 @@ import org.bukkit.event.block.CauldronLevelChangeEvent;
 import org.bukkit.event.block.BlockFertilizeEvent;
 import org.bukkit.event.block.FluidLevelChangeEvent;
 import org.bukkit.event.block.MoistureChangeEvent;
+import org.bukkit.event.block.Action;
+import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerBucketEmptyEvent;
 import org.bukkit.event.player.PlayerBucketFillEvent;
 import org.bukkit.event.block.BlockRedstoneEvent;
@@ -181,6 +183,34 @@ public class BlockListeners implements Listener {
         Block block = e.getBlock();
         recordNearbyBlockChange(block, block.getType().name(), e.getNewState().getMaterial().name(),
                 block.getBlockData().getAsString(), e.getNewState().getAsString());
+    }
+
+    /**
+     * Capture stateful right-click interactions (doors, trapdoors, gates and
+     * other Openable blocks) after vanilla has applied the interaction.
+     * PlayerInteractEvent is fired before the block's use action, so snapshot
+     * first and compare one tick later on the server scheduler.
+     */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void recordPlayerBlockInteraction(PlayerInteractEvent e) {
+        if (e.getAction() != Action.RIGHT_CLICK_BLOCK || e.getClickedBlock() == null) return;
+        Block block = e.getClickedBlock();
+        org.bukkit.World world = block.getWorld();
+        int x = block.getX(), y = block.getY(), z = block.getZ();
+        org.bukkit.block.data.BlockData before = block.getBlockData().clone();
+        com.sourcevolt.anticheatvolt.universal.Adapter adapter =
+                com.sourcevolt.anticheatvolt.universal.Adapter.getAdapter();
+        if (adapter == null || adapter.getScheduler() == null) return;
+        adapter.getScheduler().runDelayed(() -> {
+            if (!world.isChunkLoaded(x >> 4, z >> 4)) return;
+            Block afterBlock = world.getBlockAt(x, y, z);
+            org.bukkit.block.data.BlockData after = afterBlock.getBlockData();
+            String beforeState = before.getAsString();
+            String afterState = after.getAsString();
+            if (beforeState.equals(afterState)) return;
+            recordNearbyBlockChange(afterBlock, before.getMaterial().name(), after.getMaterial().name(),
+                    beforeState, afterState);
+        }, 1);
     }
 
     /** Cauldron type and level are both collision/query-relevant BlockData. */
