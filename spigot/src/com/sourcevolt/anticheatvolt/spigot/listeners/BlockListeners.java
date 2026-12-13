@@ -2,6 +2,7 @@ package com.sourcevolt.anticheatvolt.spigot.listeners;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -34,7 +35,6 @@ import org.bukkit.event.block.LeavesDecayEvent;
 import org.bukkit.event.block.SpongeAbsorbEvent;
 import org.bukkit.event.block.BlockMultiPlaceEvent;
 import org.bukkit.event.block.BlockFromToEvent;
-import org.bukkit.event.block.BlockPhysicsEvent;
 import org.bukkit.event.block.BlockPistonExtendEvent;
 import org.bukkit.event.block.BlockPistonRetractEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
@@ -54,6 +54,7 @@ import com.sourcevolt.anticheatvolt.spigot.impl.block.SpigotBlock;
 import com.sourcevolt.anticheatvolt.spigot.impl.entity.SpigotEntityManager;
 
 public class BlockListeners implements Listener {
+    private final Map<BlockKey, PendingPistonRetraction> trackedPistons = new HashMap<>();
     private static final int MAX_BLOCK_CHANGES_PER_EVENT = 512;
 
     @EventHandler
@@ -401,12 +402,15 @@ public class BlockListeners implements Listener {
         mergeChange(changes, head, head.getType().name(), org.bukkit.Material.PISTON_HEAD.name(),
                 head.getBlockData().getAsString(), headAfter.getAsString());
         recordNearbyBlockChanges(changes.values());
+        trackPistonRetraction(piston, e.getDirection());
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void recordPistonRetract(BlockPistonRetractEvent e) {
         Map<BlockKey, PendingBlockChange> changes = new LinkedHashMap<>();
         Block piston = e.getBlock();
+        trackedPistons.remove(new BlockKey(piston.getWorld().getName(),
+                piston.getX(), piston.getY(), piston.getZ()));
         String pistonBeforeState = null;
         org.bukkit.block.data.BlockData pistonAfter = piston.getBlockData().clone();
         if (pistonAfter instanceof org.bukkit.block.data.type.Piston pistonAfterData) {
@@ -463,61 +467,97 @@ public class BlockListeners implements Listener {
     }
 
     /**
-     * Physics notifications are the fallback for piston state changes initiated
-     * by redstone updates. Snapshot the piston and its push line before physics
-     * commits, then journal every coordinate that actually changed.
+     * Track recently extended pistons independently of Bukkit's retract event.
+     * Some server-side physics paths update the world without delivering the
+     * expected retract callback. A bounded poll catches the committed change
+     * and records the base, head and moved blocks as one journal batch.
      */
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void recordPistonPhysics(BlockPhysicsEvent e) {
-        Block changed = e.getBlock();
-        recordPistonPhysicsCandidate(changed);
-        // Depending on which neighbor initiated the update, Paper can report
-        // the redstone/adjacent block as the physics target rather than the
-        // piston itself. Inspect the six directly adjacent blocks as well.
-        for (org.bukkit.block.BlockFace face : new org.bukkit.block.BlockFace[] {
-                org.bukkit.block.BlockFace.NORTH, org.bukkit.block.BlockFace.SOUTH,
-                org.bukkit.block.BlockFace.EAST, org.bukkit.block.BlockFace.WEST,
-                org.bukkit.block.BlockFace.UP, org.bukkit.block.BlockFace.DOWN }) {
-            recordPistonPhysicsCandidate(changed.getRelative(face));
-        }
-    }
-
-    private void recordPistonPhysicsCandidate(Block candidate) {
-        if (candidate == null || candidate.getWorld() == null) return;
-        org.bukkit.block.data.BlockData data = candidate.getBlockData();
-        if (!(data instanceof org.bukkit.block.data.type.Piston pistonData)
-                || !pistonData.isExtended()) return;
-        recordPistonLineAfterOneTick(candidate, pistonData.getFacing());
-    }
-
-    private void recordPistonLineAfterOneTick(Block piston, org.bukkit.block.BlockFace facing) {
+    private void trackPistonRetraction(Block piston, org.bukkit.block.BlockFace facing) {
         if (piston == null || piston.getWorld() == null) return;
         org.bukkit.World world = piston.getWorld();
-        int baseX = piston.getX(), baseY = piston.getY(), baseZ = piston.getZ();
-        List<BlockSnapshot> before = new ArrayList<>(13);
-        for (int distance = 0; distance <= 12; distance++) {
-            Block block = world.getBlockAt(baseX, baseY, baseZ).getRelative(facing, distance);
-            before.add(new BlockSnapshot(block.getX(), block.getY(), block.getZ(),
-                    block.getBlockData().clone()));
-        }
+        int x = piston.getX(), y = piston.getY(), z = piston.getZ();
+        BlockKey key = new BlockKey(world.getName(), x, y, z);
         com.sourcevolt.anticheatvolt.universal.Adapter adapter =
                 com.sourcevolt.anticheatvolt.universal.Adapter.getAdapter();
         if (adapter == null || adapter.getScheduler() == null) return;
         adapter.getScheduler().runDelayed(() -> {
-            if (!world.isChunkLoaded(baseX >> 4, baseZ >> 4)) return;
-            for (BlockSnapshot snapshot : before) {
-                Block committed = world.getBlockAt(snapshot.x, snapshot.y, snapshot.z);
-                org.bukkit.block.data.BlockData after = committed.getBlockData();
-                String beforeState = snapshot.data.getAsString();
-                String afterState = after.getAsString();
-                if (beforeState.equals(afterState)) continue;
-                recordNearbyBlockChange(committed, snapshot.data.getMaterial().name(),
-                        after.getMaterial().name(), beforeState, afterState);
+            if (!world.isChunkLoaded(x >> 4, z >> 4)) return;
+            Block committedBase = world.getBlockAt(x, y, z);
+            org.bukkit.block.data.BlockData baseData = committedBase.getBlockData();
+            if (!(baseData instanceof org.bukkit.block.data.type.Piston pistonData)
+                    || !pistonData.isExtended()) return;
+            List<BlockSnapshot> baseline = new ArrayList<>(13);
+            for (int distance = 0; distance <= 12; distance++) {
+                Block block = committedBase.getRelative(facing, distance);
+                baseline.add(new BlockSnapshot(block.getX(), block.getY(), block.getZ(),
+                        block.getBlockData().clone()));
             }
+            PendingPistonRetraction tracked = new PendingPistonRetraction(
+                    world, x, y, z, baseline);
+            trackedPistons.put(key, tracked);
+            schedulePistonRetractionPoll(key, tracked, 240);
         }, 1);
     }
 
+    private void schedulePistonRetractionPoll(BlockKey key,
+            PendingPistonRetraction tracked, int remainingChecks) {
+        com.sourcevolt.anticheatvolt.universal.Adapter adapter =
+                com.sourcevolt.anticheatvolt.universal.Adapter.getAdapter();
+        if (adapter == null || adapter.getScheduler() == null) {
+            trackedPistons.remove(key);
+            return;
+        }
+        // Five ticks per poll bounds the fallback to four lightweight checks
+        // per second per active piston, with a one-minute tracking window.
+        adapter.getScheduler().runDelayed(() -> {
+            if (trackedPistons.get(key) != tracked) return;
+            if (!tracked.world.isChunkLoaded(tracked.x >> 4, tracked.z >> 4)) {
+                trackedPistons.remove(key);
+                return;
+            }
+            Block base = tracked.world.getBlockAt(tracked.x, tracked.y, tracked.z);
+            org.bukkit.block.data.BlockData currentBase = base.getBlockData();
+            boolean retracted = !(currentBase instanceof org.bukkit.block.data.type.Piston pistonData)
+                    || !pistonData.isExtended();
+            if (retracted) {
+                Map<BlockKey, PendingBlockChange> changes = new LinkedHashMap<>();
+                for (BlockSnapshot snapshot : tracked.baseline) {
+                    if (!tracked.world.isChunkLoaded(snapshot.x >> 4, snapshot.z >> 4)) continue;
+                    Block current = tracked.world.getBlockAt(snapshot.x, snapshot.y, snapshot.z);
+                    org.bukkit.block.data.BlockData after = current.getBlockData();
+                    mergeChange(changes, current, snapshot.data.getMaterial().name(),
+                            after.getMaterial().name(), snapshot.data.getAsString(), after.getAsString());
+                }
+                recordNearbyBlockChanges(changes.values());
+                trackedPistons.remove(key);
+                return;
+            }
+            if (remainingChecks > 1) {
+                schedulePistonRetractionPoll(key, tracked, remainingChecks - 1);
+            } else {
+                trackedPistons.remove(key);
+            }
+        }, 5);
+    }
+
     private record BlockSnapshot(int x, int y, int z, org.bukkit.block.data.BlockData data) {}
+
+    private static final class PendingPistonRetraction {
+        private final org.bukkit.World world;
+        private final int x;
+        private final int y;
+        private final int z;
+        private final List<BlockSnapshot> baseline;
+
+        private PendingPistonRetraction(org.bukkit.World world, int x, int y, int z,
+                List<BlockSnapshot> baseline) {
+            this.world = world;
+            this.x = x;
+            this.y = y;
+            this.z = z;
+            this.baseline = baseline;
+        }
+    }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void recordFluidFlow(BlockFromToEvent e) {
