@@ -67,12 +67,12 @@ try {
   padBuilder.once("end", () => { padBuilderEnded = true; });
   const padBuilderMessages = [];
   padBuilder.on("messagestr", message => padBuilderMessages.push(String(message)));
-  // Match the plugin-enabled runtime's exact 65x65 movement arena so the
+  // Match the plugin-enabled runtime's exact 81x81 movement arena so the
   // performance comparison uses the same spawn and collision geometry.
-  const floorFill = await sendServerCommand("fill -32 63 -32 32 63 32 minecraft:stone");
+  const floorFill = await sendServerCommand("fill -40 63 -40 40 63 40 minecraft:stone");
   const airFills = [];
   for (let y = 64; y <= 69; y++) {
-    airFills.push(await sendServerCommand("fill -32 " + y + " -32 32 " + y + " 32 minecraft:air"));
+    airFills.push(await sendServerCommand("fill -40 " + y + " -40 40 " + y + " 40 minecraft:air"));
   }
   let floorBlock = null;
   let airBlock = null;
@@ -118,7 +118,6 @@ try {
       const bot = clients[index];
       bot.setControlState("forward", true);
       if (index % 2 === 0) bot.setControlState("sprint", true);
-      if (index % 3 === 0) bot.setControlState("jump", true);
     }
     if (count >= 20) {
       await writeFile("load-stage-20-active", new Date().toISOString());
