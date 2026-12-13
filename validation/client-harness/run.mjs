@@ -531,6 +531,34 @@ try {
   await queryWorldJournal(legit, "player-trapdoor-open", trapdoorX, trapdoorY, trapdoorZ,
     "open=true", "open=true");
 
+  // Bonemeal a young crop to exercise BlockFertilizeEvent and BlockGrowEvent.
+  const cropX = base.x + 7;
+  const cropY = base.y;
+  const cropZ = base.z + 1;
+  await sendServerCommand("setblock " + cropX + " " + (cropY - 1) + " " + cropZ
+    + " minecraft:farmland[moisture=7]");
+  await sendServerCommand("setblock " + cropX + " " + cropY + " " + cropZ + " minecraft:wheat[age=0]");
+  await sendServerCommand("give VoltLegitBot minecraft:bone_meal 16");
+  await sendServerCommand("tp VoltLegitBot " + (cropX + 0.5) + " " + cropY + " " + (cropZ - 0.5));
+  await legit.bot.waitForChunksToLoad();
+  await sleep(250);
+  const boneMeal = legit.bot.inventory.items().find(item => item.name === "bone_meal");
+  const youngCrop = legit.bot.blockAt(new Vec3(cropX, cropY, cropZ));
+  if (!boneMeal || !youngCrop || youngCrop.name !== "wheat") {
+    throw new Error("Could not prepare crop growth fixture");
+  }
+  await legit.bot.equip(boneMeal, "hand");
+  await sleep(150);
+  await legit.bot.activateBlock(youngCrop, new Vec3(0, 1, 0), new Vec3(0.5, 1, 0.5));
+  await sleep(700);
+  const grownCrop = legit.bot.blockAt(new Vec3(cropX, cropY, cropZ));
+  const cropAge = Number(grownCrop?.getProperties?.().age ?? 0);
+  if (!grownCrop || grownCrop.name !== "wheat" || cropAge <= 0) {
+    throw new Error("Bonemeal did not advance the wheat crop: age=" + cropAge);
+  }
+  results.worldActions.cropGrowth = true;
+  await queryWorldJournal(legit, "bonemeal-crop-growth", cropX, cropY, cropZ, "age=", "age=");
+
   // Trigger a server-side piston mutation, which must be observed as a
   // multi-coordinate indirect world change rather than a player placement.
   const pistonX = base.x + 4;
