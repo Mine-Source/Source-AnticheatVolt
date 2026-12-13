@@ -76,9 +76,14 @@ jobs:
           text = config.read_text(encoding="utf-8-sig")
           shadow_index = text.find("shadow:")
           enabled_index = text.find("enabled: false", shadow_index)
-          if shadow_index < 0 or enabled_index < 0:
-              raise SystemExit("Could not enable shadow-only movement sampling; shadow config section missing")
-          text = text[:enabled_index] + "enabled: true" + text[enabled_index + len("enabled: false"):]
+          already_enabled = text.find("enabled: true", shadow_index)
+          print("Shadow config diagnostic:", config.exists(), len(text), shadow_index, enabled_index, already_enabled, repr(text[-400:]))
+          if shadow_index < 0:
+              raise SystemExit("Shadow config section missing from " + str(config))
+          if enabled_index >= 0:
+              text = text[:enabled_index] + "enabled: true" + text[enabled_index + len("enabled: false"):]
+          elif already_enabled < 0:
+              raise SystemExit("Shadow config enabled flag missing from " + str(config))
           config.write_text(text, encoding="utf-8")
           PY
           printf 'eula=true\n' > runtime/eula.txt
@@ -255,9 +260,14 @@ jobs:
               if name.startswith("paper-runtime/"):
                   shadow_index = text.find("shadow:")
                   enabled_index = text.find("enabled: false", shadow_index)
-                  if shadow_index < 0 or enabled_index < 0:
-                      raise SystemExit("Could not enable Paper shadow movement sampling")
-                  text = text[:enabled_index] + "enabled: true" + text[enabled_index + len("enabled: false"):]
+                  already_enabled = text.find("enabled: true", shadow_index)
+                  print("Shadow config diagnostic:", name, len(text), shadow_index, enabled_index, already_enabled)
+                  if shadow_index < 0:
+                      raise SystemExit("Shadow config section missing in " + name)
+                  if enabled_index >= 0:
+                      text = text[:enabled_index] + "enabled: true" + text[enabled_index + len("enabled: false"):]
+                  elif already_enabled < 0:
+                      raise SystemExit("Shadow config enabled flag missing in " + name)
               path.write_text(text, encoding="utf-8")
           PY
           printf 'eula=true\n' > paper-runtime/eula.txt
