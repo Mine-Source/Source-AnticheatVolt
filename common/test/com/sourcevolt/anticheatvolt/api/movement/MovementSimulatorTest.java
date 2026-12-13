@@ -89,6 +89,26 @@ class MovementSimulatorTest {
     }
 
     @Test
+    void waterHorizontalAndVerticalDragAreIndependent() {
+        MovementSimulator.Config config = new MovementSimulator.Config(
+                0.0D, 1.0D, 1.0D, 1.0D,
+                0.0D, 0.0D, 0.0D,
+                1.0D, 1.0D, 0.42D, 0.1D,
+                0.2D, 0.6D, 0.8D, 0.0D, 0.15D, 0.2D);
+        MovementSimulator.State initial = new MovementSimulator.State(
+                new MovementSimulator.Vec3(0.0D, 64.0D, 0.0D),
+                new MovementSimulator.Vec3(1.0D, 1.0D, 0.0D), false, 0L);
+        MovementSimulator.Environment water = new MovementSimulator.Environment(
+                false, true, false, 0.6D);
+
+        MovementSimulator.StepResult result = MovementSimulator.step(initial,
+                MovementSimulator.Input.idle(0.0F), water, config, MovementSimulator.NO_COLLISION);
+
+        assertEquals(0.6D, result.state.velocity.x, 1.0E-12D);
+        assertEquals(0.8D, result.state.velocity.y, 1.0E-12D);
+    }
+
+    @Test
     void movementPredictionIsPeriodicForEquivalentYawAngles() {
         MovementSimulator.State initial = new MovementSimulator.State(
                 new MovementSimulator.Vec3(0.0D, 64.0D, 0.0D),
