@@ -1,4 +1,5 @@
 import mineflayer from "mineflayer";
+import net from "node:net";
 import { Rcon } from "rcon-client";
 import { readFile, readdir, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
@@ -42,7 +43,14 @@ function connect(username, label, localAddress = null) {
       host, port, username, auth: "offline", version: false,
       hideErrors: false
     };
-    if (localAddress) options.localAddress = localAddress;
+    if (localAddress) {
+      options.connect = client => {
+        const socket = net.connect({ host, port, localAddress });
+        client.setSocket(socket);
+        socket.once("connect", () => client.emit("connect"));
+        socket.once("error", error => client.emit("error", error));
+      };
+    }
     const bot = mineflayer.createBot(options);
     const record = { username, label, localAddress, connected: false, spawned: false, packetsSent: 0, disconnectReason: null, messages: [] };
     const timer = setTimeout(() => {
@@ -284,8 +292,8 @@ async function runLoadStage(count) {
   const startedAt = Date.now();
   const clients = [];
   const failures = [];
-  const addresses = count >= 20
-    ? Array.from({ length: 5 }, (_, index) => "127.0.0." + (2 + index))
+  const addresses = count >= 5
+    ? Array.from({ length: Math.ceil(count / 4) }, (_, index) => "127.0.0." + (2 + index))
     : ["127.0.0.10"];
   // Use multiple loopback source addresses so the real Max Player/IP
   // protection remains enabled and the synthetic load resembles distinct
@@ -310,8 +318,8 @@ async function runLoadStage(count) {
     if (index % 2 === 0) bot.setControlState("sprint", true);
     if (index % 3 === 0) bot.setControlState("jump", true);
   }
-  if (count >= 20) {
-    await writeFile("load-stage-20-active", new Date().toISOString());
+  if (count >= 5) {
+    if (count >= 20) await writeFile("load-stage-20-active", new Date().toISOString());
     // Four clients from this source address are now online. A fifth must be
     // denied by Max Player/IP; wait out the server's independent login throttle.
     await sleep(4_250);
