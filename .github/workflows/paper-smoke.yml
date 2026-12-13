@@ -307,6 +307,13 @@ jobs:
               path.write_text(text, encoding="utf-8")
           PY
           printf 'eula=true\n' > paper-runtime/eula.txt
+          # Velocity presents all synthetic clients to Paper as one loopback
+          # address. Disable only Paper's per-address connection throttle in
+          # this disposable CI server so the 20-client stage tests concurrency.
+          cat > paper-runtime/spigot.yml <<'EOF'
+          settings:
+            connection-throttle: -1
+          EOF
           cat > paper-runtime/server.properties <<'EOF'
           online-mode=false
           server-port=25577
