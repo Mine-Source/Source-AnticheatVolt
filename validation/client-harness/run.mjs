@@ -785,8 +785,29 @@ try {
   const spongeItem = legit.bot.inventory.items().find(item => item.name === "sponge");
   if (!spongeItem) throw new Error("Could not equip sponge for the real player-place fixture");
   await legit.bot.equip(spongeItem, "hand");
-  await withTimeout(legit.bot.placeBlock(spongeSupport, new Vec3(0, 1, 0)), 10_000,
-    "legitimate dry sponge placement");
+  let spongePlacementError = null;
+  try {
+    await withTimeout(legit.bot.placeBlock(spongeSupport, new Vec3(0, 1, 0)), 10_000,
+      "legitimate dry sponge placement");
+  } catch (error) {
+    spongePlacementError = error;
+  }
+  // Mineflayer can miss the blockUpdate acknowledgement when a chunk update
+  // races the interaction response. Confirm the authoritative world state
+  // before treating that client-side timeout as a failed placement.
+  let placedSponge = null;
+  for (let attempt = 0; attempt < 20; attempt++) {
+    placedSponge = legit.bot.blockAt(new Vec3(spongeX, spongeWaterY, spongeWaterZ));
+    if (placedSponge?.name === "sponge") break;
+    await sleep(100);
+  }
+  if (!placedSponge || placedSponge.name !== "sponge") {
+    const pos = legit.bot.entity?.position;
+    throw new Error("Legitimate sponge placement was not observed by the server: "
+      + (spongePlacementError?.message ?? "no block update")
+      + "; observed=" + (placedSponge?.name ?? "missing")
+      + "; player=" + (pos ? pos.toString() : "unknown"));
+  }
   await sendServerCommand("setblock " + spongeWaterX + " " + spongeWaterY + " " + spongeWaterZ + " minecraft:water");
   let wetSponge = null;
   let absorbedWater = null;
