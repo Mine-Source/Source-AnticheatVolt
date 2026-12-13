@@ -557,6 +557,14 @@ public class BlockListeners implements Listener {
                     mergeChange(changes, current, snapshot.data.getMaterial().name(),
                             after.getMaterial().name(), snapshot.data.getAsString(), after.getAsString());
                 }
+                Bukkit.getLogger().info("[SourceAnticheatVolt] Piston retract diff count="
+                        + changes.size() + " at " + tracked.world.getName() + " "
+                        + tracked.x + "," + tracked.y + "," + tracked.z);
+                for (PendingBlockChange change : changes.values()) {
+                    Bukkit.getLogger().info("[SourceAnticheatVolt] Piston diff "
+                            + change.block.getX() + "," + change.block.getY() + "," + change.block.getZ()
+                            + " " + change.beforeState + " -> " + change.afterState);
+                }
                 recordNearbyBlockChanges(changes.values());
                 trackedPistons.remove(key);
                 return;
