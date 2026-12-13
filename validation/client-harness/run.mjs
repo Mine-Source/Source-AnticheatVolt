@@ -342,16 +342,23 @@ try {
   await sendServerCommand("setblock " + stickyX + " " + stickyY + " " + (stickyZ - 1) + " minecraft:redstone_block");
   await sleep(1_000);
   const stickyExtendedBlock = legit.bot.blockAt(new Vec3(stickyX + 2, stickyY, stickyZ));
-  if (!stickyExtendedBlock || stickyExtendedBlock.name !== "stone") {
-    throw new Error("Sticky piston did not extend its payload block");
+  const stickyHead = legit.bot.blockAt(new Vec3(stickyX + 1, stickyY, stickyZ));
+  const stickyBase = legit.bot.blockAt(new Vec3(stickyX, stickyY, stickyZ));
+  if (!stickyExtendedBlock || stickyExtendedBlock.name !== "stone"
+      || !stickyHead || stickyHead.name !== "piston_head"
+      || !stickyBase || String(stickyBase.getProperties?.().extended ?? false) !== "true") {
+    throw new Error("Sticky piston did not extend its payload, head and base");
   }
   await sendServerCommand("setblock " + stickyX + " " + stickyY + " " + (stickyZ - 1) + " minecraft:air");
   await sleep(1_000);
   const stickyRetractedBlock = legit.bot.blockAt(new Vec3(stickyX + 1, stickyY, stickyZ));
   const stickyDestination = legit.bot.blockAt(new Vec3(stickyX + 2, stickyY, stickyZ));
+  const stickyRetractedBase = legit.bot.blockAt(new Vec3(stickyX, stickyY, stickyZ));
   if (!stickyRetractedBlock || stickyRetractedBlock.name !== "stone"
-      || !stickyDestination || stickyDestination.name !== "air") {
-    throw new Error("Sticky piston did not retract its payload block");
+      || !stickyDestination || stickyDestination.name !== "air"
+      || !stickyRetractedBase
+      || String(stickyRetractedBase.getProperties?.().extended ?? true) !== "false") {
+    throw new Error("Sticky piston did not retract its payload and reset its base");
   }
   results.worldActions.pistonRetract = true;
 
