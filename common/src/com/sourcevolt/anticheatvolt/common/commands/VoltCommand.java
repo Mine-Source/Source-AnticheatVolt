@@ -410,8 +410,9 @@ public class VoltCommand implements CommandListeners, TabListeners {
 					|| (arg.length > 2 && arg[2].equalsIgnoreCase("movement")));
 			boolean violationMode = arg.length > 1 && (arg[1].equalsIgnoreCase("violations")
 					|| (arg.length > 2 && arg[2].equalsIgnoreCase("violations")));
+			boolean worldMode = arg.length > 1 && arg[1].equalsIgnoreCase("world");
 			Player target = (arg.length == 1 || arg[1].equalsIgnoreCase("movement")
-					|| arg[1].equalsIgnoreCase("violations") ? p : ada.getPlayer(arg[1]));
+					|| arg[1].equalsIgnoreCase("violations") || worldMode ? p : ada.getPlayer(arg[1]));
 			if (target == null) {
 				Messages.sendMessage(sender, "invalid_player", "%arg%", arg[1]);
 				return false;
@@ -419,6 +420,33 @@ public class VoltCommand implements CommandListeners, TabListeners {
 			String name = (target == p ? "You" : target.getName());
 			
 			VoltPlayer np = VoltPlayer.getVoltPlayer(target);
+			if (worldMode) {
+				if (!Perm.hasPerm(sender, Perm.ADMIN)) {
+					Messages.sendMessage(sender, "not_permission");
+					return false;
+				}
+				if (arg.length < 5 || !UniversalUtils.isInteger(arg[2])
+						|| !UniversalUtils.isInteger(arg[3]) || !UniversalUtils.isInteger(arg[4])) {
+					p.sendMessage(ChatColor.RED + "Usage: /volt debug world <x> <y> <z>");
+					return true;
+				}
+				int x = Integer.parseInt(arg[2]);
+				int y = Integer.parseInt(arg[3]);
+				int z = Integer.parseInt(arg[4]);
+				long timestamp = System.nanoTime();
+				Optional<String> visibleState = target.getWorld().getBlockDataAtTime(x, y, z, timestamp);
+				com.sourcevolt.anticheatvolt.api.impl.server.WorldReplicationHistory.BlockChange change =
+						target.getWorld().getBlockChangeAtOrBefore(x, y, z, timestamp);
+				p.sendMessage(ChatColor.GOLD + "Viewer block state " + x + "," + y + "," + z + ": "
+						+ visibleState.orElse("UNKNOWN"));
+				if (change == null) {
+					p.sendMessage(ChatColor.GRAY + "Server mutation journal: no retained event for this block.");
+				} else {
+					p.sendMessage(ChatColor.GRAY + "Server mutation journal: " + change.beforeState + " -> "
+							+ change.afterState + " at " + change.timestampNanos);
+				}
+				return true;
+			}
 			if (movementMode) {
 				if (!Perm.hasPerm(sender, Perm.ADMIN)) {
 					Messages.sendMessage(sender, "not_permission");
