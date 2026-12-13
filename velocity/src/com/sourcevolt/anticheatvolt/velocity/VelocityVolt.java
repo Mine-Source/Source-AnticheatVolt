@@ -82,6 +82,10 @@ public class VelocityVolt {
         VelocityAdapter adapter = new VelocityAdapter(this);
         Adapter.setAdapter(adapter);
         adapter.reloadConfig();
+        String proxySecret = adapter.getConfig().getString("plugin-messaging.secret", "");
+        getLogger().info("Internal proxy messaging secret: "
+                + (proxySecret.getBytes(java.nio.charset.StandardCharsets.UTF_8).length >= 32
+                        ? "configured" : "not configured"));
         // Only download the optional MySQL driver when the administrator has
         // explicitly enabled MySQL storage. Normal startup must not make a
         // network request for an unused database dependency.
