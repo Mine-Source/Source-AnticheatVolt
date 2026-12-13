@@ -248,6 +248,7 @@ try {
   const pistonZ = base.z + 2;
   await sendServerCommand("setblock " + pistonX + " " + pistonY + " " + pistonZ + " minecraft:piston[facing=east]");
   await sendServerCommand("setblock " + (pistonX + 1) + " " + pistonY + " " + pistonZ + " minecraft:stone");
+  await sendServerCommand("setblock " + (pistonX + 2) + " " + pistonY + " " + pistonZ + " minecraft:air");
   await sendServerCommand("setblock " + pistonX + " " + pistonY + " " + (pistonZ - 1) + " minecraft:redstone_block");
   await sleep(1_500);
   const pistonMovedBlock = legit.bot.blockAt(new Vec3(pistonX + 2, pistonY, pistonZ));
