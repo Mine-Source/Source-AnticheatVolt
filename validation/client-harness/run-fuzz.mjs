@@ -61,13 +61,10 @@ function connect(username) {
   });
 }
 
-async function fuzzClient(index) {
+async function fuzzClient(index, bot) {
   const username = "VoltFuzz" + String(index).padStart(3, "0");
-  const record = { username, connected: false, packetId: null, payloadBytes: 0, frameBytes: 0, sent: false, disconnected: false, disconnectReason: null, error: null };
-  let bot;
+  const record = { username, connected: true, packetId: null, payloadBytes: 0, frameBytes: 0, sent: false, disconnected: false, disconnectReason: null, error: null };
   try {
-    bot = await connect(username);
-    record.connected = true;
     bot.on("kicked", reason => {
       record.disconnected = true;
       record.disconnectReason = String(reason);
@@ -77,7 +74,6 @@ async function fuzzClient(index) {
       record.disconnectReason ??= String(reason ?? "connection ended");
     });
     bot.on("error", error => { record.error = String(error?.message ?? error); });
-    await new Promise(resolve => setTimeout(resolve, 100));
     const packetId = packetIds[random() % packetIds.length];
     const payloadBytes = random() % 13;
     const payload = Buffer.alloc(payloadBytes);
@@ -90,17 +86,31 @@ async function fuzzClient(index) {
     if (!socket || socket.destroyed) throw new Error("Mineflayer raw socket is unavailable");
     socket.write(frame);
     record.sent = true;
-    await new Promise(resolve => setTimeout(resolve, 500));
   } catch (error) {
     record.error = String(error?.stack ?? error);
-  } finally {
-    try { bot?.quit("fuzz sample complete"); } catch {}
   }
   results.clients.push(record);
 }
 
 try {
-  await Promise.all(Array.from({ length: results.requestedClients }, (_, index) => fuzzClient(index)));
+  const bots = [];
+  // Paper's normal connection throttle is intentionally left enabled. Pace
+  // logins from the shared CI loopback address, then fuzz all live sockets
+  // together so malformed frames are delivered concurrently.
+  await new Promise(resolve => setTimeout(resolve, 4_250));
+  for (let index = 0; index < results.requestedClients; index++) {
+    const username = "VoltFuzz" + String(index).padStart(3, "0");
+    try {
+      bots.push(await connect(username));
+    } catch (error) {
+      results.failures.push(String(error?.stack ?? error));
+    }
+    if (index + 1 < results.requestedClients) {
+      await new Promise(resolve => setTimeout(resolve, 4_250));
+    }
+  }
+  await Promise.all(bots.map((bot, index) => fuzzClient(index, bot)));
+  await new Promise(resolve => setTimeout(resolve, 750));
   const rcon = await Rcon.connect({ host: "127.0.0.1", port: rconPort, password: rconPassword });
   try {
     const tps = await rcon.send("tps");
