@@ -293,10 +293,13 @@ try {
   results.clients.push(padBuilder.record);
   const floorFill = await sendServerCommand("fill -32 63 -32 32 63 32 minecraft:stone");
   const airFill = await sendServerCommand("fill -32 64 -32 32 69 32 minecraft:air");
-  const floorState = await sendServerCommand("data get block 0 63 0");
-  const spawnState = await sendServerCommand("data get block 0 64 0");
-  results.worldSetup = { floorFill, airFill, floorState, spawnState };
-  if (!floorState.toLowerCase().includes("stone") || !spawnState.toLowerCase().includes("air")) {
+  await sendServerCommand("execute if block 0 63 0 minecraft:stone run say VOLT_PAD_FLOOR_OK");
+  await sendServerCommand("execute if block 0 64 0 minecraft:air run say VOLT_PAD_AIR_OK");
+  await sleep(250);
+  const floorVerified = padBuilder.record.messages.some(message => message.includes("VOLT_PAD_FLOOR_OK"));
+  const airVerified = padBuilder.record.messages.some(message => message.includes("VOLT_PAD_AIR_OK"));
+  results.worldSetup = { floorFill, airFill, floorVerified, airVerified };
+  if (!floorVerified || !airVerified) {
     throw new Error("Deterministic spawn pad was not prepared: " + JSON.stringify(results.worldSetup));
   }
   await sendServerCommand("tp VoltPadBuilder 0.5 64 0.5");
