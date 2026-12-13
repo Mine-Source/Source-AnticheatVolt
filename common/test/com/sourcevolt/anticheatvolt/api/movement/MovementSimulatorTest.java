@@ -59,7 +59,7 @@ class MovementSimulatorTest {
                 ground, MovementSimulator.Config.baseline(), MovementSimulator.NO_COLLISION);
 
         double friction = 0.6D * 0.91D;
-        double expectedAcceleration = 0.1D * (0.21600002D / (friction * friction * friction));
+        double expectedAcceleration = 0.1D * (0.16277136D / (friction * friction * friction));
         assertEquals(expectedAcceleration, result.requestedDelta.z, 1.0E-12D);
     }
 
