@@ -61,7 +61,7 @@ async function sendServerCommand(command) {
 try {
   await sendServerCommand("gamerule spawnRadius 0");
   await sendServerCommand("setworldspawn 0 64 0");
-  const padBuilder = await connect("VoltControlPadBuilder");
+  const padBuilder = await connect("VoltCtrlPad");
   await padBuilder.waitForChunksToLoad();
   let padBuilderEnded = false;
   padBuilder.once("end", () => { padBuilderEnded = true; });
@@ -78,7 +78,7 @@ try {
   if (!floorVerified || !airVerified) {
     throw new Error("Control spawn pad was not prepared: " + JSON.stringify(results.worldSetup));
   }
-  await sendServerCommand("tp VoltControlPadBuilder 0.5 64 0.5");
+  await sendServerCommand("tp VoltCtrlPad 0.5 64 0.5");
   padBuilder.quit("pad setup complete");
   await sleep(500);
   if (!padBuilderEnded) throw new Error("Control pad builder did not disconnect before baseline sampling");
