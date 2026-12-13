@@ -410,10 +410,13 @@ public class BlockListeners implements Listener {
         Bukkit.getLogger().info("[SourceAnticheatVolt] Bukkit piston retract event at "
                 + e.getBlock().getWorld().getName() + " " + e.getBlock().getX() + ","
                 + e.getBlock().getY() + "," + e.getBlock().getZ());
-        Map<BlockKey, PendingBlockChange> changes = new LinkedHashMap<>();
         Block piston = e.getBlock();
-        trackedPistons.remove(new BlockKey(piston.getWorld().getName(),
-                piston.getX(), piston.getY(), piston.getZ()));
+        BlockKey pistonKey = new BlockKey(piston.getWorld().getName(),
+                piston.getX(), piston.getY(), piston.getZ());
+        // A tracked extension has a complete post-extension baseline for the
+        // whole push line. Let its bounded poll record the atomic retraction.
+        if (trackedPistons.containsKey(pistonKey)) return;
+        Map<BlockKey, PendingBlockChange> changes = new LinkedHashMap<>();
         String pistonBeforeState = null;
         org.bukkit.block.data.BlockData pistonAfter = piston.getBlockData().clone();
         if (pistonAfter instanceof org.bukkit.block.data.type.Piston pistonAfterData) {
@@ -427,6 +430,8 @@ public class BlockListeners implements Listener {
             pistonBeforeData.setExtended(true);
             pistonAfterData.setExtended(false);
             pistonBeforeState = pistonBefore.getAsString();
+            mergeChange(changes, piston, piston.getType().name(), piston.getType().name(),
+                    pistonBeforeState, pistonAfterData.getAsString());
         }
         Block head = piston.getRelative(e.getDirection());
         mergeChange(changes, head, head.getType().name(), "AIR",
