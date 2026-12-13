@@ -63,6 +63,10 @@ public class SpigotVolt extends JavaPlugin {
 		SpigotAdapter adapter = new SpigotAdapter(this);
 		Adapter.setAdapter(adapter);
 		adapter.reloadConfig();
+		String proxySecret = adapter.getConfig().getString("plugin-messaging.secret", "");
+		getLogger().info("Internal proxy messaging secret: "
+				+ (proxySecret.getBytes(java.nio.charset.StandardCharsets.UTF_8).length >= 32
+						? "configured" : "not configured"));
 
 		SpigotVersionAdapter versionAdapter = SpigotVersionAdapter.getVersionAdapter();
 		Version v = versionAdapter.getVersion();
