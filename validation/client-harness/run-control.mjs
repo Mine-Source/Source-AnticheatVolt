@@ -64,10 +64,10 @@ try {
   await sendServerCommand("gamerule spawnRadius 0");
   const bootstrap = await connect("VoltControl000");
   const spawn = bootstrap.entity.position.floored();
-  await sendServerCommand("fill " + (spawn.x - 8) + " " + (spawn.y - 1) + " " + (spawn.z - 8)
-    + " " + (spawn.x + 8) + " " + (spawn.y - 1) + " " + (spawn.z + 8) + " minecraft:stone");
-  await sendServerCommand("fill " + (spawn.x - 8) + " " + spawn.y + " " + (spawn.z - 8)
-    + " " + (spawn.x + 8) + " " + (spawn.y + 5) + " " + (spawn.z + 8) + " minecraft:air");
+  await sendServerCommand("fill " + (spawn.x - 32) + " " + (spawn.y - 1) + " " + (spawn.z - 32)
+    + " " + (spawn.x + 32) + " " + (spawn.y - 1) + " " + (spawn.z + 32) + " minecraft:stone");
+  await sendServerCommand("fill " + (spawn.x - 32) + " " + spawn.y + " " + (spawn.z - 32)
+    + " " + (spawn.x + 32) + " " + (spawn.y + 5) + " " + (spawn.z + 32) + " minecraft:air");
   await sendServerCommand("setworldspawn " + spawn.x + " " + spawn.y + " " + spawn.z);
   await sendServerCommand("tp VoltControl000 " + (spawn.x + 0.5) + " " + spawn.y + " " + (spawn.z + 0.5));
   await sleep(750);
