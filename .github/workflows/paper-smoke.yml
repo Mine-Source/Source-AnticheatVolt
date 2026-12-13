@@ -310,8 +310,10 @@ jobs:
           lobby = "127.0.0.1:25577"
           try = ["lobby"]
           EOF
-          java -Xms1G -Xmx2G -jar paper-runtime/paper.jar --nogui > paper-runtime/server.log 2>&1 &
+          cd paper-runtime
+          java -Xms1G -Xmx2G -jar paper.jar --nogui > server.log 2>&1 &
           paper_pid=$!
+          cd ..
           proxy_pid=""
           metrics_pid=""
           cleanup() {
@@ -333,8 +335,10 @@ jobs:
             echo "Paper plugin-messaging secret was not loaded"
             exit 1
           fi
-          java -Xms512M -Xmx1G -jar velocity-runtime/velocity.jar > velocity-runtime/proxy.log 2>&1 &
+          cd velocity-runtime
+          java -Xms512M -Xmx1G -jar velocity.jar > proxy.log 2>&1 &
           proxy_pid=$!
+          cd ..
           proxy_ready=false
           for attempt in $(seq 1 90); do
             if grep -q 'Source AnticheatVolt enabled for server version' velocity-runtime/proxy.log; then proxy_ready=true; break; fi
