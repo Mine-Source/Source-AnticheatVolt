@@ -130,7 +130,7 @@ class ChunkSnapshotHistoryTest {
             history.recordStateChange(x, 0, z, i + 5, i + 1L);
         }
 
-        assertEquals(OptionalInt.of(605), history.stateIdAt(5, 0, 2, 700L));
+        assertEquals(OptionalInt.of(605), history.stateIdAt(8, 0, 5, 700L));
         assertTrue(history.storageBytes() < 8L * 1024L * 1024L);
     }
 
