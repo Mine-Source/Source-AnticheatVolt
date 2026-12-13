@@ -461,6 +461,15 @@ public class VoltCommand implements CommandListeners, TabListeners {
 				sender.sendMessage(ChatColor.GOLD + "Viewer block state " + x + "," + y + "," + z + ": "
 						+ visibleState.orElse("UNKNOWN") + " | stateId=" + stateIdSummary
 						+ " | chunkCoverage=" + chunkCoverage + " | trackedChunks=" + trackedChunks
+						+ " | chunkPackets=" + com.sourcevolt.anticheatvolt.common.server.VoltPacketOutListener.getChunkPacketsSeen()
+						+ " | chunkSnapshots=" + com.sourcevolt.anticheatvolt.common.server.VoltPacketOutListener.getChunkSnapshotsRecorded()
+						+ " | chunkSnapshotMissing=" + com.sourcevolt.anticheatvolt.common.server.VoltPacketOutListener.getChunkSnapshotsMissing()
+						+ " | chunkBulkOrUnsupported=" + com.sourcevolt.anticheatvolt.common.server.VoltPacketOutListener.getChunkBulkOrUnsupported()
+						+ " | oversizedPackets=" + com.sourcevolt.anticheatvolt.api.packets.nms.channels.netty.NettyEncoderHandler.getOversizedServerboundPackets()
+						+ " | budgetDrops=" + com.sourcevolt.anticheatvolt.api.packets.nms.channels.netty.NettyEncoderHandler.getBudgetDroppedServerboundPackets()
+						+ " | undecodedPackets=" + com.sourcevolt.anticheatvolt.api.packets.nms.channels.netty.NettyEncoderHandler.getUndecodedServerboundPackets()
+						+ " | decodeFailures=" + com.sourcevolt.anticheatvolt.api.packets.nms.channels.netty.NettyEncoderHandler.getDecodeFailedServerboundPackets()
+						+ " | largestPacketBytes=" + com.sourcevolt.anticheatvolt.api.packets.nms.channels.netty.NettyEncoderHandler.getLargestServerboundPacketBytes()
 						+ " | Server mutation journal: " + journalSummary);
 				return true;
 			}
