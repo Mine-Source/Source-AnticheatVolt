@@ -75,7 +75,7 @@ public class NettyEncoderHandler extends ChannelOutboundHandlerAdapter {
 				if (serverToClient) LARGEST_SERVER_TO_CLIENT_PACKET_BYTES.accumulateAndGet(packetSize, Math::max);
 				if (packetSize > MAX_INSPECTED_PACKET_SIZE) {
 					if (serverToClient) OVERSIZED_SERVER_TO_CLIENT_PACKETS.incrementAndGet();
-					invalidateReplicationCoverage(packetTimestampNanos);
+					enqueueInvalidationMarker(packetTimestampNanos, serverToClient);
 				} else {
 					ByteBuf copy = ((ByteBuf) obj).copy();
 					int pending = pendingInspections.incrementAndGet();
@@ -88,9 +88,9 @@ public class NettyEncoderHandler extends ChannelOutboundHandlerAdapter {
 						pendingInspectionBytes.addAndGet(-packetSize);
 						GLOBAL_PENDING_INSPECTION_BYTES.addAndGet(-packetSize);
 						copy.release();
-						invalidateReplicationCoverage(packetTimestampNanos);
+						enqueueInvalidationMarker(packetTimestampNanos, serverToClient);
 					} else {
-						inspectionQueue.add(new PendingPacket(copy, packetTimestampNanos, packetSize, serverToClient));
+						inspectionQueue.add(new PendingPacket(copy, packetTimestampNanos, packetSize, serverToClient, false));
 						scheduleInspectionDrain();
 					}
 				}
@@ -130,13 +130,18 @@ public class NettyEncoderHandler extends ChannelOutboundHandlerAdapter {
 						discardQueuedInspections();
 						break;
 					}
-					NPacket packet = NettyHandlerCommon.readPacketFromByteBuf(
-							p, version, direction, pending.buffer, "encode");
-					if (packet == null && pending.serverToClient) {
-						UNDECODED_SERVER_TO_CLIENT_PACKETS.incrementAndGet();
-					}
-					if (packet != null) {
-						EventManager.callEvent(new PacketSendEvent(packet, p, pending.timestampNanos));
+					if (pending.invalidateOnly) {
+						invalidateReplicationCoverageOnEntityThread(pending.timestampNanos);
+					} else {
+						NPacket packet = NettyHandlerCommon.readPacketFromByteBuf(
+								p, version, direction, pending.buffer, "encode");
+						if (packet == null && pending.serverToClient) {
+							UNDECODED_SERVER_TO_CLIENT_PACKETS.incrementAndGet();
+							invalidateReplicationCoverageOnEntityThread(pending.timestampNanos);
+						}
+						if (packet != null) {
+							EventManager.callEvent(new PacketSendEvent(packet, p, pending.timestampNanos));
+						}
 					}
 				} catch (Exception e) {
 					if (pending.serverToClient) DECODE_FAILED_SERVER_TO_CLIENT_PACKETS.incrementAndGet();
@@ -163,11 +168,23 @@ public class NettyEncoderHandler extends ChannelOutboundHandlerAdapter {
 		while ((pending = inspectionQueue.poll()) != null) releaseInspection(pending);
 	}
 
+	private void enqueueInvalidationMarker(long timestampNanos, boolean serverToClient) {
+		int pending = pendingInspections.incrementAndGet();
+		if (pending > MAX_PENDING_INSPECTIONS) {
+			pendingInspections.decrementAndGet();
+			discardQueuedInspections();
+			invalidateReplicationCoverage(timestampNanos);
+			return;
+		}
+		inspectionQueue.add(new PendingPacket(null, timestampNanos, 0, serverToClient, true));
+		scheduleInspectionDrain();
+	}
+
 	private void releaseInspection(PendingPacket pending) {
 		pendingInspections.decrementAndGet();
 		pendingInspectionBytes.addAndGet(-pending.packetSize);
 		GLOBAL_PENDING_INSPECTION_BYTES.addAndGet(-pending.packetSize);
-		pending.buffer.release();
+		if (pending.buffer != null) pending.buffer.release();
 	}
 
 	private static final class PendingPacket {
@@ -175,12 +192,15 @@ public class NettyEncoderHandler extends ChannelOutboundHandlerAdapter {
 		private final long timestampNanos;
 		private final int packetSize;
 		private final boolean serverToClient;
+		private final boolean invalidateOnly;
 
-		private PendingPacket(ByteBuf buffer, long timestampNanos, int packetSize, boolean serverToClient) {
+		private PendingPacket(ByteBuf buffer, long timestampNanos, int packetSize,
+				boolean serverToClient, boolean invalidateOnly) {
 			this.buffer = buffer;
 			this.timestampNanos = timestampNanos;
 			this.packetSize = packetSize;
 			this.serverToClient = serverToClient;
+			this.invalidateOnly = invalidateOnly;
 		}
 	}
 
