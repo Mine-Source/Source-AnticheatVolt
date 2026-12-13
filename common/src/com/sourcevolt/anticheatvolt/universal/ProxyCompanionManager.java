@@ -8,6 +8,7 @@ import com.sourcevolt.anticheatvolt.api.events.plugins.ProxyPluginListEvent;
 import com.sourcevolt.anticheatvolt.universal.logger.Debug;
 import com.sourcevolt.anticheatvolt.universal.pluginMessages.VoltMessagesManager;
 import com.sourcevolt.anticheatvolt.universal.pluginMessages.ProxyPingMessage;
+import com.sourcevolt.anticheatvolt.universal.pluginMessages.PluginMessageSecurity;
 
 public class ProxyCompanionManager {
 
@@ -50,11 +51,18 @@ public class ProxyCompanionManager {
 	public static void sendProxyPing(Player p) {
 		searchedCompanion = true;
 		try {
-			Adapter.getAdapter().debug(Debug.GENERAL, "Sending ping message...");
-			byte[] pingMessage = VoltMessagesManager.writeMessage(new ProxyPingMessage(VoltMessagesManager.PROTOCOL_VERSION));
-			p.sendPluginMessage(VoltMessagesManager.CHANNEL_ID, pingMessage);
+			Adapter adapter = Adapter.getAdapter();
+			String secret = adapter.getConfig().getString("plugin-messaging.secret", "");
+			byte[] pingMessage = VoltMessagesManager.writeMessage(
+					new ProxyPingMessage(VoltMessagesManager.PROTOCOL_VERSION));
+			byte[] authenticated = PluginMessageSecurity.sign(pingMessage, secret);
+			adapter.debug(Debug.GENERAL, "Sending authenticated proxy companion ping...");
+			p.sendPluginMessage(VoltMessagesManager.CHANNEL_ID, authenticated);
 		} catch (IOException exc) {
-			exc.printStackTrace();
+			Adapter.getAdapter().getLogger().warn("Could not encode proxy companion ping: " + exc.getMessage());
+		} catch (IllegalArgumentException missingSecret) {
+			Adapter.getAdapter().getLogger().warn(
+					"Proxy companion integration is disabled until plugin-messaging.secret is configured on Paper and Velocity.");
 		}
 	}
 }
