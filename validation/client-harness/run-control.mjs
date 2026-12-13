@@ -62,6 +62,7 @@ try {
   await sendServerCommand("gamerule spawnRadius 0");
   await sendServerCommand("setworldspawn 0 64 0");
   const padBuilder = await connect("VoltControlPadBuilder");
+  await padBuilder.waitForChunksToLoad();
   let padBuilderEnded = false;
   padBuilder.once("end", () => { padBuilderEnded = true; });
   const padBuilderMessages = [];
