@@ -459,15 +459,39 @@ try {
   await queryWorldJournal(legit, "player-bucket-empty", bucketX, bucketY, bucketZ,
     "minecraft:water", "minecraft:water");
   await legit.bot.equip(emptyBucket, "hand");
-  // Filling a bucket is a targeted use-on-block action. Send the protocol
-  // block_place packet against the source block's top face; activateItem()
-  // only emits the air-use packet and cannot collect a targeted fluid source.
-  await legit.bot._genericPlace(waterSource, new Vec3(0, 1, 0), { swingArm: "right" });
-  await sleep(700);
-  await sleep(250);
+  // Approach the source from an adjacent block before sending use-on-block.
+  // A top-face click can be ray-traced as air when the player is standing
+  // level with a fluid source; the north face is directly visible here.
+  await sendServerCommand("tp VoltLegitBot " + (bucketX + 0.5) + " " + bucketY + " " + (bucketZ - 0.5));
+  await legit.bot.waitForChunksToLoad();
+  await sleep(350);
+  waterSource = legit.bot.blockAt(new Vec3(bucketX, bucketY, bucketZ));
+  if (!waterSource || waterSource.name !== "water") {
+    throw new Error("Water source disappeared before bucket-fill interaction: "
+      + (waterSource?.name ?? "unknown"));
+  }
+  const bucketBeforeFill = legit.bot.inventory.items().filter(item => item.name === "bucket")
+    .reduce((sum, item) => sum + item.count, 0);
+  await legit.bot.equip(emptyBucket, "hand");
+  await legit.bot._genericPlace(waterSource, new Vec3(0, 0, -1), { swingArm: "right" });
+  await sleep(900);
   const filledSource = legit.bot.blockAt(new Vec3(bucketX, bucketY, bucketZ));
-  if (!filledSource || filledSource.name !== "air") {
-    throw new Error("Player bucket-fill interaction did not remove the source block");
+  const waterBucketAfterFill = legit.bot.inventory.items().filter(item => item.name === "water_bucket")
+    .reduce((sum, item) => sum + item.count, 0);
+  const emptyBucketAfterFill = legit.bot.inventory.items().filter(item => item.name === "bucket")
+    .reduce((sum, item) => sum + item.count, 0);
+  results.worldActions.bucketFillAttempt = {
+    heldItem: legit.bot.heldItem?.name ?? null,
+    playerPosition: legit.bot.entity.position.toString(),
+    sourceBefore: waterSource.name,
+    sourceAfter: filledSource?.name ?? null,
+    emptyBucketBefore: bucketBeforeFill,
+    emptyBucketAfter: emptyBucketAfterFill,
+    waterBucketAfter: waterBucketAfterFill
+  };
+  if (!filledSource || filledSource.name !== "air" || waterBucketAfterFill < 1) {
+    throw new Error("Player bucket-fill interaction failed: "
+      + JSON.stringify(results.worldActions.bucketFillAttempt));
   }
   await queryWorldJournal(legit, "player-bucket-fill", bucketX, bucketY, bucketZ,
     "minecraft:air", "minecraft:air");
