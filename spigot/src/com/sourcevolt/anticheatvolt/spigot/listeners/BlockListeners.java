@@ -480,23 +480,38 @@ public class BlockListeners implements Listener {
         com.sourcevolt.anticheatvolt.universal.Adapter adapter =
                 com.sourcevolt.anticheatvolt.universal.Adapter.getAdapter();
         if (adapter == null || adapter.getScheduler() == null) return;
-        adapter.getScheduler().runDelayed(() -> {
-            if (!world.isChunkLoaded(x >> 4, z >> 4)) return;
-            Block committedBase = world.getBlockAt(x, y, z);
-            org.bukkit.block.data.BlockData baseData = committedBase.getBlockData();
-            if (!(baseData instanceof org.bukkit.block.data.type.Piston pistonData)
-                    || !pistonData.isExtended()) return;
-            List<BlockSnapshot> baseline = new ArrayList<>(13);
-            for (int distance = 0; distance <= 12; distance++) {
-                Block block = committedBase.getRelative(facing, distance);
-                baseline.add(new BlockSnapshot(block.getX(), block.getY(), block.getZ(),
-                        block.getBlockData().clone()));
+        adapter.getScheduler().runDelayed(
+                () -> capturePistonRetractionBaseline(key, world, x, y, z, facing, 20), 1);
+    }
+
+    private void capturePistonRetractionBaseline(BlockKey key, org.bukkit.World world,
+            int x, int y, int z, org.bukkit.block.BlockFace facing, int retriesRemaining) {
+        if (!world.isChunkLoaded(x >> 4, z >> 4)) return;
+        Block committedBase = world.getBlockAt(x, y, z);
+        org.bukkit.block.data.BlockData baseData = committedBase.getBlockData();
+        if (!(baseData instanceof org.bukkit.block.data.type.Piston pistonData)
+                || !pistonData.isExtended()) {
+            // Extend events can fire before Paper commits the new BlockData.
+            // Retry briefly rather than silently losing the retraction watch.
+            com.sourcevolt.anticheatvolt.universal.Adapter adapter =
+                    com.sourcevolt.anticheatvolt.universal.Adapter.getAdapter();
+            if (retriesRemaining > 0 && adapter != null && adapter.getScheduler() != null) {
+                adapter.getScheduler().runDelayed(
+                        () -> capturePistonRetractionBaseline(
+                                key, world, x, y, z, facing, retriesRemaining - 1), 1);
             }
-            PendingPistonRetraction tracked = new PendingPistonRetraction(
-                    world, x, y, z, baseline);
-            trackedPistons.put(key, tracked);
-            schedulePistonRetractionPoll(key, tracked, 240);
-        }, 1);
+            return;
+        }
+        List<BlockSnapshot> baseline = new ArrayList<>(13);
+        for (int distance = 0; distance <= 12; distance++) {
+            Block block = committedBase.getRelative(facing, distance);
+            baseline.add(new BlockSnapshot(block.getX(), block.getY(), block.getZ(),
+                    block.getBlockData().clone()));
+        }
+        PendingPistonRetraction tracked = new PendingPistonRetraction(
+                world, x, y, z, baseline);
+        trackedPistons.put(key, tracked);
+        schedulePistonRetractionPoll(key, tracked, 240);
     }
 
     private void schedulePistonRetractionPoll(BlockKey key,
