@@ -412,42 +412,45 @@ public class VoltCommand implements CommandListeners, TabListeners {
 					|| (arg.length > 2 && arg[2].equalsIgnoreCase("violations")));
 			boolean worldMode = arg.length > 1 && arg[1].equalsIgnoreCase("world");
 			boolean entityMode = arg.length > 1 && arg[1].equalsIgnoreCase("entity");
-			Player target = (arg.length == 1 || arg[1].equalsIgnoreCase("movement")
-					|| arg[1].equalsIgnoreCase("violations") || worldMode || entityMode ? p : ada.getPlayer(arg[1]));
+			Player target;
+			if (worldMode || entityMode) {
+				target = p != null ? p : (arg.length > 2 ? ada.getPlayer(arg[2]) : null);
+			} else {
+				target = (arg.length == 1 || arg[1].equalsIgnoreCase("movement")
+						|| arg[1].equalsIgnoreCase("violations") ? p : ada.getPlayer(arg[1]));
+			}
 			if (target == null) {
 				Messages.sendMessage(sender, "invalid_player", "%arg%", arg[1]);
 				return false;
 			}
 			String name = (target == p ? "You" : target.getName());
 			
-			if ((worldMode || entityMode) && p == null) {
-				sender.sendMessage(ChatColor.RED + "This debug query requires an in-game player.");
-				return true;
-			}
 			VoltPlayer np = VoltPlayer.getVoltPlayer(target);
 			if (worldMode) {
 				if (!Perm.hasPerm(sender, Perm.ADMIN)) {
 					Messages.sendMessage(sender, "not_permission");
 					return false;
 				}
-				if (arg.length < 5 || !UniversalUtils.isInteger(arg[2])
-						|| !UniversalUtils.isInteger(arg[3]) || !UniversalUtils.isInteger(arg[4])) {
-					p.sendMessage(ChatColor.RED + "Usage: /volt debug world <x> <y> <z>");
+				int coordinateIndex = p == null ? 3 : 2;
+				if (arg.length < coordinateIndex + 3 || !UniversalUtils.isInteger(arg[coordinateIndex])
+						|| !UniversalUtils.isInteger(arg[coordinateIndex + 1])
+						|| !UniversalUtils.isInteger(arg[coordinateIndex + 2])) {
+					sender.sendMessage(ChatColor.RED + "Usage: /volt debug world [player] <x> <y> <z>");
 					return true;
 				}
-				int x = Integer.parseInt(arg[2]);
-				int y = Integer.parseInt(arg[3]);
-				int z = Integer.parseInt(arg[4]);
+				int x = Integer.parseInt(arg[coordinateIndex]);
+				int y = Integer.parseInt(arg[coordinateIndex + 1]);
+				int z = Integer.parseInt(arg[coordinateIndex + 2]);
 				long timestamp = System.nanoTime();
 				Optional<String> visibleState = target.getWorld().getBlockDataAtTime(x, y, z, timestamp);
 				com.sourcevolt.anticheatvolt.api.impl.server.WorldReplicationHistory.BlockChange change =
 						target.getWorld().getBlockChangeAtOrBefore(x, y, z, timestamp);
-				p.sendMessage(ChatColor.GOLD + "Viewer block state " + x + "," + y + "," + z + ": "
+				sender.sendMessage(ChatColor.GOLD + "Viewer block state " + x + "," + y + "," + z + ": "
 						+ visibleState.orElse("UNKNOWN"));
 				if (change == null) {
-					p.sendMessage(ChatColor.GRAY + "Server mutation journal: no retained event for this block.");
+					sender.sendMessage(ChatColor.GRAY + "Server mutation journal: no retained event for this block.");
 				} else {
-					p.sendMessage(ChatColor.GRAY + "Server mutation journal: " + change.beforeState + " -> "
+					sender.sendMessage(ChatColor.GRAY + "Server mutation journal: " + change.beforeState + " -> "
 							+ change.afterState + " at " + change.timestampNanos);
 				}
 				return true;
@@ -457,17 +460,18 @@ public class VoltCommand implements CommandListeners, TabListeners {
 					Messages.sendMessage(sender, "not_permission");
 					return false;
 				}
-				if (arg.length < 3 || !UniversalUtils.isInteger(arg[2])) {
-					p.sendMessage(ChatColor.RED + "Usage: /volt debug entity <entity-id>");
+				int entityIdIndex = p == null ? 3 : 2;
+				if (arg.length <= entityIdIndex || !UniversalUtils.isInteger(arg[entityIdIndex])) {
+					sender.sendMessage(ChatColor.RED + "Usage: /volt debug entity [player] <entity-id>");
 					return true;
 				}
-				int entityId = Integer.parseInt(arg[2]);
+				int entityId = Integer.parseInt(arg[entityIdIndex]);
 				com.sourcevolt.anticheatvolt.api.impl.server.WorldReplicationHistory.EntityChange change =
 						target.getWorld().getEntityChangeAtOrBefore(entityId, System.nanoTime());
 				if (change == null) {
-					p.sendMessage(ChatColor.GRAY + "Viewer entity journal: no retained state for " + entityId);
+					sender.sendMessage(ChatColor.GRAY + "Viewer entity journal: no retained state for " + entityId);
 				} else {
-					p.sendMessage(ChatColor.GOLD + "Viewer entity " + entityId + ": " + change.type
+					sender.sendMessage(ChatColor.GOLD + "Viewer entity " + entityId + ": " + change.type
 							+ " at " + change.x + "," + change.y + "," + change.z
 							+ " removed=" + change.removed);
 				}
