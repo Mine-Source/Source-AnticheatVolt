@@ -773,7 +773,7 @@ try {
   }
   await sendServerCommand("setblock " + spongeWaterX + " " + spongeWaterY + " " + spongeWaterZ + " minecraft:water");
   await sendServerCommand("give VoltLegitBot minecraft:sponge 1");
-  await sendServerCommand("tp VoltLegitBot " + (spongeX + 0.5) + " " + spongeWaterY + " " + (spongeWaterZ - 1.5));
+  // Stand in the adjacent Z cell, not two cells away, while keeping the\n  // target sponge cell outside the player bounding box.\n  await sendServerCommand("tp VoltLegitBot " + (spongeX + 0.5) + " " + spongeWaterY + " " + (spongeWaterZ - 0.5));
   await legit.bot.waitForChunksToLoad();
   const spongeItem = legit.bot.inventory.items().find(item => item.name === "sponge");
   if (!spongeItem) throw new Error("Could not equip sponge for the real player-place fixture");
