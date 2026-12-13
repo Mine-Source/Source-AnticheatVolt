@@ -302,6 +302,7 @@ jobs:
           online-mode = false
           player-info-forwarding-mode = "modern"
           forwarding-secret = "$secret"
+          compression-threshold = -1
           announce-forge = false
           kick-existing-players = false
 
