@@ -156,7 +156,10 @@ public class VoltPacketOutListener implements Listeners {
 					com.sourcevolt.anticheatvolt.api.item.Material> entry : change.blockStates.entrySet()) {
 				com.sourcevolt.anticheatvolt.api.block.BlockPosition pos = entry.getKey();
 				com.sourcevolt.anticheatvolt.api.item.Material material = entry.getValue();
-				if (pos == null || material == null
+				// The protocol state ID is authoritative even when this server
+				// registry cannot resolve it to a Material. Keep the exact viewer
+				// snapshot and skip only the legacy material compensation below.
+				if (pos == null
 						|| Math.floorDiv(pos.getX(), 16) != (int) change.chunkX
 						|| Math.floorDiv(pos.getZ(), 16) != (int) change.chunkZ) {
 					incomplete = true;
@@ -172,7 +175,10 @@ public class VoltPacketOutListener implements Listeners {
 			for (java.util.Map.Entry<com.sourcevolt.anticheatvolt.api.block.BlockPosition,
 					com.sourcevolt.anticheatvolt.api.item.Material> entry : change.blockStates.entrySet()) {
 				com.sourcevolt.anticheatvolt.api.block.BlockPosition pos = entry.getKey();
-				w.addTimingBlock(compensationWindow, entry.getValue(), pos.getX(), pos.getY(), pos.getZ());
+				com.sourcevolt.anticheatvolt.api.item.Material material = entry.getValue();
+				if (material != null) {
+					w.addTimingBlock(compensationWindow, material, pos.getX(), pos.getY(), pos.getZ());
+				}
 			}
 		} else if(type.equals(PacketType.Server.EXPLOSION)) {
 			CompensatedWorld w = p.getWorld();
