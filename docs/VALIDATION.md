@@ -146,3 +146,8 @@ This run closes the previously pending startup/integration checks for the exact 
 - Historical block material/BlockData, chunk-boundary/unload, and entity lookups now inspect only the matching index rather than scanning the entire per-player journal. The index is bounded by the same journal capacity and is updated on append, eviction, retention pruning, and world reset.
 - Added a regression fixture with 1,500 unrelated block transitions around a target block and verified historical material/BlockData plus unload-boundary behavior.
 - This is a structural hot-path optimization. It has not yet been demonstrated as an MSPT reduction in a controlled Paper benchmark. The previous CI comparison showed substantial run-to-run noise and overhead; repeat matched runs and profile before making performance claims.
+
+
+### Shadow movement telemetry CI assertion — 2026-12-14
+
+The Paper movement predictor currently records calibration residuals only; it does not create violation levels, evidence-ledger entries, alerts, or punishments. The scripted modified-client lane therefore must not require retained VL evidence. It now checks that both labelled traces contain enough samples and that the modified client's 95th-percentile residual exceeds the legitimate baseline by at least 0.15 blocks per sampled tick. This is a telemetry-separation regression check, **not** proof that a cheat detector identifies or stops the modified client. The violation review remains informational, and legitimate-client retained evidence remains a hard false-positive gate.
