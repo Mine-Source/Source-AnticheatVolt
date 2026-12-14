@@ -240,6 +240,30 @@ class WorldReplicationHistoryTest {
         assertTrue(history.size() <= history.capacity());
     }
 
+    @Test
+    void indexedRewindLookupsStayCorrectAcrossUnrelatedEventsAndEviction() {
+        WorldReplicationHistory history = new WorldReplicationHistory(2_048, 2_000_000_000L);
+        history.recordChunkBoundary("world", 0, 0, 1L);
+        history.recordBlock("world", 1, 64, 1, "STONE", "AIR",
+                "minecraft:stone", "minecraft:air", 2L);
+
+        for (int i = 0; i < 1_500; i++) {
+            history.recordBlock("world", 100 + i, 64, 100 + i,
+                    "AIR", "DIRT", "minecraft:air", "minecraft:dirt", 3L + i);
+        }
+
+        history.recordBlock("world", 1, 64, 1, "AIR", "WATER",
+                "minecraft:air", "minecraft:water[level=0]", 2_000L);
+        assertEquals("WATER", history.blockStateAt("world", 1, 64, 1, 2_000L));
+        assertEquals("minecraft:air", history.blockDataAt("world", 1, 64, 1, 1_999L));
+        assertEquals("minecraft:water[level=0]", history.blockDataAt("world", 1, 64, 1, 2_000L));
+
+        history.recordChunkUnload("world", 0, 0, 2_001L);
+        assertNull(history.blockStateAt("world", 1, 64, 1, 2_002L));
+        assertEquals("WATER", history.blockStateAt("world", 1, 64, 1, 2_000L));
+    }
+
+
     private static void await(CountDownLatch latch) {
         try {
             latch.await();
