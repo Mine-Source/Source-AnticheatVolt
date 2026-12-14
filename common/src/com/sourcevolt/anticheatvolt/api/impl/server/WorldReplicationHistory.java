@@ -1,7 +1,6 @@
 package com.sourcevolt.anticheatvolt.api.impl.server;
 
 import java.util.ArrayDeque;
-import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Iterator;
