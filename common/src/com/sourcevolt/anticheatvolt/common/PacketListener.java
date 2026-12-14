@@ -137,8 +137,9 @@ public class PacketListener implements Listeners {
 		}
 		// Processors are created with VoltPlayer and remain stable until logout.
 		// Iterate directly to avoid one temporary list allocation per inbound packet.
-		for (var processor : np.getCheckProcessors()) {
-			processor.handlePacketReceived(e);
+		var processors = np.getCheckProcessors();
+		for (int i = 0, size = processors.size(); i < size; i++) {
+			processors.get(i).handlePacketReceived(e);
 		}
 	}
 
@@ -165,8 +166,9 @@ public class PacketListener implements Listeners {
 		}
 		VoltPlayer np = VoltPlayer.getVoltPlayer(p);
 		// The processor collection is stable for the lifetime of this player.
-		for (var processor : np.getCheckProcessors()) {
-			processor.handlePacketSent(e);
+		var processors = np.getCheckProcessors();
+		for (int i = 0, size = processors.size(); i < size; i++) {
+			processors.get(i).handlePacketSent(e);
 		}
 		if (e.getPacket().getPacketType().equals(PacketType.Server.ENTITY_EFFECT)) {
 			NPacketPlayOutEntityEffect packet = (NPacketPlayOutEntityEffect) e.getPacket();
