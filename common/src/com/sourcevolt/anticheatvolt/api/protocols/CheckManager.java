@@ -138,6 +138,7 @@ public class CheckManager implements Listeners {
         // this hot path (0 = not evaluated, 1 = false, 2 = true).
         byte[] conditionResults = new byte[CONDITION_COUNT];
         CpuMonitor cpu = MonitorType.CPU.getMonitor();
+        boolean measureCpu = cpu.isEnabled();
         for (CheckMethod check : eventChecks) {
             try {
                 if (!check.getCheat().isActive()
@@ -146,7 +147,8 @@ public class CheckManager implements Listeners {
                     continue;
                 }
 
-                long beginTime = System.nanoTime();
+                // Avoid a nanoTime read for every check when profiling is disabled.
+                long beginTime = measureCpu ? System.nanoTime() : 0L;
                 if (!check.ignoreCancel) {
                     boolean conditionsPassed = true;
                     for (CheckConditions condition : check.conditions) {
@@ -174,7 +176,7 @@ public class CheckManager implements Listeners {
                 }
 
                 check.invoke(event, sourceanticheatvoltPlayer);
-                if (cpu.isEnabled()) {
+                if (measureCpu) {
                     cpu.getMeasureForDetection(check.getCheat().getKey())
                             .add(check.getCheck().name(), (System.nanoTime() - beginTime) / 1_000);
                 }
