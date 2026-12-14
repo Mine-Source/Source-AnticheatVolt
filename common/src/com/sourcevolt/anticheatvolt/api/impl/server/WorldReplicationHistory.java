@@ -213,7 +213,11 @@ public final class WorldReplicationHistory {
     private static <K, V> void removeIndexed(Map<K, ArrayDeque<V>> index, K key, V value) {
         ArrayDeque<V> values = index.get(key);
         if (values == null) return;
-        values.removeFirstOccurrence(value);
+        // The global journal evicts in append order, so the oldest event for
+        // this key must also be the head of its per-key deque. Keep a defensive
+        // fallback in case a future caller changes that invariant.
+        if (values.peekFirst() == value) values.removeFirst();
+        else values.removeFirstOccurrence(value);
         if (values.isEmpty()) index.remove(key);
     }
 
