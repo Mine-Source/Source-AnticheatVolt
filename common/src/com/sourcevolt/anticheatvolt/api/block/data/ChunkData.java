@@ -95,7 +95,8 @@ public class ChunkData {
 		// the chunk section payload is still length-prefixed. Keep it isolated
 		// so section parsing cannot consume the following block-entity count.
 		PacketSerializer sectionsBuf = readSectionData(serializer);
-		for (int sectionIndex = 0; sectionIndex < sectionCount; sectionIndex++) {
+		try {
+			for (int sectionIndex = 0; sectionIndex < sectionCount; sectionIndex++) {
 			if (!sectionsBuf.isReadable()) {
 				throw new io.netty.handler.codec.DecoderException("Truncated modern chunk section payload");
 			}
@@ -124,11 +125,15 @@ public class ChunkData {
 				blocks.put(new BlockPosition(worldX, y, worldZ), nv.getMaterial(blockStateId));
 			}
 		}
-		if (sectionsBuf.isReadable()) {
-			throw new io.netty.handler.codec.DecoderException("Unexpected bytes after modern chunk sections");
+
+			}
+			if (sectionsBuf.isReadable()) {
+				throw new io.netty.handler.codec.DecoderException("Unexpected bytes after modern chunk sections");
+			}
+			chunkSnapshot = snapshot.build();
+		} finally {
+			sectionsBuf.release();
 		}
-		sectionsBuf.release();
-		chunkSnapshot = snapshot.build();
 		readBlockEntities();
 	}
 
