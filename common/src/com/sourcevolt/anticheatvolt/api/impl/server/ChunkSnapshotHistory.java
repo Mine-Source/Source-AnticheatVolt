@@ -1,7 +1,9 @@
 package com.sourcevolt.anticheatvolt.api.impl.server;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.Iterator;
+import java.util.List;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.Set;
@@ -75,17 +77,20 @@ final class ChunkSnapshotHistory {
             return;
         }
         if (entry.invalidatedAt != Long.MIN_VALUE && timestampNanos >= entry.invalidatedAt) return;
-        if (!entry.updates.isEmpty()
-                && timestampNanos < entry.updates.get(entry.updates.size() - 1).timestampNanos) {
+        if (timestampNanos < entry.latestUpdateTimestampNanos) {
             invalidate(chunkX, chunkZ, timestampNanos);
             return;
         }
-        if (entry.updates.size() >= MAX_UPDATES_PER_CHUNK
+        if (entry.updateCount >= MAX_UPDATES_PER_CHUNK
                 || storageBytes > MAX_BYTES - APPROXIMATE_UPDATE_BYTES) {
             invalidate(chunkX, chunkZ, timestampNanos);
             return;
         }
-        entry.updates.add(new StateUpdate(x, y, z, stateId, timestampNanos));
+        BlockCoordinate coordinate = new BlockCoordinate(x, y, z);
+        entry.updatesByBlock.computeIfAbsent(coordinate, ignored -> new ArrayList<>())
+                .add(new StateUpdate(stateId, timestampNanos));
+        entry.updateCount++;
+        entry.latestUpdateTimestampNanos = timestampNanos;
         entry.updateBytes += APPROXIMATE_UPDATE_BYTES;
         storageBytes += APPROXIMATE_UPDATE_BYTES;
     }
@@ -120,14 +125,24 @@ final class ChunkSnapshotHistory {
         }
         try {
             int stateId = entry.snapshot.getBlockStateId(x, y, z);
-            long latestUpdate = Long.MIN_VALUE;
-            for (StateUpdate update : entry.updates) {
-                if (update.x == x && update.y == y && update.z == z
-                        && update.timestampNanos <= timestampNanos
-                        && update.timestampNanos >= latestUpdate) {
-                    stateId = update.stateId;
-                    latestUpdate = update.timestampNanos;
+            List<StateUpdate> updates = entry.updatesByBlock.get(new BlockCoordinate(x, y, z));
+            if (updates != null && !updates.isEmpty()) {
+                // Updates are appended in monotonic packet-observation order.
+                // Search only this coordinate's timeline instead of scanning
+                // every update retained for the entire chunk.
+                int low = 0;
+                int high = updates.size() - 1;
+                int latestAtOrBefore = -1;
+                while (low <= high) {
+                    int middle = (low + high) >>> 1;
+                    if (updates.get(middle).timestampNanos <= timestampNanos) {
+                        latestAtOrBefore = middle;
+                        low = middle + 1;
+                    } else {
+                        high = middle - 1;
+                    }
                 }
+                if (latestAtOrBefore >= 0) stateId = updates.get(latestAtOrBefore).stateId;
             }
             return OptionalInt.of(stateId);
         } catch (IndexOutOfBoundsException outsideDimension) {
@@ -189,19 +204,24 @@ final class ChunkSnapshotHistory {
         private final ChunkSnapshot snapshot;
         private final long timestampNanos;
         private final long bytes;
-        private final ArrayList<StateUpdate> updates = new ArrayList<>();
+        private final Map<BlockCoordinate, ArrayList<StateUpdate>> updatesByBlock = new HashMap<>();
+        private int updateCount;
         private long updateBytes;
+        private long latestUpdateTimestampNanos = Long.MIN_VALUE;
         private long invalidatedAt = Long.MIN_VALUE;
         private Entry(ChunkSnapshot snapshot, long timestampNanos, long bytes) {
             this.snapshot = snapshot; this.timestampNanos = timestampNanos; this.bytes = bytes;
         }
     }
 
+    private record BlockCoordinate(int x, int y, int z) {
+    }
+
     private static final class StateUpdate {
-        private final int x, y, z, stateId;
+        private final int stateId;
         private final long timestampNanos;
-        private StateUpdate(int x, int y, int z, int stateId, long timestampNanos) {
-            this.x = x; this.y = y; this.z = z; this.stateId = stateId;
+        private StateUpdate(int stateId, long timestampNanos) {
+            this.stateId = stateId;
             this.timestampNanos = timestampNanos;
         }
     }
