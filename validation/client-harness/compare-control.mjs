@@ -1,4 +1,4 @@
-import { parseMspt, parseTps } from "./metrics.mjs";
+import { compareMspt, parseMspt, parseTps } from "./metrics.mjs";
 import { readFile, writeFile } from "node:fs/promises";
 
 const [pluginJsonPath, pluginCsvPath, controlJsonPath, controlCsvPath, outputPath = "performance-comparison.json"] =
@@ -62,6 +62,7 @@ for (const enabledStage of plugin.loadStages ?? []) {
   const baselineTps = parseTps(baselineMetric?.tps);
   const enabledMspt = parseMspt(enabledMetric?.mspt);
   const baselineMspt = parseMspt(baselineMetric?.mspt);
+  const msptComparison = compareMspt(enabledMspt, baselineMspt);
   const enabledProcess = summarizeProcess(pluginRows, enabledStage);
   const baselineProcess = summarizeProcess(controlRows, baselineStage);
   const enabledDurationMs = Date.parse(enabledStage.finishedAtUtc) - Date.parse(enabledStage.startedAtUtc);
@@ -74,7 +75,7 @@ for (const enabledStage of plugin.loadStages ?? []) {
       || durationRatio > 1.25
       || !enabledMetric || !baselineMetric || enabledMetric.error || baselineMetric.error
       || enabledTps == null || baselineTps == null || !enabledMspt || !baselineMspt
-      || enabledMspt.avg == null || baselineMspt.avg == null
+      || !msptComparison
       || enabledProcess.sampleCount < 5 || baselineProcess.sampleCount < 5) {
     throw new Error("Incomplete or mismatched performance evidence for " + label
       + " (clients " + enabledStage.spawnedClients + "/" + baselineStage.spawnedClients
@@ -94,16 +95,22 @@ for (const enabledStage of plugin.loadStages ?? []) {
       spawnedClients: enabledStage.spawnedClients,
       tps: enabledTps,
       msptAverage: enabledMspt.avg,
+      msptP95: enabledMspt.p95,
+      msptComparisonValue: msptComparison.enabled,
       process: enabledProcess
     },
     pluginDisabled: {
       spawnedClients: baselineStage.spawnedClients,
       tps: baselineTps,
       msptAverage: baselineMspt.avg,
+      msptP95: baselineMspt.p95,
+      msptComparisonValue: msptComparison.control,
       process: baselineProcess
     },
     delta: {
       tps: delta(enabledTps, baselineTps),
+      msptStatistic: msptComparison.statistic,
+      msptComparisonValue: delta(msptComparison.enabled, msptComparison.control),
       msptAverage: delta(enabledMspt.avg, baselineMspt.avg),
       cpuPercentMean: delta(enabledProcess.cpuPercentMean, baselineProcess.cpuPercentMean),
       cpuPercentMeanPercent: deltaPercent(enabledProcess.cpuPercentMean, baselineProcess.cpuPercentMean),
@@ -124,12 +131,16 @@ const report = {
 };
 await writeFile(outputPath, JSON.stringify(report, null, 2) + "\n");
 const csv = [
-  "clients,plugin_tps,control_tps,tps_delta,plugin_mspt_avg,control_mspt_avg,mspt_avg_delta,plugin_cpu_mean,control_cpu_mean,cpu_delta,cpu_delta_percent,plugin_rss_mean_kb,control_rss_mean_kb,rss_delta_kb,rss_delta_percent",
+  "clients,plugin_tps,control_tps,tps_delta,mspt_statistic,plugin_mspt_value,control_mspt_value,mspt_delta,plugin_mspt_avg,control_mspt_avg,mspt_avg_delta,plugin_cpu_mean,control_cpu_mean,cpu_delta,cpu_delta_percent,plugin_rss_mean_kb,control_rss_mean_kb,rss_delta_kb,rss_delta_percent",
   ...comparisons.map(row => [
     row.clients,
     row.pluginEnabled.tps,
     row.pluginDisabled.tps,
     row.delta.tps,
+    row.delta.msptStatistic,
+    row.pluginEnabled.msptComparisonValue,
+    row.pluginDisabled.msptComparisonValue,
+    row.delta.msptComparisonValue,
     row.pluginEnabled.msptAverage,
     row.pluginDisabled.msptAverage,
     row.delta.msptAverage,
