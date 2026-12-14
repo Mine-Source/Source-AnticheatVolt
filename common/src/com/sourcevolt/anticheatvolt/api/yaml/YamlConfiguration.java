@@ -21,35 +21,24 @@ import org.yaml.snakeyaml.reader.ReaderException;
 import org.yaml.snakeyaml.representer.Representer;
 
 public class YamlConfiguration {
-	private static final Yaml yaml;
-	
-	static {
+	// SnakeYAML's Yaml instance owns mutable parser/emitter state and is not
+	// thread-safe. Async account/proof storage performs YAML I/O on several
+	// workers, so sharing one instance can cross-close readers or corrupt dumps.
+	private static final ThreadLocal<Yaml> YAML = ThreadLocal.withInitial(YamlConfiguration::createYaml);
+
+	private static Yaml createYaml() {
 		DumperOptions options = new DumperOptions();
 		options.setDefaultFlowStyle(DumperOptions.FlowStyle.BLOCK);
-		yaml = new Yaml(new Representer(options) {
+		return new Yaml(new Representer(options) {
 			{
 				this.representers.put(Configuration.class, (data) -> represent(((Configuration) data).self));
 			}
 		}, options);
 	}
-	
-	/*private static final Yaml yaml = new ThreadLocal<Yaml>() {
-		@SuppressWarnings("deprecation")
-		@Override
-		protected Yaml initialValue() {
-			final DumperOptions options = new DumperOptions();
-			options.setDefaultFlowStyle(DumperOptions.FlowStyle.BLOCK);
-			return new Yaml(new Constructor(), new Representer() {
-				{
-					this.representers.put(Configuration.class, (data) -> represent(((Configuration) data).self));
-				}
-			}, options);
-		}
-	};*/
 
 	public static void save(Configuration config, File file) throws IOException {
 		try (final FileWriter writer = new FileWriter(file)) {
-			yaml.dump(config.self, writer);
+			YAML.get().dump(config.self, writer);
 		}
 	}
 
@@ -66,7 +55,7 @@ public class YamlConfiguration {
 	}
 
 	public static Configuration load(File file, Reader reader) {
-		Map<String, Object> map = yaml.loadAs(reader, LinkedHashMap.class);
+		Map<String, Object> map = YAML.get().loadAs(reader, LinkedHashMap.class);
 		if (map == null) {
 			map = new LinkedHashMap<String, Object>();
 		}
@@ -82,7 +71,7 @@ public class YamlConfiguration {
 			if(lines.size() > 0 && lines.get(0).startsWith("&id")) // remove ref
 				Files.write(f.toPath(), new ArrayList<>(), StandardOpenOption.TRUNCATE_EXISTING);
 			else
-				yaml.loadAs(new StringReader(String.join("\n", lines)), LinkedHashMap.class);
+				YAML.get().loadAs(new StringReader(String.join("\n", lines)), LinkedHashMap.class);
 		} catch (ReaderException | MarkedYAMLException e) { // clean bugged file
 			Files.write(f.toPath(), new ArrayList<>(), StandardOpenOption.TRUNCATE_EXISTING);
 		}
