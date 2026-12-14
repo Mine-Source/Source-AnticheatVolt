@@ -405,6 +405,10 @@ public class BlockListeners implements Listener {
         // The first moved block's source becomes the piston head, not air.
         Block head = piston.getRelative(e.getDirection());
         org.bukkit.block.data.BlockData headAfter = Bukkit.createBlockData(org.bukkit.Material.PISTON_HEAD);
+        if (headAfter instanceof org.bukkit.block.data.type.PistonHead pistonHead
+                && piston.getType() == org.bukkit.Material.STICKY_PISTON) {
+            pistonHead.setType(org.bukkit.block.data.type.PistonHead.Type.STICKY);
+        }
         if (headAfter instanceof org.bukkit.block.data.Directional directional) {
             directional.setFacing(e.getDirection());
         }
@@ -615,8 +619,10 @@ public class BlockListeners implements Listener {
         Block source = e.getBlock();
         Block destination = e.getToBlock();
         if (source.getType().isAir()) return;
-        recordNearbyBlockChange(destination, destination.getType().name(), source.getType().name(),
-                destination.getBlockData().getAsString(), source.getBlockData().getAsString());
+        // BlockFromToEvent fires before the destination commits the fluid.
+        // The source's BlockData is not the destination's final level/state.
+        // Capture the destination again after the server tick has applied flow.
+        recordBlockAfterOneTick(destination);
     }
 
     private void recordNearbyBlockChange(Block block, String before, String after,

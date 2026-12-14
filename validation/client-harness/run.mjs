@@ -133,6 +133,12 @@ async function queryWorldJournal(client, label, x, y, z, visibleToken, journalTo
     const viewerSnapshotKnown = Boolean(viewerState && viewerState !== "UNKNOWN" && viewerStateId !== "UNKNOWN");
     visibleMatched = viewerSnapshotKnown
       && viewerState.toLowerCase().includes(visibleToken.toLowerCase());
+    // A material-only substring is not enough: water levels, piston-head type,
+    // facing, open/powered state and other BlockData properties affect physics.
+    // The viewer's decoded state must exactly match the journal's committed
+    // AFTER state for this coordinate.
+    const viewerJournalStateMatched = Boolean(viewerState && journalAfterState
+      && viewerState.toLowerCase() === journalAfterState.toLowerCase());
     // Match the committed AFTER state only. Searching the whole transition
     // lets an old value in the before-state falsely satisfy a retraction
     // assertion (for example, extended=false -> extended=true).
@@ -147,17 +153,19 @@ async function queryWorldJournal(client, label, x, y, z, visibleToken, journalTo
     result = {
       label, x, y, z, visible, journal, journalAfterState, viewerState, viewerStateId, viewerSnapshotKnown,
       viewerSnapshotMatched: viewerSnapshotKnown ? visibleMatched : null,
+      viewerJournalStateMatched,
       consoleOutput: output,
       pollAttempts: attempt + 1
     };
-    if (visibleMatched && journalMatched) break;
+    if (visibleMatched && journalMatched && viewerJournalStateMatched) break;
     await sleep(100);
   }
   results.worldJournal.push(result);
   // UNKNOWN remains fail-closed: retrying does not turn missing coverage into
   // evidence. A known but stale viewer state is a real replication mismatch.
-  if (!result?.viewerSnapshotKnown || !visibleMatched) {
-    throw new Error("Per-viewer block snapshot mismatch for " + label + ": " + output);
+  if (!result?.viewerSnapshotKnown || !visibleMatched || !result.viewerJournalStateMatched) {
+    throw new Error("Per-viewer block snapshot mismatch for " + label
+      + " (viewer state must exactly equal journal after-state): " + output);
   }
   if (!journalMatched) {
     throw new Error("Server mutation journal mismatch for " + label + ": " + output);
