@@ -307,6 +307,7 @@ public final class WorldReplicationHistory {
     }
 
     public synchronized BlockChange blockAtOrBefore(String world, int x, int y, int z, long timestampNanos) {
+        if (world == null) return null;
         prune(timestampNanos);
         ArrayDeque<BlockChange> indexed = blockChanges.get(new BlockCoordinate(world, x, y, z));
         if (indexed == null) return null;
@@ -325,6 +326,7 @@ public final class WorldReplicationHistory {
      * for this exact block can establish a new after-state.
      */
     public synchronized String blockStateAt(String world, int x, int y, int z, long timestampNanos) {
+        if (world == null) return null;
         prune(timestampNanos);
         if (globalBlockHistoryInvalid) return null;
         if (outOfOrderBlocks.contains(new BlockCoordinate(world, x, y, z))
@@ -360,6 +362,7 @@ public final class WorldReplicationHistory {
 
     /** Returns the complete serialized BlockData visible at a historical server timestamp. */
     public synchronized String blockDataAt(String world, int x, int y, int z, long timestampNanos) {
+        if (world == null) return null;
         prune(timestampNanos);
         if (globalBlockHistoryInvalid) return null;
         if (outOfOrderBlocks.contains(new BlockCoordinate(world, x, y, z))
