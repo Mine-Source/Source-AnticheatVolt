@@ -368,14 +368,18 @@ public final class WorldReplicationHistory {
         long boundary = latestChunkBoundaryAtOrBefore(world, x >> 4, z >> 4, timestampNanos);
         BlockChange previous = null;
         BlockChange next = null;
-        for (Change change : changes) {
-            if (!(change instanceof BlockChange)) continue;
-            BlockChange block = (BlockChange) change;
-            if (!block.world.equals(world) || block.x != x || block.y != y || block.z != z
-                    || (boundary != Long.MIN_VALUE && block.timestampNanos < boundary)) continue;
-            if (block.timestampNanos <= timestampNanos) {
-                if (previous == null || block.timestampNanos >= previous.timestampNanos) previous = block;
-            } else if (next == null || block.timestampNanos < next.timestampNanos) next = block;
+        ArrayDeque<BlockChange> indexed = blockChanges.get(new BlockCoordinate(world, x, y, z));
+        if (indexed != null) {
+            Iterator<BlockChange> iterator = indexed.descendingIterator();
+            while (iterator.hasNext()) {
+                BlockChange block = iterator.next();
+                if (boundary != Long.MIN_VALUE && block.timestampNanos < boundary) break;
+                if (block.timestampNanos <= timestampNanos) {
+                    previous = block;
+                    break;
+                }
+                next = block;
+            }
         }
         long unload = latestChunkUnloadAtOrBefore(world, x >> 4, z >> 4, timestampNanos);
         if (unload > boundary && (previous == null || previous.timestampNanos < unload)) return null;
