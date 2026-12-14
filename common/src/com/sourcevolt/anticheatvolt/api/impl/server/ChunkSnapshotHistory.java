@@ -24,7 +24,8 @@ final class ChunkSnapshotHistory {
     private static final int MAX_UPDATES_PER_CHUNK = 1024;
     private static final int MAX_TRUNCATED_CHUNKS = 128;
     private static final int MAX_INVALIDATED_CHUNKS = 256;
-    private static final long APPROXIMATE_UPDATE_BYTES = 32L;
+    // Conservative accounting includes the coordinate index, list and update entry.
+    private static final long APPROXIMATE_UPDATE_BYTES = 128L;
     private static final long MAX_BYTES = 8L * 1024L * 1024L;
 
     private final LinkedHashMap<Long, Entry> snapshots = new LinkedHashMap<>(16, 0.75f, true);
