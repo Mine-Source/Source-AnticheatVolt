@@ -94,14 +94,7 @@ public class ChunkData {
 		// 1.21.5 changes the heightmap and section palette encodings, but
 		// the chunk section payload is still length-prefixed. Keep it isolated
 		// so section parsing cannot consume the following block-entity count.
-		int sectionDataLength = serializer.readVarInt();
-		if (sectionDataLength < 0 || sectionDataLength > 2_097_152
-				|| sectionDataLength > serializer.readableBytes()) {
-			throw new io.netty.handler.codec.DecoderException("Invalid modern chunk section payload length");
-		}
-		byte[] sectionData = new byte[sectionDataLength];
-		serializer.readBytes(sectionData);
-		PacketSerializer sectionsBuf = new PacketSerializer(serializer.getPlayer(), sectionData);
+		PacketSerializer sectionsBuf = readSectionData(serializer);
 		for (int sectionIndex = 0; sectionIndex < sectionCount; sectionIndex++) {
 			if (!sectionsBuf.isReadable()) {
 				throw new io.netty.handler.codec.DecoderException("Truncated modern chunk section payload");
@@ -148,6 +141,17 @@ public class ChunkData {
         }
         int worldHeight = player.getWorld().getMaxHeight() - player.getWorld().getMinHeight();
         return readHeightmaps1_21_5(serializer, worldHeight);
+    }
+
+    static PacketSerializer readSectionData(PacketSerializer serializer) {
+        int sectionDataLength = serializer.readVarInt();
+        if (sectionDataLength < 0 || sectionDataLength > 2_097_152
+                || sectionDataLength > serializer.readableBytes()) {
+            throw new io.netty.handler.codec.DecoderException("Invalid modern chunk section payload length");
+        }
+        byte[] sectionData = new byte[sectionDataLength];
+        serializer.readBytes(sectionData);
+        return new PacketSerializer(serializer.getPlayer(), sectionData);
     }
 
     static HashMap<Integer, long[]> readHeightmaps1_21_5(PacketSerializer serializer, int worldHeight) {
