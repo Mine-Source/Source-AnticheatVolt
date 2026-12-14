@@ -4,6 +4,8 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 
+import com.sourcevolt.anticheatvolt.api.block.palette.Palette;
+
 /**
  * Immutable, palette-compressed block-state snapshot for one dimension chunk.
  *
@@ -95,6 +97,7 @@ public final class ChunkSnapshot {
         private final int minHeight;
         private final int maxHeight;
         private final int[][] stateIds;
+        private final Section[] paletteSections;
         private boolean built;
 
         private Builder(int chunkX, int chunkZ, int minHeight, int maxHeight) {
@@ -113,7 +116,7 @@ public final class ChunkSnapshot {
             this.maxHeight = maxHeight;
             int count = (int) sectionCount;
             this.stateIds = new int[count][];
-            for (int i = 0; i < count; i++) stateIds[i] = new int[SECTION_BLOCKS];
+            this.paletteSections = new Section[count];
         }
 
         public Builder setBlockStateId(int worldX, int worldY, int worldZ, int stateId) {
@@ -128,7 +131,54 @@ public final class ChunkSnapshot {
             int localZ = (int) localZLong;
             int section = (int) (((long) worldY - minHeight) / 16L);
             int packed = (Math.floorMod(worldY, 16) << 8) | (localZ << 4) | localX;
+            if (paletteSections[section] != null) {
+                throw new IllegalStateException("Section was already supplied as a palette");
+            }
+            if (stateIds[section] == null) stateIds[section] = new int[SECTION_BLOCKS];
             stateIds[section][packed] = stateId;
+            return this;
+        }
+
+        /** Copies an already-decoded protocol palette without expanding it to 4096 state IDs. */
+        public Builder setSectionPalette(int sectionIndex, Palette palette) {
+            ensureMutable();
+            if (sectionIndex < 0 || sectionIndex >= stateIds.length) {
+                throw new IndexOutOfBoundsException("Chunk snapshot section index is out of range");
+            }
+            if (palette == null || palette.size() < 1 || palette.size() > SECTION_BLOCKS) {
+                throw new IllegalArgumentException("Invalid chunk section palette");
+            }
+            if (stateIds[sectionIndex] != null || paletteSections[sectionIndex] != null) {
+                throw new IllegalStateException("Chunk snapshot section was already populated");
+            }
+            int paletteSize = palette.size();
+            int[] paletteStateIds = new int[paletteSize];
+            for (int i = 0; i < paletteSize; i++) {
+                int stateId = palette.idByIndex(i);
+                if (stateId < 0) throw new IllegalArgumentException("Invalid palette state ID");
+                paletteStateIds[i] = stateId;
+            }
+            if (paletteSize <= 256) {
+                byte[] indexes = new byte[SECTION_BLOCKS];
+                for (int block = 0; block < SECTION_BLOCKS; block++) {
+                    int paletteIndex = palette.paletteIndexAt(block);
+                    if (paletteIndex < 0 || paletteIndex >= paletteSize) {
+                        throw new IllegalArgumentException("Invalid chunk section palette index");
+                    }
+                    indexes[block] = (byte) paletteIndex;
+                }
+                paletteSections[sectionIndex] = new Section(paletteStateIds, indexes, null);
+            } else {
+                short[] indexes = new short[SECTION_BLOCKS];
+                for (int block = 0; block < SECTION_BLOCKS; block++) {
+                    int paletteIndex = palette.paletteIndexAt(block);
+                    if (paletteIndex < 0 || paletteIndex >= paletteSize) {
+                        throw new IllegalArgumentException("Invalid chunk section palette index");
+                    }
+                    indexes[block] = (short) paletteIndex;
+                }
+                paletteSections[sectionIndex] = new Section(paletteStateIds, null, indexes);
+            }
             return this;
         }
 
@@ -137,6 +187,14 @@ public final class ChunkSnapshot {
             built = true;
             Section[] compressed = new Section[stateIds.length];
             for (int section = 0; section < stateIds.length; section++) {
+                if (paletteSections[section] != null) {
+                    compressed[section] = paletteSections[section];
+                    continue;
+                }
+                if (stateIds[section] == null) {
+                    compressed[section] = new Section(new int[] { 0 }, new byte[SECTION_BLOCKS], null);
+                    continue;
+                }
                 Map<Integer, Integer> indexes = new HashMap<>();
                 int[] palette = new int[SECTION_BLOCKS];
                 short[] packed = new short[SECTION_BLOCKS];
