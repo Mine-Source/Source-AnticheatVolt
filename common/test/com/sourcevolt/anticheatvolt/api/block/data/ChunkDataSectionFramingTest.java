@@ -14,7 +14,7 @@ class ChunkDataSectionFramingTest {
 
     @Test
     void readsLengthPrefixedSectionPayloadAndLeavesBlockEntityCountUntouched() {
-        PacketSerializer writer = new PacketSerializer(null);
+        PacketSerializer writer = new PacketSerializer((com.sourcevolt.anticheatvolt.api.entity.Player) null);
         writer.writeVarInt(3);
         writer.writeByte(0x11);
         writer.writeByte(0x22);
@@ -52,7 +52,7 @@ class ChunkDataSectionFramingTest {
 
     @Test
     void rejectsNegativeSectionPayloadLength() {
-        PacketSerializer writer = new PacketSerializer(null);
+        PacketSerializer writer = new PacketSerializer((com.sourcevolt.anticheatvolt.api.entity.Player) null);
         writer.writeVarInt(-1);
         byte[] bytes = new byte[writer.readableBytes()];
         writer.getBytes(0, bytes);
