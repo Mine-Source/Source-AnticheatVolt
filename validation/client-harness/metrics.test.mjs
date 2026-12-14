@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseMspt, parseTps } from "./metrics.mjs";
+import { compareMspt, parseMspt, parseTps } from "./metrics.mjs";
 
 test("parses Paper four-field MSPT output without confusing min with p95", () => {
   assert.deepEqual(parseMspt("MSPT (min/median/95th percentile/max): 0.05/0.07/0.10/0.11"), {
@@ -34,4 +34,26 @@ test("rejects missing or malformed MSPT data", () => {
 test("parses TPS from Paper's labelled response", () => {
   assert.equal(parseTps("TPS from last 1m, 5m, 15m: 20.0, 19.9, 19.8"), 20);
   assert.equal(parseTps("TPS: unavailable"), null);
+});
+
+
+test("compares p95 only when both Paper samples provide p95", () => {
+  assert.deepEqual(compareMspt(
+    { avg: null, p95: 8, min: 1, median: 4, max: 12 },
+    { avg: null, p95: 5, min: 1, median: 3, max: 9 }
+  ), { statistic: "p95", enabled: 8, control: 5 });
+});
+
+test("compares averages when both Paper samples provide avg/min/max", () => {
+  assert.deepEqual(compareMspt(
+    { avg: 8, p95: null, min: 1, median: null, max: 12 },
+    { avg: 5, p95: null, min: 1, median: null, max: 9 }
+  ), { statistic: "average", enabled: 8, control: 5 });
+});
+
+test("refuses to compare average against p95", () => {
+  assert.equal(compareMspt(
+    { avg: 8, p95: null },
+    { avg: null, p95: 5 }
+  ), null);
 });
