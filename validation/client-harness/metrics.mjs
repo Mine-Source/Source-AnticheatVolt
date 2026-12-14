@@ -28,3 +28,15 @@ export function parseMspt(value) {
     max: Number(three[3])
   } : null;
 }
+
+
+export function compareMspt(enabled, control) {
+  if (!enabled || !control) return null;
+  if (Number.isFinite(enabled.p95) && Number.isFinite(control.p95)) {
+    return { statistic: "p95", enabled: enabled.p95, control: control.p95 };
+  }
+  if (Number.isFinite(enabled.avg) && Number.isFinite(control.avg)) {
+    return { statistic: "average", enabled: enabled.avg, control: control.avg };
+  }
+  return null;
+}
