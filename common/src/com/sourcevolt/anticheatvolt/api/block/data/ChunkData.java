@@ -24,6 +24,7 @@ public class ChunkData {
 	 * Appear with chunk remap (since 1.16)
 	 */
 	public Object heightmaps;
+	/** Legacy per-block material projection. Prefer the exact, compact snapshot for modern chunks. */
 	public HashMap<BlockPosition, Material> blocks = new HashMap<>();
 	/** Complete protocol block-state IDs decoded from modern chunk payloads. */
 	private ChunkSnapshot chunkSnapshot;
@@ -38,10 +39,17 @@ public class ChunkData {
 	
 	private PacketSerializer serializer;
 	private Version version;
+	private final boolean captureMaterialMap;
 	
 	public ChunkData(PacketSerializer serializer, Version version) {
+		this(serializer, version, true);
+	}
+
+	/** Allows modern packet observers to skip the redundant per-block material map. */
+	public ChunkData(PacketSerializer serializer, Version version, boolean captureMaterialMap) {
 		this.serializer = serializer;
 		this.version = version;
+		this.captureMaterialMap = captureMaterialMap;
 	}
 
 	public void read() {
@@ -122,7 +130,9 @@ public class ChunkData {
 					int worldX = x + (chunkX * 16);
 					int worldZ = z + (chunkZ * 16);
 					snapshot.setBlockStateId(worldX, y, worldZ, blockStateId);
-					blocks.put(new BlockPosition(worldX, y, worldZ), nv.getMaterial(blockStateId));
+					if (captureMaterialMap) {
+						blocks.put(new BlockPosition(worldX, y, worldZ), nv.getMaterial(blockStateId));
+					}
 				}
 			}
 			if (sectionsBuf.isReadable()) {
