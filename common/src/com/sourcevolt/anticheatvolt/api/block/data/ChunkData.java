@@ -91,24 +91,17 @@ public class ChunkData {
 		int maxHeight = player.getWorld().getMaxHeight();
 		int sectionCount = sectionCount(minHeight, maxHeight);
 		ChunkSnapshot.Builder snapshot = ChunkSnapshot.builder(chunkX, chunkZ, minHeight, maxHeight);
-		// Minecraft 1.21.5 removed the section-data byte-length prefix. Reading
-		// a VarInt here on 1.21.5+ consumes the first section's block count and
-		// shifts the decoder into the middle of the chunk, corrupting the
-		// following block-entity count. Older 1.18-1.21.4 packets keep the prefix.
-		boolean unprefixedSections = usesUnprefixedChunkSectionData(version);
-		PacketSerializer sectionsBuf;
-		if (unprefixedSections) {
-			sectionsBuf = serializer;
-		} else {
-			int sectionDataLength = serializer.readVarInt();
-			if (sectionDataLength < 0 || sectionDataLength > 2_097_152
-					|| sectionDataLength > serializer.readableBytes()) {
-				throw new io.netty.handler.codec.DecoderException("Invalid modern chunk section payload length");
-			}
-			byte[] sectionData = new byte[sectionDataLength];
-			serializer.readBytes(sectionData);
-			sectionsBuf = new PacketSerializer(serializer.getPlayer(), sectionData);
+		// 1.21.5 changes the heightmap and section palette encodings, but
+		// the chunk section payload is still length-prefixed. Keep it isolated
+		// so section parsing cannot consume the following block-entity count.
+		int sectionDataLength = serializer.readVarInt();
+		if (sectionDataLength < 0 || sectionDataLength > 2_097_152
+				|| sectionDataLength > serializer.readableBytes()) {
+			throw new io.netty.handler.codec.DecoderException("Invalid modern chunk section payload length");
 		}
+		byte[] sectionData = new byte[sectionDataLength];
+		serializer.readBytes(sectionData);
+		PacketSerializer sectionsBuf = new PacketSerializer(serializer.getPlayer(), sectionData);
 		for (int sectionIndex = 0; sectionIndex < sectionCount; sectionIndex++) {
 			if (!sectionsBuf.isReadable()) {
 				throw new io.netty.handler.codec.DecoderException("Truncated modern chunk section payload");
@@ -138,10 +131,10 @@ public class ChunkData {
 				blocks.put(new BlockPosition(worldX, y, worldZ), nv.getMaterial(blockStateId));
 			}
 		}
-		if (!unprefixedSections && sectionsBuf.isReadable()) {
+		if (sectionsBuf.isReadable()) {
 			throw new io.netty.handler.codec.DecoderException("Unexpected bytes after modern chunk sections");
 		}
-		if (!unprefixedSections) sectionsBuf.release();
+		sectionsBuf.release();
 		chunkSnapshot = snapshot.build();
 		readBlockEntities();
 	}
@@ -178,10 +171,6 @@ public class ChunkData {
             decoded.put(type, values);
         }
         return decoded;
-    }
-
-    static boolean usesUnprefixedChunkSectionData(Version version) {
-        return version.isNewerOrEquals(Version.V1_21_5);
     }
 
     static int sectionCount(int minHeight, int maxHeight) {
