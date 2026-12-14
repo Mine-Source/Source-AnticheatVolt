@@ -112,7 +112,7 @@ public class ChunkData {
 						? ChunkSectionReader1_21_5.read(sectionsBuf)
 						: ChunkSectionReader1_18.read(sectionsBuf, version);
 				Palette palette = section.getPalette(PaletteType.BLOCKS);
-				if (palette == null || palette.getValues().length != ChunkSection.SIZE) {
+				if (palette == null || palette.valuesLength() != ChunkSection.SIZE) {
 					throw new io.netty.handler.codec.DecoderException("Invalid modern chunk block palette");
 				}
 				int sectionY = Math.floorDiv(minHeight, 16) + sectionIndex;
