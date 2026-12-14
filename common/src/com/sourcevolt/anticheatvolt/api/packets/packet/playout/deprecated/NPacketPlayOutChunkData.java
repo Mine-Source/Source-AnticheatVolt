@@ -5,6 +5,7 @@ import com.sourcevolt.anticheatvolt.api.packets.PacketType;
 import com.sourcevolt.anticheatvolt.api.packets.PacketType.Server;
 import com.sourcevolt.anticheatvolt.api.packets.nms.PacketSerializer;
 import com.sourcevolt.anticheatvolt.api.packets.packet.NPacketPlayOut;
+import com.sourcevolt.anticheatvolt.universal.Adapter;
 import com.sourcevolt.anticheatvolt.universal.Version;
 
 /**
@@ -17,7 +18,9 @@ public class NPacketPlayOutChunkData implements NPacketPlayOut {
 	
 	@Override
 	public void read(PacketSerializer serializer, Version version) {
-		this.chunk = new ChunkData(serializer, version);
+		boolean captureMaterialMap = Adapter.getAdapter().getConfig()
+				.getBoolean("performance.capture-legacy-chunk-material-map", false);
+		this.chunk = new ChunkData(serializer, version, captureMaterialMap);
 		this.chunk.read();
 	}
 	
