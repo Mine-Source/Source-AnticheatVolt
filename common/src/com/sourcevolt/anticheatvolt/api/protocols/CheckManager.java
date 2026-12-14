@@ -133,10 +133,10 @@ public class CheckManager implements Listeners {
             return;
         }
 
-        // Cached predicates are shared by many checks for the same player event.
-        // A compact tri-state array avoids a HashMap and per-condition nodes on
-        // this hot path (0 = not evaluated, 1 = false, 2 = true).
-        byte[] conditionResults = new byte[CONDITION_COUNT];
+        // Allocate the shared tri-state cache only if this event actually
+        // reaches a cached predicate. Most event types do not need this array.
+        // Values: 0 = not evaluated, 1 = false, 2 = true.
+        byte[] conditionResults = null;
         CpuMonitor cpu = MonitorType.CPU.getMonitor();
         boolean measureCpu = cpu.isEnabled();
         for (CheckMethod check : eventChecks) {
@@ -154,6 +154,9 @@ public class CheckManager implements Listeners {
                     for (CheckConditions condition : check.conditions) {
                         boolean passed;
                         if (condition.shouldBeCached()) {
+                            if (conditionResults == null) {
+                                conditionResults = new byte[CONDITION_COUNT];
+                            }
                             int index = condition.ordinal();
                             byte cached = conditionResults[index];
                             if (cached == 0) {
