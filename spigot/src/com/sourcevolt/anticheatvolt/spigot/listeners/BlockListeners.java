@@ -196,11 +196,53 @@ public class BlockListeners implements Listener {
     public void recordPlayerBlockInteraction(PlayerInteractEvent e) {
         if (e.getAction() != Action.RIGHT_CLICK_BLOCK || e.getClickedBlock() == null) return;
         Block block = e.getClickedBlock();
+        if (e.getItem() != null && e.getItem().getType() == org.bukkit.Material.BONE_MEAL) {
+            recordBonemealAreaAfterOneTick(block);
+        }
         org.bukkit.block.data.BlockData data = block.getBlockData();
         if (!(data instanceof org.bukkit.block.data.Openable)
                 && !(data instanceof Powerable)
                 && !(data instanceof org.bukkit.block.data.Lightable)) return;
         recordBlockAfterOneTick(block);
+    }
+
+    /**
+     * Some server implementations commit bonemeal growth without exposing a
+     * reliable pre-growth BlockFertilizeEvent snapshot. Capture a small,
+     * bounded neighborhood before interaction and journal only actual changes
+     * after the tick, preserving the exact BlockData transition.
+     */
+    private void recordBonemealAreaAfterOneTick(Block center) {
+        if (center == null || center.getWorld() == null) return;
+        org.bukkit.World world = center.getWorld();
+        int centerX = center.getX(), centerY = center.getY(), centerZ = center.getZ();
+        List<BlockSnapshot> before = new ArrayList<>(75);
+        for (int x = centerX - 2; x <= centerX + 2; x++) {
+            for (int y = centerY - 1; y <= centerY + 1; y++) {
+                for (int z = centerZ - 2; z <= centerZ + 2; z++) {
+                    if (!world.isChunkLoaded(x >> 4, z >> 4)) continue;
+                    Block block = world.getBlockAt(x, y, z);
+                    before.add(new BlockSnapshot(x, y, z, block.getBlockData().clone()));
+                }
+            }
+        }
+        com.sourcevolt.anticheatvolt.universal.Adapter adapter =
+                com.sourcevolt.anticheatvolt.universal.Adapter.getAdapter();
+        if (adapter == null || adapter.getScheduler() == null) return;
+        adapter.getScheduler().runDelayed(() -> {
+            Map<BlockKey, PendingBlockChange> changes = new LinkedHashMap<>();
+            for (BlockSnapshot snapshot : before) {
+                if (!world.isChunkLoaded(snapshot.x >> 4, snapshot.z >> 4)) continue;
+                Block afterBlock = world.getBlockAt(snapshot.x, snapshot.y, snapshot.z);
+                org.bukkit.block.data.BlockData after = afterBlock.getBlockData();
+                String beforeState = snapshot.data.getAsString();
+                String afterState = after.getAsString();
+                if (beforeState.equals(afterState)) continue;
+                mergeChange(changes, afterBlock, snapshot.data.getMaterial().name(),
+                        after.getMaterial().name(), beforeState, afterState);
+            }
+            recordNearbyBlockChanges(changes.values());
+        }, 1);
     }
 
     /** Fire ignition may be initiated by players, lightning, lava or dispensers. */
