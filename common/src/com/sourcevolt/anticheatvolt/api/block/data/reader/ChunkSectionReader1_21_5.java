@@ -27,7 +27,7 @@ public final class ChunkSectionReader1_21_5 {
     private static Palette readPalette(PaletteType type, PacketSerializer serializer) {
         int bits = serializer.readUnsignedByte();
         if (bits == 0) {
-            PaletteImpl palette = new PaletteImpl(type.size(), 1);
+            PaletteImpl palette = new PaletteImpl(type.size(), 1, true);
             palette.addId(serializer.readVarInt());
             return palette;
         }
@@ -43,7 +43,7 @@ public final class ChunkSectionReader1_21_5 {
             if (length < 1 || length > type.size() || length > (1 << bits)) {
                 throw new DecoderException("Invalid " + type + " palette length: " + length);
             }
-            palette = new PaletteImpl(type.size(), length);
+            palette = new PaletteImpl(type.size(), length, true);
             for (int i = 0; i < length; i++) palette.addId(serializer.readVarInt());
         } else {
             palette = new PaletteImpl(type.size());
