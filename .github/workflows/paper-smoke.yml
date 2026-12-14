@@ -128,7 +128,7 @@ jobs:
           network-compression-threshold=-1
           EOF
           cd runtime
-          java -Xms1G -Xmx2G -jar paper.jar --nogui > server.log 2>&1 &
+          java -Xms1G -Xmx2G -XX:StartFlightRecording=filename=server-profile.jfr,settings=profile,dumponexit=true,maxsize=64m -jar paper.jar --nogui > server.log 2>&1 &
           server_pid=$!
           metrics_pid=""
           cleanup() {
@@ -375,7 +375,7 @@ jobs:
           "minigames.example.com" = ["lobby"]
           EOF
           cd paper-runtime
-          java -Xms1G -Xmx2G -jar paper.jar --nogui > server.log 2>&1 &
+          java -Xms1G -Xmx2G -XX:StartFlightRecording=filename=server-profile.jfr,settings=profile,dumponexit=true,maxsize=64m -jar paper.jar --nogui > server.log 2>&1 &
           paper_pid=$!
           cd ..
           proxy_pid=""
@@ -456,6 +456,7 @@ jobs:
             validation/client-harness/packet-fuzz-results.json
             paper-runtime/server.log
             paper-runtime/server-process-metrics.csv
+            paper-runtime/server-profile.jfr
             paper-runtime/plugins/SourceAnticheatVolt/movement-traces/*.csv
             velocity-runtime/proxy.log
           if-no-files-found: warn
@@ -586,6 +587,7 @@ jobs:
             validation/client-harness/packet-fuzz-results.json
             control-runtime/server.log
             control-runtime/server-process-metrics.csv
+            control-runtime/server-profile.jfr
           if-no-files-found: warn
 
   paper-performance-compare:
