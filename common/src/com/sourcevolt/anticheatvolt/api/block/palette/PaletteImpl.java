@@ -107,6 +107,10 @@ public class PaletteImpl implements Palette {
         palette.clear();
         if (inversePalette != null) inversePalette.clear();
     }
+    @Override public int valuesLength() {
+        return values != null ? values.length : byteValues != null ? byteValues.length : shortValues.length;
+    }
+
     @Override public int[] getValues() {
         if (values != null) return values;
         int[] expanded = new int[byteValues != null ? byteValues.length : shortValues.length];
