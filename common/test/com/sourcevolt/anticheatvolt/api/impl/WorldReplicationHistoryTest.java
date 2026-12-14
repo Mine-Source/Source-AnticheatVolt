@@ -241,6 +241,15 @@ class WorldReplicationHistoryTest {
     }
 
     @Test
+    void indexedRewindQueriesReturnUnknownForNullWorld() {
+        WorldReplicationHistory history = new WorldReplicationHistory(32, 1_000L);
+        assertNull(history.blockAtOrBefore(null, 1, 64, 1, 100L));
+        assertNull(history.blockStateAt(null, 1, 64, 1, 100L));
+        assertNull(history.blockDataAt(null, 1, 64, 1, 100L));
+    }
+
+
+    @Test
     void indexedRewindLookupsStayCorrectAcrossUnrelatedEventsAndEviction() {
         WorldReplicationHistory history = new WorldReplicationHistory(2_048, 2_000_000_000L);
         history.recordChunkBoundary("world", 0, 0, 1L);
