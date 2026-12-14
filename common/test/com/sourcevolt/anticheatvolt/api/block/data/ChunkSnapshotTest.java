@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import org.junit.jupiter.api.Test;
 
+import com.sourcevolt.anticheatvolt.api.block.palette.PaletteImpl;
+
 class ChunkSnapshotTest {
 
     @Test
@@ -50,6 +52,56 @@ class ChunkSnapshotTest {
         assertEquals(256, snapshot.getBlockStateId(0, 1, 0));
         assertEquals(4095, snapshot.getBlockStateId(15, 15, 15));
         assertEquals(24_576L, snapshot.estimatedStorageBytes());
+    }
+
+    @Test
+    void copiesDecodedBytePaletteDirectlyIntoSnapshot() {
+        PaletteImpl palette = new PaletteImpl(4096, 2);
+        palette.addId(0);
+        palette.addId(42);
+        palette.setPaletteIndexAt(0, 1);
+        palette.setPaletteIndexAt(4095, 1);
+
+        ChunkSnapshot snapshot = ChunkSnapshot.builder(0, 0, 0, 16)
+                .setSectionPalette(0, palette)
+                .build();
+
+        assertEquals(42, snapshot.getBlockStateId(0, 0, 0));
+        assertEquals(0, snapshot.getBlockStateId(1, 0, 0));
+        assertEquals(42, snapshot.getBlockStateId(15, 15, 15));
+        assertEquals(4104L, snapshot.estimatedStorageBytes());
+    }
+
+    @Test
+    void copiesDecodedShortPaletteDirectlyIntoSnapshot() {
+        PaletteImpl palette = new PaletteImpl(4096, 257);
+        for (int i = 0; i < 257; i++) palette.addId(1000 + i);
+        palette.setPaletteIndexAt(0, 256);
+        palette.setPaletteIndexAt(4095, 255);
+
+        ChunkSnapshot snapshot = ChunkSnapshot.builder(0, 0, 0, 16)
+                .setSectionPalette(0, palette)
+                .build();
+
+        assertEquals(1256, snapshot.getBlockStateId(0, 0, 0));
+        assertEquals(1000, snapshot.getBlockStateId(1, 0, 0));
+        assertEquals(1255, snapshot.getBlockStateId(15, 15, 15));
+        assertEquals(9220L, snapshot.estimatedStorageBytes());
+    }
+
+    @Test
+    void rejectsInvalidPaletteIndexesAndMixedSectionPopulation() {
+        PaletteImpl invalid = new PaletteImpl(4096, 1);
+        invalid.addId(0);
+        invalid.setPaletteIndexAt(0, 1);
+        assertThrows(IllegalArgumentException.class,
+                () -> ChunkSnapshot.builder(0, 0, 0, 16).setSectionPalette(0, invalid));
+
+        PaletteImpl valid = new PaletteImpl(4096, 1);
+        valid.addId(0);
+        ChunkSnapshot.Builder builder = ChunkSnapshot.builder(0, 0, 0, 16);
+        builder.setBlockStateId(0, 0, 0, 1);
+        assertThrows(IllegalStateException.class, () -> builder.setSectionPalette(0, valid));
     }
 
     @Test
