@@ -1,6 +1,8 @@
 package com.sourcevolt.anticheatvolt.api.block.data;
 
 import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * Immutable, palette-compressed block-state snapshot for one dimension chunk.
@@ -135,33 +137,19 @@ public final class ChunkSnapshot {
             built = true;
             Section[] compressed = new Section[stateIds.length];
             for (int section = 0; section < stateIds.length; section++) {
-                // A section has at most 4096 distinct states. A small primitive
-                // open-addressed table avoids boxing every state ID and allocating
-                // one HashMap node per distinct palette entry during chunk decode.
-                final int indexCapacity = 1 << 13;
-                final int indexMask = indexCapacity - 1;
-                int[] indexKeys = new int[indexCapacity];
-                Arrays.fill(indexKeys, -1);
-                short[] indexValues = new short[indexCapacity];
+                Map<Integer, Integer> indexes = new HashMap<>();
                 int[] palette = new int[SECTION_BLOCKS];
                 short[] packed = new short[SECTION_BLOCKS];
                 int paletteSize = 0;
                 for (int block = 0; block < SECTION_BLOCKS; block++) {
                     int stateId = stateIds[section][block];
-                    int slot = hashStateId(stateId) & indexMask;
-                    while (indexKeys[slot] != -1 && indexKeys[slot] != stateId) {
-                        slot = (slot + 1) & indexMask;
-                    }
-                    int paletteIndex;
-                    if (indexKeys[slot] == -1) {
-                        indexKeys[slot] = stateId;
+                    Integer paletteIndex = indexes.get(stateId);
+                    if (paletteIndex == null) {
                         paletteIndex = paletteSize;
-                        indexValues[slot] = (short) paletteSize;
+                        indexes.put(stateId, paletteIndex);
                         palette[paletteSize++] = stateId;
-                    } else {
-                        paletteIndex = Short.toUnsignedInt(indexValues[slot]);
                     }
-                    packed[block] = (short) paletteIndex;
+                    packed[block] = (short) (int) paletteIndex;
                 }
                 int[] paletteStateIds = Arrays.copyOf(palette, paletteSize);
                 if (paletteSize <= 256) {
@@ -176,15 +164,6 @@ public final class ChunkSnapshot {
                 stateIds[section] = null;
             }
             return new ChunkSnapshot(chunkX, chunkZ, minHeight, maxHeight, compressed);
-        }
-
-        private static int hashStateId(int stateId) {
-            int hash = stateId;
-            hash ^= hash >>> 16;
-            hash *= 0x7feb352d;
-            hash ^= hash >>> 15;
-            hash *= 0x846ca68b;
-            return hash ^ (hash >>> 16);
         }
 
         private void ensureMutable() {
