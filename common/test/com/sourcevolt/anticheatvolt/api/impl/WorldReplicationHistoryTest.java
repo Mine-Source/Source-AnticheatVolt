@@ -267,9 +267,19 @@ class WorldReplicationHistoryTest {
         assertEquals("minecraft:air", history.blockDataAt("world", 1, 64, 1, 1_999L));
         assertEquals("minecraft:water[level=0]", history.blockDataAt("world", 1, 64, 1, 2_000L));
 
-        history.recordChunkUnload("world", 0, 0, 2_001L);
-        assertNull(history.blockStateAt("world", 1, 64, 1, 2_002L));
-        assertEquals("WATER", history.blockStateAt("world", 1, 64, 1, 2_000L));
+        // Push beyond journal capacity. The original transition must be evicted
+        // from both the global journal and its coordinate index, while the
+        // newer target transition remains queryable after unrelated evictions.
+        for (int i = 0; i < 700; i++) {
+            history.recordBlock("world", 1, 64, 1, "WATER", "STONE",
+                    "minecraft:water[level=0]", "minecraft:stone", 2_001L + i);
+        }
+        assertNull(history.blockStateAt("world", 1, 64, 1, 1_999L));
+        assertEquals("STONE", history.blockStateAt("world", 1, 64, 1, 2_700L));
+
+        history.recordChunkUnload("world", 0, 0, 2_701L);
+        assertNull(history.blockStateAt("world", 1, 64, 1, 2_702L));
+        assertEquals("STONE", history.blockStateAt("world", 1, 64, 1, 2_700L));
     }
 
 
