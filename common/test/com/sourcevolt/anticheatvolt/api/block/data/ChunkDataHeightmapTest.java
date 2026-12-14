@@ -78,7 +78,7 @@ class ChunkDataHeightmapTest {
         }
 
         PacketSerializer oversized = new PacketSerializer(null, new byte[] {
-                (byte) 0x80, (byte) 0x80, (byte) 0x80, 1
+                (byte) 0x81, (byte) 0x80, (byte) 0x80, 1
         });
         try {
             assertThrows(io.netty.handler.codec.DecoderException.class,
