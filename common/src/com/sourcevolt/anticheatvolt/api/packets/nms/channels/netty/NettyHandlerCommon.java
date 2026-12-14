@@ -47,6 +47,14 @@ public class NettyHandlerCommon {
 	}
 
 	/**
+	 * Stable per-packet deduplication key. Never include parser exception details:
+	 * malformed lengths and indexes are attacker-controlled and would bypass deduplication.
+	 */
+	static String parseErrorKey(int packetId, String packetType, PacketDirection direction, String versionName) {
+		return packetId + "_" + String.valueOf(packetType) + "_" + direction.name() + "_" + versionName;
+	}
+
+	/**
 	 * Read a packet from a buffer. The caller retains ownership of the supplied buffer.
 	 */
 	public static NPacket readPacketFromByteBuf(Player p, Version version, PacketDirection direction, ByteBuf buf, String comment) {
@@ -65,7 +73,7 @@ public class NettyHandlerCommon {
 				packet.read(serializer, version);
 			} catch (IndexOutOfBoundsException e) {
 				LoggerAdapter ada = Adapter.getAdapter().getLogger();
-				String key = packetId + "_" + packet.getPacketType() + "_" + String.valueOf(e.getMessage());
+				String key = parseErrorKey(packetId, String.valueOf(packet.getPacketType()), direction, version.getName());
 				if (sentMessages.size() >= MAX_RECORDED_PARSE_ERRORS) {
 					sentMessages.clear();
 				}
