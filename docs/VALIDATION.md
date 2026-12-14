@@ -138,3 +138,11 @@ The latest Java 21 build/test workflow for commit `c8c67a9e09ec8b7b13e55c1e3b5bc
 - Performance is therefore still a release blocker for acceptance: profile hot paths and repeat matched runs before claiming acceptable overhead. Add allocation/GC and queue/journal metrics before making optimization claims. Keep movement shadow mode and all automatic punishments disabled.
 
 This run closes the previously pending startup/integration checks for the exact tested head. It does not close real-player calibration, RTT/jitter/loss coverage, broader client diversity, full vanilla movement parity, or production load acceptance.
+
+
+## Rewind journal lookup indexing — 2026-12-14
+
+- Indexed retained block transitions by world-coordinate, chunk unload/boundary markers by world-chunk, and entity transitions by entity ID.
+- Historical block material/BlockData, chunk-boundary/unload, and entity lookups now inspect only the matching index rather than scanning the entire per-player journal. The index is bounded by the same journal capacity and is updated on append, eviction, retention pruning, and world reset.
+- Added a regression fixture with 1,500 unrelated block transitions around a target block and verified historical material/BlockData plus unload-boundary behavior.
+- This is a structural hot-path optimization. It has not yet been demonstrated as an MSPT reduction in a controlled Paper benchmark. The previous CI comparison showed substantial run-to-run noise and overhead; repeat matched runs and profile before making performance claims.
