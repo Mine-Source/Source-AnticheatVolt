@@ -196,9 +196,20 @@ public class BlockListeners implements Listener {
     public void recordPlayerBlockInteraction(PlayerInteractEvent e) {
         if (e.getAction() != Action.RIGHT_CLICK_BLOCK || e.getClickedBlock() == null) return;
         Block block = e.getClickedBlock();
-        if (e.getItem() != null && e.getItem().getType() == org.bukkit.Material.BONE_MEAL) {
-            recordBonemealAreaAfterOneTick(block);
+        boolean boneMealInteraction = e.getItem() != null
+                && e.getItem().getType() == org.bukkit.Material.BONE_MEAL;
+        // Some Paper interaction paths expose a null event item even though
+        // the hand inventory still contains the item used for the interaction.
+        // Check both hands so bonemeal growth always gets its bounded pre-state
+        // capture before the fertilization event mutates the crop.
+        if (!boneMealInteraction) {
+            org.bukkit.inventory.ItemStack mainHand = e.getPlayer().getInventory().getItemInMainHand();
+            org.bukkit.inventory.ItemStack offHand = e.getPlayer().getInventory().getItemInOffHand();
+            boneMealInteraction = (mainHand != null
+                    && mainHand.getType() == org.bukkit.Material.BONE_MEAL)
+                    || (offHand != null && offHand.getType() == org.bukkit.Material.BONE_MEAL);
         }
+        if (boneMealInteraction) recordBonemealAreaAfterOneTick(block);
         org.bukkit.block.data.BlockData data = block.getBlockData();
         if (!(data instanceof org.bukkit.block.data.Openable)
                 && !(data instanceof Powerable)
