@@ -97,35 +97,33 @@ public class ChunkData {
 		PacketSerializer sectionsBuf = readSectionData(serializer);
 		try {
 			for (int sectionIndex = 0; sectionIndex < sectionCount; sectionIndex++) {
-			if (!sectionsBuf.isReadable()) {
-				throw new io.netty.handler.codec.DecoderException("Truncated modern chunk section payload");
-			}
-			ChunkSection section = version.isNewerOrEquals(Version.V1_21_5)
-                    ? ChunkSectionReader1_21_5.read(sectionsBuf)
-                    : ChunkSectionReader1_18.read(sectionsBuf, version);
-			Palette palette = section.getPalette(PaletteType.BLOCKS);
-			if (palette == null || palette.getValues().length != ChunkSection.SIZE) {
-				throw new io.netty.handler.codec.DecoderException("Invalid modern chunk block palette");
-			}
-			int sectionY = Math.floorDiv(minHeight, 16) + sectionIndex;
-			for (int index = 0; index < ChunkSection.SIZE; index++) {
-				int x = ChunkSection.xFromIndex(index);
-				int y = ChunkSection.yFromIndex(index) + (sectionY * 16);
-				int z = ChunkSection.zFromIndex(index);
-				// getValues() contains palette indices, not global block-state IDs.
-				// Resolve through idAt so local and global palettes both work.
-				int blockStateId = palette.idAt(index);
-				if (!nv.hasMaterialStateId(blockStateId)) {
-					throw new io.netty.handler.codec.DecoderException(
-							"Unknown block-state ID in modern chunk palette: " + blockStateId);
+				if (!sectionsBuf.isReadable()) {
+					throw new io.netty.handler.codec.DecoderException("Truncated modern chunk section payload");
 				}
-				int worldX = x + (chunkX * 16);
-				int worldZ = z + (chunkZ * 16);
-				snapshot.setBlockStateId(worldX, y, worldZ, blockStateId);
-				blocks.put(new BlockPosition(worldX, y, worldZ), nv.getMaterial(blockStateId));
-			}
-		}
-
+				ChunkSection section = version.isNewerOrEquals(Version.V1_21_5)
+						? ChunkSectionReader1_21_5.read(sectionsBuf)
+						: ChunkSectionReader1_18.read(sectionsBuf, version);
+				Palette palette = section.getPalette(PaletteType.BLOCKS);
+				if (palette == null || palette.getValues().length != ChunkSection.SIZE) {
+					throw new io.netty.handler.codec.DecoderException("Invalid modern chunk block palette");
+				}
+				int sectionY = Math.floorDiv(minHeight, 16) + sectionIndex;
+				for (int index = 0; index < ChunkSection.SIZE; index++) {
+					int x = ChunkSection.xFromIndex(index);
+					int y = ChunkSection.yFromIndex(index) + (sectionY * 16);
+					int z = ChunkSection.zFromIndex(index);
+					// getValues() contains palette indices, not global block-state IDs.
+					// Resolve through idAt so local and global palettes both work.
+					int blockStateId = palette.idAt(index);
+					if (!nv.hasMaterialStateId(blockStateId)) {
+						throw new io.netty.handler.codec.DecoderException(
+								"Unknown block-state ID in modern chunk palette: " + blockStateId);
+					}
+					int worldX = x + (chunkX * 16);
+					int worldZ = z + (chunkZ * 16);
+					snapshot.setBlockStateId(worldX, y, worldZ, blockStateId);
+					blocks.put(new BlockPosition(worldX, y, worldZ), nv.getMaterial(blockStateId));
+				}
 			}
 			if (sectionsBuf.isReadable()) {
 				throw new io.netty.handler.codec.DecoderException("Unexpected bytes after modern chunk sections");
