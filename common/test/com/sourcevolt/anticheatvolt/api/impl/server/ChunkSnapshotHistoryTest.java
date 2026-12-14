@@ -286,4 +286,24 @@ class ChunkSnapshotHistoryTest {
         assertTrue(history.storageBytes() <= 8L * 1024L * 1024L);
     }
 
+
+    @Test
+    void indexesUpdatesPerCoordinateAndUsesTheLatestStateAtOrBeforeTheQueryTime() {
+        ChunkSnapshotHistory history = new ChunkSnapshotHistory();
+        history.record(ChunkSnapshot.builder(0, 0, 0, 16)
+                .setBlockStateId(1, 2, 3, 4).build(), 100L);
+
+        history.recordStateChange(1, 2, 3, 77, 200L);
+        history.recordStateChange(2, 2, 3, 88, 250L);
+        history.recordStateChange(1, 2, 3, 99, 300L);
+
+        assertEquals(OptionalInt.of(4), history.stateIdAt(1, 2, 3, 199L));
+        assertEquals(OptionalInt.of(77), history.stateIdAt(1, 2, 3, 200L));
+        assertEquals(OptionalInt.of(77), history.stateIdAt(1, 2, 3, 299L));
+        assertEquals(OptionalInt.of(99), history.stateIdAt(1, 2, 3, 300L));
+        assertEquals(OptionalInt.of(0), history.stateIdAt(2, 2, 3, 249L));
+        assertEquals(OptionalInt.of(88), history.stateIdAt(2, 2, 3, 250L));
+    }
+
+
 }
