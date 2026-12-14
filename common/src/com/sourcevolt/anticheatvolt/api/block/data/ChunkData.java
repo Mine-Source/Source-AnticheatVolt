@@ -116,21 +116,25 @@ public class ChunkData {
 					throw new io.netty.handler.codec.DecoderException("Invalid modern chunk block palette");
 				}
 				int sectionY = Math.floorDiv(minHeight, 16) + sectionIndex;
-				for (int index = 0; index < ChunkSection.SIZE; index++) {
-					int x = ChunkSection.xFromIndex(index);
-					int y = ChunkSection.yFromIndex(index) + (sectionY * 16);
-					int z = ChunkSection.zFromIndex(index);
-					// getValues() contains palette indices, not global block-state IDs.
-					// Resolve through idAt so local and global palettes both work.
-					int blockStateId = palette.idAt(index);
+				// Validate each distinct state once, then copy the protocol palette
+				// directly into the immutable snapshot. This avoids expanding and
+				// recompressing 4096 IDs through a second HashMap per section.
+				for (int paletteIndex = 0; paletteIndex < palette.size(); paletteIndex++) {
+					int blockStateId = palette.idByIndex(paletteIndex);
 					if (!nv.hasMaterialStateId(blockStateId)) {
 						throw new io.netty.handler.codec.DecoderException(
 								"Unknown block-state ID in modern chunk palette: " + blockStateId);
 					}
-					int worldX = x + (chunkX * 16);
-					int worldZ = z + (chunkZ * 16);
-					snapshot.setBlockStateId(worldX, y, worldZ, blockStateId);
-					if (captureMaterialMap) {
+				}
+				snapshot.setSectionPalette(sectionIndex, palette);
+				if (captureMaterialMap) {
+					for (int index = 0; index < ChunkSection.SIZE; index++) {
+						int x = ChunkSection.xFromIndex(index);
+						int y = ChunkSection.yFromIndex(index) + (sectionY * 16);
+						int z = ChunkSection.zFromIndex(index);
+						int blockStateId = palette.idAt(index);
+						int worldX = x + (chunkX * 16);
+						int worldZ = z + (chunkZ * 16);
 						blocks.put(new BlockPosition(worldX, y, worldZ), nv.getMaterial(blockStateId));
 					}
 				}
