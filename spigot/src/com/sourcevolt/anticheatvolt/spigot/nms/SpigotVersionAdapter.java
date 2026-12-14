@@ -31,7 +31,7 @@ public abstract class SpigotVersionAdapter extends VersionAdapter<Player> {
 
 	protected Method getPlayerHandle, getEntityLookup, getBukkitEntity;
 	protected Field recentTpsField, tpsField, playerConnectionField;
-	protected Field minX, minY, minZ, maxX, maxY, maxZ, entityLookup;
+	protected Field minX, minY, minZ, maxX, maxY, maxZ, entityLookup, boundingBoxField;
 	protected Object dedicatedServer;
 
 	public SpigotVersionAdapter(int protocolVersion) {
@@ -56,6 +56,8 @@ public abstract class SpigotVersionAdapter extends VersionAdapter<Player> {
 			else
 				playerConnectionField = entityPlayerClass.getDeclaredField("playerConnection");
 			Class<?> bbClass = PacketUtils.getNmsClass(version.isNewerOrEquals(Version.V1_21_11) ? "AABB" : "AxisAlignedBB", "world.phys.");
+			Class<?> nmsEntityClass = PacketUtils.getNmsClass("Entity", "world.entity.");
+			boundingBoxField = ReflectionUtils.getFirstFieldWith(nmsEntityClass, bbClass);
 
 			if (version.isNewerOrEquals(Version.V1_13) && hasMinField(bbClass)) {
 				minX = bbClass.getDeclaredField("minX");
@@ -74,7 +76,7 @@ public abstract class SpigotVersionAdapter extends VersionAdapter<Player> {
 				maxY = bbClass.getDeclaredField("e");
 				maxZ = bbClass.getDeclaredField("f");
 			}
-			this.getBukkitEntity = PacketUtils.getNmsClass("Entity", "world.entity.").getDeclaredMethod("getBukkitEntity");
+			this.getBukkitEntity = nmsEntityClass.getDeclaredMethod("getBukkitEntity");
 
 			if (version.isNewerOrEquals(Version.V1_17)) {
 				Class<?> worldServer = PacketUtils.getNmsClass(version.isNewerOrEquals(Version.V1_21_11) ? "ServerLevel" : "WorldServer", "server.level.");
@@ -237,7 +239,7 @@ public abstract class SpigotVersionAdapter extends VersionAdapter<Player> {
 	public BoundingBox getBoundingBox(Entity et) {
 		try {
 			Object ep = PacketUtils.getNMSEntity(et);
-			Object bb = ReflectionUtils.getFirstWith(ep, PacketUtils.getNmsClass("Entity", "world.entity."), PacketUtils.getNmsClass(version.isNewerOrEquals(Version.V1_21_11) ? "AABB" : "AxisAlignedBB", "world.phys."));
+			Object bb = boundingBoxField.get(ep);
 
 			double minX = this.minX.getDouble(bb);
 			double minY = this.minY.getDouble(bb);
