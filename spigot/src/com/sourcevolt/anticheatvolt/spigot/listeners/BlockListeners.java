@@ -282,7 +282,9 @@ public class BlockListeners implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void recordBucketFill(PlayerBucketFillEvent e) {
-        Block target = e.getBlockClicked();
+        // Paper's modern event exposes the source block separately from the
+        // support block that was clicked. getBlockClicked() may be stone.
+        Block target = e.getBlock();
         org.bukkit.Material current = target.getType();
         if (current != org.bukkit.Material.WATER && current != org.bukkit.Material.LAVA
                 && current != org.bukkit.Material.POWDER_SNOW) {
