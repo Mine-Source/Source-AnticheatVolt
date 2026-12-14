@@ -54,7 +54,6 @@ public class PaletteImpl implements Palette {
         return values[packedCoordinate];
     }
     @Override public void setPaletteIndexAt(final int sectionCoordinate, final int index) {
-        if (index < 0 || index >= palette.size()) throw new IllegalArgumentException("Palette index out of bounds: " + index);
         if (byteValues != null) byteValues[sectionCoordinate] = (byte) index;
         else if (shortValues != null) shortValues[sectionCoordinate] = (short) index;
         else values[sectionCoordinate] = index;
