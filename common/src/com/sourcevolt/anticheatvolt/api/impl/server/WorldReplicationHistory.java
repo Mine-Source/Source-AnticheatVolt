@@ -1,8 +1,10 @@
 package com.sourcevolt.anticheatvolt.api.impl.server;
 
 import java.util.ArrayDeque;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Iterator;
 import java.util.List;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -21,6 +23,12 @@ public final class WorldReplicationHistory {
     private final int capacity;
     private final long retentionNanos;
     private final ArrayDeque<Change> changes;
+    // Query indexes keep rewind lookups proportional to changes for the
+    // requested block/chunk/entity, rather than scanning the whole journal.
+    private final Map<BlockCoordinate, ArrayDeque<BlockChange>> blockChanges = new java.util.HashMap<>();
+    private final Map<ChunkCoordinate, ArrayDeque<ChunkUnloadChange>> chunkUnloads = new java.util.HashMap<>();
+    private final Map<ChunkCoordinate, ArrayDeque<ChunkBoundaryChange>> chunkBoundaries = new java.util.HashMap<>();
+    private final Map<Integer, ArrayDeque<EntityChange>> entityChanges = new java.util.HashMap<>();
     // Retains the last known state of stationary tracked entities after their
     // movement events age out of the short rewind journal.
     private final LinkedHashMap<Integer, EntityChange> latestEntities = new LinkedHashMap<>();
@@ -145,6 +153,7 @@ public final class WorldReplicationHistory {
         world = change.world;
         latestTimestamp = change.timestampNanos;
         changes.addLast(change);
+        index(change);
         if (change instanceof EntityChange) {
             EntityChange entity = (EntityChange) change;
             EntityChange previous = latestEntities.get(entity.entityId);
@@ -167,10 +176,46 @@ public final class WorldReplicationHistory {
             }
         }
         while (changes.size() > capacity) {
-            markEvicted(changes.removeFirst());
+            removeOldestChange();
         }
         prune(change.timestampNanos);
         return true;
+    }
+
+    private void index(Change change) {
+        if (change instanceof BlockChange block) {
+            blockChanges.computeIfAbsent(new BlockCoordinate(block.world, block.x, block.y, block.z),
+                    ignored -> new ArrayDeque<>()).addLast(block);
+        } else if (change instanceof ChunkUnloadChange unload) {
+            chunkUnloads.computeIfAbsent(new ChunkCoordinate(unload.world, unload.chunkX, unload.chunkZ),
+                    ignored -> new ArrayDeque<>()).addLast(unload);
+        } else if (change instanceof ChunkBoundaryChange boundary) {
+            chunkBoundaries.computeIfAbsent(new ChunkCoordinate(boundary.world, boundary.chunkX, boundary.chunkZ),
+                    ignored -> new ArrayDeque<>()).addLast(boundary);
+        } else if (change instanceof EntityChange entity) {
+            entityChanges.computeIfAbsent(entity.entityId, ignored -> new ArrayDeque<>()).addLast(entity);
+        }
+    }
+
+    private void removeOldestChange() {
+        Change change = changes.removeFirst();
+        if (change instanceof BlockChange block) {
+            removeIndexed(blockChanges, new BlockCoordinate(block.world, block.x, block.y, block.z), block);
+        } else if (change instanceof ChunkUnloadChange unload) {
+            removeIndexed(chunkUnloads, new ChunkCoordinate(unload.world, unload.chunkX, unload.chunkZ), unload);
+        } else if (change instanceof ChunkBoundaryChange boundary) {
+            removeIndexed(chunkBoundaries, new ChunkCoordinate(boundary.world, boundary.chunkX, boundary.chunkZ), boundary);
+        } else if (change instanceof EntityChange entity) {
+            removeIndexed(entityChanges, entity.entityId, entity);
+        }
+        markEvicted(change);
+    }
+
+    private static <K, V> void removeIndexed(Map<K, ArrayDeque<V>> index, K key, V value) {
+        ArrayDeque<V> values = index.get(key);
+        if (values == null) return;
+        values.removeFirstOccurrence(value);
+        if (values.isEmpty()) index.remove(key);
     }
 
     private void prune(long nowNanos) {
@@ -179,7 +224,7 @@ public final class WorldReplicationHistory {
             // Subtraction is safe for normal monotonic intervals and handles a
             // negative System.nanoTime origin without assuming it is positive.
             if (nowNanos - oldest.timestampNanos <= retentionNanos) break;
-            markEvicted(changes.removeFirst());
+            removeOldestChange();
         }
     }
 
@@ -264,12 +309,12 @@ public final class WorldReplicationHistory {
 
     public synchronized BlockChange blockAtOrBefore(String world, int x, int y, int z, long timestampNanos) {
         prune(timestampNanos);
-        Change[] snapshot = changes.toArray(new Change[0]);
-        for (int i = snapshot.length - 1; i >= 0; i--) {
-            Change change = snapshot[i];
-            if (change.timestampNanos > timestampNanos || !(change instanceof BlockChange)) continue;
-            BlockChange block = (BlockChange) change;
-            if (block.world.equals(world) && block.x == x && block.y == y && block.z == z) return block;
+        ArrayDeque<BlockChange> indexed = blockChanges.get(new BlockCoordinate(world, x, y, z));
+        if (indexed == null) return null;
+        Iterator<BlockChange> iterator = indexed.descendingIterator();
+        while (iterator.hasNext()) {
+            BlockChange block = iterator.next();
+            if (block.timestampNanos <= timestampNanos) return block;
         }
         return null;
     }
@@ -288,14 +333,18 @@ public final class WorldReplicationHistory {
         long boundary = latestChunkBoundaryAtOrBefore(world, x >> 4, z >> 4, timestampNanos);
         BlockChange previous = null;
         BlockChange next = null;
-        for (Change change : changes) {
-            if (!(change instanceof BlockChange)) continue;
-            BlockChange block = (BlockChange) change;
-            if (!block.world.equals(world) || block.x != x || block.y != y || block.z != z
-                    || (boundary != Long.MIN_VALUE && block.timestampNanos < boundary)) continue;
-            if (block.timestampNanos <= timestampNanos) {
-                if (previous == null || block.timestampNanos >= previous.timestampNanos) previous = block;
-            } else if (next == null || block.timestampNanos < next.timestampNanos) next = block;
+        ArrayDeque<BlockChange> indexed = blockChanges.get(new BlockCoordinate(world, x, y, z));
+        if (indexed != null) {
+            Iterator<BlockChange> iterator = indexed.descendingIterator();
+            while (iterator.hasNext()) {
+                BlockChange block = iterator.next();
+                if (boundary != Long.MIN_VALUE && block.timestampNanos < boundary) break;
+                if (block.timestampNanos <= timestampNanos) {
+                    previous = block;
+                    break;
+                }
+                next = block;
+            }
         }
         long unload = latestChunkUnloadAtOrBefore(world, x >> 4, z >> 4, timestampNanos);
         if (unload > boundary && (previous == null || previous.timestampNanos < unload)) return null;
@@ -344,12 +393,13 @@ public final class WorldReplicationHistory {
     public synchronized EntityChange entityAtOrBefore(String world, int entityId, long timestampNanos) {
         prune(timestampNanos);
         if (globalEntityHistoryGap || outOfOrderEntities.contains(entityId)) return null;
-        Change[] snapshot = changes.toArray(new Change[0]);
-        for (int i = snapshot.length - 1; i >= 0; i--) {
-            Change change = snapshot[i];
-            if (change.timestampNanos > timestampNanos || !(change instanceof EntityChange)) continue;
-            EntityChange entity = (EntityChange) change;
-            if (entity.world.equals(world) && entity.entityId == entityId) return entity;
+        ArrayDeque<EntityChange> indexed = entityChanges.get(entityId);
+        if (indexed != null) {
+            Iterator<EntityChange> iterator = indexed.descendingIterator();
+            while (iterator.hasNext()) {
+                EntityChange entity = iterator.next();
+                if (entity.timestampNanos <= timestampNanos && entity.world.equals(world)) return entity;
+            }
         }
         EntityChange baseline = latestEntities.get(entityId);
         if (baseline != null && baseline.timestampNanos <= timestampNanos && baseline.world.equals(world)) {
@@ -365,25 +415,25 @@ public final class WorldReplicationHistory {
     }
 
     private long latestChunkUnloadAtOrBefore(String world, int chunkX, int chunkZ, long timestampNanos) {
-        long unload = Long.MIN_VALUE;
-        for (Change change : changes) {
-            if (change instanceof ChunkUnloadChange marker && marker.world.equals(world)
-                    && marker.chunkX == chunkX && marker.chunkZ == chunkZ
-                    && marker.timestampNanos <= timestampNanos && marker.timestampNanos > unload) {
-                unload = marker.timestampNanos;
-            }
+        ArrayDeque<ChunkUnloadChange> indexed = chunkUnloads.get(new ChunkCoordinate(world, chunkX, chunkZ));
+        if (indexed == null) return Long.MIN_VALUE;
+        Iterator<ChunkUnloadChange> iterator = indexed.descendingIterator();
+        while (iterator.hasNext()) {
+            long timestamp = iterator.next().timestampNanos;
+            if (timestamp <= timestampNanos) return timestamp;
         }
-        return unload;
+        return Long.MIN_VALUE;
     }
 
     private long latestChunkBoundaryAtOrBefore(String world, int chunkX, int chunkZ, long timestampNanos) {
-        long boundary = Long.MIN_VALUE;
-        for (Change change : changes) {
-            if (change instanceof ChunkBoundaryChange marker && marker.world.equals(world)
-                    && marker.chunkX == chunkX && marker.chunkZ == chunkZ
-                    && marker.timestampNanos <= timestampNanos && marker.timestampNanos > boundary) boundary = marker.timestampNanos;
+        ArrayDeque<ChunkBoundaryChange> indexed = chunkBoundaries.get(new ChunkCoordinate(world, chunkX, chunkZ));
+        if (indexed == null) return Long.MIN_VALUE;
+        Iterator<ChunkBoundaryChange> iterator = indexed.descendingIterator();
+        while (iterator.hasNext()) {
+            long timestamp = iterator.next().timestampNanos;
+            if (timestamp <= timestampNanos) return timestamp;
         }
-        return boundary;
+        return Long.MIN_VALUE;
     }
 
     public synchronized List<Change> snapshot(long nowNanos) {
@@ -408,6 +458,10 @@ public final class WorldReplicationHistory {
 
     public synchronized void clear() {
         changes.clear();
+        blockChanges.clear();
+        chunkUnloads.clear();
+        chunkBoundaries.clear();
+        entityChanges.clear();
         latestEntities.clear();
         previousEntities.clear();
         outOfOrderBlocks.clear();
