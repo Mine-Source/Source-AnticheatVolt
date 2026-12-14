@@ -28,6 +28,29 @@ import com.sourcevolt.anticheatvolt.universal.utils.Maths;
 
 public class PacketListener implements Listeners {
 
+	static boolean hasValidInboundWrapper(PacketType type, Object packet) {
+		if (type == null || packet == null) {
+			return false;
+		}
+		if (type.isFlyingPacket()) {
+			return packet instanceof NPacketPlayInFlying;
+		}
+		return type != PacketType.Client.PONG || packet instanceof NPacketPlayInPong;
+	}
+
+	static boolean hasValidOutboundWrapper(PacketType type, Object packet) {
+		if (type == null || packet == null) {
+			return false;
+		}
+		if (type == PacketType.Server.ENTITY_EFFECT) {
+			return packet instanceof NPacketPlayOutEntityEffect;
+		}
+		if (type == PacketType.Server.ENTITY_VELOCITY) {
+			return packet instanceof NPacketPlayOutEntityVelocity;
+		}
+		return true;
+	}
+
 	@EventListener
 	public void onPacketReceive(PacketReceiveEvent e) {
 		if(!e.hasPlayer() || e.getPacket().getPacketType() == null)
@@ -36,6 +59,9 @@ public class PacketListener implements Listeners {
 		NPacket packet = e.getPacket();
 		VoltPlayer np = VoltPlayer.getVoltPlayer(p);
 		PacketType type = packet.getPacketType();
+		if (!hasValidInboundWrapper(type, packet)) {
+			return;
+		}
 		if(type.isFlyingPacket()) {
 			NPacketPlayInFlying flying = (NPacketPlayInFlying) packet;
 			if(flying.hasLook || flying.hasPos) // if it's real flying
@@ -134,6 +160,9 @@ public class PacketListener implements Listeners {
 			return;
 		Player p = e.getPlayer();
 		PacketType type = e.getPacket().getPacketType();
+		if (!hasValidOutboundWrapper(type, e.getPacket())) {
+			return;
+		}
 		VoltPlayer np = VoltPlayer.getVoltPlayer(p);
 		// The processor collection is stable for the lifetime of this player.
 		for (var processor : np.getCheckProcessors()) {
