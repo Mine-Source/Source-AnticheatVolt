@@ -52,7 +52,7 @@ public class ChunkSectionReader1_18 {
         PaletteImpl palette;
         if (bitsPerValue == 0) {
             // Single value storage
-            palette = new PaletteImpl(type.size(), 1);
+            palette = new PaletteImpl(type.size(), 1, true);
             palette.addId(serializer.readVarInt());
             serializer.readLongArray(); // Just eat it if not empty - thanks, Hypixel
             return palette;
@@ -68,7 +68,7 @@ public class ChunkSectionReader1_18 {
         if (bitsPerValue != GLOBAL_PALETTE_BITS) {
             final int paletteLength = serializer.readVarInt();
             validatePaletteLength(type, bitsPerValue, paletteLength);
-            palette = new PaletteImpl(type.size(), paletteLength);
+            palette = new PaletteImpl(type.size(), paletteLength, true);
             for (int i = 0; i < paletteLength; i++) {
                 palette.addId(serializer.readVarInt());
             }
