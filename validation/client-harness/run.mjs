@@ -137,8 +137,6 @@ async function queryWorldJournal(client, label, x, y, z, visibleToken, journalTo
     // facing, open/powered state and other BlockData properties affect physics.
     // The viewer's decoded state must exactly match the journal's committed
     // AFTER state for this coordinate.
-    const viewerJournalStateMatched = Boolean(viewerState && journalAfterState
-      && viewerState.toLowerCase() === journalAfterState.toLowerCase());
     // Match the committed AFTER state only. Searching the whole transition
     // lets an old value in the before-state falsely satisfy a retraction
     // assertion (for example, extended=false -> extended=true).
@@ -148,6 +146,8 @@ async function queryWorldJournal(client, label, x, y, z, visibleToken, journalTo
     const journalAfterState = journalStates.length > 1
       ? journalStates.slice(1).join(" -> ")
       : "";
+    const viewerJournalStateMatched = Boolean(viewerState && journalAfterState
+      && viewerState.toLowerCase() === journalAfterState.toLowerCase());
     journalMatched = Boolean(journal && !journal.toLowerCase().includes("no retained event")
       && journalAfterState.toLowerCase().includes(journalToken.toLowerCase()));
     result = {
