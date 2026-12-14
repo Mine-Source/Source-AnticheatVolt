@@ -1147,10 +1147,34 @@ try {
   await sleep(1_000);
   await exportMovementTrace(adversarial, true);
   await captureViolationReview(adversarial);
-  if (results.violationReviews.at(-1)?.violationCount <= 0) {
-    throw new Error("Modified movement client produced no retained anti-cheat evidence");
-  }
+  // The current Paper movement predictor is shadow calibration telemetry:
+  // it deliberately does not create VL or punishment evidence. Validate that
+  // the synthetic modified client produces a clearly separated residual
+  // distribution, while the legitimate trace remains the false-positive
+  // baseline. Do not mistake telemetry for a live cheat detection.
   await collectMovementResiduals();
+  const legitimateResidual = results.movementResiduals.find(item =>
+    item.file.startsWith("VoltLegitBot-"));
+  const modifiedResidual = results.movementResiduals.find(item =>
+    item.file.startsWith("VoltModifiedBot-"));
+  if (!legitimateResidual || legitimateResidual.sampleCount < 20) {
+    throw new Error("Legitimate movement calibration trace is missing or too short");
+  }
+  if (!modifiedResidual || modifiedResidual.sampleCount < 8) {
+    throw new Error("Modified movement calibration trace is missing or too short");
+  }
+  if (modifiedResidual.p95 <= legitimateResidual.p95 + 0.15) {
+    throw new Error("Modified movement telemetry did not separate from the legitimate baseline: "
+      + JSON.stringify({ legitimate: legitimateResidual, modified: modifiedResidual }));
+  }
+  results.movementCalibrationComparison = {
+    mode: "shadow-telemetry-only",
+    detectionClaimed: false,
+    legitimateP95: legitimateResidual.p95,
+    modifiedP95: modifiedResidual.p95,
+    separation: modifiedResidual.p95 - legitimateResidual.p95,
+    passed: true
+  };
   await sampleServerMetrics("after-adversarial-sequence");
 
   // Free the two scenario slots before testing the full configured capacity.
