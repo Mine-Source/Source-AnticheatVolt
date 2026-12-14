@@ -210,6 +210,7 @@ jobs:
             validation/client-harness/client-harness-failure.txt
             runtime/server.log
             runtime/server-process-metrics.csv
+            runtime/server-profile.jfr
             runtime/plugins/SourceAnticheatVolt/movement-traces/*.csv
           if-no-files-found: warn
 
@@ -529,7 +530,7 @@ jobs:
           network-compression-threshold=-1
           EOF
           cd control-runtime
-          java -Xms1G -Xmx2G -jar paper.jar --nogui > server.log 2>&1 &
+          java -Xms1G -Xmx2G -XX:StartFlightRecording=filename=server-profile.jfr,settings=profile,dumponexit=true,maxsize=64m -jar paper.jar --nogui > server.log 2>&1 &
           server_pid=$!
           metrics_pid=""
           cleanup() {
