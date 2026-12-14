@@ -138,6 +138,9 @@ public interface Palette {
      */
     void clear();
     
+    /** Number of block/biome entries represented by this palette. */
+    default int valuesLength() { return getValues().length; }
+
     int[] getValues();
    
 }
