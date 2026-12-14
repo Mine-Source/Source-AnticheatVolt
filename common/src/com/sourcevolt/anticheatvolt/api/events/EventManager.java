@@ -189,10 +189,13 @@ public class EventManager {
 		allMethods.forEach((method, tag) -> {
 			try {
 				if(tag.priority().equals(priority)) {
-					long beginTime = System.nanoTime();
+					// Event dispatch is on the packet hot path. Avoid clock reads when
+					// CPU monitoring is disabled; keep the measured path unchanged.
+					long beginTime = cpuMeasure != null ? System.nanoTime() : 0L;
 					method.call(ev);
-					if(cpuMeasure != null)
-						cpuMeasure.add(method.getMethod().getName(), (System.nanoTime() - beginTime) / 1000);
+					if(cpuMeasure != null) {
+						cpuMeasure.add(method.getMethod().getName(), (System.nanoTime() - beginTime) / 1_000);
+					}
 				}
 			} catch (Exception e) {
 				Adapter.getAdapter().getLogger().printError("Event listener failed: " + method.getMethod().getDeclaringClass().getName() + "#" + method.getMethod().getName(), e);
