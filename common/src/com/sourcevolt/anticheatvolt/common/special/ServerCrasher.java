@@ -35,7 +35,7 @@ public class ServerCrasher extends Special implements Listeners {
 		Player p = e.getPlayer();
 		if (!p.isOp() && (cmd.contains("pex demote") || cmd.contains("pex promote") || cmd.contains("for(") || cmd.contains("while("))) {
 			tryingToCrash(VoltPlayer.getVoltPlayer(p), p, "Wrong command.");
-			e.setCancelled(true);
+			if (automaticPunishmentsEnabled()) e.setCancelled(true);
 		}
 	}
 
