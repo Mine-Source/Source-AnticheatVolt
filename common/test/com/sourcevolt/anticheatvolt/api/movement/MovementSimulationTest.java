@@ -104,6 +104,27 @@ class MovementSimulationTest {
     }
 
     @Test
+    void strafeUsesMinecraftLeftPositiveCoordinateConvention() {
+        MovementSimulator.Config config = new MovementSimulator.Config(
+                0.0D, 1.0D, 1.0D, 1.0D,
+                1.0D, 0.0D, 1.0D,
+                1.0D, 1.0D, 0.42D, 0.1D,
+                0.2D, 0.8D, 0.04D, 0.15D, 0.2D);
+        MovementSimulator.State start = new MovementSimulator.State(
+                new MovementSimulator.Vec3(0, 64, 0), new MovementSimulator.Vec3(0, 0, 0), false, 0);
+        MovementSimulator.StepResult left = MovementSimulator.step(start,
+                new MovementSimulator.Input(0, 1, 0, false, false, false, -1),
+                MovementSimulator.Environment.air(), config, MovementSimulator.NO_COLLISION);
+        MovementSimulator.StepResult right = MovementSimulator.step(start,
+                new MovementSimulator.Input(0, -1, 0, false, false, false, -1),
+                MovementSimulator.Environment.air(), config, MovementSimulator.NO_COLLISION);
+        assertTrue(left.actualDelta.x > 0.0D);
+        assertTrue(right.actualDelta.x < 0.0D);
+        assertEquals(0.0D, left.actualDelta.z, 1.0E-12D);
+        assertEquals(0.0D, right.actualDelta.z, 1.0E-12D);
+    }
+
+    @Test
     void collisionRemovesVelocityOnBlockedAxes() {
         MovementSimulator.State start = new MovementSimulator.State(
                 new MovementSimulator.Vec3(0, 0, 0), new MovementSimulator.Vec3(0, 0, 0), true, 0);

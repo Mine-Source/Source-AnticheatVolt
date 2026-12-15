@@ -38,11 +38,19 @@ public final class PaperMovementPredictor {
                 || player.hasPotionEffect(PotionEffectType.SLOW_FALLING)) return false;
 
         long gameTick = player.getWorld().getGameTime();
+        String worldName = from.getWorld().getName();
         if (state.lastMovementCalibrationGameTick == gameTick) return false;
+        if (!worldName.equals(state.lastMovementCalibrationWorld)
+                || (state.lastMovementCalibrationGameTick != Long.MIN_VALUE
+                    && gameTick - state.lastMovementCalibrationGameTick != 1L)) {
+            // A world change or missing movement tick breaks the one-step velocity
+            // chain. Start a fresh trace instead of carrying stale momentum across it.
+            state.movementCalibrationVelocityInitialized = false;
+        }
         Input input = player.getCurrentInput();
         if (input == null) return false;
-        Vector velocity = player.getVelocity();
-        if (velocity == null) return false;
+        Vector serverVelocity = player.getVelocity();
+        if (serverVelocity == null) return false;
 
         int supportX = floor(from.getX());
         int supportY = floor(from.getY() - 0.01D);
@@ -73,7 +81,9 @@ public final class PaperMovementPredictor {
         // model. Such frames are excluded above rather than calibrated as air. 
         boolean inWater = false;
         double forward = (input.isForward() ? 1.0D : 0.0D) - (input.isBackward() ? 1.0D : 0.0D);
-        double strafe = (input.isRight() ? 1.0D : 0.0D) - (input.isLeft() ? 1.0D : 0.0D);
+        // Minecraft's movement vector uses positive strafe for LEFT at yaw 0.
+        // The Bukkit Input flags are named from the player's perspective.
+        double strafe = (input.isLeft() ? 1.0D : 0.0D) - (input.isRight() ? 1.0D : 0.0D);
         boolean sprinting = player.isSprinting();
         boolean sneaking = player.isSneaking();
         int jumpBoost = -1;
@@ -95,11 +105,28 @@ public final class PaperMovementPredictor {
                 base.waterSpeedMultiplier, base.waterHorizontalDrag, base.waterVerticalDrag,
                 base.waterJumpAcceleration, base.climbHorizontalLimit, base.climbVerticalLimit);
 
+        double observedX = to.getX() - from.getX();
+        double observedY = to.getY() - from.getY();
+        double observedZ = to.getZ() - from.getZ();
+        if (!Double.isFinite(observedX) || !Double.isFinite(observedY) || !Double.isFinite(observedZ)
+                || observedX * observedX + observedY * observedY + observedZ * observedZ > 1.0D) {
+            state.movementCalibrationVelocityInitialized = false;
+            state.lastMovementCalibrationGameTick = gameTick;
+            state.lastMovementCalibrationWorld = worldName;
+            return false;
+        }
+
         try {
+            // Client-driven movement does not reliably populate Bukkit's entity
+            // velocity. Reconstruct the next-tick velocity from the last observed
+            // displacement after the previous tick's friction/drag.
+            MovementSimulator.Vec3 initialVelocity = state.movementCalibrationVelocityInitialized
+                    ? new MovementSimulator.Vec3(state.movementCalibrationVelocityX,
+                            state.movementCalibrationVelocityY, state.movementCalibrationVelocityZ)
+                    : new MovementSimulator.Vec3(serverVelocity.getX(), serverVelocity.getY(), serverVelocity.getZ());
             MovementSimulator.State current = new MovementSimulator.State(
                     new MovementSimulator.Vec3(from.getX(), from.getY(), from.getZ()),
-                    new MovementSimulator.Vec3(velocity.getX(), velocity.getY(), velocity.getZ()),
-                    onGround, Math.max(0L, state.getTicks()));
+                    initialVelocity, onGround, Math.max(0L, state.getTicks()));
             MovementSimulator.Input movementInput = new MovementSimulator.Input(
                     forward, strafe, to.getYaw(), input.isJump(), sprinting, sneaking, jumpBoost);
             MovementSimulator.Environment environment = new MovementSimulator.Environment(
@@ -107,18 +134,32 @@ public final class PaperMovementPredictor {
             MovementSimulator.StepResult prediction = MovementSimulator.step(current, movementInput,
                     environment, config, new PaperCollisionResolver(player, stepHeight));
 
-            double observedX = to.getX() - from.getX();
-            double observedY = to.getY() - from.getY();
-            double observedZ = to.getZ() - from.getZ();
             state.movementCalibrationHistory.add(new MovementCalibrationHistory.Sample(
-                    System.nanoTime(), from.getWorld().getName(), supportMaterial.name(),
+                    System.nanoTime(), worldName, supportMaterial.name(),
                     prediction.actualDelta.x, prediction.actualDelta.y, prediction.actualDelta.z,
                     observedX, observedY, observedZ, friction, forward, strafe,
                     onGround, inWater, false, sprinting, sneaking, input.isJump()));
+            double horizontalDrag = onGround ? config.groundFriction * friction : config.airDrag;
+            double nextVelocityX = prediction.collision.collidedX ? 0.0D : observedX * horizontalDrag;
+            double nextVelocityZ = prediction.collision.collidedZ ? 0.0D : observedZ * horizontalDrag;
+            double nextVelocityY;
+            if (prediction.collision.onGround && observedY <= 0.0D) {
+                nextVelocityY = 0.0D;
+            } else if (prediction.collision.collidedY) {
+                nextVelocityY = -config.gravity * config.verticalDrag;
+            } else {
+                nextVelocityY = (observedY - config.gravity) * config.verticalDrag;
+            }
+            state.movementCalibrationVelocityX = nextVelocityX;
+            state.movementCalibrationVelocityY = nextVelocityY;
+            state.movementCalibrationVelocityZ = nextVelocityZ;
+            state.movementCalibrationVelocityInitialized = true;
+            state.lastMovementCalibrationWorld = worldName;
             state.lastMovementCalibrationGameTick = gameTick;
             return true;
         } catch (IllegalArgumentException | IllegalStateException ignored) {
             // Invalid, unsupported or unloaded snapshots are omitted from calibration.
+            state.movementCalibrationVelocityInitialized = false;
             return false;
         }
     }

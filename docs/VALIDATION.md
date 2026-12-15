@@ -164,3 +164,6 @@ The vertical integrator now follows the living-entity tick order: collision/move
 
 
 The digital movement regression suite also checks steady-state vanilla 1.21.11 speed benchmarks on ordinary ground: walk 4.317 blocks/s, diagonal walk 4.405 blocks/s, sprint 5.612 blocks/s and sneak 1.295 blocks/s. An isolated Paper movement-calibration CI job runs the labelled client trace independently of world-replication tests, so a failure in the separate world journal fixture cannot suppress point-2 movement evidence. The harness includes walk, sprint, jump, diagonal, sneak, Speed, Slowness and Jump Boost samples plus an above-vanilla synthetic movement trace; all remain shadow-only.
+
+
+The Paper shadow adapter now reconstructs client-controlled horizontal momentum from the previous observed movement delta and the corresponding post-movement drag, because Bukkit's entity velocity is not a reliable representation of normal client-driven walking. It resets this chain on world changes, missed sample ticks and large teleports. The adapter also follows Minecraft's left-positive strafe vector convention; a Paper trace exposed the prior right/left sign inversion. These changes are specifically intended to lower legitimate residuals, not to tune sanctions.
