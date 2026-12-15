@@ -39,10 +39,13 @@ public final class PaperMovementPredictor {
 
         long gameTick = player.getWorld().getGameTime();
         String worldName = from.getWorld().getName();
+        if (!worldName.equals(state.lastMovementCalibrationWorld)) {
+            state.movementCalibrationVelocityInitialized = false;
+            state.lastMovementCalibrationGameTick = Long.MIN_VALUE;
+        }
         if (state.lastMovementCalibrationGameTick == gameTick) return false;
-        if (!worldName.equals(state.lastMovementCalibrationWorld)
-                || (state.lastMovementCalibrationGameTick != Long.MIN_VALUE
-                    && gameTick - state.lastMovementCalibrationGameTick != 1L)) {
+        if (state.lastMovementCalibrationGameTick != Long.MIN_VALUE
+                && gameTick - state.lastMovementCalibrationGameTick != 1L) {
             // A world change or missing movement tick breaks the one-step velocity
             // chain. Start a fresh trace instead of carrying stale momentum across it.
             state.movementCalibrationVelocityInitialized = false;
