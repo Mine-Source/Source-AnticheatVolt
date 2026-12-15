@@ -151,3 +151,10 @@ This run closes the previously pending startup/integration checks for the exact 
 ### Shadow movement telemetry CI assertion — 2026-12-14
 
 The Paper movement predictor currently records calibration residuals only; it does not create violation levels, evidence-ledger entries, alerts, or punishments. The scripted modified-client lane therefore must not require retained VL evidence. It now checks that both labelled traces contain enough samples and that the modified client's 95th-percentile residual exceeds the legitimate baseline by at least 0.15 blocks per sampled tick. This is a telemetry-separation regression check, **not** proof that a cheat detector identifies or stops the modified client. The violation review remains informational, and legitimate-client retained evidence remains a hard false-positive gate.
+
+
+## Movement model hardening — point 2
+
+The Paper shadow adapter reconstructs vanilla keyboard input friction (0.98) after digital diagonal normalization, reads the live Paper attributes for movement speed, sneaking speed, gravity, jump strength and step height, and avoids applying a second sprint multiplier because the effective movement-speed attribute already contains the server sprint modifier. Step height is passed into the collision resolver rather than hard-coded. Ground support is determined with a bounded Paper collision probe, not the client-reported on-ground bit; the probe refuses unloaded chunks and never loads them. Frames while an item is actively being used are excluded because item-component use-speed multipliers are not yet reconstructed by the adapter.
+
+These changes improve calibration fidelity but do **not** make the simulator vanilla-equivalent. Jump input timing/cooldown, item-use component multipliers, all client input transforms, knockback/piston impulses, every special block and plugin-modified movement still require explicit modelling or exclusion. Shadow samples remain diagnostic only and must not trigger detections or sanctions.

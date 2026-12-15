@@ -31,7 +31,7 @@ public final class PaperMovementPredictor {
                 || player.isRiptiding() || player.isInsideVehicle()
                 || player.isSwimming() || player.isInWater() || player.isInLava()
                 || player.isInPowderedSnow() || player.isFrozen()
-                || player.isClimbing()
+                || player.isClimbing() || player.hasActiveItem()
                 || (player.getGameMode() != GameMode.SURVIVAL
                     && player.getGameMode() != GameMode.ADVENTURE)
                 || player.hasPotionEffect(PotionEffectType.LEVITATION)
@@ -65,7 +65,8 @@ public final class PaperMovementPredictor {
         }
         double friction = Math.max(0.0D, Math.min(1.2D, supportMaterial.getSlipperiness()));
 
-        boolean onGround = player.isOnGround();
+        // Use server-side collision support, not the client-reported on-ground movement bit.
+        boolean onGround = PaperCollisionResolver.isGroundSupported(player);
         if (onGround && supportMaterial.isAir()) return false;
         // Water travel has additional vanilla inputs (swim state, depth
         // strider, dolphins grace and fluid flow) not represented by this
@@ -79,13 +80,18 @@ public final class PaperMovementPredictor {
         PotionEffect effect = player.getPotionEffect(PotionEffectType.JUMP_BOOST);
         if (effect != null) jumpBoost = effect.getAmplifier();
 
-        AttributeInstance speedAttribute = player.getAttribute(Attribute.MOVEMENT_SPEED);
-        double movementSpeed = speedAttribute == null ? 0.1D : speedAttribute.getValue();
         MovementSimulator.Config base = MovementSimulator.Config.baseline();
+        double movementSpeed = attributeValue(player, Attribute.MOVEMENT_SPEED, 0.1D);
+        double sneakingSpeed = attributeValue(player, Attribute.SNEAKING_SPEED, base.sneakMultiplier);
+        double gravity = attributeValue(player, Attribute.GRAVITY, base.gravity);
+        double jumpStrength = attributeValue(player, Attribute.JUMP_STRENGTH, base.jumpVelocity);
+        double stepHeight = attributeValue(player, Attribute.STEP_HEIGHT, 0.6D);
+        // The effective movement-speed attribute already contains the server sprint modifier.
+        // Applying another 1.3 multiplier would double-count sprint acceleration.
         MovementSimulator.Config config = new MovementSimulator.Config(
-                base.gravity, base.verticalDrag, base.airDrag, base.groundFriction,
+                gravity, base.verticalDrag, base.airDrag, base.groundFriction,
                 movementSpeed, base.groundAcceleration, base.airAcceleration,
-                base.sprintMultiplier, base.sneakMultiplier, base.jumpVelocity, base.jumpBoostPerLevel,
+                1.0D, sneakingSpeed, jumpStrength, base.jumpBoostPerLevel,
                 base.waterSpeedMultiplier, base.waterHorizontalDrag, base.waterVerticalDrag,
                 base.waterJumpAcceleration, base.climbHorizontalLimit, base.climbVerticalLimit);
 
@@ -99,7 +105,7 @@ public final class PaperMovementPredictor {
             MovementSimulator.Environment environment = new MovementSimulator.Environment(
                     onGround, inWater, false, friction);
             MovementSimulator.StepResult prediction = MovementSimulator.step(current, movementInput,
-                    environment, config, new PaperCollisionResolver(player));
+                    environment, config, new PaperCollisionResolver(player, stepHeight));
 
             double observedX = to.getX() - from.getX();
             double observedY = to.getY() - from.getY();
@@ -115,6 +121,13 @@ public final class PaperMovementPredictor {
             // Invalid, unsupported or unloaded snapshots are omitted from calibration.
             return false;
         }
+    }
+
+    private static double attributeValue(Player player, Attribute attribute, double fallback) {
+        AttributeInstance instance = player.getAttribute(attribute);
+        if (instance == null) return fallback;
+        double value = instance.getValue();
+        return Double.isFinite(value) && value >= 0.0D ? value : fallback;
     }
 
     private static int floor(double value) {

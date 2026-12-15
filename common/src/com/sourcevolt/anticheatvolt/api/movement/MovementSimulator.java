@@ -9,6 +9,8 @@ package com.sourcevolt.anticheatvolt.api.movement;
  * It never reads Bukkit state and is safe to run in isolated tests.</p>
  */
 public final class MovementSimulator {
+    /** Vanilla keyboard input scale, retained after digital diagonal normalization. */
+    private static final double VANILLA_INPUT_FRICTION = 0.98D;
 
     private MovementSimulator() {
     }
@@ -45,8 +47,10 @@ public final class MovementSimulator {
             double radians = Math.toRadians(Math.IEEEremainder(input.yaw, 360.0D));
             double sin = Math.sin(radians);
             double cos = Math.cos(radians);
-            double moveX = strafe * cos - forward * sin;
-            double moveZ = forward * cos + strafe * sin;
+            // PlayerInput exposes digital key states, not the transformed client vector.
+            // Apply the vanilla 0.98 scale after normalization to cap cardinal and diagonal input.
+            double moveX = (strafe * cos - forward * sin) * VANILLA_INPUT_FRICTION;
+            double moveZ = (forward * cos + strafe * sin) * VANILLA_INPUT_FRICTION;
             double modifier = config.movementSpeed
                     * (input.sprinting ? config.sprintMultiplier : 1.0D)
                     * (input.sneaking ? config.sneakMultiplier : 1.0D)

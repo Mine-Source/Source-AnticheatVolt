@@ -43,8 +43,8 @@ class MovementSimulationTest {
         MovementSimulator.StepResult iceAcceleration = MovementSimulator.step(still, forward,
                 new MovementSimulator.Environment(true, false, false, 0.98D),
                 config, MovementSimulator.NO_COLLISION);
-        assertEquals(0.1D, stoneAcceleration.requestedDelta.z, 1.0E-6D);
-        assertEquals(0.0546D, stoneAcceleration.state.velocity.z, 1.0E-6D);
+        assertEquals(0.098D, stoneAcceleration.requestedDelta.z, 1.0E-6D);
+        assertEquals(0.053508D, stoneAcceleration.state.velocity.z, 1.0E-6D);
         assertTrue(iceAcceleration.state.velocity.z < stoneAcceleration.state.velocity.z);
     }
 

@@ -40,10 +40,10 @@ class MovementSimulatorTest {
         MovementSimulator.StepResult result = MovementSimulator.step(initial, diagonal,
                 MovementSimulator.Environment.air(), config, MovementSimulator.NO_COLLISION);
 
-        assertEquals(Math.sqrt(0.5D), result.requestedDelta.x, 1.0E-12D);
-        assertEquals(Math.sqrt(0.5D), result.requestedDelta.z, 1.0E-12D);
-        assertEquals(Math.sqrt(0.5D), result.state.velocity.x, 1.0E-12D);
-        assertEquals(Math.sqrt(0.5D), result.state.velocity.z, 1.0E-12D);
+        assertEquals(0.98D * Math.sqrt(0.5D), result.requestedDelta.x, 1.0E-12D);
+        assertEquals(0.98D * Math.sqrt(0.5D), result.requestedDelta.z, 1.0E-12D);
+        assertEquals(0.98D * Math.sqrt(0.5D), result.state.velocity.x, 1.0E-12D);
+        assertEquals(0.98D * Math.sqrt(0.5D), result.state.velocity.z, 1.0E-12D);
     }
 
     @Test
@@ -62,7 +62,7 @@ class MovementSimulatorTest {
         double slipperiness = 0.6D;
         double expectedAcceleration = 0.1D * (0.21600002D
                 / (slipperiness * slipperiness * slipperiness));
-        assertEquals(expectedAcceleration, result.requestedDelta.z, 1.0E-12D);
+        assertEquals(expectedAcceleration * 0.98D, result.requestedDelta.z, 1.0E-12D);
     }
 
     @Test
