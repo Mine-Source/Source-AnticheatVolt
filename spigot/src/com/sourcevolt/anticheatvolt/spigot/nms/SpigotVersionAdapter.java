@@ -145,14 +145,18 @@ public abstract class SpigotVersionAdapter extends VersionAdapter<Player> {
 	}
 
 	public int getPlayerPing(Player player) {
+		// The supported Paper baseline exposes ping directly on the Bukkit API.
+		// Reflecting getDeclaredMethod on CraftPlayer fails when the method is
+		// inherited, creating an IllegalAccess/NoSuchMethod exception (and a full
+		// stack trace) on hot ping/reach paths. Keep the legacy reflective branch
+		// only for adapters that actually target pre-1.17 servers.
+		if (version.isNewerOrEquals(Version.V1_17)) {
+			return player.getPing();
+		}
 		try {
-			if (version.isNewerOrEquals(Version.V1_17)) {
-				return (int) player.getClass().getDeclaredMethod("getPing").invoke(player);
-			} else {
-				return PacketUtils.getNmsClass("EntityPlayer", "server.level.").getDeclaredField("ping").getInt(getPlayerHandle.invoke(player));
-			}
+			return PacketUtils.getNmsClass("EntityPlayer", "server.level.")
+					.getDeclaredField("ping").getInt(getPlayerHandle.invoke(player));
 		} catch (Exception e) {
-			e.printStackTrace();
 			return 0;
 		}
 	}
