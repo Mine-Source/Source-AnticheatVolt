@@ -63,7 +63,6 @@ public class ServerCrasher extends Special implements Listeners {
 			if (payload.channel.equalsIgnoreCase("MC|BSign")) {
 				if (!p.getInventory().contains(Materials.BOOK_AND_QUILL)) {
 					tryingToCrash(np, p, "Edit inexistant file");
-					e.setCancelled(true);
 				} else
 					Adapter.getAdapter().debug(Debug.GENERAL, "Has book with BSign");
 			} else if (payload.data.length > 32767) { // max as described here: https://wiki.vg/Protocol#Plugin_Message_2
