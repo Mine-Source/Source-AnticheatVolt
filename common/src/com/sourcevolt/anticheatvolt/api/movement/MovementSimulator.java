@@ -75,9 +75,10 @@ public final class MovementSimulator {
                 }
             } else if (environment.inWater) {
                 vy += input.jump ? config.waterJumpAcceleration : 0.0D;
-            } else {
-                vy -= config.gravity;
             }
+            // LivingEntity travel moves with the incoming vertical velocity first.
+            // Gravity is applied after collision/movement, followed by vertical drag.
+            // Applying gravity before the move shifts every airborne sample by 0.08 blocks.
         }
 
         Vec3 requested = new Vec3(vx, vy, vz);
@@ -89,9 +90,19 @@ public final class MovementSimulator {
         double nextHorizontalDrag = environment.climbing ? 1.0D
                 : environment.inWater ? config.waterHorizontalDrag : horizontalDrag;
         double nextVerticalDrag = environment.climbing ? 1.0D : verticalDrag;
+        double nextVerticalVelocity;
+        if (collision.collidedY) {
+            nextVerticalVelocity = 0.0D;
+        } else if (environment.climbing) {
+            nextVerticalVelocity = vy;
+        } else if (environment.inWater) {
+            nextVerticalVelocity = vy * nextVerticalDrag;
+        } else {
+            nextVerticalVelocity = (vy - config.gravity) * nextVerticalDrag;
+        }
         Vec3 nextVelocity = new Vec3(
                 collision.collidedX ? 0.0D : vx * nextHorizontalDrag,
-                collision.collidedY ? 0.0D : vy * nextVerticalDrag,
+                nextVerticalVelocity,
                 collision.collidedZ ? 0.0D : vz * nextHorizontalDrag);
         State next = new State(state.position.add(actual), nextVelocity, collision.onGround, state.tick + 1L);
         return new StepResult(next, requested, actual, collision);
