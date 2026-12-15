@@ -21,6 +21,8 @@ import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerItemConsumeEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerVelocityEvent;
+import org.bukkit.util.Vector;
 
 import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.events.EventManager;
@@ -50,6 +52,20 @@ import com.sourcevolt.anticheatvolt.spigot.movement.PaperEntityReplication;
 import com.sourcevolt.anticheatvolt.spigot.movement.PaperMovementPredictor;
 
 public class PlayersListeners implements Listener {
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onPlayerVelocity(PlayerVelocityEvent event) {
+        Player player = event.getPlayer();
+        if (player.hasMetadata("NPC")) return;
+        VoltPlayer state = VoltPlayer.getVoltPlayer(player.getUniqueId(), () -> new SpigotPlayer(player));
+        Vector velocity = event.getVelocity();
+        state.movementCalibrationVelocityX = velocity.getX();
+        state.movementCalibrationVelocityY = velocity.getY();
+        state.movementCalibrationVelocityZ = velocity.getZ();
+        state.movementCalibrationVelocityInitialized = true;
+        state.movementCalibrationVelocityOverridePending = true;
+        state.movementCalibrationVelocityOverrideTick = player.getWorld().getGameTime();
+    }
 	
 	@EventHandler
 	public void onQuit(PlayerQuitEvent e) {

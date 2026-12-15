@@ -9,6 +9,8 @@ package com.sourcevolt.anticheatvolt.api.movement;
  * It never reads Bukkit state and is safe to run in isolated tests.</p>
  */
 public final class MovementSimulator {
+    /** Vanilla keyboard input scale, retained after digital diagonal normalization. */
+    private static final double VANILLA_INPUT_FRICTION = 0.98D;
 
     private MovementSimulator() {
     }
@@ -45,8 +47,16 @@ public final class MovementSimulator {
             double radians = Math.toRadians(Math.IEEEremainder(input.yaw, 360.0D));
             double sin = Math.sin(radians);
             double cos = Math.cos(radians);
-            double moveX = strafe * cos - forward * sin;
-            double moveZ = forward * cos + strafe * sin;
+            // PlayerInput exposes digital key states, not the transformed client vector.
+            // Vanilla applies 0.98, then its square-direction correction. For the
+            // digital 45-degree diagonal, that correction restores unit magnitude;
+            // cardinal input retains the 0.98 scale.
+            double inputScale = VANILLA_INPUT_FRICTION;
+            if (Math.abs(forward) > 1.0E-9D && Math.abs(strafe) > 1.0E-9D) {
+                inputScale = 1.0D;
+            }
+            double moveX = (strafe * cos - forward * sin) * inputScale;
+            double moveZ = (forward * cos + strafe * sin) * inputScale;
             double modifier = config.movementSpeed
                     * (input.sprinting ? config.sprintMultiplier : 1.0D)
                     * (input.sneaking ? config.sneakMultiplier : 1.0D)
@@ -71,9 +81,10 @@ public final class MovementSimulator {
                 }
             } else if (environment.inWater) {
                 vy += input.jump ? config.waterJumpAcceleration : 0.0D;
-            } else {
-                vy -= config.gravity;
             }
+            // LivingEntity travel moves with the incoming vertical velocity first.
+            // Gravity is applied after collision/movement, followed by vertical drag.
+            // Applying gravity before the move shifts every airborne sample by 0.08 blocks.
         }
 
         Vec3 requested = new Vec3(vx, vy, vz);
@@ -85,9 +96,19 @@ public final class MovementSimulator {
         double nextHorizontalDrag = environment.climbing ? 1.0D
                 : environment.inWater ? config.waterHorizontalDrag : horizontalDrag;
         double nextVerticalDrag = environment.climbing ? 1.0D : verticalDrag;
+        double nextVerticalVelocity;
+        if (collision.collidedY) {
+            nextVerticalVelocity = 0.0D;
+        } else if (environment.climbing) {
+            nextVerticalVelocity = vy;
+        } else if (environment.inWater) {
+            nextVerticalVelocity = vy * nextVerticalDrag;
+        } else {
+            nextVerticalVelocity = (vy - config.gravity) * nextVerticalDrag;
+        }
         Vec3 nextVelocity = new Vec3(
                 collision.collidedX ? 0.0D : vx * nextHorizontalDrag,
-                collision.collidedY ? 0.0D : vy * nextVerticalDrag,
+                nextVerticalVelocity,
                 collision.collidedZ ? 0.0D : vz * nextHorizontalDrag);
         State next = new State(state.position.add(actual), nextVelocity, collision.onGround, state.tick + 1L);
         return new StepResult(next, requested, actual, collision);

@@ -27,10 +27,33 @@ public final class PaperCollisionResolver implements MovementSimulator.Collision
     private static final int MAX_SUBSTEPS = 64;
     private static final int BINARY_SEARCH_STEPS = 12;
     private final Player player;
+    private final double stepHeight;
 
     public PaperCollisionResolver(Player player) {
+        this(player, PLAYER_STEP_HEIGHT);
+    }
+
+    public PaperCollisionResolver(Player player, double stepHeight) {
         if (player == null) throw new IllegalArgumentException("Player cannot be null");
+        if (!Double.isFinite(stepHeight) || stepHeight < 0.0D || stepHeight > 2.0D) {
+            throw new IllegalArgumentException("Step height must be finite and within [0, 2]");
+        }
         this.player = player;
+        this.stepHeight = stepHeight;
+    }
+
+    /** Uses a bounded Paper collision probe instead of trusting the client's ground bit. */
+    public static boolean isGroundSupported(Player player) {
+        if (player == null || !player.isValid() || player.isDead()) return false;
+        BoundingBox moving = player.getBoundingBox();
+        double insetX = Math.min(SUPPORT_PROBE_INSET, (moving.getMaxX() - moving.getMinX()) * 0.1D);
+        double insetZ = Math.min(SUPPORT_PROBE_INSET, (moving.getMaxZ() - moving.getMinZ()) * 0.1D);
+        double feetY = moving.getMinY();
+        BoundingBox probe = new BoundingBox(
+                moving.getMinX() + insetX, feetY - SUPPORT_PROBE_DEPTH, moving.getMinZ() + insetZ,
+                moving.getMaxX() - insetX, feetY + SUPPORT_PROBE_OVERLAP, moving.getMaxZ() - insetZ);
+        World world = player.getWorld();
+        return !intersectsUnloadedChunk(world, probe) && player.wouldCollideUsing(probe);
     }
 
     @Override
@@ -52,20 +75,29 @@ public final class PaperCollisionResolver implements MovementSimulator.Collision
                 || player.wouldCollideUsing(box);
         Predicate<BoundingBox> hasSupport = box -> !intersectsUnloadedChunk(world, box)
                 && player.wouldCollideUsing(box);
-        return resolveBoundingBox(moving, requestedDelta, environment.onGround, collides, hasSupport);
+        return resolveBoundingBox(moving, requestedDelta, environment.onGround, collides, hasSupport, stepHeight);
     }
 
     static MovementSimulator.CollisionResult resolveBoundingBox(BoundingBox start,
             MovementSimulator.Vec3 requestedDelta, boolean onGround,
             Predicate<BoundingBox> collides) {
-        return resolveBoundingBox(start, requestedDelta, onGround, collides, collides);
+        return resolveBoundingBox(start, requestedDelta, onGround, collides, collides, PLAYER_STEP_HEIGHT);
     }
 
     static MovementSimulator.CollisionResult resolveBoundingBox(BoundingBox start,
             MovementSimulator.Vec3 requestedDelta, boolean onGround,
             Predicate<BoundingBox> collides, Predicate<BoundingBox> hasSupport) {
+        return resolveBoundingBox(start, requestedDelta, onGround, collides, hasSupport, PLAYER_STEP_HEIGHT);
+    }
+
+    static MovementSimulator.CollisionResult resolveBoundingBox(BoundingBox start,
+            MovementSimulator.Vec3 requestedDelta, boolean onGround,
+            Predicate<BoundingBox> collides, Predicate<BoundingBox> hasSupport, double stepHeight) {
         if (start == null || requestedDelta == null || collides == null || hasSupport == null) {
             throw new IllegalArgumentException("Collision inputs cannot be null");
+        }
+        if (!Double.isFinite(stepHeight) || stepHeight < 0.0D || stepHeight > 2.0D) {
+            throw new IllegalArgumentException("Step height must be finite and within [0, 2]");
         }
         BoundingBox moving = start.clone();
         double dy = clipAxis(moving, requestedDelta.y, Axis.Y, collides);
@@ -79,8 +111,8 @@ public final class PaperCollisionResolver implements MovementSimulator.Collision
         boolean collidedY = differs(dy, requestedDelta.y);
         boolean collidedZ = differs(dz, requestedDelta.z);
 
-        if (onGround && (collidedX || collidedZ)) {
-            double stepUp = clipAxis(start, PLAYER_STEP_HEIGHT, Axis.Y, collides);
+        if (onGround && stepHeight > 0.0D && (collidedX || collidedZ)) {
+            double stepUp = clipAxis(start, stepHeight, Axis.Y, collides);
             if (stepUp > 1.0E-7D) {
                 BoundingBox stepped = start.clone().shift(0, stepUp, 0);
                 double stepX = clipAxis(stepped, requestedDelta.x, Axis.X, collides);
@@ -97,7 +129,7 @@ public final class PaperCollisionResolver implements MovementSimulator.Collision
                     dy = stepUp + stepDown;
                     dz = stepZ;
                     collidedX = differs(stepX, requestedDelta.x);
-                    collidedY = differs(stepUp, PLAYER_STEP_HEIGHT)
+                    collidedY = differs(stepUp, stepHeight)
                             || differs(stepDown, requestedDelta.y - stepUp);
                     collidedZ = differs(stepZ, requestedDelta.z);
                 }

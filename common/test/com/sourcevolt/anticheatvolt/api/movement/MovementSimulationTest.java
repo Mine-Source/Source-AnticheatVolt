@@ -43,9 +43,46 @@ class MovementSimulationTest {
         MovementSimulator.StepResult iceAcceleration = MovementSimulator.step(still, forward,
                 new MovementSimulator.Environment(true, false, false, 0.98D),
                 config, MovementSimulator.NO_COLLISION);
-        assertEquals(0.1D, stoneAcceleration.requestedDelta.z, 1.0E-6D);
-        assertEquals(0.0546D, stoneAcceleration.state.velocity.z, 1.0E-6D);
+        assertEquals(0.098D, stoneAcceleration.requestedDelta.z, 1.0E-6D);
+        assertEquals(0.053508D, stoneAcceleration.state.velocity.z, 1.0E-6D);
         assertTrue(iceAcceleration.state.velocity.z < stoneAcceleration.state.velocity.z);
+    }
+
+    @Test
+    void digitalMovementMatchesVanilla1211SpeedBenchmarks() {
+        MovementSimulator.Config base = MovementSimulator.Config.baseline();
+        MovementSimulator.Input walk = new MovementSimulator.Input(1, 0, 0, false, false, false, -1);
+        MovementSimulator.Input diagonal = new MovementSimulator.Input(1, 1, 0, false, false, false, -1);
+        MovementSimulator.Input sneak = new MovementSimulator.Input(1, 0, 0, false, false, true, -1);
+
+        MovementSimulator.Config sprintAttributes = new MovementSimulator.Config(
+                base.gravity, base.verticalDrag, base.airDrag, base.groundFriction,
+                0.13D, base.groundAcceleration, base.airAcceleration,
+                1.0D, base.sneakMultiplier, base.jumpVelocity, base.jumpBoostPerLevel,
+                base.waterSpeedMultiplier, base.waterHorizontalDrag, base.waterVerticalDrag,
+                base.waterJumpAcceleration, base.climbHorizontalLimit, base.climbVerticalLimit);
+        MovementSimulator.Input sprint = new MovementSimulator.Input(1, 0, 0, false, true, false, -1);
+
+        assertEquals(4.317D, steadyStateBlocksPerSecond(base, walk), 0.02D);
+        assertEquals(4.405D, steadyStateBlocksPerSecond(base, diagonal), 0.02D);
+        assertEquals(5.612D, steadyStateBlocksPerSecond(sprintAttributes, sprint), 0.02D);
+        assertEquals(1.295D, steadyStateBlocksPerSecond(base, sneak), 0.02D);
+    }
+
+    private static double steadyStateBlocksPerSecond(MovementSimulator.Config config,
+            MovementSimulator.Input input) {
+        MovementSimulator.State state = new MovementSimulator.State(
+                new MovementSimulator.Vec3(0, 64, 0), new MovementSimulator.Vec3(0, 0, 0), true, 0);
+        MovementSimulator.Environment ground = new MovementSimulator.Environment(true, false, false, 0.6D);
+        MovementSimulator.CollisionResolver floor = (position, delta, environment) ->
+                new MovementSimulator.CollisionResult(
+                        new MovementSimulator.Vec3(delta.x, 0.0D, delta.z), false, true, false, true);
+        MovementSimulator.StepResult last = null;
+        for (int tick = 0; tick < 200; tick++) {
+            last = MovementSimulator.step(state, input, ground, config, floor);
+            state = last.state;
+        }
+        return Math.hypot(last.actualDelta.x, last.actualDelta.z) * 20.0D;
     }
 
     @Test
@@ -64,6 +101,27 @@ class MovementSimulationTest {
         assertEquals(0.0D, facingSouth.actualDelta.x, 1.0E-9D);
         assertTrue(facingWest.actualDelta.x < 0.0D);
         assertEquals(0.0D, facingWest.actualDelta.z, 1.0E-9D);
+    }
+
+    @Test
+    void strafeUsesMinecraftLeftPositiveCoordinateConvention() {
+        MovementSimulator.Config config = new MovementSimulator.Config(
+                0.0D, 1.0D, 1.0D, 1.0D,
+                1.0D, 0.0D, 1.0D,
+                1.0D, 1.0D, 0.42D, 0.1D,
+                0.2D, 0.8D, 0.04D, 0.15D, 0.2D);
+        MovementSimulator.State start = new MovementSimulator.State(
+                new MovementSimulator.Vec3(0, 64, 0), new MovementSimulator.Vec3(0, 0, 0), false, 0);
+        MovementSimulator.StepResult left = MovementSimulator.step(start,
+                new MovementSimulator.Input(0, 1, 0, false, false, false, -1),
+                MovementSimulator.Environment.air(), config, MovementSimulator.NO_COLLISION);
+        MovementSimulator.StepResult right = MovementSimulator.step(start,
+                new MovementSimulator.Input(0, -1, 0, false, false, false, -1),
+                MovementSimulator.Environment.air(), config, MovementSimulator.NO_COLLISION);
+        assertTrue(left.actualDelta.x > 0.0D);
+        assertTrue(right.actualDelta.x < 0.0D);
+        assertEquals(0.0D, left.actualDelta.z, 1.0E-12D);
+        assertEquals(0.0D, right.actualDelta.z, 1.0E-12D);
     }
 
     @Test
@@ -89,8 +147,8 @@ class MovementSimulationTest {
                 new MovementSimulator.Input(0, 0, 0, true, false, false, 1),
                 new MovementSimulator.Environment(true, false, false, 0.6D),
                 MovementSimulator.Config.baseline(), MovementSimulator.NO_COLLISION);
-        assertEquals(0.62D * MovementSimulator.Config.baseline().verticalDrag,
-                jump.state.velocity.y, 1.0E-9D);
+        assertEquals((0.62D - MovementSimulator.Config.baseline().gravity)
+                * MovementSimulator.Config.baseline().verticalDrag, jump.state.velocity.y, 1.0E-9D);
         MovementSimulator.State airborne = new MovementSimulator.State(grounded.position,
                 grounded.velocity, false, 0);
         MovementSimulator.StepResult noDoubleJump = MovementSimulator.step(airborne,
@@ -123,7 +181,8 @@ class MovementSimulationTest {
         assertEquals(0.0D, normalJump.actualDelta.z, 1.0E-9D);
         assertEquals(0.2D, sprintJump.actualDelta.z, 1.0E-9D);
         assertEquals(-0.2D, rotatedSprintJump.actualDelta.x, 1.0E-9D);
-        assertEquals(0.42D * config.verticalDrag, sprintJump.state.velocity.y, 1.0E-9D);
+        assertEquals((0.42D - config.gravity) * config.verticalDrag,
+                sprintJump.state.velocity.y, 1.0E-9D);
     }
 
     @Test

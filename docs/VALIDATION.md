@@ -151,3 +151,32 @@ This run closes the previously pending startup/integration checks for the exact 
 ### Shadow movement telemetry CI assertion — 2026-12-14
 
 The Paper movement predictor currently records calibration residuals only; it does not create violation levels, evidence-ledger entries, alerts, or punishments. The scripted modified-client lane therefore must not require retained VL evidence. It now checks that both labelled traces contain enough samples and that the modified client's 95th-percentile residual exceeds the legitimate baseline by at least 0.15 blocks per sampled tick. This is a telemetry-separation regression check, **not** proof that a cheat detector identifies or stops the modified client. The violation review remains informational, and legitimate-client retained evidence remains a hard false-positive gate.
+
+
+## Movement model hardening — point 2
+
+The Paper shadow adapter reconstructs vanilla keyboard input friction (0.98) after digital diagonal normalization, reads the live Paper attributes for movement speed, sneaking speed, gravity, jump strength and step height, and avoids applying a second sprint multiplier because the effective movement-speed attribute already contains the server sprint modifier. Step height is passed into the collision resolver rather than hard-coded. Ground support is determined with a bounded Paper collision probe, not the client-reported on-ground bit; the probe refuses unloaded chunks and never loads them. Frames while an item is actively being used are excluded because item-component use-speed multipliers are not yet reconstructed by the adapter.
+
+These changes improve calibration fidelity but do **not** make the simulator vanilla-equivalent. Jump input timing/cooldown, item-use component multipliers, all client input transforms, knockback/piston impulses, every special block and plugin-modified movement still require explicit modelling or exclusion. Shadow samples remain diagnostic only and must not trigger detections or sanctions.
+
+
+The vertical integrator now follows the living-entity tick order: collision/movement uses the incoming vertical velocity (or the jump impulse on the jump tick), then gravity is applied, then vertical drag. Regression tests assert the first airborne displacement, gravity/drag update, and jump-boost velocity separately. Fluid and climbing remain separate branches and are excluded by the Paper shadow sampler until their full input models are implemented.
+
+
+The digital movement regression suite also checks steady-state vanilla 1.21.11 speed benchmarks on ordinary ground: walk 4.317 blocks/s, diagonal walk 4.405 blocks/s, sprint 5.612 blocks/s and sneak 1.295 blocks/s. An isolated Paper movement-calibration CI job runs the labelled client trace independently of world-replication tests, so a failure in the separate world journal fixture cannot suppress point-2 movement evidence. The harness includes walk, sprint, jump, diagonal, sneak, Speed, Slowness and Jump Boost samples plus an above-vanilla synthetic movement trace; all remain shadow-only.
+
+
+The Paper shadow adapter now reconstructs client-controlled horizontal momentum from the previous observed movement delta and the corresponding post-movement drag, because Bukkit's entity velocity is not a reliable representation of normal client-driven walking. It resets this chain on world changes, missed sample ticks and large teleports. The adapter also follows Minecraft's left-positive strafe vector convention; a Paper trace exposed the prior right/left sign inversion. These changes are specifically intended to lower legitimate residuals, not to tune sanctions.
+
+
+The Paper adapter now skips movement samples whose player bounding box intersects unsupported movement blocks (webs, berry bushes, honey/slime, soul blocks, powder snow, scaffolding and climbable blocks), using bounded block reads and refusing unloaded chunks. Server-originated velocity changes are captured through Paper's velocity event and supplied as a one-sample velocity override, so knockback and plugin impulses are not mistaken for ordinary player acceleration.
+
+
+### Latest isolated movement calibration evidence (Paper 1.21.11)
+
+The CI lane completed with 154 legitimate synthetic movement samples and 41 adversarial synthetic movement samples. Legitimate residual mean was 0.00825 blocks/tick and p95 was 0.02293; adversarial residual p95 was 0.68631, a 0.66338 separation. The legitimate session retained zero violation evidence; the modified trace generated 32 Fly evidence entries. Automatic punishments remained disabled. This validates the tested synthetic movement envelope only; it is not a real-client or human false-positive study.
+
+
+## Network NBT protocol correction
+
+Minecraft Java protocol 764 (1.20.2) removed the root compound name from network NBT while leaving on-disk NBT unchanged. The packet serializer now chooses the correct framing from the recipient protocol version and preserves the next packet field boundary. This fixes block-entity chunk packet decoding on modern clients; regression tests cover named legacy NBT, unnamed network NBT and null NBT with a trailing sentinel byte.

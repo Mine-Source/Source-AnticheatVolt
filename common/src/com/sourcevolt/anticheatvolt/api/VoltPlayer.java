@@ -100,6 +100,11 @@ public class VoltPlayer {
 	public long nativeMoveTickAtNanos;
 	public long nativeMoveAtNanos;
 	public long lastMovementCalibrationGameTick = Long.MIN_VALUE;
+	public String lastMovementCalibrationWorld;
+	public double movementCalibrationVelocityX, movementCalibrationVelocityY, movementCalibrationVelocityZ;
+	public boolean movementCalibrationVelocityInitialized;
+	public boolean movementCalibrationVelocityOverridePending;
+	public long movementCalibrationVelocityOverrideTick = Long.MIN_VALUE;
 
 	// content
 	public Content<List<Double>> listDoubles = new Content<>();
@@ -569,6 +574,12 @@ public class VoltPlayer {
 		movementHistory.clear();
 		blockPlacementHistory.clear();
 		movementCalibrationHistory.clear();
+		lastMovementCalibrationGameTick = Long.MIN_VALUE;
+		lastMovementCalibrationWorld = null;
+		movementCalibrationVelocityX = movementCalibrationVelocityY = movementCalibrationVelocityZ = 0.0D;
+		movementCalibrationVelocityInitialized = false;
+		movementCalibrationVelocityOverridePending = false;
+		movementCalibrationVelocityOverrideTick = Long.MIN_VALUE;
 		violationLedger.clear();
 		// The per-player compensated world is no longer observable after the
 		// player leaves. Release its cached blocks and temporary rollback overlay.

@@ -65,6 +65,18 @@ class PaperCollisionResolverTest {
     }
 
     @Test
+    void respectsAttributeDrivenStepHeightInsteadOfAlwaysUsingPointSix() {
+        BoundingBox player = new BoundingBox(0, 0, 0, 0.6, 1.8, 0.6);
+        BoundingBox halfBlock = new BoundingBox(0.6, 0, 0, 1.1, 0.5, 0.6);
+        Predicate<BoundingBox> collision = candidate -> candidate.overlaps(halfBlock);
+        var result = PaperCollisionResolver.resolveBoundingBox(player,
+                new com.sourcevolt.anticheatvolt.api.movement.MovementSimulator.Vec3(0.5, 0, 0),
+                true, collision, collision, 0.25D);
+        assertEquals(0.0D, result.actualDelta.x, 0.001D);
+        assertEquals(0.0D, result.actualDelta.y, 0.001D);
+    }
+
+    @Test
     void stepUpIsBlockedByLowCeiling() {
         BoundingBox player = new BoundingBox(0, 0, 0, 0.6, 1.8, 0.6);
         BoundingBox halfBlock = new BoundingBox(0.6, 0, 0, 1.1, 0.5, 0.6);
