@@ -80,6 +80,11 @@ public class ServerCrasher extends Special implements Listeners {
 
 	private void tryingToCrash(VoltPlayer np, Player p, String name) {
 		String reason = getName() + " - " + name;
+		if (!automaticPunishmentsEnabled()) {
+			Adapter.getAdapter().getLogger().warn("Observed server-crasher pattern from " + p.getName() + ": " + reason
+					+ " (automatic action is disabled by punishments.staged.enabled=false).");
+			return;
+		}
 		if (getConfig().getBoolean("ban.active", false)) {
 			if (!BanManager.banActive) {
 				Adapter.getAdapter().getLogger().warn("Cannot ban player " + p.getName() + " for " + reason + " because ban is NOT config.");
