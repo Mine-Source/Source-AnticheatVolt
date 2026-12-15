@@ -170,3 +170,8 @@ The Paper shadow adapter now reconstructs client-controlled horizontal momentum 
 
 
 The Paper adapter now skips movement samples whose player bounding box intersects unsupported movement blocks (webs, berry bushes, honey/slime, soul blocks, powder snow, scaffolding and climbable blocks), using bounded block reads and refusing unloaded chunks. Server-originated velocity changes are captured through Paper's velocity event and supplied as a one-sample velocity override, so knockback and plugin impulses are not mistaken for ordinary player acceleration.
+
+
+### Latest isolated movement calibration evidence (Paper 1.21.11)
+
+The CI lane completed with 154 legitimate synthetic movement samples and 41 adversarial synthetic movement samples. Legitimate residual mean was 0.00825 blocks/tick and p95 was 0.02293; adversarial residual p95 was 0.68631, a 0.66338 separation. The legitimate session retained zero violation evidence; the modified trace generated 32 Fly evidence entries. Automatic punishments remained disabled. This validates the tested synthetic movement envelope only; it is not a real-client or human false-positive study.
