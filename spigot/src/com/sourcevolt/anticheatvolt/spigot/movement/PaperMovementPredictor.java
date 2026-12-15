@@ -11,6 +11,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.util.Vector;
+import org.bukkit.util.BoundingBox;
 
 import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.movement.MovementCalibrationHistory;
@@ -35,12 +36,14 @@ public final class PaperMovementPredictor {
                 || (player.getGameMode() != GameMode.SURVIVAL
                     && player.getGameMode() != GameMode.ADVENTURE)
                 || player.hasPotionEffect(PotionEffectType.LEVITATION)
-                || player.hasPotionEffect(PotionEffectType.SLOW_FALLING)) return false;
+                || player.hasPotionEffect(PotionEffectType.SLOW_FALLING)
+                || intersectsUnsupportedMovementBlock(player)) return false;
 
         long gameTick = player.getWorld().getGameTime();
         String worldName = from.getWorld().getName();
         if (!worldName.equals(state.lastMovementCalibrationWorld)) {
             state.movementCalibrationVelocityInitialized = false;
+            state.movementCalibrationVelocityOverridePending = false;
             state.lastMovementCalibrationGameTick = Long.MIN_VALUE;
         }
         if (state.lastMovementCalibrationGameTick == gameTick) return false;
@@ -123,10 +126,22 @@ public final class PaperMovementPredictor {
             // Client-driven movement does not reliably populate Bukkit's entity
             // velocity. Reconstruct the next-tick velocity from the last observed
             // displacement after the previous tick's friction/drag.
-            MovementSimulator.Vec3 initialVelocity = state.movementCalibrationVelocityInitialized
-                    ? new MovementSimulator.Vec3(state.movementCalibrationVelocityX,
-                            state.movementCalibrationVelocityY, state.movementCalibrationVelocityZ)
-                    : new MovementSimulator.Vec3(serverVelocity.getX(), serverVelocity.getY(), serverVelocity.getZ());
+            boolean freshVelocityOverride = state.movementCalibrationVelocityOverridePending
+                    && gameTick - state.movementCalibrationVelocityOverrideTick >= 0L
+                    && gameTick - state.movementCalibrationVelocityOverrideTick <= 1L;
+            if (!freshVelocityOverride) state.movementCalibrationVelocityOverridePending = false;
+            MovementSimulator.Vec3 initialVelocity;
+            if (freshVelocityOverride) {
+                initialVelocity = new MovementSimulator.Vec3(state.movementCalibrationVelocityX,
+                        state.movementCalibrationVelocityY, state.movementCalibrationVelocityZ);
+                state.movementCalibrationVelocityOverridePending = false;
+            } else if (state.movementCalibrationVelocityInitialized) {
+                initialVelocity = new MovementSimulator.Vec3(state.movementCalibrationVelocityX,
+                        state.movementCalibrationVelocityY, state.movementCalibrationVelocityZ);
+            } else {
+                initialVelocity = new MovementSimulator.Vec3(serverVelocity.getX(),
+                        serverVelocity.getY(), serverVelocity.getZ());
+            }
             MovementSimulator.State current = new MovementSimulator.State(
                     new MovementSimulator.Vec3(from.getX(), from.getY(), from.getZ()),
                     initialVelocity, onGround, Math.max(0L, state.getTicks()));
@@ -165,6 +180,39 @@ public final class PaperMovementPredictor {
             state.movementCalibrationVelocityInitialized = false;
             return false;
         }
+    }
+
+    static boolean isUnsupportedMovementMaterial(Material material) {
+        return material == Material.SOUL_SAND || material == Material.SOUL_SOIL
+                || material == Material.HONEY_BLOCK || material == Material.SLIME_BLOCK
+                || material == Material.COBWEB || material == Material.SWEET_BERRY_BUSH
+                || material == Material.BUBBLE_COLUMN || material == Material.POWDER_SNOW
+                || material == Material.SCAFFOLDING || material == Material.LADDER
+                || material == Material.VINE || material == Material.WEEPING_VINES
+                || material == Material.TWISTING_VINES || material == Material.CAVE_VINES;
+    }
+
+    private static boolean intersectsUnsupportedMovementBlock(Player player) {
+        BoundingBox box = player.getBoundingBox();
+        org.bukkit.World world = player.getWorld();
+        int minX = floor(box.getMinX());
+        int minY = floor(box.getMinY());
+        int minZ = floor(box.getMinZ());
+        int maxX = floor(Math.nextDown(box.getMaxX()));
+        int maxY = floor(Math.nextDown(box.getMaxY()));
+        int maxZ = floor(Math.nextDown(box.getMaxZ()));
+        if (minY < world.getMinHeight() || maxY >= world.getMaxHeight()) return true;
+        long volume = (long) (maxX - minX + 1) * (maxY - minY + 1) * (maxZ - minZ + 1);
+        if (volume <= 0L || volume > 64L) return true;
+        for (int x = minX; x <= maxX; x++) {
+            for (int z = minZ; z <= maxZ; z++) {
+                if (!world.isChunkLoaded(x >> 4, z >> 4)) return true;
+                for (int y = minY; y <= maxY; y++) {
+                    if (isUnsupportedMovementMaterial(world.getBlockAt(x, y, z).getType())) return true;
+                }
+            }
+        }
+        return false;
     }
 
     private static double attributeValue(Player player, Attribute attribute, double fallback) {

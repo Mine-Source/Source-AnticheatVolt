@@ -167,3 +167,6 @@ The digital movement regression suite also checks steady-state vanilla 1.21.11 s
 
 
 The Paper shadow adapter now reconstructs client-controlled horizontal momentum from the previous observed movement delta and the corresponding post-movement drag, because Bukkit's entity velocity is not a reliable representation of normal client-driven walking. It resets this chain on world changes, missed sample ticks and large teleports. The adapter also follows Minecraft's left-positive strafe vector convention; a Paper trace exposed the prior right/left sign inversion. These changes are specifically intended to lower legitimate residuals, not to tune sanctions.
+
+
+The Paper adapter now skips movement samples whose player bounding box intersects unsupported movement blocks (webs, berry bushes, honey/slime, soul blocks, powder snow, scaffolding and climbable blocks), using bounded block reads and refusing unloaded chunks. Server-originated velocity changes are captured through Paper's velocity event and supplied as a one-sample velocity override, so knockback and plugin impulses are not mistaken for ordinary player acceleration.
