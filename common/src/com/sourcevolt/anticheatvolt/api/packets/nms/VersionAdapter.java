@@ -43,6 +43,12 @@ public abstract class VersionAdapter<R> {
 	}
 	
 	public abstract AbstractChannel getPlayerChannel(R p);
+
+	/** Return the latest TPS sample without requiring an array allocation. */
+	public double getLastTps() {
+		double[] samples = getTps();
+		return samples != null && samples.length > 0 ? samples[samples.length - 1] : 20D;
+	}
 	
 	public void queuePacket(Player p, NPacket packet) {
 		sendPacket(p, packet);
