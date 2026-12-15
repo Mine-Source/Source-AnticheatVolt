@@ -2,7 +2,7 @@ package com.sourcevolt.anticheatvolt.common.protocols;
 
 import static com.sourcevolt.anticheatvolt.universal.detections.keys.CheatKeys.AUTO_STEAL;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.entity.Player;
 import com.sourcevolt.anticheatvolt.api.events.inventory.InventoryAction;
 import com.sourcevolt.anticheatvolt.api.events.inventory.InventoryClickEvent;
@@ -11,7 +11,7 @@ import com.sourcevolt.anticheatvolt.api.item.Materials;
 import com.sourcevolt.anticheatvolt.api.protocols.Check;
 import com.sourcevolt.anticheatvolt.api.protocols.CheckConditions;
 import com.sourcevolt.anticheatvolt.common.protocols.data.AutoStealData;
-import com.sourcevolt.anticheatvolt.universal.Negativity;
+import com.sourcevolt.anticheatvolt.universal.SourceAnticheatVolt;
 import com.sourcevolt.anticheatvolt.universal.bypass.checkers.ItemUseBypass;
 import com.sourcevolt.anticheatvolt.universal.detections.Cheat;
 import com.sourcevolt.anticheatvolt.universal.report.ReportType;
@@ -25,7 +25,7 @@ public class AutoSteal extends Cheat {
 
 	@Check(name = "time-click", description = "Time between 2 clicks", conditions = { CheckConditions.SURVIVAL,
 			CheckConditions.NO_ON_BEDROCK })
-	public void onInvClick(InventoryClickEvent e, NegativityPlayer np, AutoStealData data) {
+	public void onInvClick(InventoryClickEvent e, VoltPlayer np, AutoStealData data) {
 		Player p = e.getPlayer();
 		ItemStack inHand = p.getItemInHand();
 		if (inHand != null)
@@ -48,7 +48,7 @@ public class AutoSteal extends Cheat {
 		int timeClick = getConfig().getInt("checks.time-click.time", 55);
 		if ((ping + timeClick) >= dif && data.invSlot != e.getSlot()) {
 			if (data.invWas && !e.getAction().equals(InventoryAction.LEFT_SHIFT)) {
-				boolean mayCancel = Negativity.alertMod(ReportType.WARNING, p, this,
+				boolean mayCancel = SourceAnticheatVolt.alertMod(ReportType.WARNING, p, this,
 						UniversalUtils.parseInPorcent((100 + timeClick) - dif - ping), "time-click",
 						"Time between 2 click: " + dif + ", action: " + e.getAction().name(),
 						hoverMsg("main", "%time%", dif));

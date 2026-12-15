@@ -18,11 +18,24 @@ public abstract class AbstractRay<T extends AbstractRayResult<?>> {
 	protected HashMap<Vector, Material> testedVec = new HashMap<>();
 	
 	protected AbstractRay(World w, Location position, Vector vector, int maxDistance) {
+		if (w == null || position == null || position.getWorld() == null
+				|| vector == null || maxDistance <= 0) {
+			throw new IllegalArgumentException("Ray requires a world, position, direction and positive maximum distance");
+		}
+		double directionLengthSquared = vector.lengthSquared();
+		if (!Double.isFinite(position.getX()) || !Double.isFinite(position.getY())
+				|| !Double.isFinite(position.getZ())
+				|| !Double.isFinite(vector.getX()) || !Double.isFinite(vector.getY())
+				|| !Double.isFinite(vector.getZ())
+				|| !Double.isFinite(directionLengthSquared) || directionLengthSquared <= 1.0E-12D) {
+			throw new IllegalArgumentException("Ray position and direction must be finite and direction must be non-zero");
+		}
 		this.w = w;
 		this.position = position.clone();
 		this.basePosition = position.clone();
 		this.maxDistance = maxDistance;
-		this.vector = vector.normalize();
+		// Do not mutate a vector owned by the caller or builder.
+		this.vector = vector.clone().normalize();
 	}
 	
 	/**

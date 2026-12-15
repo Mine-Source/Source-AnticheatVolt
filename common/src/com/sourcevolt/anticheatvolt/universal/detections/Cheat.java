@@ -15,7 +15,7 @@ import java.util.stream.Collectors;
 
 import org.checkerframework.checker.nullness.qual.Nullable;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.entity.Player;
 import com.sourcevolt.anticheatvolt.api.events.EventManager;
 import com.sourcevolt.anticheatvolt.api.events.Listeners;
@@ -49,7 +49,7 @@ public abstract class Cheat extends AbstractDetection<CheatKeys> {
 	private final List<SetBackProcessor> setBackProcessor = new ArrayList<>();
 	private final List<Check> checks = new ArrayList<>();
 	private final List<CheatDescription> options;
-	private final Function<NegativityPlayer, ? extends CheckData> checkDataCreator;
+	private final Function<VoltPlayer, ? extends CheckData> checkDataCreator;
 
 	/**
 	 * Create a new cheat object and load default config
@@ -60,7 +60,7 @@ public abstract class Cheat extends AbstractDetection<CheatKeys> {
 	 * @param checkDataCreator the creator of check data
 	 * @param options all options that describe the cheat
 	 */
-	public Cheat(CheatKeys key, CheatCategory type, Material m, Function<NegativityPlayer, ? extends CheckData> checkDataCreator, CheatDescription... options) {
+	public Cheat(CheatKeys key, CheatCategory type, Material m, Function<VoltPlayer, ? extends CheckData> checkDataCreator, CheatDescription... options) {
 		super(key, m);
 		this.options = Arrays.asList(options);
 		this.cheatCategory = type;
@@ -254,10 +254,10 @@ public abstract class Cheat extends AbstractDetection<CheatKeys> {
 	 * Create a verification summary
 	 * 
 	 * @param data the verif data
-	 * @param np the negativity player
+	 * @param np the sourceanticheatvolt player
 	 * @return the summary (or null if cheat didn't verif/find something)
 	 */
-	public @Nullable String makeVerificationSummary(VerifData data, NegativityPlayer np) { return null; }
+	public @Nullable String makeVerificationSummary(VerifData data, VoltPlayer np) { return null; }
 	
 	/**
 	 * Add data to verification
@@ -271,7 +271,7 @@ public abstract class Cheat extends AbstractDetection<CheatKeys> {
 		VerificationManager.recordData(target, this, type, value);
 	}
 	
-	public Function<NegativityPlayer, ? extends CheckData> getCheckDataCreator() {
+	public Function<VoltPlayer, ? extends CheckData> getCheckDataCreator() {
 		return checkDataCreator;
 	}
 	
@@ -483,7 +483,7 @@ public abstract class Cheat extends AbstractDetection<CheatKeys> {
 		
 		/**
 		 * Compile message with default lang
-		 * Prefer use {@link #compile(NegativityPlayer)} to have a message translated for each player
+		 * Prefer use {@link #compile(VoltPlayer)} to have a message translated for each player
 		 * 
 		 * @return the translated message
 		 */
@@ -492,12 +492,12 @@ public abstract class Cheat extends AbstractDetection<CheatKeys> {
 		}
 		
 		/**
-		 * Compile message with the lang of the given negativity player
+		 * Compile message with the lang of the given sourceanticheatvolt player
 		 * 
 		 * @param np the player which will receive the message
 		 * @return the translated message
 		 */
-		public String compile(NegativityPlayer np) {
+		public String compile(VoltPlayer np) {
 			return TranslatedMessages.getStringFromLang(np.getAccount().getLang(), getKey(), getPlaceholders());
 		}
 
@@ -517,7 +517,7 @@ public abstract class Cheat extends AbstractDetection<CheatKeys> {
 			}
 
 			@Override
-			public String compile(NegativityPlayer np) {
+			public String compile(VoltPlayer np) {
 				return getKey();
 			}
 		}

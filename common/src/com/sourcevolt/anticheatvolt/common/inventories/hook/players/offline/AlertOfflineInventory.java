@@ -16,20 +16,20 @@ import com.sourcevolt.anticheatvolt.api.item.Materials;
 import com.sourcevolt.anticheatvolt.common.inventories.holders.players.offline.AlertOfflineHolder;
 import com.sourcevolt.anticheatvolt.universal.Adapter;
 import com.sourcevolt.anticheatvolt.universal.Messages;
-import com.sourcevolt.anticheatvolt.universal.account.NegativityAccount;
+import com.sourcevolt.anticheatvolt.universal.account.VoltAccount;
 import com.sourcevolt.anticheatvolt.universal.detections.Cheat;
 import com.sourcevolt.anticheatvolt.universal.utils.UniversalUtils;
 
 public class AlertOfflineInventory extends AbstractInventory<AlertOfflineHolder> {
 
 	public AlertOfflineInventory() {
-		super(NegativityInventory.ALERT_OFFLINE, AlertOfflineHolder.class);
+		super(SourceAnticheatVoltInventory.ALERT_OFFLINE, AlertOfflineHolder.class);
 	}
 
 	@Override
 	public void openInventory(Player p, Object... args) {
 		OfflinePlayer cible = (OfflinePlayer) args[0];
-		NegativityAccount account = NegativityAccount.get(cible.getUniqueId());
+		VoltAccount account = VoltAccount.get(cible.getUniqueId());
 		List<Cheat> TO_SEE = new ArrayList<>();
 		for (Cheat c : Cheat.values()) {
 			if (!c.isActive())
@@ -60,7 +60,7 @@ public class AlertOfflineInventory extends AbstractInventory<AlertOfflineHolder>
 	public void actualizeInventory(Player p, Object... args) {
 		OfflinePlayer cible = (OfflinePlayer) args[0];
 		Inventory inv = p.getOpenInventory();
-		NegativityAccount account = NegativityAccount.get(cible.getUniqueId());
+		VoltAccount account = VoltAccount.get(cible.getUniqueId());
 		List<Cheat> TO_SEE = new ArrayList<>();
 		for (Cheat c : Cheat.values()) {
 			if (!c.isActive())
@@ -86,9 +86,9 @@ public class AlertOfflineInventory extends AbstractInventory<AlertOfflineHolder>
 	public void manageInventory(InventoryClickEvent e, Material m, Player p, AlertOfflineHolder nh) {
 		OfflinePlayer cible = nh.getCible();
 		if (m.equals(Materials.ARROW))
-			InventoryManager.open(NegativityInventory.GLOBAL_PLAYER_OFFLINE, p, cible);
+			InventoryManager.open(SourceAnticheatVoltInventory.GLOBAL_PLAYER_OFFLINE, p, cible);
 		else if (m.equals(Materials.BONE)) {
-			NegativityAccount account = NegativityAccount.get(cible.getUniqueId());
+			VoltAccount account = VoltAccount.get(cible.getUniqueId());
 			for (Cheat c : Cheat.values()) {
 				account.setWarnCount(c, 0);
 			}

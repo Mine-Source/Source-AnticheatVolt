@@ -5,7 +5,7 @@ import java.io.DataOutputStream;
 import java.io.IOException;
 import java.util.UUID;
 
-public class ShowAlertStatusMessage implements NegativityMessage {
+public class ShowAlertStatusMessage implements VoltMessage {
 
 	public static final byte MESSAGE_ID = 9;
 

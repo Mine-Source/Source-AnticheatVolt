@@ -1,9 +1,9 @@
 package com.sourcevolt.anticheatvolt.common.inventories.holders.players;
 
 import com.sourcevolt.anticheatvolt.api.entity.Player;
-import com.sourcevolt.anticheatvolt.api.inventory.NegativityHolder;
+import com.sourcevolt.anticheatvolt.api.inventory.VoltHolder;
 
-public class ForgeModsHolder extends NegativityHolder {
+public class ForgeModsHolder extends VoltHolder {
 
 	private final Player cible;
 	

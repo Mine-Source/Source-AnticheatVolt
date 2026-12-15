@@ -19,8 +19,6 @@ import com.sourcevolt.anticheatvolt.api.packets.PacketContent.ContentModifier;
 import com.sourcevolt.anticheatvolt.api.packets.nms.VersionAdapter;
 import com.sourcevolt.anticheatvolt.api.packets.nms.channels.AbstractChannel;
 import com.sourcevolt.anticheatvolt.api.packets.nms.channels.netty.NettyChannel;
-import com.sourcevolt.anticheatvolt.spigot.SpigotNegativity;
-import com.sourcevolt.anticheatvolt.spigot.SubPlatform;
 import com.sourcevolt.anticheatvolt.spigot.utils.PacketUtils;
 import com.sourcevolt.anticheatvolt.universal.Adapter;
 import com.sourcevolt.anticheatvolt.universal.Version;
@@ -33,7 +31,7 @@ public abstract class SpigotVersionAdapter extends VersionAdapter<Player> {
 
 	protected Method getPlayerHandle, getEntityLookup, getBukkitEntity;
 	protected Field recentTpsField, tpsField, playerConnectionField;
-	protected Field minX, minY, minZ, maxX, maxY, maxZ, entityLookup;
+	protected Field minX, minY, minZ, maxX, maxY, maxZ, entityLookup, boundingBoxField;
 	protected Object dedicatedServer;
 
 	public SpigotVersionAdapter(int protocolVersion) {
@@ -43,13 +41,16 @@ public abstract class SpigotVersionAdapter extends VersionAdapter<Player> {
 
 			Class<?> mcServer = PacketUtils.getNmsClass("MinecraftServer", "server.");
 			recentTpsField = ReflectionUtils.getFirstFieldFounded(mcServer, "recentTps", "tps");
+			// Paper's recentTps field is private; make it accessible once here instead of
+			// paying for an IllegalAccessException and stack trace on every TPS read.
+			recentTpsField.setAccessible(true);
 			tpsField = mcServer.getDeclaredField(getTpsFieldName());
 			tpsField.setAccessible(true);
 
 			getPlayerHandle = PacketUtils.getObcClass("entity.CraftPlayer").getDeclaredMethod("getHandle");
 
 			Class<?> entityPlayerClass = PacketUtils.getNmsClass(version.isNewerOrEquals(Version.V1_21_11) ? "ServerPlayer" : "EntityPlayer", "server.level.");
-			if(SubPlatform.getSubPlatform().equals(SubPlatform.FOLIA) || version.isNewerOrEquals(Version.V1_21_3)) {
+			if(version.isNewerOrEquals(Version.V1_21_3)) {
 				playerConnectionField = PacketUtils.getNmsClass("ServerPlayer", "server.level.").getDeclaredField("connection");
 			} else if (version.isNewerOrEquals(Version.V1_20))
 				playerConnectionField = entityPlayerClass.getDeclaredField("c");
@@ -57,7 +58,9 @@ public abstract class SpigotVersionAdapter extends VersionAdapter<Player> {
 				playerConnectionField = entityPlayerClass.getDeclaredField("b");
 			else
 				playerConnectionField = entityPlayerClass.getDeclaredField("playerConnection");
-			Class<?> bbClass = PacketUtils.getNmsClass(SubPlatform.getSubPlatform().equals(SubPlatform.FOLIA) || version.isNewerOrEquals(Version.V1_21_11) ? "AABB" : "AxisAlignedBB", "world.phys.");
+			Class<?> bbClass = PacketUtils.getNmsClass(version.isNewerOrEquals(Version.V1_21_11) ? "AABB" : "AxisAlignedBB", "world.phys.");
+			Class<?> nmsEntityClass = PacketUtils.getNmsClass("Entity", "world.entity.");
+			boundingBoxField = ReflectionUtils.getFirstFieldWith(nmsEntityClass, bbClass);
 
 			if (version.isNewerOrEquals(Version.V1_13) && hasMinField(bbClass)) {
 				minX = bbClass.getDeclaredField("minX");
@@ -76,10 +79,10 @@ public abstract class SpigotVersionAdapter extends VersionAdapter<Player> {
 				maxY = bbClass.getDeclaredField("e");
 				maxZ = bbClass.getDeclaredField("f");
 			}
-			this.getBukkitEntity = PacketUtils.getNmsClass("Entity", "world.entity.").getDeclaredMethod("getBukkitEntity");
+			this.getBukkitEntity = nmsEntityClass.getDeclaredMethod("getBukkitEntity");
 
 			if (version.isNewerOrEquals(Version.V1_17)) {
-				Class<?> worldServer = PacketUtils.getNmsClass(SubPlatform.getSubPlatform().equals(SubPlatform.FOLIA) || version.isNewerOrEquals(Version.V1_21_11) ? "ServerLevel" : "WorldServer", "server.level.");
+				Class<?> worldServer = PacketUtils.getNmsClass(version.isNewerOrEquals(Version.V1_21_11) ? "ServerLevel" : "WorldServer", "server.level.");
 
 				try {
 					getEntityLookup = worldServer.getDeclaredMethod("getEntityLookup");
@@ -103,23 +106,39 @@ public abstract class SpigotVersionAdapter extends VersionAdapter<Player> {
 	public double getAverageTps() {
 		try {
 			Object tps = tpsField.get(dedicatedServer);
-			if(tps instanceof long[]) {
-				long[] array = (long[]) tps;
-				long l = 0L;
-				for (long m : array)
-					l += m;
-				return l / array.length;
-			} else if (tps instanceof double[]) {
-				double[] array = (double[]) tps;
-				double l = 0L;
-				for (double m : array)
-					l += m;
-				return l / array.length;
+			if (tps instanceof long[]) {
+				long[] samples = (long[]) tps;
+				if (samples.length == 0) {
+					return 20_000_000D;
+				}
+				double total = 0D;
+				for (long sample : samples) {
+					if (sample < 0L) {
+						return 20_000_000D;
+					}
+					total += sample;
+				}
+				return total / samples.length;
+			}
+			if (tps instanceof double[]) {
+				double[] samples = (double[]) tps;
+				if (samples.length == 0) {
+					return 20_000_000D;
+				}
+				double total = 0D;
+				for (double sample : samples) {
+					if (!Double.isFinite(sample) || sample < 0D) {
+						return 20_000_000D;
+					}
+					total += sample;
+				}
+				return total / samples.length;
 			}
 		} catch (Exception e) {
-			e.printStackTrace();
+			// TPS is advisory; an unavailable server metric must not break checks.
+			return 20_000_000D;
 		}
-		return 0;
+		return 20_000_000D;
 	}
 
 	public abstract String getTpsFieldName();
@@ -129,32 +148,54 @@ public abstract class SpigotVersionAdapter extends VersionAdapter<Player> {
 	}
 
 	public int getPlayerPing(Player player) {
+		// The supported Paper baseline exposes ping directly on the Bukkit API.
+		// Reflecting getDeclaredMethod on CraftPlayer fails when the method is
+		// inherited, creating an IllegalAccess/NoSuchMethod exception (and a full
+		// stack trace) on hot ping/reach paths. Keep the legacy reflective branch
+		// only for adapters that actually target pre-1.17 servers.
+		if (version.isNewerOrEquals(Version.V1_17)) {
+			return player.getPing();
+		}
 		try {
-			if (version.isNewerOrEquals(Version.V1_17)) {
-				return (int) player.getClass().getDeclaredMethod("getPing").invoke(player);
-			} else {
-				return PacketUtils.getNmsClass("EntityPlayer", "server.level.").getDeclaredField("ping").getInt(getPlayerHandle.invoke(player));
-			}
+			return PacketUtils.getNmsClass("EntityPlayer", "server.level.")
+					.getDeclaredField("ping").getInt(getPlayerHandle.invoke(player));
 		} catch (Exception e) {
-			e.printStackTrace();
 			return 0;
 		}
 	}
 
-	public double[] getTps() {
-		if (SpigotNegativity.getSubPlatform().equals(SubPlatform.FOLIA)) {
-			try {
-				return (double[]) Bukkit.class.getDeclaredMethod("getTPS").invoke(null);
-			} catch (Exception e) {
-				e.printStackTrace();
-			}
-		}
+	@Override
+	public double getLastTps() {
 		try {
-			return (double[]) recentTpsField.get(dedicatedServer);
-		} catch (Exception e) {
-			e.printStackTrace();
-			return new double[] { 20, 20, 20 };
+			Object value = recentTpsField.get(dedicatedServer);
+			if (value instanceof double[]) {
+				double[] samples = (double[]) value;
+				if (samples.length >= 3 && Double.isFinite(samples[2])) {
+					return samples[2];
+				}
+			}
+		} catch (Exception ignored) {
+			// Fall through to a neutral TPS sample when Paper's metric is unavailable.
 		}
+		return 20D;
+	}
+
+	public double[] getTps() {
+		try {
+			Object value = recentTpsField.get(dedicatedServer);
+			if (value instanceof double[]) {
+				double[] samples = (double[]) value;
+				if (samples.length >= 3
+						&& Double.isFinite(samples[0])
+						&& Double.isFinite(samples[1])
+						&& Double.isFinite(samples[2])) {
+					return new double[] { samples[0], samples[1], samples[2] };
+				}
+			}
+		} catch (Exception ignored) {
+			// Fall through to a neutral TPS sample when Paper's metric is unavailable.
+		}
+		return new double[] { 20D, 20D, 20D };
 	}
 
 	public Object getPlayerConnection(Player p) {
@@ -169,7 +210,7 @@ public abstract class SpigotVersionAdapter extends VersionAdapter<Player> {
 	public Object getNetworkManager(Player p) {
 		try {
 			Object playerConnection = getPlayerConnection(p);
-			return new PacketContent(playerConnection).getSpecificModifier(PacketUtils.getNmsClass(SubPlatform.getSubPlatform().equals(SubPlatform.FOLIA) ? "Connection" : "NetworkManager", "network.")).readSafely(0);
+			return new PacketContent(playerConnection).getSpecificModifier(PacketUtils.getNmsClass(version.isNewerOrEquals(Version.V1_21_11) ? "Connection" : "NetworkManager", "network.")).readSafely(0);
 		} catch (Exception e) {
 			e.printStackTrace();
 			return null;
@@ -221,7 +262,7 @@ public abstract class SpigotVersionAdapter extends VersionAdapter<Player> {
 	public BoundingBox getBoundingBox(Entity et) {
 		try {
 			Object ep = PacketUtils.getNMSEntity(et);
-			Object bb = ReflectionUtils.getFirstWith(ep, PacketUtils.getNmsClass("Entity", "world.entity."), PacketUtils.getNmsClass(SubPlatform.getSubPlatform().equals(SubPlatform.FOLIA) ? "AABB" : "AxisAlignedBB", "world.phys."));
+			Object bb = boundingBoxField.get(ep);
 
 			double minX = this.minX.getDouble(bb);
 			double minY = this.minY.getDouble(bb);

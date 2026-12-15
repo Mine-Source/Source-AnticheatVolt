@@ -1,10 +1,11 @@
 package com.sourcevolt.anticheatvolt.common.protocols;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
-import com.sourcevolt.anticheatvolt.api.entity.Player;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.events.EventListener;
 import com.sourcevolt.anticheatvolt.api.events.Listeners;
 import com.sourcevolt.anticheatvolt.api.events.player.PlayerItemConsumeEvent;
+import com.sourcevolt.anticheatvolt.api.item.Material;
+import com.sourcevolt.anticheatvolt.api.item.ItemStack;
 import com.sourcevolt.anticheatvolt.api.item.Materials;
 import com.sourcevolt.anticheatvolt.common.protocols.data.EmptyData;
 import com.sourcevolt.anticheatvolt.universal.FlyingReason;
@@ -17,11 +18,20 @@ public class FastEat extends Cheat implements Listeners {
 		super(CheatKeys.FAST_EAT, CheatCategory.PLAYER, Materials.COOKED_BEEF, EmptyData::new, CheatDescription.HEALTH);
 	}
 
+	static Material getConsumedMaterial(ItemStack item) {
+		return item == null ? null : item.getType();
+	}
+
 	@EventListener
 	public void onItemConsume(PlayerItemConsumeEvent e) {
-		Player p = e.getPlayer();
-		NegativityPlayer np = NegativityPlayer.getNegativityPlayer(p);
+		VoltPlayer np = VoltPlayer.getVoltPlayer(e.getPlayer());
+		Material consumedMaterial = getConsumedMaterial(e.getItem());
+		if (consumedMaterial == null) {
+			np.eatMaterial = null;
+			np.flyingReason = FlyingReason.REGEN;
+			return;
+		}
 		np.flyingReason = FlyingReason.EAT;
-		np.eatMaterial = p.getItemInHand().getType();
+		np.eatMaterial = consumedMaterial;
 	}
 }

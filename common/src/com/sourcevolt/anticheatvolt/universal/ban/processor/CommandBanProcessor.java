@@ -7,7 +7,7 @@ import java.util.UUID;
 
 import org.checkerframework.checker.nullness.qual.Nullable;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.colors.ChatColor;
 import com.sourcevolt.anticheatvolt.api.entity.Player;
 import com.sourcevolt.anticheatvolt.universal.Adapter;
@@ -30,7 +30,7 @@ public class CommandBanProcessor implements BanProcessor {
 	@Override
 	public BanResult executeBan(Ban ban) {
 		Adapter adapter = Adapter.getAdapter();
-		NegativityPlayer np = NegativityPlayer.getCached(ban.getPlayerId());
+		VoltPlayer np = VoltPlayer.getCached(ban.getPlayerId());
 		banCommands.forEach(cmd -> adapter.runConsoleCommand(applyPlaceholders(cmd, ban.getPlayerId(), np, ban.getReason())));
 		return new BanResult(ban);
 	}
@@ -38,7 +38,7 @@ public class CommandBanProcessor implements BanProcessor {
 	@Override
 	public BanResult revokeBan(UUID playerId) {
 		Adapter adapter = Adapter.getAdapter();
-		NegativityPlayer np = NegativityPlayer.getCached(playerId);
+		VoltPlayer np = VoltPlayer.getCached(playerId);
 		unbanCommands.forEach(cmd -> adapter.runConsoleCommand(applyPlaceholders(cmd, playerId, np, "Unknown")));
 		return new BanResult(new Ban(playerId, "Unknown", "Unknown", SanctionnerType.UNKNOW, 0, null, null, BanStatus.REVOKED, -1, System.currentTimeMillis()));
 	}
@@ -75,13 +75,13 @@ public class CommandBanProcessor implements BanProcessor {
 				"&7- Ban on same IP", "&7- Logged/Old bans");
 	}
 
-	private static String applyPlaceholders(String rawCommand, UUID playerId, NegativityPlayer np, String reason) {
+	private static String applyPlaceholders(String rawCommand, UUID playerId, VoltPlayer np, String reason) {
 		String life = "-";
 		String name = "-";
 		int level = 0;
 		String gamemode = "-";
 		String walkSpeed = "-";
-		Player p = np == null ? NegativityPlayer.getPlayer(playerId) : np.getPlayer();
+		Player p = np == null ? VoltPlayer.getPlayer(playerId) : np.getPlayer();
 		if (p != null) {
 			life = String.format("%.2f", p.getHealth());
 			name = p.getName();

@@ -1,4 +1,4 @@
-CREATE TABLE IF NOT EXISTS negativity_proofs
+CREATE TABLE IF NOT EXISTS sourceanticheatvolt_proofs
 (
     id INT NOT NULL PRIMARY KEY AUTO_INCREMENT,
     uuid VARCHAR(36) NOT NULL,

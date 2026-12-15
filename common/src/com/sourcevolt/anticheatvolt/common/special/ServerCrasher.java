@@ -1,7 +1,7 @@
 package com.sourcevolt.anticheatvolt.common.special;
 
 import com.sourcevolt.anticheatvolt.api.GameMode;
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.entity.Player;
 import com.sourcevolt.anticheatvolt.api.events.EventListener;
 import com.sourcevolt.anticheatvolt.api.events.EventPriority;
@@ -34,7 +34,7 @@ public class ServerCrasher extends Special implements Listeners {
 		String cmd = e.getCommand().toLowerCase();
 		Player p = e.getPlayer();
 		if (!p.isOp() && (cmd.contains("pex demote") || cmd.contains("pex promote") || cmd.contains("for(") || cmd.contains("while("))) {
-			tryingToCrash(NegativityPlayer.getNegativityPlayer(p), p, "Wrong command.");
+			tryingToCrash(VoltPlayer.getVoltPlayer(p), p, "Wrong command.");
 			e.setCancelled(true);
 		}
 	}
@@ -44,7 +44,7 @@ public class ServerCrasher extends Special implements Listeners {
 		if (!isActive() || !e.hasPlayer())
 			return;
 		Player p = e.getPlayer();
-		NegativityPlayer np = NegativityPlayer.getNegativityPlayer(p);
+		VoltPlayer np = VoltPlayer.getVoltPlayer(p);
 		NPacket packet = e.getPacket();
 		if (packet.getPacketType().equals(PacketType.Client.POSITION)) {
 			if (!np.isDisconnecting() && np.packets.getOrDefault(PacketType.Client.POSITION, 0) > 1000) {
@@ -78,7 +78,7 @@ public class ServerCrasher extends Special implements Listeners {
 		}
 	}
 
-	private void tryingToCrash(NegativityPlayer np, Player p, String name) {
+	private void tryingToCrash(VoltPlayer np, Player p, String name) {
 		String reason = getName() + " - " + name;
 		if (getConfig().getBoolean("ban.active", false)) {
 			if (!BanManager.banActive) {
@@ -86,15 +86,15 @@ public class ServerCrasher extends Special implements Listeners {
 				Adapter.getAdapter().getLogger().warn("Please, enable ban in config and restart your server");
 				if (getConfig().getBoolean("kick", true)) {
 					np.setDisconnecting(true);
-					p.kick(Messages.getMessage(p, "kick.kicked", "%name%", "Negativity", "%reason%", reason));
+					p.kick(Messages.getMessage(p, "kick.kicked", "%name%", "SourceAnticheatVolt", "%reason%", reason));
 				}
 			} else {
 				np.setDisconnecting(true);
-				BanManager.executeBan(Ban.active(p.getUniqueId(), reason, "Negativity", SanctionnerType.PLUGIN, System.currentTimeMillis() + getConfig().getLong("ban.time", 2629800000l),
+				BanManager.executeBan(Ban.active(p.getUniqueId(), reason, "SourceAnticheatVolt", SanctionnerType.PLUGIN, System.currentTimeMillis() + getConfig().getLong("ban.time", 2629800000l),
 						"server_crash", p.getIP()));
 			}
 		} else if (getConfig().getBoolean("kick", true)) {
-			p.kick(Messages.getMessage(p, "kick.kicked", "%name%", "Negativity", "%reason%", reason));
+			p.kick(Messages.getMessage(p, "kick.kicked", "%name%", "SourceAnticheatVolt", "%reason%", reason));
 			np.setDisconnecting(true);
 		}
 	}

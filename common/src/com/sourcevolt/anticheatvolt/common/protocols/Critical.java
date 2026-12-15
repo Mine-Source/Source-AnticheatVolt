@@ -2,7 +2,7 @@ package com.sourcevolt.anticheatvolt.common.protocols;
 
 import java.util.Arrays;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.entity.Player;
 import com.sourcevolt.anticheatvolt.api.events.EventListener;
 import com.sourcevolt.anticheatvolt.api.events.Listeners;
@@ -14,7 +14,7 @@ import com.sourcevolt.anticheatvolt.api.protocols.Check;
 import com.sourcevolt.anticheatvolt.api.protocols.CheckConditions;
 import com.sourcevolt.anticheatvolt.common.protocols.data.CriticalData;
 import com.sourcevolt.anticheatvolt.common.protocols.data.CriticalData.TimedFlyingPacket;
-import com.sourcevolt.anticheatvolt.universal.Negativity;
+import com.sourcevolt.anticheatvolt.universal.SourceAnticheatVolt;
 import com.sourcevolt.anticheatvolt.universal.Version;
 import com.sourcevolt.anticheatvolt.universal.detections.Cheat;
 import com.sourcevolt.anticheatvolt.universal.detections.keys.CheatKeys;
@@ -28,14 +28,14 @@ public class Critical extends Cheat implements Listeners {
 	}
 
 	@Check(name = "ground", description = "Check damage according to Y", conditions = { CheckConditions.NO_INSIDE_VEHICLE, CheckConditions.SURVIVAL, CheckConditions.NO_FLY, CheckConditions.NO_GROUND })
-	public void onDamaged(PlayerDamageEntityEvent e, NegativityPlayer np, CriticalData data) {
+	public void onDamaged(PlayerDamageEntityEvent e, VoltPlayer np, CriticalData data) {
 		if (e.isCancelled())
 			return;
 		Player p = e.getPlayer();
 
 		if(Version.getVersion().equals(Version.V1_8)) { // old pvp system
 			if (p.getLocation().getY() % 1.0D == 0.0D) {
-				boolean mayCancel = Negativity.alertMod(ReportType.WARNING, p, this, np.getAllWarn(this) > 5 ? 100 : 95, "ground", "y: " + p.getLocation().getY());
+				boolean mayCancel = SourceAnticheatVolt.alertMod(ReportType.WARNING, p, this, np.getAllWarn(this) > 5 ? 100 : 95, "ground", "y: " + p.getLocation().getY());
 				if(mayCancel && isSetBack())
 					e.setCancelled(true);
 			}
@@ -43,7 +43,7 @@ public class Critical extends Cheat implements Listeners {
 	}
 
 	@Check(name = "y-pos", description = "Check for Y move before attack")
-	public void onPlayerDamage(PlayerDamageEntityEvent e, NegativityPlayer np, CriticalData data) {
+	public void onPlayerDamage(PlayerDamageEntityEvent e, VoltPlayer np, CriticalData data) {
 		if (e.isCancelled())
 			return;
 		TimedFlyingPacket l3 = data.positions.get(3);
@@ -62,7 +62,7 @@ public class Critical extends Cheat implements Listeners {
 				tmpPing = 50;
 			long diffPacket = tmpPing - timeFor3Packets;
 			if(diffPacket > 0) {
-				boolean mayCancel = Negativity.alertMod(ReportType.WARNING, p, this, UniversalUtils.parseInPorcent(101 - timeFor3Packets), "y-pos", "Positions: " + data.positions + ", time3Packet: " + timeFor3Packets + ", diffPinged: " + diffPacket, null, diffPacket);
+				boolean mayCancel = SourceAnticheatVolt.alertMod(ReportType.WARNING, p, this, UniversalUtils.parseInPorcent(101 - timeFor3Packets), "y-pos", "Positions: " + data.positions + ", time3Packet: " + timeFor3Packets + ", diffPinged: " + diffPacket, null, diffPacket);
 				if(mayCancel && isSetBack())
 					e.setCancelled(true);
 			}
@@ -71,10 +71,11 @@ public class Critical extends Cheat implements Listeners {
 	
 	@EventListener
 	public void onPacket(PacketReceiveEvent e) {
-		if(e.getPacket().getPacketType().isFlyingPacket()) {
+		if(e.getPacket().getPacketType().isFlyingPacket()
+				&& e.getPacket() instanceof NPacketPlayInFlying) {
 			NPacketPlayInFlying flying = (NPacketPlayInFlying) e.getPacket();
 			if(flying.hasLocation()) {
-				NegativityPlayer.getNegativityPlayer(e.getPlayer()).<CriticalData>getCheckData(this).add(flying);
+				VoltPlayer.getVoltPlayer(e.getPlayer()).<CriticalData>getCheckData(this).add(flying);
 			}
 		}
 	}

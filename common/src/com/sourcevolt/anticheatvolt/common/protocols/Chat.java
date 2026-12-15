@@ -9,7 +9,7 @@ import java.util.Locale;
 import java.util.StringJoiner;
 import java.util.concurrent.CompletableFuture;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.entity.Player;
 import com.sourcevolt.anticheatvolt.api.events.CancellableEvent;
 import com.sourcevolt.anticheatvolt.api.events.EventListener;
@@ -20,7 +20,7 @@ import com.sourcevolt.anticheatvolt.api.item.Materials;
 import com.sourcevolt.anticheatvolt.api.protocols.Check;
 import com.sourcevolt.anticheatvolt.common.protocols.data.ChatData;
 import com.sourcevolt.anticheatvolt.universal.Adapter;
-import com.sourcevolt.anticheatvolt.universal.Negativity;
+import com.sourcevolt.anticheatvolt.universal.SourceAnticheatVolt;
 import com.sourcevolt.anticheatvolt.universal.detections.Cheat;
 import com.sourcevolt.anticheatvolt.universal.detections.keys.CheatKeys;
 import com.sourcevolt.anticheatvolt.universal.logger.Debug;
@@ -68,14 +68,14 @@ public class Chat extends Cheat implements Listeners {
 	}
 
 	@Check(name = "spam", description = "Spam of a message")
-	public void onChatSpam(PlayerChatEvent e, NegativityPlayer np, ChatData data) {
+	public void onChatSpam(PlayerChatEvent e, VoltPlayer np, ChatData data) {
 		Player p = e.getPlayer();
 		String msg = e.getMessage();
 		PlayerChatEvent lastChat = data.lastChatEvent;
 		if (lastChat != null && msg.equalsIgnoreCase(lastChat.getMessage())
 				&& (System.currentTimeMillis() - data.timeLastMessage < 5000) && (data.amountSameMessage + 1 >= getConfig().getInt("checks.spam.amount"))) {
 			data.amountSameMessage++;
-			boolean mayCancel = Negativity.alertMod(ReportType.WARNING, p, this,
+			boolean mayCancel = SourceAnticheatVolt.alertMod(ReportType.WARNING, p, this,
 					UniversalUtils.parseInPorcent(90 + data.amountSameMessage), "spam",
 					"Spam " + lastChat.getMessage() + " " + data.amountSameMessage + " times",
 					hoverMsg("spam", "%msg%", lastChat.getMessage(), "%nb%", data.amountSameMessage));
@@ -115,7 +115,7 @@ public class Chat extends Cheat implements Listeners {
 				foundInsults.add(s);
 		}
 		if (foundInsults.length() > 0) {
-			boolean mayCancel = Negativity.alertMod(ReportType.WARNING, p, this,
+			boolean mayCancel = SourceAnticheatVolt.alertMod(ReportType.WARNING, p, this,
 					UniversalUtils.parseInPorcent(90 + (foundInsults.length() - 1) * 5), "insult",
 					"Insults: " + foundInsults, hoverMsg("main", "%msg%", foundInsults.toString()));
 			if (mayCancel && isSetBack())
@@ -133,7 +133,7 @@ public class Chat extends Cheat implements Listeners {
 		double percent = upperCase / msg.length() * 100.0D;
 		Adapter.getAdapter().debug(Debug.CHECK, "Message: " + msg + ", upper: " + upperCase + ", percent: " + percent);
 		if(percent >= getConfig().getDouble("checks.caps.percent", 70)) {
-			if(Negativity.alertMod(ReportType.WARNING, p, this, (int) percent, "caps", "Message: " + msg + ", percent: " + percent, new CheatHover.Literal("Caps message: " + msg + " (" + String.format("%.2f", percent) + "% caps)"), (long) (upperCase - 5)) && isSetBack()) {
+			if(SourceAnticheatVolt.alertMod(ReportType.WARNING, p, this, (int) percent, "caps", "Message: " + msg + ", percent: " + percent, new CheatHover.Literal("Caps message: " + msg + " (" + String.format("%.2f", percent) + "% caps)"), (long) (upperCase - 5)) && isSetBack()) {
 				e.setCancelled(true);
 			}
 		}

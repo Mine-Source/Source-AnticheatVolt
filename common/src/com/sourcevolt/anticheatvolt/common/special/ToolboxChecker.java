@@ -11,7 +11,7 @@ import com.sourcevolt.anticheatvolt.api.item.Materials;
 import com.sourcevolt.anticheatvolt.api.packets.BedrockClientData;
 import com.sourcevolt.anticheatvolt.universal.Adapter;
 import com.sourcevolt.anticheatvolt.universal.Messages;
-import com.sourcevolt.anticheatvolt.universal.account.NegativityAccount;
+import com.sourcevolt.anticheatvolt.universal.account.VoltAccount;
 import com.sourcevolt.anticheatvolt.universal.bedrock.BedrockPlayerManager;
 import com.sourcevolt.anticheatvolt.universal.detections.Special;
 import com.sourcevolt.anticheatvolt.universal.detections.keys.SpecialKeys;
@@ -44,7 +44,7 @@ public class ToolboxChecker extends Special implements Listeners {
 		modelName = modelName.substring(matcher.start(), matcher.end());
 		if (modelName.toLowerCase().equals(modelName) || isForbiddenName(modelName)) {
 			if(getConfig().getBoolean("kick", false)) {
-				p.kick(Messages.getMessage(NegativityAccount.get(p.getUniqueId()), "kick.kicked", "%name%", "Negativity", "%reason%", getName()));
+				p.kick(Messages.getMessage(VoltAccount.get(p.getUniqueId()), "kick.kicked", "%name%", "SourceAnticheatVolt", "%reason%", getName()));
 			} else
 				Adapter.getAdapter().getLogger().info("Player " + p.getName() + " just joined with toolbox.");
 		} else

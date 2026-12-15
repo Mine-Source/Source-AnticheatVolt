@@ -2,9 +2,9 @@ package com.sourcevolt.anticheatvolt.api.item;
 
 import java.util.Locale;
 
-import com.sourcevolt.anticheatvolt.api.NegativityObject;
+import com.sourcevolt.anticheatvolt.api.VoltObject;
 
-public abstract class Material implements NegativityObject {
+public abstract class Material implements VoltObject {
 
 	/**
 	 * Check if the material can be solid

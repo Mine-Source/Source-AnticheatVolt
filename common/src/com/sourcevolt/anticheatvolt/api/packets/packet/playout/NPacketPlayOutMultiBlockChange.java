@@ -17,6 +17,8 @@ public class NPacketPlayOutMultiBlockChange implements NPacketPlayOut {
 	 */
 	public boolean suppressLightUpdate;
 	public HashMap<BlockPosition, Material> blockStates = new HashMap<>();
+	/** Exact global protocol state IDs for modern per-viewer replication. */
+	public HashMap<BlockPosition, Integer> blockStateIds = new HashMap<>();
 
 	public NPacketPlayOutMultiBlockChange() {
 
@@ -33,21 +35,35 @@ public class NPacketPlayOutMultiBlockChange implements NPacketPlayOut {
 				this.suppressLightUpdate = serializer.readBoolean();
 			int amount = serializer.readVarInt();
 			for (int i = 0; i < amount; i++) {
-				long val = serializer.readVarLong();
+				long val = version.isNewerOrEquals(Version.V1_21_11)
+						? Integer.toUnsignedLong(serializer.readVarInt()) : serializer.readVarLong();
 				long blockStateId = val >> 12;
 				int x = (int) ((chunkX << 4) + (val >>> 8 & 0xF));
 				int y = (int) ((chunkY << 4) + (val >>> 0 & 0xF));
 				int z = (int) ((chunkZ << 4) + (val >>> 4 & 0xF));
-				blockStates.put(new BlockPosition(x, y, z), version.getNamedVersion().getMaterial((int) blockStateId));
+				BlockPosition blockPosition = new BlockPosition(x, y, z);
+				blockStateIds.put(blockPosition, (int) blockStateId);
+				blockStates.put(blockPosition, resolveMaterial(version, (int) blockStateId));
 			}
 		} else {
 			this.chunkX = serializer.readInt();
 			this.chunkZ = serializer.readInt();
 			int amount = serializer.readVarInt();
 			for (int i = 0; i < amount; i++) {
-				blockStates.put(serializer.readBlockPositionShort(), version.getNamedVersion().getMaterial(serializer.readVarInt()));
+				BlockPosition blockPosition = serializer.readBlockPositionShort();
+				int stateId = serializer.readVarInt();
+				blockStateIds.put(blockPosition, stateId);
+				blockStates.put(blockPosition, resolveMaterial(version, stateId));
 			}
 		}
+	}
+
+	private static Material resolveMaterial(Version version, int stateId) {
+		com.sourcevolt.anticheatvolt.api.packets.nms.NamedVersion registry = version.getNamedVersion();
+		if (version.isNewerOrEquals(Version.V1_13) && !registry.hasMaterialStateId(stateId)) {
+			return null;
+		}
+		return registry.getMaterial(stateId);
 	}
 
 	@Override

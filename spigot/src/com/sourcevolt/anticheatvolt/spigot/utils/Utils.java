@@ -13,7 +13,7 @@ import org.checkerframework.checker.nullness.qual.Nullable;
 
 import com.sourcevolt.anticheatvolt.api.item.ItemRegistrar;
 import com.sourcevolt.anticheatvolt.api.item.Materials;
-import com.sourcevolt.anticheatvolt.spigot.SpigotNegativity;
+import com.sourcevolt.anticheatvolt.spigot.SpigotVolt;
 import com.sourcevolt.anticheatvolt.spigot.impl.item.SpigotMaterial;
 import com.sourcevolt.anticheatvolt.spigot.nms.SpigotVersionAdapter;
 import com.sourcevolt.anticheatvolt.universal.Version;
@@ -64,7 +64,7 @@ public class Utils {
 			}
 			
 			if(temp == null) {
-				SpigotNegativity.getInstance().getLogger().warning("Error while creating item. Cannot find item for " + s + ".");
+				SpigotVolt.getInstance().getLogger().warning("Error while creating item. Cannot find item for " + s + ".");
 				return null;
 			}
 			return b != -1 ? new ItemStack(temp, 1, b) : new ItemStack(temp);

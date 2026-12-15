@@ -1,6 +1,6 @@
 package com.sourcevolt.anticheatvolt.common;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.entity.Player;
 import com.sourcevolt.anticheatvolt.api.events.EventListener;
 import com.sourcevolt.anticheatvolt.api.events.Listeners;
@@ -20,15 +20,15 @@ public class FightListeners implements Listeners {
 	@EventListener
 	public void onEntityDamageByEntity(PlayerDamagedByEntityEvent e) {
 		if(e.getDamager() instanceof Player)
-			NegativityPlayer.getNegativityPlayer((Player) e.getDamager()).fight();
-		NegativityPlayer.getNegativityPlayer(e.getPlayer()).fight();
+			VoltPlayer.getVoltPlayer((Player) e.getDamager()).fight();
+		VoltPlayer.getVoltPlayer(e.getPlayer()).fight();
 	}
 	
 	@EventListener
 	public void onEntityDamageByEntity(PlayerDamageEntityEvent e) {
 		if(e.getDamaged() instanceof Player)
-			NegativityPlayer.getNegativityPlayer((Player) e.getDamaged()).fight();
-		NegativityPlayer.getNegativityPlayer(e.getPlayer()).fight();
+			VoltPlayer.getVoltPlayer((Player) e.getDamaged()).fight();
+		VoltPlayer.getVoltPlayer(e.getPlayer()).fight();
 	}
 
 	@EventListener
@@ -53,7 +53,7 @@ public class FightListeners implements Listeners {
 	
 	@EventListener
 	public void onDeath(PlayerDeathEvent e) {
-		NegativityPlayer.getNegativityPlayer(e.getPlayer()).unfight();
+		VoltPlayer.getVoltPlayer(e.getPlayer()).unfight();
 	}
 	
 	/*@EventListener
@@ -61,15 +61,15 @@ public class FightListeners implements Listeners {
 		if(!e.getEntityType().equals(EntityType.PRIMED_TNT))
 			return;
 		Location loc = e.getLocation();
-		Utils.getOnlinePlayers().stream().filter((p) -> loc.getWorld().equals(p.getWorld()) && loc.distance(p.getLocation()) < 5).forEach((p) -> NegativityPlayer.getCached(p.getUniqueId()).fight());
+		Utils.getOnlinePlayers().stream().filter((p) -> loc.getWorld().equals(p.getWorld()) && loc.distance(p.getLocation()) < 5).forEach((p) -> VoltPlayer.getCached(p.getUniqueId()).fight());
 	}*/
 	
 	private void manageFightBetweenTwoPlayers(Player p, int maxDistance) {
-		NegativityPlayer np = NegativityPlayer.getNegativityPlayer(p);
+		VoltPlayer np = VoltPlayer.getVoltPlayer(p);
 		for(Player pl : Adapter.getAdapter().getOnlinePlayers()) {
 			if(pl == p)
 				continue;
-			NegativityPlayer npOther = NegativityPlayer.getNegativityPlayer(pl);
+			VoltPlayer npOther = VoltPlayer.getVoltPlayer(pl);
 			if(npOther.isInFight && np.isInFight)
 				continue;
 			if(pl.getWorld().equals(p.getWorld())) {

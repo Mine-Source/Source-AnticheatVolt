@@ -14,6 +14,8 @@ public class NPacketPlayOutEntityTeleport implements NPacketPlayOut, LocatedPack
 	public double x, y, z;
 	public float yaw;
 	public float pitch;
+	public double deltaX, deltaY, deltaZ;
+	public int relativeFlags;
 	public boolean onGround;
 	
 	public NPacketPlayOutEntityTeleport() {
@@ -23,18 +25,31 @@ public class NPacketPlayOutEntityTeleport implements NPacketPlayOut, LocatedPack
 	@Override
 	public void read(PacketSerializer serializer, Version version) {
 	    this.entityId = serializer.readVarInt();
-	    if(version.isNewerOrEquals(Version.V1_9)) {
+	    if (version.isNewerOrEquals(Version.V1_21_11)) {
 		    this.x = serializer.readDouble();
 		    this.y = serializer.readDouble();
 		    this.z = serializer.readDouble();
+		    this.deltaX = serializer.readDouble();
+		    this.deltaY = serializer.readDouble();
+		    this.deltaZ = serializer.readDouble();
+		    this.yaw = serializer.readFloat();
+		    this.pitch = serializer.readFloat();
+		    this.relativeFlags = serializer.readInt();
+		    this.onGround = serializer.readBoolean();
 	    } else {
-		    this.x = serializer.readInt() / 32;
-		    this.y = serializer.readInt() / 32;
-		    this.z = serializer.readInt() / 32;
+		    if(version.isNewerOrEquals(Version.V1_9)) {
+			    this.x = serializer.readDouble();
+			    this.y = serializer.readDouble();
+			    this.z = serializer.readDouble();
+		    } else {
+			    this.x = serializer.readInt() / 32;
+			    this.y = serializer.readInt() / 32;
+			    this.z = serializer.readInt() / 32;
+		    }
+		    this.yaw = serializer.readByte();
+		    this.pitch = serializer.readByte();
+		    this.onGround = serializer.readBoolean();
 	    }
-	    this.yaw = serializer.readByte();
-	    this.pitch = serializer.readByte();
-	    this.onGround = serializer.readBoolean();
 	}
 	
 	@Override

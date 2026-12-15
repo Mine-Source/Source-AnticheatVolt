@@ -4,7 +4,7 @@ import java.util.List;
 
 import org.checkerframework.checker.nullness.qual.Nullable;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.colors.ChatColor;
 import com.sourcevolt.anticheatvolt.api.colors.DyeColor;
 import com.sourcevolt.anticheatvolt.api.entity.OfflinePlayer;
@@ -187,7 +187,7 @@ public abstract class ItemBuilder {
 	}
 
 	/**
-	 * Get the skull item showed in negativity's inventory Display name and lore are
+	 * Get the skull item showed in sourceanticheatvolt's inventory Display name and lore are
 	 * already set, and are according to the given player cible
 	 * 
 	 * @param cible the owner of the skull item
@@ -195,7 +195,7 @@ public abstract class ItemBuilder {
 	 */
 	@Deprecated
 	public static ItemStack getSkullItem(Player cible) {
-		NegativityPlayer np = NegativityPlayer.getNegativityPlayer(cible);
+		VoltPlayer np = VoltPlayer.getVoltPlayer(cible);
 		return ItemBuilder.Builder(cible).displayName(cible.getName())
 				.lore(ChatColor.GOLD + "UUID: " + cible.getUniqueId(),
 						ChatColor.GREEN + "Version: " + cible.getPlayerVersion().getName(),
@@ -204,7 +204,7 @@ public abstract class ItemBuilder {
 	}
 
 	/**
-	 * Get the skull item showed in negativity's inventory Display name and lore are
+	 * Get the skull item showed in sourceanticheatvolt's inventory Display name and lore are
 	 * already set, and are according to the given player cible
 	 * 
 	 * @param cible the owner of the skull item
@@ -212,7 +212,7 @@ public abstract class ItemBuilder {
 	 * @return the skull item which will be set in inventory
 	 */
 	public static ItemStack getSkullItem(Player cible, Player who) {
-		NegativityPlayer np = NegativityPlayer.getNegativityPlayer(cible);
+		VoltPlayer np = VoltPlayer.getVoltPlayer(cible);
 		return ItemBuilder.Builder(cible)
 				.displayName(Messages.getMessage(who, "inventory.skull.name", "%name%", cible.getName()))
 				.lore(Messages.getMessage(who, "inventory.skull.lore", "%name%", cible.getName(), "%uuid%",

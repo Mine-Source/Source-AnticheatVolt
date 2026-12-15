@@ -18,7 +18,7 @@ import com.sourcevolt.anticheatvolt.universal.utils.UniversalUtils;
 public class LangInventory extends AbstractInventory<LangHolder> {
 
 	public LangInventory() {
-		super(NegativityInventory.ADMIN_LANG, LangHolder.class);
+		super(SourceAnticheatVoltInventory.ADMIN_LANG, LangHolder.class);
 	}
 	
 	@Override
@@ -63,7 +63,7 @@ public class LangInventory extends AbstractInventory<LangHolder> {
 	@Override
 	public void manageInventory(InventoryClickEvent e, Material m, Player p, LangHolder nh) {
 		if(m.equals(Materials.ARROW)) {
-			InventoryManager.open(NegativityInventory.ADMIN, p);
+			InventoryManager.open(SourceAnticheatVoltInventory.ADMIN, p);
 		} else if(m.getId().contains("PAPER")) {
 			String lang = nh.getLangBySlot().get(e.getSlot());
 			if(lang != null) {

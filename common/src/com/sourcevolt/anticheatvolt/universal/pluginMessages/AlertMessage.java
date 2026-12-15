@@ -11,7 +11,7 @@ import org.checkerframework.checker.nullness.qual.Nullable;
 
 import com.sourcevolt.anticheatvolt.universal.detections.Cheat;
 
-public class AlertMessage implements NegativityMessage, NegativityMessageMultiProxy {
+public class AlertMessage implements VoltMessage, VoltMessageMultiProxy {
 
 	public static final byte MESSAGE_ID = 0;
 
@@ -60,18 +60,19 @@ public class AlertMessage implements NegativityMessage, NegativityMessageMultiPr
 	}
 
 	private Cheat.@Nullable CheatHover readCheatHover(DataInputStream input) throws IOException {
-		String key;
-		try {
-			key = input.readUTF();
-			if (key.isEmpty()) {
-				return null;
-			}
-		} catch (IOException e) { // no cheathover sent
+		// An absent hover is encoded explicitly as an empty UTF string.
+		// Do not treat truncated or malformed input as an absent optional field:
+		// the outer message decoder must reject incomplete frames.
+		String key = input.readUTF();
+		if (key.isEmpty()) {
 			return null;
 		}
 
 		List<String> args = new ArrayList<>();
 		int argsCount = input.readInt();
+		if (argsCount < 0 || argsCount > 128) {
+			throw new IOException("Invalid cheat hover argument count: " + argsCount);
+		}
 		for (int i = 0; i < argsCount; i++) {
 			args.add(input.readUTF());
 		}

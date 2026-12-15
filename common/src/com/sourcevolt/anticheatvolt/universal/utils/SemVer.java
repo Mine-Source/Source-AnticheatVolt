@@ -7,7 +7,7 @@ import org.checkerframework.checker.nullness.qual.NonNull;
 import org.checkerframework.checker.nullness.qual.Nullable;
 
 /**
- * Represents the simplified SemVer schema Negativity uses for its plugin versions.
+ * Represents the simplified SemVer schema SourceAnticheatVolt uses for its plugin versions.
  */
 public final class SemVer implements Comparable<SemVer> {
 	

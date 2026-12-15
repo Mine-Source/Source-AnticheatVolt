@@ -1,8 +1,8 @@
 package com.sourcevolt.anticheatvolt.universal.webhooks;
 
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 import com.sourcevolt.anticheatvolt.api.yaml.Configuration;
 import com.sourcevolt.anticheatvolt.universal.Adapter;
@@ -12,8 +12,8 @@ import com.sourcevolt.anticheatvolt.universal.webhooks.messages.WebhookMessage;
 
 public class WebhookManager {
 	
-	private static final List<Webhook> WEBHOOKS = new ArrayList<>();
-	private static boolean enabled = false;
+	private static final List<Webhook> WEBHOOKS = new CopyOnWriteArrayList<>();
+	private static volatile boolean enabled = false;
 	
 	public static void init() {
 		WEBHOOKS.forEach(Webhook::runQueue); // clean queue

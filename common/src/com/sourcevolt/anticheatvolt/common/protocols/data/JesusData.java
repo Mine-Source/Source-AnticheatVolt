@@ -1,6 +1,6 @@
 package com.sourcevolt.anticheatvolt.common.protocols.data;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.protocols.CheckData;
 
 public class JesusData extends CheckData {
@@ -9,7 +9,7 @@ public class JesusData extends CheckData {
 	private double yDifValueTrue = 0, yDifValueFalse = 0;
 	public double bufferDistanceIn = 0;
 	
-	public JesusData(NegativityPlayer np) {
+	public JesusData(VoltPlayer np) {
 		super(np);
 	}
 	

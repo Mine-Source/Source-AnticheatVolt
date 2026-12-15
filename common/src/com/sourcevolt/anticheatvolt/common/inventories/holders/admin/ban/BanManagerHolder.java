@@ -1,11 +1,11 @@
 package com.sourcevolt.anticheatvolt.common.inventories.holders.admin.ban;
 
-import com.sourcevolt.anticheatvolt.api.inventory.NegativityHolder;
+import com.sourcevolt.anticheatvolt.api.inventory.VoltHolder;
 
-public class BanManagerHolder extends NegativityHolder {
+public class BanManagerHolder extends VoltHolder {
 
 	@Override
-	public NegativityHolder getBasicHolder() {
+	public VoltHolder getBasicHolder() {
 		return this;
 	}
 }

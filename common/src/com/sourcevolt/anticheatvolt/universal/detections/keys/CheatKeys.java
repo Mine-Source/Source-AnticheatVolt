@@ -51,7 +51,22 @@ public enum CheatKeys implements IDetectionKey<CheatKeys> {
 	XRAY("XRAY");
 
 	public static final String BUNDLED_MODULES_BASE = "/modules/";
-	public static final Path MODULE_FOLDER = Adapter.getAdapter().getDataFolder().toPath().resolve("modules");
+	/**
+	 * Legacy path constant. Runtime code should use {@link #getModuleFolder()} so
+	 * enum initialization remains safe before the platform adapter is installed.
+	 */
+	@Deprecated
+	public static final Path MODULE_FOLDER = resolveModuleFolder();
+
+	public static Path getModuleFolder() {
+		return resolveModuleFolder();
+	}
+
+	private static Path resolveModuleFolder() {
+		Adapter adapter = Adapter.getAdapter();
+		return adapter == null ? Path.of("modules")
+				: adapter.getDataFolder().toPath().resolve("modules");
+	}
 	
 	public static CheatKeys fromLowerKey(String name) {
 		if(name == null)
@@ -92,7 +107,7 @@ public enum CheatKeys implements IDetectionKey<CheatKeys> {
 	
 	@Override
 	public Path getFolder() {
-		return MODULE_FOLDER;
+		return getModuleFolder();
 	}
 
 	@Override

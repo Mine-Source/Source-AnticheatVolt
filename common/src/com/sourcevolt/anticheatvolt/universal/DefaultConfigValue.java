@@ -80,26 +80,26 @@ public class DefaultConfigValue {
 
 		STRINGS.put("Permissions.checker", Perm.PLATFORM_CHECKER);
 
-		STRINGS.put("Permissions.admin.default", "negativity.admin");
-		STRINGS.put("Permissions.showAlert.default", "negativity.alert");
-		STRINGS.put("Permissions.showReport.default", "negativity.seereport");
-		STRINGS.put("Permissions.verif.default", "negativity.verif");
-		STRINGS.put("Permissions.manageCheat.default", "negativity.managecheat");
-		STRINGS.put("Permissions.report_wait.default", "negativity.reportwait");
-		STRINGS.put("Permissions.report.default", "negativity.report");
-		STRINGS.put("Permissions.ban.default", "negativity.ban");
-		STRINGS.put("Permissions.unban.default", "negativity.unban");
-		STRINGS.put("Permissions.notBanned.default", "negativity.notbanned");
-		STRINGS.put("Permissions.mod.default", "negativity.mod");
-		STRINGS.put("Permissions.lang.default", "negativity.lang");
+		STRINGS.put("Permissions.admin.default", "sourceanticheatvolt.admin");
+		STRINGS.put("Permissions.showAlert.default", "sourceanticheatvolt.alert");
+		STRINGS.put("Permissions.showReport.default", "sourceanticheatvolt.seereport");
+		STRINGS.put("Permissions.verif.default", "sourceanticheatvolt.verif");
+		STRINGS.put("Permissions.manageCheat.default", "sourceanticheatvolt.managecheat");
+		STRINGS.put("Permissions.report_wait.default", "sourceanticheatvolt.reportwait");
+		STRINGS.put("Permissions.report.default", "sourceanticheatvolt.report");
+		STRINGS.put("Permissions.ban.default", "sourceanticheatvolt.ban");
+		STRINGS.put("Permissions.unban.default", "sourceanticheatvolt.unban");
+		STRINGS.put("Permissions.notBanned.default", "sourceanticheatvolt.notbanned");
+		STRINGS.put("Permissions.mod.default", "sourceanticheatvolt.mod");
+		STRINGS.put("Permissions.lang.default", "sourceanticheatvolt.lang");
 		BOOLEANS.put("Permissions.bypass.active", false);
 
 		String[] cheats = new String[]{"airjump", "antipotion", "fasteat", "regen", "antiknockback", "autoclick", "autosteal",
 				"blink", "chat", "critical", "forcefield", "fastplace", "fastladder", "fastbow", "faststairs", "groundspoof", "inventorymove", "jesus", "fly",
 				"nofall", "nopitchlimit", "noslowdown", "noweb", "nuker", "phase", "scaffold", "sneak", "speed", "spider", "step", "timer", "xray"};
 		for (String localCheat : cheats) {
-			//STRINGS.put("Permissions.bypass." + localCheat, "negativity.bypass." + localCheat);
-			STRINGS.put("Permissions.bypass." + localCheat + ".default", "negativity.bypass." + localCheat);
+			//STRINGS.put("Permissions.bypass." + localCheat, "sourceanticheatvolt.bypass." + localCheat);
+			STRINGS.put("Permissions.bypass." + localCheat + ".default", "sourceanticheatvolt.bypass." + localCheat);
 		}
 
 		BOOLEANS.put("Translation.active", false);

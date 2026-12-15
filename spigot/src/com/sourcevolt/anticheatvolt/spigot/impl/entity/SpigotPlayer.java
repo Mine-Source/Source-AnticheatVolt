@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Collectors;
 
 import org.bukkit.Bukkit;
@@ -24,8 +25,7 @@ import com.sourcevolt.anticheatvolt.api.location.Location;
 import com.sourcevolt.anticheatvolt.api.location.Vector;
 import com.sourcevolt.anticheatvolt.api.potion.PotionEffect;
 import com.sourcevolt.anticheatvolt.api.potion.PotionEffectType;
-import com.sourcevolt.anticheatvolt.spigot.SpigotNegativity;
-import com.sourcevolt.anticheatvolt.spigot.SubPlatform;
+import com.sourcevolt.anticheatvolt.spigot.SpigotVolt;
 import com.sourcevolt.anticheatvolt.spigot.impl.SpigotPotionEffectType;
 import com.sourcevolt.anticheatvolt.spigot.impl.inventory.SpigotInventory;
 import com.sourcevolt.anticheatvolt.spigot.impl.inventory.SpigotPlayerInventory;
@@ -35,12 +35,15 @@ import com.sourcevolt.anticheatvolt.spigot.nms.SpigotVersionAdapter;
 import com.sourcevolt.anticheatvolt.spigot.utils.Utils;
 import com.sourcevolt.anticheatvolt.universal.Adapter;
 import com.sourcevolt.anticheatvolt.universal.Version;
+import com.sourcevolt.anticheatvolt.universal.pluginMessages.VoltMessagesManager;
+import com.sourcevolt.anticheatvolt.universal.pluginMessages.PluginMessageSecurity;
+import com.sourcevolt.anticheatvolt.universal.pluginMessages.ProxyConnectMessage;
 import com.sourcevolt.anticheatvolt.universal.permissions.Perm;
-import com.google.common.io.ByteArrayDataOutput;
-import com.google.common.io.ByteStreams;
 
 @SuppressWarnings("deprecation")
 public class SpigotPlayer extends AbstractPlayer implements Player {
+
+	private static final AtomicBoolean WARNED_MISSING_PLUGIN_MESSAGE_SECRET = new AtomicBoolean();
 
 	private org.bukkit.entity.Player entity;
 
@@ -72,7 +75,7 @@ public class SpigotPlayer extends AbstractPlayer implements Player {
 
 	@Override
 	public boolean hasLineOfSight(Entity entity) {
-		return SpigotNegativity.getSubPlatform().equals(SubPlatform.CRAFTBUKKIT) || ((org.bukkit.entity.Entity) entity.getDefault()).hasMetadata("NPC")
+		return ((org.bukkit.entity.Entity) entity.getDefault()).hasMetadata("NPC")
 				|| this.entity.hasLineOfSight((org.bukkit.entity.Entity) entity.getDefault());
 	}
 
@@ -173,7 +176,18 @@ public class SpigotPlayer extends AbstractPlayer implements Player {
 
 	@Override
 	public void sendPluginMessage(String channelId, byte[] writeMessage) {
-		SpigotNegativity pl = SpigotNegativity.getInstance();
+		SpigotVolt pl = SpigotVolt.getInstance();
+		if (VoltMessagesManager.CHANNEL_ID.equals(channelId)) {
+			String secret = Adapter.getAdapter().getConfig().getString("plugin-messaging.secret", "");
+			try {
+				writeMessage = PluginMessageSecurity.sign(writeMessage, secret);
+			} catch (IllegalArgumentException missingSecret) {
+				if (WARNED_MISSING_PLUGIN_MESSAGE_SECRET.compareAndSet(false, true)) {
+					pl.getLogger().severe("Internal proxy messaging is disabled: configure the same plugin-messaging.secret (at least 32 UTF-8 bytes) on Paper and Velocity.");
+				}
+				return;
+			}
+		}
 		try {
 			entity.sendPluginMessage(pl, channelId, writeMessage);
 		} catch (ChannelNotRegisteredException e) {
@@ -232,11 +246,12 @@ public class SpigotPlayer extends AbstractPlayer implements Player {
 
 	@Override
 	public String getIP() {
-		try {
-			return entity.getAddress().getAddress().getHostAddress();
-		} catch (NullPointerException e) {
-			return "127.0.0.1";
-		}
+		// Proxied / not-yet-addressed connections may not expose a socket
+		// address. Never substitute loopback: doing so makes unrelated players
+		// appear to share 127.0.0.1 and can corrupt IP-based security decisions.
+		InetSocketAddress address = entity.getAddress();
+		return address == null || address.getAddress() == null
+				? null : address.getAddress().getHostAddress();
 	}
 
 	@Override
@@ -364,14 +379,14 @@ public class SpigotPlayer extends AbstractPlayer implements Player {
 				if (Perm.hasPerm(other, Perm.ADMIN))
 					continue;
 				if (Version.getVersion().isNewerOrEquals(Version.V1_13))
-					((org.bukkit.entity.Player) other.getDefault()).hidePlayer(SpigotNegativity.getInstance(), entity);
+					((org.bukkit.entity.Player) other.getDefault()).hidePlayer(SpigotVolt.getInstance(), entity);
 				else
 					((org.bukkit.entity.Player) other.getDefault()).hidePlayer(entity);
 			}
 		} else {
 			for (Player other : Adapter.getAdapter().getOnlinePlayers()) {
 				if (Version.getVersion().isNewerOrEquals(Version.V1_13))
-					((org.bukkit.entity.Player) other.getDefault()).showPlayer(SpigotNegativity.getInstance(), entity);
+					((org.bukkit.entity.Player) other.getDefault()).showPlayer(SpigotVolt.getInstance(), entity);
 				else
 					((org.bukkit.entity.Player) other.getDefault()).showPlayer(entity);
 			}
@@ -390,10 +405,9 @@ public class SpigotPlayer extends AbstractPlayer implements Player {
 
 	@Override
 	public void sendToServer(String serverName) {
-		ByteArrayDataOutput out = ByteStreams.newDataOutput();
-		out.writeUTF("Connect");
-		out.writeUTF(serverName);
-		entity.sendPluginMessage(SpigotNegativity.getInstance(), "BungeeCord", out.toByteArray());
+		if (serverName == null || serverName.isBlank())
+			return;
+		sendPluginMessage(VoltMessagesManager.CHANNEL_ID, new ProxyConnectMessage(serverName));
 	}
 
 	@Override

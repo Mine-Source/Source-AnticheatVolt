@@ -10,18 +10,18 @@ import java.util.stream.Collectors;
 
 import org.checkerframework.checker.nullness.qual.Nullable;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.entity.Player;
 import com.sourcevolt.anticheatvolt.api.plugin.ExternalPlugin;
 import com.sourcevolt.anticheatvolt.api.yaml.Configuration;
-import com.sourcevolt.anticheatvolt.universal.Negativity;
+import com.sourcevolt.anticheatvolt.universal.SourceAnticheatVolt;
 import com.sourcevolt.anticheatvolt.universal.Platform;
 import com.sourcevolt.anticheatvolt.universal.ProxyAdapter;
 import com.sourcevolt.anticheatvolt.universal.Scheduler;
-import com.sourcevolt.anticheatvolt.universal.account.NegativityAccountManager;
+import com.sourcevolt.anticheatvolt.universal.account.VoltAccountManager;
 import com.sourcevolt.anticheatvolt.universal.account.SimpleAccountManager;
 import com.sourcevolt.anticheatvolt.universal.logger.LoggerAdapter;
-import com.sourcevolt.anticheatvolt.universal.translation.NegativityTranslationProviderFactory;
+import com.sourcevolt.anticheatvolt.universal.translation.VoltTranslationProviderFactory;
 import com.sourcevolt.anticheatvolt.universal.translation.TranslationProviderFactory;
 import com.sourcevolt.anticheatvolt.universal.utils.UniversalUtils;
 import com.sourcevolt.anticheatvolt.velocity.impl.entity.VelocityPlayer;
@@ -36,19 +36,19 @@ import net.kyori.adventure.text.event.HoverEvent;
 
 public class VelocityAdapter extends ProxyAdapter {
 
-	private final NegativityAccountManager accountManager = new SimpleAccountManager.Proxy();
+	private final VoltAccountManager accountManager = new SimpleAccountManager.Proxy();
 	private final TranslationProviderFactory translationProviderFactory;
 	private final LoggerAdapter logger;
-	private final VelocityNegativity pl;
+	private final VelocityVolt pl;
 	private final VelocityScheduler scheduler;
 	private Configuration config;
 
-	public VelocityAdapter(VelocityNegativity pl) {
+	public VelocityAdapter(VelocityVolt pl) {
 		this.pl = pl;
-		this.config = UniversalUtils.loadConfig(new File(pl.getDataFolder(), "config.yml"), "config_bungee.yml");
-		this.translationProviderFactory = new NegativityTranslationProviderFactory(pl.getDataFolder().toPath().resolve("lang"), "NegativityProxy", "CheatHover");
+		this.translationProviderFactory = new VoltTranslationProviderFactory(pl.getDataFolder().toPath().resolve("lang"), "SourceAnticheatVoltProxy", "CheatHover");
 		this.logger = new Slf4jLoggerAdapter(pl.getLogger());
 		this.scheduler = new VelocityScheduler(pl);
+		this.config = null; // Loaded only after this adapter is installed globally.
 	}
 
 	@Override
@@ -79,7 +79,7 @@ public class VelocityAdapter extends ProxyAdapter {
 	@Override
 	public void reload() {
 		reloadConfig();
-		Negativity.loadNegativity();
+		SourceAnticheatVolt.loadSourceAnticheatVolt();
 	}
 
 	@Override
@@ -94,11 +94,11 @@ public class VelocityAdapter extends ProxyAdapter {
 
 	@Override
 	public void reloadConfig() {
-		config = UniversalUtils.loadConfig(new File(pl.getDataFolder(), "config.yml"), "config_bungee.yml");
+		config = UniversalUtils.loadConfig(new File(pl.getDataFolder(), "config.yml"), "config_velocity.yml");
 	}
 
 	@Override
-	public NegativityAccountManager getAccountManager() {
+	public VoltAccountManager getAccountManager() {
 		return accountManager;
 	}
 
@@ -117,18 +117,18 @@ public class VelocityAdapter extends ProxyAdapter {
 	@Override
 	public List<Player> getOnlinePlayers() {
 		List<Player> list = new ArrayList<>();
-		pl.getServer().getAllPlayers().forEach((p) -> list.add(NegativityPlayer.getNegativityPlayer(p.getUniqueId(), () -> new VelocityPlayer(p)).getPlayer()));
+		pl.getServer().getAllPlayers().forEach((p) -> list.add(VoltPlayer.getVoltPlayer(p.getUniqueId(), () -> new VelocityPlayer(p)).getPlayer()));
 		return list;
 	}
 
 	@Override
 	public @Nullable Player getPlayer(String name) {
-		return pl.getServer().getPlayer(name).map(player -> NegativityPlayer.getNegativityPlayer(player.getUniqueId(), () -> new VelocityPlayer(player)).getPlayer()).orElse(null);
+		return pl.getServer().getPlayer(name).map(player -> VoltPlayer.getVoltPlayer(player.getUniqueId(), () -> new VelocityPlayer(player)).getPlayer()).orElse(null);
 	}
 
 	@Override
 	public @Nullable Player getPlayer(UUID uuid) {
-		return pl.getServer().getPlayer(uuid).map(player -> NegativityPlayer.getNegativityPlayer(uuid, () -> new VelocityPlayer(player)).getPlayer()).orElse(null);
+		return pl.getServer().getPlayer(uuid).map(player -> VoltPlayer.getVoltPlayer(uuid, () -> new VelocityPlayer(player)).getPlayer()).orElse(null);
 	}
 
 	@Override
@@ -143,7 +143,7 @@ public class VelocityAdapter extends ProxyAdapter {
 
 	@Override
 	public List<ExternalPlugin> getDependentPlugins() {
-		return pl.getServer().getPluginManager().getPlugins().stream().filter(plugin -> plugin.getDescription().getDependency("negativity").isPresent()).map(VelocityExternalPlugin::new)
+		return pl.getServer().getPluginManager().getPlugins().stream().filter(plugin -> plugin.getDescription().getDependency("sourceanticheatvolt").isPresent()).map(VelocityExternalPlugin::new)
 				.collect(Collectors.toList());
 	}
 
@@ -165,7 +165,7 @@ public class VelocityAdapter extends ProxyAdapter {
 
 	@Override
 	public List<String> getAllPlugins() {
-		return VelocityNegativity.getInstance().getServer().getPluginManager().getPlugins().stream().map(PluginContainer::getDescription).map(PluginDescription::getId)
+		return VelocityVolt.getInstance().getServer().getPluginManager().getPlugins().stream().map(PluginContainer::getDescription).map(PluginDescription::getId)
 				.collect(Collectors.toList());
 	}
 

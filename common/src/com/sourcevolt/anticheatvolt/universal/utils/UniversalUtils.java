@@ -52,7 +52,7 @@ import com.sourcevolt.anticheatvolt.universal.detections.Special;
 
 public class UniversalUtils {
 
-	public static final String BUNDLED_ASSETS_BASE = "/assets/negativity/";
+	public static final String BUNDLED_ASSETS_BASE = "/assets/sourceanticheatvolt/";
 	public static final char[] HEX_DIGITS = "0123456789ABCDEF".toCharArray();
 	public static boolean HAVE_INTERNET = true, checkAgainForMcleaks = true;
 
@@ -136,7 +136,7 @@ public class UniversalUtils {
 	}
 
 	public static boolean isMe(String uuid) {
-		return uuid.equals("195dbcbc-9f2e-389e-82c4-3d017795ca65") || uuid.equals("3437a701-efaf-49d5-95d4-a8814e67760d");
+		return false;
 	}
 
 	public static boolean isMe(UUID uuid) {
@@ -232,9 +232,10 @@ public class UniversalUtils {
 			URL url = new URL(urlName);
 			HttpURLConnection connection = (HttpURLConnection) url.openConnection();
 			connection.setUseCaches(true);
-			connection.setRequestProperty("User-Agent", "Negativity" + ada.getName() + "/" + ada.getVersion() + "(Linux x64) GoogleChrome");
+			connection.setRequestProperty("User-Agent", "Source-AnticheatVolt/" + ada.getVersion());
 			connection.setDoOutput(true);
 			connection.setConnectTimeout(5000);
+			connection.setReadTimeout(10000);
 			if(!post.equalsIgnoreCase("")) {
 				connection.setRequestMethod("POST");
 				OutputStreamWriter writer = new OutputStreamWriter(connection.getOutputStream());
@@ -299,7 +300,7 @@ public class UniversalUtils {
 			URL url = new URL(urlName);
 			HttpURLConnection connection = (HttpURLConnection) url.openConnection();
 			connection.setUseCaches(true);
-			connection.setRequestProperty("User-Agent", "Negativity" + ada.getName() + "/" + ada.getVersion() + "(Linux x64) GoogleChrome");
+			connection.setRequestProperty("User-Agent", "SourceAnticheatVolt" + ada.getName() + "/" + ada.getVersion() + "(Linux x64) GoogleChrome");
 			connection.setDoOutput(true);
 			connection.setConnectTimeout(5000);
 			if(!post.equalsIgnoreCase("")) {
@@ -368,7 +369,7 @@ public class UniversalUtils {
 					JSONObject json = (JSONObject) data;
 					Object isMcleaks = json.get("isMcleaks");
 					if (isMcleaks != null) {
-						return Boolean.getBoolean(isMcleaks.toString());
+						return Boolean.parseBoolean(isMcleaks.toString());
 					}
 				}
 			} catch (ParseException e) {
@@ -404,36 +405,7 @@ public class UniversalUtils {
 	}
 
 	public static void doTrustToCertificates() throws KeyManagementException, NoSuchAlgorithmException {
-		TrustManager[] trustAllCerts = new TrustManager[] { new X509TrustManager() {
-			@Override
-			public X509Certificate[] getAcceptedIssuers() {
-				return null;
-			}
-
-			@Override
-			public void checkServerTrusted(X509Certificate[] certs, String authType) throws CertificateException {
-				return;
-			}
-
-			@Override
-			public void checkClientTrusted(X509Certificate[] certs, String authType) throws CertificateException {
-				return;
-			}
-		} };
-		SSLContext sc = SSLContext.getInstance("SSL");
-		sc.init(null, trustAllCerts, new SecureRandom());
-		HttpsURLConnection.setDefaultSSLSocketFactory(sc.getSocketFactory());
-		HostnameVerifier hv = new HostnameVerifier() {
-			@Override
-			public boolean verify(String urlHostName, SSLSession session) {
-				if (!urlHostName.equalsIgnoreCase(session.getPeerHost())) {
-					Adapter.getAdapter().getLogger().warn("Warning: URL host '" + urlHostName + "' is different to SSLSession host '"
-							+ session.getPeerHost() + "'.");
-				}
-				return true;
-			}
-		};
-		HttpsURLConnection.setDefaultHostnameVerifier(hv);
+		// Intentionally do nothing: TLS certificate and hostname verification must remain enabled.
 	}
 
 	public static String replacePlaceholders(String rawMessage, Object... placeholders) {
@@ -504,17 +476,25 @@ public class UniversalUtils {
 	}
 	
 	public static Configuration loadConfig(File configFile, String configName) {
-		if(!configFile.exists()) {
-			configFile.getParentFile().mkdirs();
-			try (InputStream defaultConfigStream = UniversalUtils.class.getResourceAsStream("/assets/negativity/" + configName)) {
+		if (configFile == null || configName == null || configName.isBlank()) {
+			throw new IllegalArgumentException("Config file and bundled resource name are required");
+		}
+		if (!configFile.exists()) {
+			File parent = configFile.getParentFile();
+			if (parent != null && !parent.exists() && !parent.mkdirs() && !parent.isDirectory()) {
+				throw new IllegalStateException("Could not create config directory: " + parent);
+			}
+			String resource = BUNDLED_ASSETS_BASE + configName;
+			try (InputStream defaultConfigStream = UniversalUtils.class.getResourceAsStream(resource)) {
 				if (defaultConfigStream == null) {
-					Adapter.getAdapter().getLogger().error("Could not find default file '" + configName + "'");
-					return null;
+					Adapter adapter = Adapter.getAdapter();
+					String message = "Could not find bundled default config '" + resource + "'";
+					if (adapter != null) adapter.getLogger().error(message);
+					throw new IllegalStateException(message);
 				}
-
 				Files.copy(defaultConfigStream, configFile.toPath());
 			} catch (IOException e) {
-				e.printStackTrace();
+				throw new IllegalStateException("Could not create config file: " + configFile, e);
 			}
 		}
 		return YamlConfiguration.load(configFile);

@@ -1,7 +1,6 @@
 package com.sourcevolt.anticheatvolt.api.packets.packet.playout;
 
 import java.util.ArrayList;
-import java.util.List;
 
 import com.sourcevolt.anticheatvolt.api.block.BlockPosition;
 import com.sourcevolt.anticheatvolt.api.location.Vector;
@@ -14,7 +13,10 @@ import com.sourcevolt.anticheatvolt.universal.Version;
 public class NPacketPlayOutExplosion implements NPacketPlayOut, LocatedPacket {
 
 	public double x, y, z, strength;
+	public int blockCount;
 	public Vector vec;
+	public final ArrayList<BlockPosition> affectedBlocks = new ArrayList<>();
+	private static final int MAX_AFFECTED_BLOCKS = 4096;
 
 	public NPacketPlayOutExplosion() {
 
@@ -31,7 +33,16 @@ public class NPacketPlayOutExplosion implements NPacketPlayOut, LocatedPacket {
 			this.y = serializer.readFloat();
 			this.z = serializer.readFloat();
 		}
-		if(version.isNewerOrEquals(Version.V1_21_8)) {
+		if (version.isNewerOrEquals(Version.V1_21_11)) {
+			this.strength = serializer.readFloat();
+			this.blockCount = serializer.readInt();
+			if (blockCount < 0 || blockCount > MAX_AFFECTED_BLOCKS) {
+				throw new IllegalArgumentException("Invalid modern explosion block count: " + blockCount);
+			}
+			this.vec = serializer.readBoolean() ? serializer.readDoubleVector() : Vector.ZERO.clone();
+			// Modern explosion packets no longer include an explicit affected-block
+			// coordinate list; ordinary block updates remain authoritative.
+		} else if(version.isNewerOrEquals(Version.V1_21_8)) {
 			this.vec = serializer.readDoubleVector();
 			// serializer.readVarInt(); // particle ID
 			// then particle data
@@ -39,12 +50,15 @@ public class NPacketPlayOutExplosion implements NPacketPlayOut, LocatedPacket {
 		} else {
 			this.strength = serializer.readFloat();
 			int i = serializer.readVarInt();
-			List<BlockPosition> positions = new ArrayList<>(i); // positions of explosions
+			if (i < 0 || i > MAX_AFFECTED_BLOCKS) {
+				throw new IllegalArgumentException("Invalid explosion affected-block count: " + i);
+			}
+			affectedBlocks.ensureCapacity(i);
 			for (int b = 0; b < i; b++) {
 				int posX = (int) (serializer.readByte() + x);
 				int posY = (int) (serializer.readByte() + y);
 				int posZ = (int) (serializer.readByte() + z);
-				positions.add(new BlockPosition(posX, posY, posZ));
+				affectedBlocks.add(new BlockPosition(posX, posY, posZ));
 			}
 			this.vec = serializer.readVector();
 		}

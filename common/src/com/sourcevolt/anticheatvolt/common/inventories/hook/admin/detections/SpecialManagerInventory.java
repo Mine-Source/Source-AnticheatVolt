@@ -20,7 +20,7 @@ import com.sourcevolt.anticheatvolt.universal.utils.UniversalUtils;
 public class SpecialManagerInventory extends AbstractInventory<SpecialManagerHolder> {
 
 	public SpecialManagerInventory() {
-		super(NegativityInventory.ADMIN_SPECIAL_MANAGER, SpecialManagerHolder.class);
+		super(SourceAnticheatVoltInventory.ADMIN_SPECIAL_MANAGER, SpecialManagerHolder.class);
 	}
 	
 	@Override
@@ -47,9 +47,9 @@ public class SpecialManagerInventory extends AbstractInventory<SpecialManagerHol
 	@Override
 	public void manageInventory(InventoryClickEvent e, Material m, Player p, SpecialManagerHolder nh) {
 		if (m.equals(Materials.ARROW))
-			InventoryManager.open(NegativityInventory.ADMIN, p);
+			InventoryManager.open(SourceAnticheatVoltInventory.ADMIN, p);
 		else {
-			UniversalUtils.getSpecialFromItem(m).ifPresent(s -> InventoryManager.open(NegativityInventory.ONE_SPECIAL, p, s));
+			UniversalUtils.getSpecialFromItem(m).ifPresent(s -> InventoryManager.open(SourceAnticheatVoltInventory.ONE_SPECIAL, p, s));
 		}
 	}
 }

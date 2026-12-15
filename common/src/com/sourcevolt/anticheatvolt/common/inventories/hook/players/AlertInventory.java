@@ -3,7 +3,7 @@ package com.sourcevolt.anticheatvolt.common.inventories.hook.players;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.colors.ChatColor;
 import com.sourcevolt.anticheatvolt.api.entity.Player;
 import com.sourcevolt.anticheatvolt.api.events.inventory.InventoryClickEvent;
@@ -17,21 +17,21 @@ import com.sourcevolt.anticheatvolt.api.yaml.Configuration;
 import com.sourcevolt.anticheatvolt.common.inventories.holders.players.AlertHolder;
 import com.sourcevolt.anticheatvolt.universal.Adapter;
 import com.sourcevolt.anticheatvolt.universal.Messages;
-import com.sourcevolt.anticheatvolt.universal.account.NegativityAccount;
+import com.sourcevolt.anticheatvolt.universal.account.VoltAccount;
 import com.sourcevolt.anticheatvolt.universal.detections.Cheat;
-import com.sourcevolt.anticheatvolt.universal.storage.account.NegativityAccountStorage;
+import com.sourcevolt.anticheatvolt.universal.storage.account.VoltAccountStorage;
 import com.sourcevolt.anticheatvolt.universal.utils.UniversalUtils;
 
 public class AlertInventory extends AbstractInventory<AlertHolder> {
 
 	public AlertInventory() {
-		super(NegativityInventory.ALERT, AlertHolder.class);
+		super(SourceAnticheatVoltInventory.ALERT, AlertHolder.class);
 	}
 
 	@Override
 	public void openInventory(Player p, Object... args) {
 		Player cible = (Player) args[0];
-		NegativityPlayer np = NegativityPlayer.getNegativityPlayer(cible);
+		VoltPlayer np = VoltPlayer.getVoltPlayer(cible);
 		List<Cheat> TO_SEE = new ArrayList<>();
 		for (Cheat c : Cheat.values()) {
 			Configuration config = Adapter.getAdapter().getConfig();
@@ -65,7 +65,7 @@ public class AlertInventory extends AbstractInventory<AlertHolder> {
 	public void actualizeInventory(Player p, Object... args) {
 		Player cible = (Player) args[0];
 		Inventory inv = p.getOpenInventory();
-		NegativityPlayer np = NegativityPlayer.getNegativityPlayer(cible);
+		VoltPlayer np = VoltPlayer.getVoltPlayer(cible);
 		List<Cheat> TO_SEE = new ArrayList<>();
 		for (Cheat c : Cheat.values()) {
 			Configuration config = Adapter.getAdapter().getConfig();
@@ -93,14 +93,14 @@ public class AlertInventory extends AbstractInventory<AlertHolder> {
 	public void manageInventory(InventoryClickEvent e, Material m, Player p, AlertHolder nh) {
 		Player cible = nh.getCible();
 		if (m.equals(Materials.ARROW))
-			InventoryManager.open(NegativityInventory.GLOBAL_PLAYER, p, cible);
+			InventoryManager.open(SourceAnticheatVoltInventory.GLOBAL_PLAYER, p, cible);
 		else if (m.equals(Materials.BONE)) {
-			NegativityAccount account = NegativityAccount.get(cible.getUniqueId());
+			VoltAccount account = VoltAccount.get(cible.getUniqueId());
 			for (Cheat c : Cheat.values()) {
 				account.setWarnCount(c, 0);
 			}
 			actualizeInventory(p, cible);
-			NegativityAccountStorage.getStorage().saveAccount(account);
+			VoltAccountStorage.getStorage().saveAccount(account);
 		}
 	}
 }

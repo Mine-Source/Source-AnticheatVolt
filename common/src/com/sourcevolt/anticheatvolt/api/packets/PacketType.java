@@ -25,6 +25,7 @@ import com.sourcevolt.anticheatvolt.api.packets.packet.playin.NPacketPlayInLook;
 import com.sourcevolt.anticheatvolt.api.packets.packet.playin.NPacketPlayInPong;
 import com.sourcevolt.anticheatvolt.api.packets.packet.playin.NPacketPlayInPosition;
 import com.sourcevolt.anticheatvolt.api.packets.packet.playin.NPacketPlayInPositionLook;
+import com.sourcevolt.anticheatvolt.api.packets.packet.playin.NPacketPlayInPlayerInput;
 import com.sourcevolt.anticheatvolt.api.packets.packet.playin.NPacketPlayInSetCreativeSlot;
 import com.sourcevolt.anticheatvolt.api.packets.packet.playin.NPacketPlayInSettings;
 import com.sourcevolt.anticheatvolt.api.packets.packet.playin.NPacketPlayInSteerVehicle;
@@ -34,11 +35,13 @@ import com.sourcevolt.anticheatvolt.api.packets.packet.playin.NPacketPlayInUseEn
 import com.sourcevolt.anticheatvolt.api.packets.packet.playin.NPacketPlayInUseItem;
 import com.sourcevolt.anticheatvolt.api.packets.packet.playout.NPacketPlayOutBlockBreakAnimation;
 import com.sourcevolt.anticheatvolt.api.packets.packet.playout.NPacketPlayOutBlockChange;
+import com.sourcevolt.anticheatvolt.api.packets.packet.playout.deprecated.NPacketPlayOutChunkData;
 import com.sourcevolt.anticheatvolt.api.packets.packet.playout.NPacketPlayOutCustomPayload;
 import com.sourcevolt.anticheatvolt.api.packets.packet.playout.NPacketPlayOutEntityDestroy;
 import com.sourcevolt.anticheatvolt.api.packets.packet.playout.NPacketPlayOutEntityEffect;
 import com.sourcevolt.anticheatvolt.api.packets.packet.playout.NPacketPlayOutEntityHeadRotation;
 import com.sourcevolt.anticheatvolt.api.packets.packet.playout.NPacketPlayOutEntityTeleport;
+import com.sourcevolt.anticheatvolt.api.packets.packet.playout.NPacketPlayOutEntityPositionSync;
 import com.sourcevolt.anticheatvolt.api.packets.packet.playout.NPacketPlayOutEntityVelocity;
 import com.sourcevolt.anticheatvolt.api.packets.packet.playout.NPacketPlayOutExplosion;
 import com.sourcevolt.anticheatvolt.api.packets.packet.playout.NPacketPlayOutKeepAlive;
@@ -232,6 +235,7 @@ public interface PacketType {
 		 * Since 1.21.4
 		 */
 		PLAYER_LOADED,
+		PLAYER_INPUT(NPacketPlayInPlayerInput::new),
 		POSITION(NPacketPlayInPosition::new),
 		POSITION_LOOK(NPacketPlayInPositionLook::new),
 		RECIPE_SETTINGS,
@@ -374,7 +378,7 @@ public interface PacketType {
 		ENTITY_EQUIPMENT,
 		ENTITY_HEAD_ROTATION(NPacketPlayOutEntityHeadRotation::new),
 		ENTITY_METADATA,
-		ENTITY_POSITION_SYNC,
+		ENTITY_POSITION_SYNC(NPacketPlayOutEntityPositionSync::new),
 		ENTITY_STATUS,
 		ENTITY_SOUND,
 		ENTITY_TELEPORT(NPacketPlayOutEntityTeleport::new),
@@ -393,7 +397,7 @@ public interface PacketType {
 		LOOK_AT,
 		LOGIN,
 		MAP,
-		MAP_CHUNK,
+		MAP_CHUNK(NPacketPlayOutChunkData::new),
 		MAP_CHUNK_BULK,
 		MOUNT,
 		MOVE_MINECART_ALONG_TRACK,
@@ -502,6 +506,7 @@ public interface PacketType {
 		WORLD_BORDER,
 		WORLD_EVENT,
 		WORLD_PARTICLES,
+		GAME_TEST_HIGHLIGHT_POS,
 		UNSET;
 		
 		private final Callable<NPacket> fun;

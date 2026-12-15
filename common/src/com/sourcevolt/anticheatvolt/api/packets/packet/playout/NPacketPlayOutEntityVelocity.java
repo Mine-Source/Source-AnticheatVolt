@@ -23,7 +23,8 @@ public class NPacketPlayOutEntityVelocity implements NPacketPlayOut {
 	@Override
 	public void read(PacketSerializer serializer, Version version) {
 		this.entityId = serializer.readVarInt();
-		this.vec = serializer.readShortVector();
+		this.vec = version.isNewerOrEquals(Version.V1_21_11)
+				? serializer.readLpVector() : serializer.readShortVector();
 	}
 
 	@Override

@@ -1,6 +1,6 @@
 package com.sourcevolt.anticheatvolt.common.protocols;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.entity.Player;
 import com.sourcevolt.anticheatvolt.api.events.EventListener;
 import com.sourcevolt.anticheatvolt.api.events.Listeners;
@@ -14,7 +14,7 @@ import com.sourcevolt.anticheatvolt.api.protocols.CheckConditions;
 import com.sourcevolt.anticheatvolt.api.utils.LocationUtils;
 import com.sourcevolt.anticheatvolt.common.protocols.data.InventoryMoveData;
 import com.sourcevolt.anticheatvolt.universal.Adapter;
-import com.sourcevolt.anticheatvolt.universal.Negativity;
+import com.sourcevolt.anticheatvolt.universal.SourceAnticheatVolt;
 import com.sourcevolt.anticheatvolt.universal.detections.Cheat;
 import com.sourcevolt.anticheatvolt.universal.detections.keys.CheatKeys;
 import com.sourcevolt.anticheatvolt.universal.logger.Debug;
@@ -29,7 +29,7 @@ public class InventoryMove extends Cheat implements Listeners {
 
 	@Check(name = "stay-distance", description = "Keep distance while moving", conditions = { CheckConditions.NO_ELYTRA,
 			CheckConditions.NO_USE_TRIDENT, CheckConditions.NO_INSIDE_VEHICLE, CheckConditions.NO_ON_BEDROCK })
-	public void onMove(PlayerMoveEvent e, NegativityPlayer np, InventoryMoveData data) {
+	public void onMove(PlayerMoveEvent e, VoltPlayer np, InventoryMoveData data) {
 		if (e.isMoveLook() || !data.active)
 			return;
 		
@@ -59,7 +59,7 @@ public class InventoryMove extends Cheat implements Listeners {
 		if(data.timeSinceOpen > 2)
 			Adapter.getAdapter().debug(Debug.CHECK, "Time: " + data.timeSinceOpen + ", amount: " + amount);
 		if (data.timeSinceOpen >= 3 && amount > 2) {
-			Negativity.alertMod(ReportType.WARNING, p, this,
+			SourceAnticheatVolt.alertMod(ReportType.WARNING, p, this,
 					UniversalUtils.parseInPorcent(80 + data.timeSinceOpen), "stay-distance",
 					"Sprint: " + p.isSprinting() + ", Sneak: " + p.isSneaking() + ", data: " + data + ", vel: "
 							+ p.getVelocity() + ", fd: " + String.format("%.5f", p.getFallDistance()),
@@ -73,7 +73,7 @@ public class InventoryMove extends Cheat implements Listeners {
 		if (e.isCancelled())
 			return;
 		//Adapter.getAdapter().debug("Click inventory");
-		NegativityPlayer np = NegativityPlayer.getNegativityPlayer(e.getPlayer());
+		VoltPlayer np = VoltPlayer.getVoltPlayer(e.getPlayer());
 		if (np.hasDetectionActive(this))
 			checkInvMove(np);
 	}
@@ -83,17 +83,17 @@ public class InventoryMove extends Cheat implements Listeners {
 		if (e.isCancelled())
 			return;
 		//Adapter.getAdapter().debug("Open inventory");
-		NegativityPlayer np = NegativityPlayer.getNegativityPlayer(e.getPlayer());
+		VoltPlayer np = VoltPlayer.getVoltPlayer(e.getPlayer());
 		if (np.hasDetectionActive(this))
 			checkInvMove(np);
 	}
 
 	@EventListener
 	public void onClose(InventoryCloseEvent e) {
-		NegativityPlayer.getNegativityPlayer(e.getPlayer()).<InventoryMoveData>getCheckData(this).reset();
+		VoltPlayer.getVoltPlayer(e.getPlayer()).<InventoryMoveData>getCheckData(this).reset();
 	}
 
-	private void checkInvMove(NegativityPlayer np) {
+	private void checkInvMove(VoltPlayer np) {
 		np.<InventoryMoveData>getCheckData(this).active = true;
 	}
 }

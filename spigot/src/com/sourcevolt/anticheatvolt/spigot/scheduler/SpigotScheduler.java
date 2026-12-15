@@ -9,6 +9,7 @@ import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scheduler.BukkitTask;
 import org.checkerframework.checker.nullness.qual.Nullable;
 
+import com.sourcevolt.anticheatvolt.api.entity.Entity;
 import com.sourcevolt.anticheatvolt.universal.ScheduledTask;
 import com.sourcevolt.anticheatvolt.universal.Scheduler;
 
@@ -28,6 +29,40 @@ public class SpigotScheduler implements Scheduler {
 			Bukkit.getScheduler().runTask(plugin, task);
 	}
 	
+	@Override
+	public void runEntity(Entity entity, Runnable task) {
+		runEntity(entity, task, null);
+	}
+
+	@Override
+	public void runEntity(Entity entity, Runnable task, @Nullable Runnable retired) {
+		if (entity == null) {
+			if (retired != null) {
+				retired.run();
+			}
+			return;
+		}
+		// Preserve synchronous behavior when already on Paper's main thread.
+		if (Bukkit.isPrimaryThread()) {
+			task.run();
+			return;
+		}
+		Object handle = entity.getDefault();
+		if (handle == null) {
+			if (retired != null) {
+				retired.run();
+			}
+			return;
+		}
+		if (!(handle instanceof org.bukkit.entity.Entity)) {
+			run(task);
+			return;
+		}
+		// Paper's entity scheduler guarantees that entity-bound Bukkit access
+		// runs on the owning thread and invokes retired if the entity is removed.
+		((org.bukkit.entity.Entity) handle).getScheduler().run(plugin, ignored -> task.run(), retired);
+	}
+
 	@Override
 	public void runRepeating(Consumer<ScheduledTask> task, int delayTicks, int intervalTicks) {
 		new BukkitRunnable() {

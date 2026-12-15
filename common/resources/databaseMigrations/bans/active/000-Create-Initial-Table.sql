@@ -1,4 +1,4 @@
-CREATE TABLE IF NOT EXISTS negativity_bans_active
+CREATE TABLE IF NOT EXISTS sourceanticheatvolt_bans_active
 (
     id CHAR(36) PRIMARY KEY,
     reason TINYTEXT NOT NULL,

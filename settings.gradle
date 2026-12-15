@@ -5,14 +5,14 @@ pluginManagement {
     }
 }
 
-rootProject.name = 'AnticheatVolt'
+rootProject.name = 'SourceAnticheatVolt'
 
 // Core
 include 'common'
 include 'spigot'
-include 'bungee', 'velocity'
+include 'velocity'
 
 // Integrations (common)
-include 'common:integrations:litebans', 'common:integrations:advancedban', 'common:integrations:viaversion', 'common:integrations:floodgate'
+include 'common:integrations:litebans', 'common:integrations:advancedban', 'common:integrations:viaversion'
 // Integrations (Paper/Spigot)
 include 'spigot:integrations:essentials', 'spigot:integrations:worldguardv7'

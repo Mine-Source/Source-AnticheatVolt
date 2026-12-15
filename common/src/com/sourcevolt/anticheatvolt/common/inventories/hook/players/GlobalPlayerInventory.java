@@ -8,7 +8,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.UUID;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.colors.ChatColor;
 import com.sourcevolt.anticheatvolt.api.colors.DyeColor;
 import com.sourcevolt.anticheatvolt.api.entity.Player;
@@ -25,7 +25,7 @@ import com.sourcevolt.anticheatvolt.common.inventories.holders.players.CheckMenu
 import com.sourcevolt.anticheatvolt.universal.Adapter;
 import com.sourcevolt.anticheatvolt.universal.Messages;
 import com.sourcevolt.anticheatvolt.universal.Minerate;
-import com.sourcevolt.anticheatvolt.universal.account.NegativityAccount;
+import com.sourcevolt.anticheatvolt.universal.account.VoltAccount;
 import com.sourcevolt.anticheatvolt.universal.ban.BanManager;
 import com.sourcevolt.anticheatvolt.universal.permissions.Perm;
 import com.sourcevolt.anticheatvolt.universal.warn.WarnManager;
@@ -35,7 +35,7 @@ public class GlobalPlayerInventory extends AbstractInventory<CheckMenuHolder> {
 	public static final HashMap<UUID, Player> PLAYER_SEE_PLAYER_INV = new HashMap<>();
 	
 	public GlobalPlayerInventory() {
-		super(NegativityInventory.GLOBAL_PLAYER, CheckMenuHolder.class);
+		super(SourceAnticheatVoltInventory.GLOBAL_PLAYER, CheckMenuHolder.class);
 	}
 
 	@Override
@@ -43,8 +43,8 @@ public class GlobalPlayerInventory extends AbstractInventory<CheckMenuHolder> {
 		Player cible = (Player) args[0];
 		Inventory inv = Inventory.createInventory(Inventory.NAME_CHECK_MENU, 36, new CheckMenuHolder(cible));
 		InventoryUtils.fillInventory(inv, Inventory.EMPTY);
-		NegativityPlayer np = NegativityPlayer.getNegativityPlayer(cible);
-		NegativityAccount account = np.getAccount();
+		VoltPlayer np = VoltPlayer.getVoltPlayer(cible);
+		VoltAccount account = np.getAccount();
 		Minerate minerate = account.getMinerate();
 		actualizeInventory(p, cible, inv);
 		inv.set(0, ItemBuilder.getSkullItem(cible, p));
@@ -93,7 +93,7 @@ public class GlobalPlayerInventory extends AbstractInventory<CheckMenuHolder> {
 		Player cible = (Player) args[0];
 		Inventory inv = args.length > 1 ? (Inventory) args[1] : p.getOpenInventory();
 		if(inv == null) return;
-		NegativityPlayer np = NegativityPlayer.getNegativityPlayer(cible);
+		VoltPlayer np = VoltPlayer.getVoltPlayer(cible);
 		int betterClick = np.getAccount().getMostClicksPerSecond(), click = np.getClick();
 		try {
 			inv.set(9, getClickItem(getMessage(p, "inventory.main.actual_click", "%clicks%", click), click).build());
@@ -148,7 +148,7 @@ public class GlobalPlayerInventory extends AbstractInventory<CheckMenuHolder> {
 	@Override
 	public void manageInventory(InventoryClickEvent e, Material m, Player p, CheckMenuHolder nh) {
 		Player cible = nh.getCible();
-		NegativityPlayer np = NegativityPlayer.getNegativityPlayer(cible);
+		VoltPlayer np = VoltPlayer.getVoltPlayer(cible);
 		if (m.equals(Materials.EYE_OF_ENDER)) {
 			p.teleport(cible.getLocation());
 			p.closeInventory();
@@ -156,32 +156,32 @@ public class GlobalPlayerInventory extends AbstractInventory<CheckMenuHolder> {
 			p.openInventory(cible.getInventory());
 			PLAYER_SEE_PLAYER_INV.put(p.getUniqueId(), cible);
 		} else if(m.equals(Materials.TNT)) {
-			InventoryManager.open(NegativityInventory.ACTIVED_CHEAT, p, cible);
+			InventoryManager.open(SourceAnticheatVoltInventory.ACTIVED_CHEAT, p, cible);
 		} else if(m.equals(Materials.PACKED_ICE)) {
 			p.closeInventory();
 			np.isFreeze = !np.isFreeze;
 			if (np.isFreeze) {
 				if (Adapter.getAdapter().getConfig().getBoolean("inventory.inv_freeze_active"))
-					InventoryManager.open(NegativityInventory.FREEZE, cible);
+					InventoryManager.open(SourceAnticheatVoltInventory.FREEZE, cible);
 				Messages.sendMessage(cible, "inventory.main.freeze", "%name%", p.getName());
 			} else
 				Messages.sendMessage(cible, "inventory.main.unfreeze", "%name%", p.getName());
 		} else if(m.equals(Materials.PAPER)) {
-			InventoryManager.open(NegativityInventory.ALERT, p, cible);
+			InventoryManager.open(SourceAnticheatVoltInventory.ALERT, p, cible);
 		} else if(m.equals(Materials.GRASS)) {
-			InventoryManager.open(NegativityInventory.FORGE_MODS, p, cible);
+			InventoryManager.open(SourceAnticheatVoltInventory.FORGE_MODS, p, cible);
 		} else if(m.equals(Materials.BOOK)) {
-			InventoryManager.open(NegativityInventory.SEE_PROOF, p, cible);
+			InventoryManager.open(SourceAnticheatVoltInventory.SEE_PROOF, p, cible);
 		} else if(m.equals(Materials.APPLE)) {
-			InventoryManager.open(NegativityInventory.SEE_REPORT, p, cible);
+			InventoryManager.open(SourceAnticheatVoltInventory.SEE_REPORT, p, cible);
 		} else if(m.equals(Materials.BEACON)) {
-			InventoryManager.open(NegativityInventory.WARN_SEE, p, cible);
+			InventoryManager.open(SourceAnticheatVoltInventory.WARN_SEE, p, cible);
 		} else if(m.equals(Materials.COMPASS)) {
-			InventoryManager.open(NegativityInventory.WARN, p, cible);
+			InventoryManager.open(SourceAnticheatVoltInventory.WARN, p, cible);
 		} else if(m.equals(Materials.DIAMOND_SHOVEL)) {
-			InventoryManager.open(NegativityInventory.KICK, p, cible);
+			InventoryManager.open(SourceAnticheatVoltInventory.KICK, p, cible);
 		} else if(m.equals(Materials.ANVIL)) {
-			InventoryManager.open(NegativityInventory.BAN, p, cible);
+			InventoryManager.open(SourceAnticheatVoltInventory.BAN, p, cible);
 		} else if(m.equals(Materials.BONE)) {
 			np.lastClick = 0;
 			np.clearClick();

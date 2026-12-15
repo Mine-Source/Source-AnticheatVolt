@@ -1,9 +1,9 @@
 package com.sourcevolt.anticheatvolt.common.inventories.holders.players;
 
 import com.sourcevolt.anticheatvolt.api.entity.OfflinePlayer;
-import com.sourcevolt.anticheatvolt.api.inventory.NegativityHolder;
+import com.sourcevolt.anticheatvolt.api.inventory.VoltHolder;
 
-public class SeeProofHolder extends NegativityHolder {
+public class SeeProofHolder extends VoltHolder {
 	
 	private final OfflinePlayer cible;
 	private final int page;

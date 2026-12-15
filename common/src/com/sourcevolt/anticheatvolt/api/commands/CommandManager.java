@@ -12,8 +12,8 @@ import com.sourcevolt.anticheatvolt.api.yaml.Configuration;
 import com.sourcevolt.anticheatvolt.common.commands.KickCommand;
 import com.sourcevolt.anticheatvolt.common.commands.LangCommand;
 import com.sourcevolt.anticheatvolt.common.commands.ModCommand;
-import com.sourcevolt.anticheatvolt.common.commands.NegativityCommand;
-import com.sourcevolt.anticheatvolt.common.commands.NegativityTpCommand;
+import com.sourcevolt.anticheatvolt.common.commands.VoltCommand;
+import com.sourcevolt.anticheatvolt.common.commands.VoltTpCommand;
 import com.sourcevolt.anticheatvolt.common.commands.ReportCommand;
 import com.sourcevolt.anticheatvolt.common.commands.WarnCommand;
 import com.sourcevolt.anticheatvolt.common.commands.ban.BanCommand;
@@ -30,58 +30,58 @@ public class CommandManager implements Listeners {
 	private final HashMap<String, TabListeners> tabs = new HashMap<>();
 	
 	public CommandManager() {
-		NegativityCommand negativity = new NegativityCommand();
-		commands.put("negativity", negativity);
-		tabs.put("negativity", negativity);
+		VoltCommand sourceanticheatvolt = new VoltCommand();
+		commands.put("volt", sourceanticheatvolt);
+		tabs.put("volt", sourceanticheatvolt);
 
-		EventManager.registerEvent(new NegativityTpCommand());
+		EventManager.registerEvent(new VoltTpCommand());
 		
 		Configuration conf = Adapter.getAdapter().getConfig();
 		if(conf.getBoolean("commands.kick", true)) {
 			KickCommand kick = new KickCommand();
-			commands.put("nkick", kick);
-			tabs.put("nkick", kick);
+			commands.put("volt-kick", kick);
+			tabs.put("volt-kick", kick);
 		}
 		if(conf.getBoolean("commands.lang", true)) {
 			LangCommand lang = new LangCommand();
-			commands.put("nlang", lang);
-			tabs.put("nlang", lang);
+			commands.put("volt-lang", lang);
+			tabs.put("volt-lang", lang);
 		}
 		if(conf.getBoolean("commands.mod", true)) {
-			commands.put("nmod", new ModCommand());
+			commands.put("volt-mod", new ModCommand());
 		}
 		if(conf.getBoolean("commands.report", true)) {
 			ReportCommand report = new ReportCommand();
-			commands.put("nreport", report);
-			tabs.put("nreport", report);
+			commands.put("volt-report", report);
+			tabs.put("volt-report", report);
 		}
 		if(conf.getBoolean("commands.chat.clear", true)) {
 			ClearChatCommand clearchat = new ClearChatCommand();
-			commands.put("nclearchat", clearchat);
+			commands.put("volt-clearchat", clearchat);
 		}
 		if(conf.getBoolean("commands.chat.lock", true)) {
 			LockChatCommand lockchat = new LockChatCommand();
-			commands.put("nlockchat", lockchat);
+			commands.put("volt-lockchat", lockchat);
 			EventManager.registerEvent(lockchat);
 		}
 		
 		conf = BanManager.getBanConfig();
 		if(conf.getBoolean("commands.ban", false)) {
 			BanCommand ban = new BanCommand();
-			commands.put("nban", ban);
-			tabs.put("nban", ban);
+			commands.put("volt-ban", ban);
+			tabs.put("volt-ban", ban);
 		}
 		if(conf.getBoolean("commands.unban", false)) {
 			UnbanCommand unban = new UnbanCommand();
-			commands.put("nunban", unban);
-			tabs.put("nunban", unban);
+			commands.put("volt-unban", unban);
+			tabs.put("volt-unban", unban);
 		}
 		
 		conf = WarnManager.getWarnConfig();
 		if(conf.getBoolean("commands.warn", false)) {
 			WarnCommand unban = new WarnCommand();
-			commands.put("nwarn", unban);
-			tabs.put("nwarn", unban);
+			commands.put("volt-warn", unban);
+			tabs.put("volt-warn", unban);
 		}
 	}
 	
@@ -89,7 +89,7 @@ public class CommandManager implements Listeners {
 	public void onCommand(CommandExecutionEvent e) {
 		CommandListeners cmd = commands.get(e.getCommand().toLowerCase(Locale.ROOT));
 		if(cmd != null) {
-			e.setManagedByNegativity(true);
+			e.setManagedBySourceAnticheatVolt(true);
 			e.setGoodResult(cmd.onCommand(e.getSender(), e.getArgument(), e.getPrefix()));
 		}
 	}

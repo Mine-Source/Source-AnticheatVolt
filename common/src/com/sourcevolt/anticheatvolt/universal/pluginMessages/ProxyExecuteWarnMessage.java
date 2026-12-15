@@ -8,7 +8,7 @@ import java.util.UUID;
 import com.sourcevolt.anticheatvolt.universal.SanctionnerType;
 import com.sourcevolt.anticheatvolt.universal.warn.Warn;
 
-public class ProxyExecuteWarnMessage implements NegativityMessage {
+public class ProxyExecuteWarnMessage implements VoltMessage {
 
 	public static final byte MESSAGE_ID = 10;
 

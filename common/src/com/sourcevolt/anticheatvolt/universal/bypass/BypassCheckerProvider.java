@@ -12,9 +12,9 @@ import com.sourcevolt.anticheatvolt.universal.Adapter;
  * <p>
  * The advantage of using this class instead of calling {@link BypassManager#addBypassChecker(BypassChecker)}
  * yourself is that it is guaranteed that your BypassChecker will be registered at the right time,
- * and will be registered again if Negativity reloads without your plugin noticing.
+ * and will be registered again if SourceAnticheatVolt reloads without your plugin noticing.
  * <p>
- * Plugins providing BypassCheckers <b>MUST</b> declare a dependency (hard or soft) on Negativity.
+ * Plugins providing BypassCheckers <b>MUST</b> declare a dependency (hard or soft) on SourceAnticheatVolt.
  */
 public interface BypassCheckerProvider {
 	

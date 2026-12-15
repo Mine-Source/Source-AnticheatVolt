@@ -94,6 +94,11 @@ public abstract class AbstractPlayer implements Player {
 	
 	@Override
 	public void setInternalWorld(CompensatedWorld world) {
+		if (this.world != null && this.world != world) {
+			// Rollback history belongs to one player/world session. Never let
+			// delayed block compensation leak into the destination world.
+			this.world.clearBlockHistory();
+		}
 		this.world = world;
 	}
 	

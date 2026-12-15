@@ -2,11 +2,11 @@ package com.sourcevolt.anticheatvolt.api.block;
 
 import java.util.Objects;
 
-import com.sourcevolt.anticheatvolt.api.NegativityObject;
+import com.sourcevolt.anticheatvolt.api.VoltObject;
 import com.sourcevolt.anticheatvolt.api.item.Material;
 import com.sourcevolt.anticheatvolt.api.location.Location;
 
-public abstract class Block implements NegativityObject {
+public abstract class Block implements VoltObject {
 
 	public abstract Location getLocation();
 	

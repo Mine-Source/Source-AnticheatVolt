@@ -1,9 +1,8 @@
 package com.sourcevolt.anticheatvolt.common;
 
-import java.util.ArrayList;
-import java.util.Random;
+import java.util.concurrent.ThreadLocalRandom;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.block.Block;
 import com.sourcevolt.anticheatvolt.api.entity.Player;
 import com.sourcevolt.anticheatvolt.api.events.EventListener;
@@ -29,14 +28,40 @@ import com.sourcevolt.anticheatvolt.universal.utils.Maths;
 
 public class PacketListener implements Listeners {
 
+	static boolean hasValidInboundWrapper(PacketType type, Object packet) {
+		if (type == null || packet == null) {
+			return false;
+		}
+		if (type.isFlyingPacket()) {
+			return packet instanceof NPacketPlayInFlying;
+		}
+		return type != PacketType.Client.PONG || packet instanceof NPacketPlayInPong;
+	}
+
+	static boolean hasValidOutboundWrapper(PacketType type, Object packet) {
+		if (type == null || packet == null) {
+			return false;
+		}
+		if (type == PacketType.Server.ENTITY_EFFECT) {
+			return packet instanceof NPacketPlayOutEntityEffect;
+		}
+		if (type == PacketType.Server.ENTITY_VELOCITY) {
+			return packet instanceof NPacketPlayOutEntityVelocity;
+		}
+		return true;
+	}
+
 	@EventListener
 	public void onPacketReceive(PacketReceiveEvent e) {
 		if(!e.hasPlayer() || e.getPacket().getPacketType() == null)
 			return;
 		Player p = e.getPlayer();
 		NPacket packet = e.getPacket();
-		NegativityPlayer np = NegativityPlayer.getNegativityPlayer(p);
+		VoltPlayer np = VoltPlayer.getVoltPlayer(p);
 		PacketType type = packet.getPacketType();
+		if (!hasValidInboundWrapper(type, packet)) {
+			return;
+		}
 		if(type.isFlyingPacket()) {
 			NPacketPlayInFlying flying = (NPacketPlayInFlying) packet;
 			if(flying.hasLook || flying.hasPos) // if it's real flying
@@ -69,22 +94,23 @@ public class PacketListener implements Listeners {
 			if(flying.hasPos) {
 				World w = p.getWorld();
 				if (np.isFreeze && !flying.getLocation(w).clone().sub(0, 1, 0).getBlock().getType().equals(Materials.AIR)) {
-					e.setCancelled(true);
+					// Paper's native PlayerMoveEvent bridge performs the real cancellation.
 					return;
 				}
 				
-				Location oldLoc = p.getLocation();
-				np.lastDelta = np.delta;
-				if(flying.hasLook)
-					np.delta = new Location(w, flying.x - oldLoc.getX(), flying.y - oldLoc.getY(), flying.z - oldLoc.getZ(), flying.yaw - oldLoc.getYaw(), flying.pitch - oldLoc.getPitch());
-				else
-					np.delta = new Location(w, flying.x - oldLoc.getX(), flying.y - oldLoc.getY(), flying.z - oldLoc.getZ(), np.lastDelta.getYaw(), np.lastDelta.getPitch()); // no yaw/pitch move
-				np.lastLocations.add(flying.getLocation(p.getWorld()));
+				// np.delta is captured by VoltPacketInListener before it updates
+				// the cached player location; reading p.getLocation() here would yield
+				// the destination and collapse every packet delta to zero.
+				Location actualLocation = p.getLocation();
+				if (actualLocation == null) {
+					actualLocation = flying.getLocation(w);
+				}
+				np.lastLocations.add(actualLocation.clone());
 				if(np.lastLocations.size() >= 10)
 					np.lastLocations.remove(0); // limit to 10 last loc
 
-				Block blockUnder = w.getBlockAt(flying.x, flying.y - 1, flying.z);
-				Block blockUp = w.getBlockAt(flying.x, flying.y + 1, flying.z);
+				Block blockUnder = w.getBlockAt(actualLocation.getX(), actualLocation.getY() - 1, actualLocation.getZ());
+				Block blockUp = w.getBlockAt(actualLocation.getX(), actualLocation.getY() + 1, actualLocation.getZ());
 				if(blockUnder.getType().getId().contains("ICE") || blockUp.getType().getId().contains("ICE")) {
 					np.iceCounter = 5;
 				} else if(flying.isGround && np.iceCounter > 0) {
@@ -100,7 +126,7 @@ public class PacketListener implements Listeners {
 		} else
 			np.packets.put(type, np.packets.getOrDefault(type, 0) + 1);
 		if (type == PacketType.Client.KEEP_ALIVE || type == PacketType.Client.POSITION) {
-			np.isAttacking = false;
+			np.isAttacking(); // refresh compatibility field from the monotonic attack window
 			p.applyTheoricVelocity();
 		} else if (type == PacketType.Client.PONG) {
 			NPacketPlayInPong pong = (NPacketPlayInPong) packet;
@@ -109,13 +135,18 @@ public class PacketListener implements Listeners {
 				np.idWaitingAppliedVelocity = -1;
 			}
 		}
-		new ArrayList<>(np.getCheckProcessors()).forEach((cp) -> cp.handlePacketReceived(e));
+		// Processors are created with VoltPlayer and remain stable until logout.
+		// Iterate directly to avoid one temporary list allocation per inbound packet.
+		var processors = np.getCheckProcessors();
+		for (int i = 0, size = processors.size(); i < size; i++) {
+			processors.get(i).handlePacketReceived(e);
+		}
 	}
 
 	@EventListener(priority = EventPriority.PRE)
 	public void onJumpBoostUse(PlayerMoveEvent e) {
 		Player p = e.getPlayer();
-		NegativityPlayer np = NegativityPlayer.getNegativityPlayer(p);
+		VoltPlayer np = VoltPlayer.getVoltPlayer(p);
 		double amplifier = (p.hasPotionEffect(PotionEffectType.JUMP)
 				? p.getPotionEffect(PotionEffectType.JUMP).get().getAmplifier()
 				: 0);
@@ -130,19 +161,27 @@ public class PacketListener implements Listeners {
 			return;
 		Player p = e.getPlayer();
 		PacketType type = e.getPacket().getPacketType();
-		NegativityPlayer np = NegativityPlayer.getNegativityPlayer(p);
-		new ArrayList<>(np.getCheckProcessors()).forEach((cp) -> cp.handlePacketSent(e));
+		if (!hasValidOutboundWrapper(type, e.getPacket())) {
+			return;
+		}
+		VoltPlayer np = VoltPlayer.getVoltPlayer(p);
+		// The processor collection is stable for the lifetime of this player.
+		var processors = np.getCheckProcessors();
+		for (int i = 0, size = processors.size(); i < size; i++) {
+			processors.get(i).handlePacketSent(e);
+		}
 		if (e.getPacket().getPacketType().equals(PacketType.Server.ENTITY_EFFECT)) {
 			NPacketPlayOutEntityEffect packet = (NPacketPlayOutEntityEffect) e.getPacket();
-			if (packet.type.equals(PotionEffectType.JUMP))
+			if (packet.type == PotionEffectType.JUMP)
 				np.isUsingJumpBoost = true;
-		} else if(type.equals(PacketType.Server.ENTITY_TELEPORT))
+		} else if(type.equals(PacketType.Server.ENTITY_TELEPORT)
+				|| type.equals(PacketType.Server.ENTITY_POSITION_SYNC))
 			np.isTeleporting = true;
 		else if(type.equals(PacketType.Server.ENTITY_VELOCITY)) {
 			NPacketPlayOutEntityVelocity packet = (NPacketPlayOutEntityVelocity) e.getPacket();
 			if(!p.isSameId(packet.entityId)) // not giving velocity to itself - not useful to send packet
 				return;
-			int randomNb = new Random().nextInt();
+			int randomNb = ThreadLocalRandom.current().nextInt();
 			if(randomNb == -1)
 				randomNb = -26;
 			p.queuePacket(new NPacketPlayOutPing(np.idWaitingAppliedVelocity = randomNb));

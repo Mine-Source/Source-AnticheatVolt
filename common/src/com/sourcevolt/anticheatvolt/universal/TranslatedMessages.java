@@ -8,13 +8,13 @@ import java.util.UUID;
 
 import org.checkerframework.checker.nullness.qual.Nullable;
 
-import com.sourcevolt.anticheatvolt.universal.account.NegativityAccount;
+import com.sourcevolt.anticheatvolt.universal.account.VoltAccount;
 import com.sourcevolt.anticheatvolt.universal.translation.TranslationProvider;
 import com.sourcevolt.anticheatvolt.universal.translation.TranslationProviderFactory;
 
 public class TranslatedMessages {
 
-	public static final String PLATFORM_PROVIDER_ID = "platform", DEFAULT_PREFIX = "&a[&2Negativity&a]";
+	public static final String PLATFORM_PROVIDER_ID = "platform", DEFAULT_PREFIX = "&a[&2SourceAnticheatVolt&a]";
 
 	public static String DEFAULT_LANG = Adapter.getAdapter().getConfig().getString("Translation.default");
 	public static List<String> LANGS = Adapter.getAdapter().getConfig().getStringList("Translation.lang_available");
@@ -74,7 +74,7 @@ public class TranslatedMessages {
 
 	public static String getLang(UUID playerId) {
 		if (activeTranslation) {
-			return NegativityAccount.get(playerId).getLang();
+			return VoltAccount.get(playerId).getLang();
 		}
 		return DEFAULT_LANG;
 	}

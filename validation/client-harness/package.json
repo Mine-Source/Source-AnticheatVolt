@@ -1,0 +1,15 @@
+{
+  "name": "source-anticheatvolt-client-harness",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node run.mjs",
+    "control": "node run-control.mjs",
+    "fuzz": "node run-fuzz.mjs",
+    "test:metrics": "node --test metrics.test.mjs"
+  },
+  "dependencies": {
+    "mineflayer": "latest",
+    "rcon-client": "latest"
+  }
+}

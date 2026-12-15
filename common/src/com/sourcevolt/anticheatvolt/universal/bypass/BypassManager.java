@@ -7,7 +7,7 @@ import java.util.List;
 import com.sourcevolt.anticheatvolt.api.entity.Player;
 import com.sourcevolt.anticheatvolt.api.yaml.Configuration;
 import com.sourcevolt.anticheatvolt.universal.Adapter;
-import com.sourcevolt.anticheatvolt.universal.Negativity;
+import com.sourcevolt.anticheatvolt.universal.SourceAnticheatVolt;
 import com.sourcevolt.anticheatvolt.universal.bypass.checkers.AliveBypass;
 import com.sourcevolt.anticheatvolt.universal.bypass.checkers.ItemUseBypass;
 import com.sourcevolt.anticheatvolt.universal.detections.Cheat;
@@ -35,7 +35,7 @@ public class BypassManager {
 			});
 		}
 
-		Negativity.loadExtensions(BypassCheckerProvider.class, provider -> {
+		SourceAnticheatVolt.loadExtensions(BypassCheckerProvider.class, provider -> {
 			Collection<BypassChecker> checkers = provider.create(ada);
 			if (!checkers.isEmpty()) {
 				BYPASS_CHECKER.addAll(checkers);

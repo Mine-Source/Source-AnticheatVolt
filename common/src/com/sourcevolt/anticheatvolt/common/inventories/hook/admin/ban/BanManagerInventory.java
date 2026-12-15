@@ -20,7 +20,7 @@ import com.sourcevolt.anticheatvolt.universal.ban.BanManager;
 public class BanManagerInventory extends AbstractInventory<BanManagerHolder> {
 
 	public BanManagerInventory() {
-		super(NegativityInventory.BAN_MANAGER, BanManagerHolder.class);
+		super(SourceAnticheatVoltInventory.BAN_MANAGER, BanManagerHolder.class);
 	}
 
 	@Override
@@ -91,9 +91,9 @@ public class BanManagerInventory extends AbstractInventory<BanManagerHolder> {
 			BanManager.setAutoBan(!BanManager.autoBan);
 			change = true;
 		} else if (m.equals(Materials.NAME_TAG)) {
-			InventoryManager.open(NegativityInventory.BAN_PROCESSOR_MANAGER, p);
+			InventoryManager.open(SourceAnticheatVoltInventory.BAN_PROCESSOR_MANAGER, p);
 		} else if (m.equals(Materials.ARROW)) {
-			InventoryManager.open(NegativityInventory.ADMIN, p);
+			InventoryManager.open(SourceAnticheatVoltInventory.ADMIN, p);
 		} else if (m.equals(Materials.COMPASS)) {
 			conf.set("reliability_need", conf.getInt("reliability_need") + (e.getAction().name().contains("RIGHT") ? 1 : -1));
 			change = true;

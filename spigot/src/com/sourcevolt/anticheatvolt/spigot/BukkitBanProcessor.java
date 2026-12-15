@@ -13,7 +13,7 @@ import org.bukkit.BanList;
 import org.bukkit.Bukkit;
 import org.checkerframework.checker.nullness.qual.Nullable;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.colors.ChatColor;
 import com.sourcevolt.anticheatvolt.universal.Adapter;
 import com.sourcevolt.anticheatvolt.universal.Platform;
@@ -31,7 +31,7 @@ public class BukkitBanProcessor implements BanProcessor {
 	
 	@Override
 	public BanResult executeBan(Ban ban) {
-		NegativityPlayer player = NegativityPlayer.getCached(ban.getPlayerId());
+		VoltPlayer player = VoltPlayer.getCached(ban.getPlayerId());
 		if (player == null) {
 			return new BanResult(BanResultType.UNKNOW_PLAYER, null);
 		}
@@ -151,7 +151,7 @@ public class BukkitBanProcessor implements BanProcessor {
 		
 		@Override
 		public Platform getPlatform() {
-			return Platform.SPIGOT;
+			return Platform.PAPER;
 		}
 	}
 }

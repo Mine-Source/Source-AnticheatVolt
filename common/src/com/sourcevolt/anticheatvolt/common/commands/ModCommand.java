@@ -3,7 +3,7 @@ package com.sourcevolt.anticheatvolt.common.commands;
 import com.sourcevolt.anticheatvolt.api.commands.CommandListeners;
 import com.sourcevolt.anticheatvolt.api.commands.CommandSender;
 import com.sourcevolt.anticheatvolt.api.entity.Player;
-import com.sourcevolt.anticheatvolt.api.inventory.AbstractInventory.NegativityInventory;
+import com.sourcevolt.anticheatvolt.api.inventory.AbstractInventory.SourceAnticheatVoltInventory;
 import com.sourcevolt.anticheatvolt.api.inventory.InventoryManager;
 import com.sourcevolt.anticheatvolt.universal.Messages;
 import com.sourcevolt.anticheatvolt.universal.permissions.Perm;
@@ -20,7 +20,7 @@ public class ModCommand implements CommandListeners {
 			Messages.sendMessage(sender, "only_player");
 			return false;
 		}
-		InventoryManager.open(NegativityInventory.MOD, (Player) sender);
+		InventoryManager.open(SourceAnticheatVoltInventory.MOD, (Player) sender);
 		return false;
 	}
 }

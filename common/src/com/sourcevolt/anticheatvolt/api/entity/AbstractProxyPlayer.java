@@ -260,7 +260,7 @@ public abstract class AbstractProxyPlayer extends AbstractPlayer {
 	
 	@Override
 	public void setProtocolVersion(int protocolVersion) {
-		// don't need it on bungee
+		// Protocol version is supplied by Velocity
 	}
 	
 	@Override

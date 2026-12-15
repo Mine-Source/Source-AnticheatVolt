@@ -5,7 +5,7 @@ import java.util.List;
 
 import com.sourcevolt.anticheatvolt.api.entity.Player;
 import com.sourcevolt.anticheatvolt.universal.Adapter;
-import com.sourcevolt.anticheatvolt.universal.Negativity;
+import com.sourcevolt.anticheatvolt.universal.SourceAnticheatVolt;
 import com.sourcevolt.anticheatvolt.universal.Version;
 
 public class PlayerVersionManager {
@@ -15,7 +15,7 @@ public class PlayerVersionManager {
 	public static void init() {
 		FETCHERS.clear();
 		Adapter adapter = Adapter.getAdapter();
-		Negativity.loadExtensions(PlayerVersionFetcherProvider.class, provider -> {
+		SourceAnticheatVolt.loadExtensions(PlayerVersionFetcherProvider.class, provider -> {
 			PlayerVersionFetcher fetcher = provider.create(adapter);
 			if (fetcher != null) {
 				FETCHERS.add(fetcher);

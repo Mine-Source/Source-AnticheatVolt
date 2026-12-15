@@ -1,4 +1,4 @@
-CREATE TABLE IF NOT EXISTS negativity_bans_log
+CREATE TABLE IF NOT EXISTS sourceanticheatvolt_bans_log
 (
     id CHAR(36),
     reason TINYTEXT NOT NULL,

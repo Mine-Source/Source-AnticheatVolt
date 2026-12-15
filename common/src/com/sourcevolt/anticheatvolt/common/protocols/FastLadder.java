@@ -1,6 +1,6 @@
 package com.sourcevolt.anticheatvolt.common.protocols;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.entity.Player;
 import com.sourcevolt.anticheatvolt.api.events.player.PlayerMoveEvent;
 import com.sourcevolt.anticheatvolt.api.item.Materials;
@@ -10,7 +10,7 @@ import com.sourcevolt.anticheatvolt.api.potion.PotionEffectType;
 import com.sourcevolt.anticheatvolt.api.protocols.Check;
 import com.sourcevolt.anticheatvolt.api.protocols.CheckConditions;
 import com.sourcevolt.anticheatvolt.common.protocols.data.EmptyData;
-import com.sourcevolt.anticheatvolt.universal.Negativity;
+import com.sourcevolt.anticheatvolt.universal.SourceAnticheatVolt;
 import com.sourcevolt.anticheatvolt.universal.detections.Cheat;
 import com.sourcevolt.anticheatvolt.universal.detections.keys.CheatKeys;
 import com.sourcevolt.anticheatvolt.universal.report.ReportType;
@@ -24,7 +24,7 @@ public class FastLadder extends Cheat {
 
 	@Check(name = "distance", description = "Check Y move only", conditions = { CheckConditions.SURVIVAL, CheckConditions.NO_ELYTRA, CheckConditions.NO_FLY,
 			CheckConditions.NO_LIQUID_AROUND })
-	public void onPlayerMove(PlayerMoveEvent e, NegativityPlayer np) {
+	public void onPlayerMove(PlayerMoveEvent e, VoltPlayer np) {
 		Player p = e.getPlayer();
 		Location loc = p.getLocation().clone();
 		if (!loc.getBlock().getType().equals(Materials.LADDER)){
@@ -50,7 +50,7 @@ public class FastLadder extends Cheat {
 			tempLoc.sub(0, 1, 0);
 		}
 		if (distance > 0.23 && distance < 3.8 && nbLadder > 2 && loc.add(0, 1, 0).getBlock().getType().getId().contains("LADDER")) {
-			boolean mayCancel = Negativity.alertMod(ReportType.WARNING, p, this, UniversalUtils.parseInPorcent(distance * 350), "distance",
+			boolean mayCancel = SourceAnticheatVolt.alertMod(ReportType.WARNING, p, this, UniversalUtils.parseInPorcent(distance * 350), "distance",
 					"On ladders. Distance from/to : " + distance + ". Number Ladder: " + nbLadder, hoverMsg("main", "%nb%", nbLadder));
 			if (isSetBack() && mayCancel)
 				e.setTo(e.getFrom().clone().add(fl.getX() / 2, (fl.getY() / 2) + 0.5, fl.getZ()));

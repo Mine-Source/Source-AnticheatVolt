@@ -2,7 +2,7 @@ package com.sourcevolt.anticheatvolt.common.protocols;
 
 import static com.sourcevolt.anticheatvolt.universal.detections.keys.CheatKeys.AIR_JUMP;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.entity.Player;
 import com.sourcevolt.anticheatvolt.api.events.player.PlayerMoveEvent;
 import com.sourcevolt.anticheatvolt.api.item.Material;
@@ -14,7 +14,7 @@ import com.sourcevolt.anticheatvolt.api.protocols.Check;
 import com.sourcevolt.anticheatvolt.api.protocols.CheckConditions;
 import com.sourcevolt.anticheatvolt.api.utils.LocationUtils;
 import com.sourcevolt.anticheatvolt.common.protocols.data.AirJumpData;
-import com.sourcevolt.anticheatvolt.universal.Negativity;
+import com.sourcevolt.anticheatvolt.universal.SourceAnticheatVolt;
 import com.sourcevolt.anticheatvolt.universal.Scheduler;
 import com.sourcevolt.anticheatvolt.universal.detections.Cheat;
 import com.sourcevolt.anticheatvolt.universal.report.ReportType;
@@ -29,7 +29,7 @@ public class AirJump extends Cheat {
 	@Check(name = "diff-y", description = "Y difference", conditions = { CheckConditions.SURVIVAL,
 			CheckConditions.NO_FLY, CheckConditions.NO_ELYTRA, CheckConditions.NO_INSIDE_VEHICLE,
 			CheckConditions.NO_USE_TRIDENT, CheckConditions.NO_STAIRS_AROUND, CheckConditions.NO_USE_JUMP_BOOST })
-	public void onMove(PlayerMoveEvent e, NegativityPlayer np, AirJumpData data) {
+	public void onMove(PlayerMoveEvent e, VoltPlayer np, AirJumpData data) {
 		Player p = e.getPlayer();
 		if (p.hasPotionEffect(PotionEffectType.JUMP))
 			return;
@@ -50,7 +50,7 @@ public class AirJump extends Cheat {
 			double velY = p.getVelocity().getY();
 			if (diffYtoFrom - (velY > 0 ? velY : 0) > 0.35 && data.diffY < diffYtoFrom && data.diffY > velY
 					&& data.diffY > p.getTheoricVelocity().getY()) {
-				boolean mayCancel = Negativity.alertMod(ReportType.WARNING, p,
+				boolean mayCancel = SourceAnticheatVolt.alertMod(ReportType.WARNING, p,
 						this, UniversalUtils.parseInPorcent((int) (diffYtoFrom * 190) - (p.getPing() / 50)), "diff-y",
 						"Actual diff Y: " + diffYtoFrom + ", last diff Y: " + data.diffY + ". Down: " + idDown
 								+ " / " + idDownDown + ", vel: " + p.getVelocity() + ", diffY base: "
@@ -65,7 +65,7 @@ public class AirJump extends Cheat {
 	@Check(name = "going-down", description = "Going down", conditions = { CheckConditions.SURVIVAL,
 			CheckConditions.NO_FLY, CheckConditions.NO_ELYTRA, CheckConditions.NO_INSIDE_VEHICLE,
 			CheckConditions.NO_BLOCK_MID_AROUND,CheckConditions.NO_USE_TRIDENT })
-	public void onMoveGoingDown(PlayerMoveEvent e, NegativityPlayer np, AirJumpData data) {
+	public void onMoveGoingDown(PlayerMoveEvent e, VoltPlayer np, AirJumpData data) {
 		Player p = e.getPlayer();
 		if (p.hasPotionEffect(PotionEffectType.JUMP))
 			return;
@@ -91,7 +91,7 @@ public class AirJump extends Cheat {
 			if (diffYtoFrom > data.diffY && data.goingDown && diffYtoFrom != 0.5 && velLen < p.getTheoricVelocity().getY()
 					&& locDown.getBlock().getType().getId().equalsIgnoreCase("AIR") && velLen < 1.5) { // 0.5 when use stairs or
 																						// slab
-				mayCancel = Negativity.alertMod(ReportType.WARNING, p, this,
+				mayCancel = SourceAnticheatVolt.alertMod(ReportType.WARNING, p, this,
 						UniversalUtils.parseInPorcent(diffYtoFrom * 200), "going-down",
 						"Was going down, last y " + data.diffY + ", current: " + diffYtoFrom + ". Down Down: "
 								+ locDownDown.getBlock().getType().getId());

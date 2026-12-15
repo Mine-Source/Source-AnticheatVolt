@@ -6,7 +6,8 @@ public enum BlockRaySearch {
 
 	POSITION(builder -> !builder.positions.isEmpty()),
 	TYPE_SPECIFIC(builder -> builder.neededType != null && builder.neededType.length > 0),
-	TYPE_NOT_AIR(builder -> true);
+	TYPE_NOT_AIR(builder -> true),
+	FILTERED(builder -> true);
 
 	private final Function<BlockRayBuilder, Boolean> checkIfValid;
 

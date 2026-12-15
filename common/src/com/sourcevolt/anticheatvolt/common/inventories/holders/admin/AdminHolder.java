@@ -1,11 +1,11 @@
 package com.sourcevolt.anticheatvolt.common.inventories.holders.admin;
 
-import com.sourcevolt.anticheatvolt.api.inventory.NegativityHolder;
+import com.sourcevolt.anticheatvolt.api.inventory.VoltHolder;
 
-public class AdminHolder extends NegativityHolder {
+public class AdminHolder extends VoltHolder {
 
 	@Override
-	public NegativityHolder getBasicHolder() {
+	public VoltHolder getBasicHolder() {
 		return this;
 	}
 }

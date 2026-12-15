@@ -4,9 +4,8 @@ import com.sourcevolt.anticheatvolt.api.entity.Player;
 import com.sourcevolt.anticheatvolt.api.packets.packet.NPacket;
 
 /**
- * For cancelling, use {@link PacketPreReceiveEvent}
- * 
- * @author Elikill58
+ * Packet inspection notification dispatched after Paper has received the
+ * original packet. This event cannot cancel or alter server packet processing.
  */
 public class PacketReceiveEvent extends PacketEvent {
 	
@@ -14,7 +13,13 @@ public class PacketReceiveEvent extends PacketEvent {
 		super(packet, p);
 	}
 	
-	public void setCancelled(boolean sanatize) {
-		
+	/**
+	 * Retained for source compatibility. This method has no effect.
+	 *
+	 * @deprecated PacketReceiveEvent is informational and is not cancellable.
+	 */
+	@Deprecated
+	public void setCancelled(boolean sanitize) {
+		// Intentionally unsupported: the packet has already been processed.
 	}
 }

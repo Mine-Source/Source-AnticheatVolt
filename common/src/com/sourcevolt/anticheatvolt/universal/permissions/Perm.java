@@ -8,7 +8,7 @@ import java.util.Map;
 
 import org.checkerframework.checker.nullness.qual.Nullable;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.commands.CommandSender;
 import com.sourcevolt.anticheatvolt.api.entity.Player;
 import com.sourcevolt.anticheatvolt.universal.Adapter;
@@ -27,6 +27,7 @@ public class Perm {
 	public static final String RELOAD = "reload";
 	public static final String REPORT_WAIT = "report_wait";
 	public static final String REPORT = "report";
+	public static final String KICK = "kick";
 	public static final String BAN = "ban";
 	public static final String UNBAN = "unban";
 	public static final String MOD = "mod";
@@ -38,21 +39,28 @@ public class Perm {
 	public static final String PLATFORM_CHECKER = "platform";
 
 	private static String checkerId = PLATFORM_CHECKER;
-	private static final List<String> perms = new ArrayList<>(Arrays.asList(ADMIN, CHECK, CHAT_CLEAR, CHAT_LOCK, CHAT_LOCK_BYPASS, SHOW_ALERT, SHOW_REPORT, VERIF, MANAGE_CHEAT, RELOAD, REPORT, REPORT_WAIT, BAN, UNBAN, MOD, LANG, WARN, BYPASS_ALL, BYPASS_BAN));
+	private static final List<String> perms = new ArrayList<>(Arrays.asList(ADMIN, CHECK, CHAT_CLEAR, CHAT_LOCK, CHAT_LOCK_BYPASS, SHOW_ALERT, SHOW_REPORT, VERIF, MANAGE_CHEAT, RELOAD, REPORT, REPORT_WAIT, KICK, BAN, UNBAN, MOD, LANG, WARN, BYPASS_ALL, BYPASS_BAN));
 	private static final Map<String, PermissionChecker> checkers = new HashMap<>();
 	private static final Map<String, String> permissions = new HashMap<>();
 
 	public static boolean hasPerm(CommandSender sender, String perm) {
 		if(sender instanceof Player) {
 			PermissionChecker checker = getActiveChecker();
-			return checker != null && checker.hasPermission(NegativityPlayer.getNegativityPlayer((Player) sender), permissions.getOrDefault(perm, perm));
+			return checker != null && checker.hasPermission(VoltPlayer.getVoltPlayer((Player) sender), permissions.getOrDefault(perm, perm));
 		}
 		return true;
 	}
 
-	public static boolean hasPerm(NegativityPlayer np, String perm) {
+	public static boolean hasPerm(VoltPlayer np, String perm) {
 		PermissionChecker checker = getActiveChecker();
-		return checker != null && checker.hasPermission(np, permissions.get(perm));
+		if (checker == null) {
+			return false;
+		}
+		String permission = permissions.get(perm);
+		if (permission == null) {
+			permission = Adapter.getAdapter().getConfig().getString("Permissions." + perm + ".default", "volt." + perm);
+		}
+		return checker.hasPermission(np, permission);
 	}
 
 	@Nullable
@@ -70,7 +78,7 @@ public class Perm {
 		registerChecker(PLATFORM_CHECKER, new DefaultPermissionChecker());
 		
 		for(String all : values())
-			permissions.put(all, Adapter.getAdapter().getConfig().getString("Permissions." + all + ".default", "negativity." + all));
+			permissions.put(all, Adapter.getAdapter().getConfig().getString("Permissions." + all + ".default", "volt." + all));
 	}
 	
 	public static List<String> values() {

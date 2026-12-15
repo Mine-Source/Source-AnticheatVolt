@@ -20,7 +20,7 @@ public class KickCommand implements CommandListeners, TabListeners {
 
 	@Override
 	public boolean onCommand(CommandSender sender, String[] arg, String prefix) {
-		if (!Perm.hasPerm(sender, Perm.MOD)) {
+		if (!Perm.hasPerm(sender, Perm.KICK)) {
 			Messages.sendMessage(sender, "not_permission");
 			return false;
 		}

@@ -13,7 +13,7 @@ public class Chunk {
 	
 	public Chunk(int x, int z) {
 		this.x = x;
-		this.z = x;
+		this.z = z;
 		types.defaultReturnValue(Materials.AIR);
 	}
 	

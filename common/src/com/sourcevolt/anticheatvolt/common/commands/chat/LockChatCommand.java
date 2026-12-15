@@ -20,10 +20,10 @@ public class LockChatCommand implements CommandListeners, Listeners {
 		}
 		if(chatLocked) {
 			chatLocked = false;
-			Messages.broadcastMessage("negativity.chat.unlocked", "%name%", sender.getName());
+			Messages.broadcastMessage("sourceanticheatvolt.chat.unlocked", "%name%", sender.getName());
 		} else {
 			chatLocked = true;
-			Messages.broadcastMessage("negativity.chat.locked", "%name%", sender.getName());
+			Messages.broadcastMessage("sourceanticheatvolt.chat.locked", "%name%", sender.getName());
 		}
 		return true;
 	}
@@ -32,7 +32,7 @@ public class LockChatCommand implements CommandListeners, Listeners {
 	public void onChat(PlayerChatEvent e) {
 		if(chatLocked && !Perm.hasPerm(e.getPlayer(), Perm.CHAT_LOCK_BYPASS)) {
 			e.setCancelled(true);
-			Messages.sendMessage(e.getPlayer(), "negativity.chat.cant");
+			Messages.sendMessage(e.getPlayer(), "sourceanticheatvolt.chat.cant");
 		}
 	}
 }

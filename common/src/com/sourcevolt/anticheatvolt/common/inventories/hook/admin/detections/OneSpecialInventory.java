@@ -16,7 +16,7 @@ import com.sourcevolt.anticheatvolt.universal.detections.Special;
 public class OneSpecialInventory extends AbstractInventory<OneSpecialHolder> {
 
 	public OneSpecialInventory() {
-		super(NegativityInventory.ONE_SPECIAL, OneSpecialHolder.class);
+		super(SourceAnticheatVoltInventory.ONE_SPECIAL, OneSpecialHolder.class);
 	}
 
 	@Override
@@ -42,7 +42,7 @@ public class OneSpecialInventory extends AbstractInventory<OneSpecialHolder> {
 	@Override
 	public void manageInventory(InventoryClickEvent e, Material m, Player p, OneSpecialHolder nh) {
 		if (m.equals(Materials.ARROW)) {
-			InventoryManager.open(NegativityInventory.ADMIN_SPECIAL_MANAGER, p, true);
+			InventoryManager.open(SourceAnticheatVoltInventory.ADMIN_SPECIAL_MANAGER, p, true);
 			return;
 		}
 		Inventory inv = e.getClickedInventory();

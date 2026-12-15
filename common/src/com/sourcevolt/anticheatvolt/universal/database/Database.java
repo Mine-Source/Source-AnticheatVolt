@@ -23,18 +23,32 @@ public class Database {
 	 * @param username the database username
 	 * @param password the user password
 	 */
-	public static void connect(String url, String username, String password) {
+	public static synchronized void connect(String url, String username, String password) {
 		Database.url = url;
 		Database.username = username;
 		Database.password = password;
 		try {
+			if (databaseType == null) {
+				throw new SQLException("Database type has not been configured");
+			}
 			databaseType.loadDriver();
-			connection = DriverManager.getConnection("jdbc:" + databaseType.getType() + "://" + url + "?autoReconnect=true", username, password);
-			Adapter.getAdapter().getLogger().info("Connection to database " + url + " (with " + databaseType.getName() + ") done !");
+			Connection replacement = DriverManager.getConnection(
+					"jdbc:" + databaseType.getType() + "://" + url + "?autoReconnect=true", username, password);
+			Connection previous = connection;
+			connection = replacement;
+			lastValidityCheck = System.currentTimeMillis();
 			Database.hasCustom = true;
+			Adapter.getAdapter().getLogger().info("Connection to database " + url + " (with " + databaseType.getName() + ") done !");
+			if (previous != null && previous != replacement) {
+				try {
+					previous.close();
+				} catch (SQLException closeFailure) {
+					Adapter.getAdapter().getLogger().printError("Failed to close the replaced database connection.", closeFailure);
+				}
+			}
 		} catch (SQLException e) {
-			Adapter.getAdapter().getLogger().error("[Negativity] Error while connection to the database.");
-			e.printStackTrace();
+			connection = null;
+			Adapter.getAdapter().getLogger().printError("Failed to connect to database " + url + ".", e);
 		}
 	}
 
@@ -47,12 +61,16 @@ public class Database {
 	 * @throws SQLException if the connection cannot be re-open
 	 * @throws IllegalStateException if your are trying to use DB without active it
 	 */
-	public static Connection getConnection() throws SQLException {
-		if(!hasCustom) {
+	public static synchronized Connection getConnection() throws SQLException {
+		if (!hasCustom) {
 			throw new IllegalStateException("You are trying to use database without active it.");
 		}
-		if (connection == null || connection.isClosed() || !isConnectionValid())
+		if (connection == null || connection.isClosed() || !isConnectionValid()) {
 			connect(url, username, password);
+		}
+		if (connection == null || connection.isClosed()) {
+			throw new SQLException("Database connection is unavailable; reconnect attempt failed");
+		}
 		return connection;
 	}
 
@@ -69,13 +87,16 @@ public class Database {
 	/**
 	 * Close the connection if not null
 	 */
-	public static void close() {
-		if(connection == null)
+	public static synchronized void close() {
+		Connection current = connection;
+		connection = null;
+		if (current == null) {
 			return;
+		}
 		try {
-			connection.close();
+			current.close();
 		} catch (SQLException e) {
-			e.printStackTrace();
+			Adapter.getAdapter().getLogger().printError("Failed to close the database connection.", e);
 		}
 	}
 

@@ -2,7 +2,7 @@ package com.sourcevolt.anticheatvolt.common.protocols;
 
 import java.util.EnumSet;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.block.Block;
 import com.sourcevolt.anticheatvolt.api.block.BlockFace;
 import com.sourcevolt.anticheatvolt.api.entity.Player;
@@ -12,7 +12,7 @@ import com.sourcevolt.anticheatvolt.api.location.Location;
 import com.sourcevolt.anticheatvolt.api.protocols.Check;
 import com.sourcevolt.anticheatvolt.api.protocols.CheckConditions;
 import com.sourcevolt.anticheatvolt.common.protocols.data.GroundSpoofData;
-import com.sourcevolt.anticheatvolt.universal.Negativity;
+import com.sourcevolt.anticheatvolt.universal.SourceAnticheatVolt;
 import com.sourcevolt.anticheatvolt.universal.detections.Cheat;
 import com.sourcevolt.anticheatvolt.universal.detections.keys.CheatKeys;
 import com.sourcevolt.anticheatvolt.universal.report.ReportType;
@@ -27,7 +27,7 @@ public class GroundSpoof extends Cheat {
 
 	@Check(name = "check-blocks-under", description = "Block under player have to be considered as ground", conditions = { CheckConditions.SURVIVAL, CheckConditions.GROUND,
 			CheckConditions.NO_SNEAK })
-	public void onGroundSpoof(PlayerMoveEvent e, NegativityPlayer np, GroundSpoofData data) {
+	public void onGroundSpoof(PlayerMoveEvent e, VoltPlayer np, GroundSpoofData data) {
 		Player p = e.getPlayer();
 		if (e.isCancelled() || !p.isOnGround()) {// cancelled or player say he is not on ground
 			data.wasAlert = false;
@@ -47,7 +47,7 @@ public class GroundSpoof extends Cheat {
 		if (diffY <= p.getWalkSpeed() || diffY == 0.1647732818260721) // specific value for MC 1.20.5
 			return;
 		if (data.wasAlert)
-			Negativity.alertMod(ReportType.WARNING, p, this, getReliability(p), "check-blocks-under",
+			SourceAnticheatVolt.alertMod(ReportType.WARNING, p, this, getReliability(p), "check-blocks-under",
 					"Air BlockFaces: " + getAirBlocks(p).toString() + ", fall: " + p.getFallDistance() + ", sneaking: " + p.isSneaking() + ", Y diff: " + diffY,
 					new CheatHover.Literal("Ground Spoof (Fly, NoFall, and other movement hacks)"));
 		else

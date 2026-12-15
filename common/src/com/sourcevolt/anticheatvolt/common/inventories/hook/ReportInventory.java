@@ -21,7 +21,7 @@ public class ReportInventory extends AbstractInventory<ReportHolder> {
 	private final List<Sanction> sanctions = new ArrayList<>();
 	
 	public ReportInventory() {
-		super(NegativityInventory.REPORT, ReportHolder.class);
+		super(SourceAnticheatVoltInventory.REPORT, ReportHolder.class);
 	}
 	
 	@Override

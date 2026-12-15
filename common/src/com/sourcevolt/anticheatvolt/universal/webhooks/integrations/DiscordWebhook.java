@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.net.URL;
+import java.nio.charset.StandardCharsets;
 import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -13,6 +14,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.StringJoiner;
 import java.util.UUID;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 import javax.net.ssl.HttpsURLConnection;
 
@@ -32,7 +35,7 @@ import com.sourcevolt.anticheatvolt.universal.webhooks.messages.WebhookMessage.W
 public class DiscordWebhook extends Webhook {
 
 	private final String webhookUrl;
-	private final List<UUID> alreadySent = new ArrayList<>();
+	private final Set<UUID> alreadySent = ConcurrentHashMap.newKeySet();
 	private final Content<Long> players = new Content<>();
 	private long cooldown = 0;
 
@@ -46,8 +49,14 @@ public class DiscordWebhook extends Webhook {
 	}
 
 	public long getCooldown(Player p, WebhookMessageType type) {
-		long saved = players.get(type, p.getUniqueId().toString(), System.currentTimeMillis() + getTheoricCooldown(type));
-		return saved == 0 ? 0 : System.currentTimeMillis() - saved;
+		return getCooldown(p.getUniqueId(), type);
+	}
+
+	private long getCooldown(UUID playerId, WebhookMessageType type) {
+		synchronized (players) {
+			long saved = players.get(type, playerId.toString(), System.currentTimeMillis() + getTheoricCooldown(type));
+			return saved == 0 ? 0 : System.currentTimeMillis() - saved;
+		}
 	}
 
 	public boolean hasCooldown(Player p, WebhookMessageType type) {
@@ -55,14 +64,23 @@ public class DiscordWebhook extends Webhook {
 	}
 
 	public void setCooldown(Player p, WebhookMessageType type) {
-		players.set(type, p.getUniqueId().toString(), System.currentTimeMillis() + getTheoricCooldown(type));
+		setCooldown(p.getUniqueId(), type);
+	}
+
+	private void setCooldown(UUID playerId, WebhookMessageType type) {
+		synchronized (players) {
+			players.set(type, playerId.toString(), System.currentTimeMillis() + getTheoricCooldown(type));
+		}
 	}
 
 	@Override
 	public void clean(Player p) {
 		super.clean(p);
-		for (WebhookMessageType type : WebhookMessageType.values())
-			players.remove(type, p.getUniqueId().toString());
+		synchronized (players) {
+			for (WebhookMessageType type : WebhookMessageType.values()) {
+				players.remove(type, p.getUniqueId().toString());
+			}
+		}
 		alreadySent.remove(p.getUniqueId());
 	}
 
@@ -71,7 +89,8 @@ public class DiscordWebhook extends Webhook {
 		try {
 			sendAsyncWithException(type, p, msg);
 		} catch (Exception e) {
-			Adapter.getAdapter().getLogger().printError("Error while sending webhook message about " + p.getName(), e);
+			String playerName = msg.isEmpty() ? "unknown" : msg.get(msg.size() - 1).getConcernedName();
+			Adapter.getAdapter().getLogger().printError("Error while sending webhook message about " + playerName, e);
 		}
 	}
 
@@ -80,24 +99,29 @@ public class DiscordWebhook extends Webhook {
 		if (confMsg == null) // not config
 			return;
 		Adapter ada = Adapter.getAdapter();
-		ada.debug(Debug.FEATURE, "Sending webhook " + type.name() + " for " + p.getName() + ": " + getCooldown(p, type));
-		setCooldown(p, type);
 		WebhookMessage msg = msgs.get(msgs.size() - 1);
-		DiscordWebhookRequest webhook = new DiscordWebhookRequest(webhookUrl);
-		webhook.setUsername(msg.applyPlaceHolders(confMsg.getString("username", "Negativity")));
-		if (alreadySent.contains(p.getUniqueId())) { // if already sent first message
-			webhook.setContent(getMessageReplaced(p, msgs, confMsg.get("content")));
-		} else { // is first message
-			alreadySent.add(p.getUniqueId());
-			webhook.setContent(getMessageReplaced(p, msgs, confMsg.get("content_first", confMsg.get("content"))));
+		UUID playerId = msg.getConcernedUUID();
+		String playerName = msg.getConcernedName();
+		if (playerId == null) {
+			return;
 		}
-		webhook.setAvatarUrl(msg.applyPlaceHolders(confMsg.getString("avatar_url", "https://www.spigotmc.org/data/resource_icons/86/86874.jpg")));
+		ada.debug(Debug.FEATURE, "Sending webhook " + type.name() + " for " + playerName + ": " + getCooldown(playerId, type));
+		setCooldown(playerId, type);
+		DiscordWebhookRequest webhook = new DiscordWebhookRequest(webhookUrl);
+		webhook.setUsername(msg.applyPlaceHolders(confMsg.getString("username", "SourceAnticheatVolt")));
+		if (alreadySent.contains(playerId)) { // if already sent first message
+			webhook.setContent(getMessageReplaced(msgs, confMsg.get("content")));
+		} else { // is first message
+			alreadySent.add(playerId);
+			webhook.setContent(getMessageReplaced(msgs, confMsg.get("content_first", confMsg.get("content"))));
+		}
+		webhook.setAvatarUrl(msg.applyPlaceHolders(confMsg.getString("avatar_url", "")));
 		Configuration embed = confMsg.getSection("embed");
 		if (embed != null) {
 			EmbedObject obj = new DiscordWebhookRequest.EmbedObject();
 			obj.setColor(Color.getColor(embed.getString("color", "red")));
 			obj.setTitle(msg.applyPlaceHolders(embed.getString("title", type.name().toLowerCase(Locale.ROOT))));
-			obj.setDescription(getMessageReplaced(p, msgs, embed.get("description")));
+			obj.setDescription(getMessageReplaced(msgs, embed.get("description")));
 
 			Configuration fields = embed.getSection("fields");
 			if (fields != null) {
@@ -107,15 +131,15 @@ public class DiscordWebhook extends Webhook {
 				});
 			}
 
-			obj.setThumbnail(msg.applyPlaceHolders(embed.getString("thumbnail", "https://www.spigotmc.org/data/resource_icons/86/86874.jpg")));
+			obj.setThumbnail(msg.applyPlaceHolders(embed.getString("thumbnail", "")));
 			Configuration footer = embed.getSection("footer");
 			if (footer != null) {
-				obj.setFooter(msg.applyPlaceHolders(footer.getString("name", "Negativity - %date%")), footer.getString("link", "https://www.spigotmc.org/data/resource_icons/86/86874.jpg"));
+				obj.setFooter(msg.applyPlaceHolders(footer.getString("name", "SourceAnticheatVolt - %date%")), footer.getString("link", ""));
 			}
 			Configuration author = embed.getSection("author");
 			if (author != null) {
-				obj.setAuthor(msg.applyPlaceHolders(author.getString("name", "Negativity")), msg.applyPlaceHolders(author.getString("link", "https://github.com/Elikill58/Negativity")),
-						msg.applyPlaceHolders(author.getString("icon", "https://www.spigotmc.org/data/resource_icons/86/86874.jpg")));
+				obj.setAuthor(msg.applyPlaceHolders(author.getString("name", "SourceAnticheatVolt")), msg.applyPlaceHolders(author.getString("link", "https://github.com/Mine-Source/Source-AnticheatVolt")),
+						msg.applyPlaceHolders(author.getString("icon", "")));
 			}
 
 			webhook.addEmbed(obj);
@@ -142,7 +166,7 @@ public class DiscordWebhook extends Webhook {
 		}
 	}
 
-	private String getMessageReplaced(Player p, List<WebhookMessage> msgs, Object content) {
+	private String getMessageReplaced(List<WebhookMessage> msgs, Object content) {
 		StringJoiner text = new StringJoiner("\n");
 		List<String> lines;
 		if(content == null)
@@ -168,13 +192,13 @@ public class DiscordWebhook extends Webhook {
 	public boolean ping(String asker) {
 		DiscordWebhookRequest webhook = new DiscordWebhookRequest(webhookUrl);
 		webhook.setContent("");
-		webhook.setAvatarUrl("https://www.spigotmc.org/data/resource_icons/86/86874.jpg");
-		webhook.setUsername("Negativity Test");
+		webhook.setAvatarUrl("");
+		webhook.setUsername("SourceAnticheatVolt Test");
 		webhook.addEmbed(new DiscordWebhookRequest.EmbedObject().setColor(Color.GREEN).setTitle("Test").setDescription(asker + " try to ping webhook.").addField("Player name", asker, true)
-				.setThumbnail("https://www.spigotmc.org/data/resource_icons/86/86874.jpg")
-				.setFooter("Negativity - " + new Timestamp(System.currentTimeMillis()).toString().split("\\.", 2)[0], "https://www.spigotmc.org/data/resource_icons/86/86874.jpg")
-				.setAuthor("Negativity", "https://github.com/Elikill58/Negativity", "https://www.spigotmc.org/data/resource_icons/86/86874.jpg")
-				.setUrl("https://github.com/Elikill58/Negativity"));
+				.setThumbnail("")
+				.setFooter("SourceAnticheatVolt - " + new Timestamp(System.currentTimeMillis()).toString().split("\\.", 2)[0], "")
+				.setAuthor("SourceAnticheatVolt", "https://github.com/Mine-Source/Source-AnticheatVolt", "")
+				.setUrl("https://github.com/Mine-Source/Source-AnticheatVolt"));
 		try {
 			webhook.execute();
 			return true;
@@ -318,33 +342,32 @@ public class DiscordWebhook extends Webhook {
 
 			URL url = new URL(this.url);
 			HttpsURLConnection connection = (HttpsURLConnection) url.openConnection();
-			connection.addRequestProperty("Content-Type", "application/json");
-			connection.addRequestProperty("User-Agent", "Java-Negativity-DiscordWebhook-BY-Gelox_");
+			connection.setConnectTimeout(5000);
+			connection.setReadTimeout(10000);
+			connection.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+			connection.setRequestProperty("User-Agent", "Source-AnticheatVolt-DiscordWebhook");
 			connection.setDoOutput(true);
 			connection.setRequestMethod("POST");
-			OutputStream stream = connection.getOutputStream();
-			stream.write(json.toString().getBytes());
-			stream.flush();
-			stream.close();
-			String result = "";
-			int code = connection.getResponseCode();
-			if (code > 299 || code < 200) { // not successfull
-				BufferedReader in = new BufferedReader(new InputStreamReader(connection.getErrorStream()));
-				String inputLine;
-
-				while ((inputLine = in.readLine()) != null)
-					result += inputLine;
-				in.close();
-			} else { // done
-				BufferedReader in = new BufferedReader(new InputStreamReader(connection.getInputStream()));
-				String inputLine;
-
-				while ((inputLine = in.readLine()) != null)
-					result += inputLine;
-				in.close();
+			try {
+				try (OutputStream stream = connection.getOutputStream()) {
+					stream.write(json.toString().getBytes(StandardCharsets.UTF_8));
+				}
+				int code = connection.getResponseCode();
+				StringBuilder result = new StringBuilder();
+				java.io.InputStream responseStream = code >= 200 && code < 300
+						? connection.getInputStream() : connection.getErrorStream();
+				if (responseStream != null) {
+					try (BufferedReader reader = new BufferedReader(new InputStreamReader(responseStream, StandardCharsets.UTF_8))) {
+						String line;
+						while ((line = reader.readLine()) != null) {
+							result.append(line);
+						}
+					}
+				}
+				return new Tuple<Integer, String>(code, result.toString());
+			} finally {
+				connection.disconnect();
 			}
-			connection.disconnect();
-			return new Tuple<Integer, String>(code, result);
 		}
 
 		public static class EmbedObject {

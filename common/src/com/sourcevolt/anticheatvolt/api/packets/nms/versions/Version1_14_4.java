@@ -53,7 +53,7 @@ public class Version1_14_4 extends NamedVersion {
 				EntityType.PHANTOM, EntityType.RAVAGER, EntityType.LIGHTNING, EntityType.PLAYER, EntityType.FISHING_HOOK)) {
 			entityTypes.put(i++, type);
 		}
-		loadPostFlattening("/versions/v1_14/");
+		loadPostFlattening("/versions/v1_14_4/");
 
 		log();
 	}

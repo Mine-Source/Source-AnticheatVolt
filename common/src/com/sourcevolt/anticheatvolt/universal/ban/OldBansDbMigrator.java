@@ -15,6 +15,7 @@ import com.sourcevolt.anticheatvolt.universal.database.Database;
 public class OldBansDbMigrator {
 
 	public static void performMigration() throws SQLException {
+		synchronized (Database.class) {
 		Adapter adapter = Adapter.getAdapter();
 		adapter.getLogger().info("[Bans DB Migration] Performing old bans database migration.");
 
@@ -38,8 +39,8 @@ public class OldBansDbMigrator {
 		int bansProcessed = 0;
 		int bansTransferred = 0;
 		DatabaseActiveBanStorage storage = new DatabaseActiveBanStorage();
-		try (PreparedStatement selectStm = connection.prepareStatement("SELECT * FROM " + banTable)) {
-			ResultSet result = selectStm.executeQuery();
+		try (PreparedStatement selectStm = connection.prepareStatement("SELECT * FROM " + banTable);
+				ResultSet result = selectStm.executeQuery()) {
 			while (result.next()) {
 				UUID uuid = UUID.fromString(result.getString(uuidColumn));
 				boolean def = result.getBoolean(defColumn);
@@ -68,7 +69,8 @@ public class OldBansDbMigrator {
 		} else {
 			adapter.getLogger().info("[Bans DB Migration] Out of " + bansProcessed + " bans processed, " + bansTransferred + " were transferred and " + (bansProcessed - bansTransferred) + " were skipped because they were expired.");
 		}
-	}
+	
+		}}
 
 	private static String getConfigString(Adapter adapter, String key) {
 		String value = adapter.getConfig().getString(key);
@@ -87,7 +89,9 @@ public class OldBansDbMigrator {
 	private static boolean tableExists(Connection connection, String table) throws SQLException {
 		try (PreparedStatement stm = connection.prepareStatement("SHOW TABLES LIKE ?")) {
 			stm.setString(1, table);
-			return stm.executeQuery().next();
+			try (ResultSet result = stm.executeQuery()) {
+				return result.next();
+			}
 		}
 	}
 }

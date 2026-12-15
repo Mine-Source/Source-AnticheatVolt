@@ -5,7 +5,7 @@ import java.util.Optional;
 import org.checkerframework.checker.nullness.qual.Nullable;
 
 import com.sourcevolt.anticheatvolt.api.inventory.InventoryType;
-import com.sourcevolt.anticheatvolt.api.inventory.NegativityHolder;
+import com.sourcevolt.anticheatvolt.api.inventory.VoltHolder;
 import com.sourcevolt.anticheatvolt.api.inventory.PlayerInventory;
 import com.sourcevolt.anticheatvolt.api.item.ItemStack;
 import com.sourcevolt.anticheatvolt.api.item.Material;
@@ -49,7 +49,7 @@ public class SpigotPlayerInventory extends PlayerInventory {
 	}
 
 	@Override
-	public @Nullable NegativityHolder getHolder() {
+	public @Nullable VoltHolder getHolder() {
 		return null;
 	}
 

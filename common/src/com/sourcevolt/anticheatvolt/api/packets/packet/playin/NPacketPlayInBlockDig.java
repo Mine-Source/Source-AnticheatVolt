@@ -22,7 +22,7 @@ public class NPacketPlayInBlockDig implements NPacketPlayIn, LocatedPacket {
 	public void read(PacketSerializer serializer, Version version) {
 		this.action = serializer.getEnum(DigAction.class);
 		this.pos = serializer.readBlockPosition(version);
-		this.face = BlockFace.getById(serializer.readUnsignedByte());
+		this.face = BlockFace.getById(serializer.readByte());
 	}
 
 	@Override

@@ -1,7 +1,7 @@
 package com.sourcevolt.anticheatvolt.universal.multiproxy;
 
 import com.sourcevolt.anticheatvolt.api.entity.Player;
-import com.sourcevolt.anticheatvolt.universal.pluginMessages.NegativityMessage;
+import com.sourcevolt.anticheatvolt.universal.pluginMessages.VoltMessage;
 
 public interface MultiProxy {
 
@@ -12,5 +12,5 @@ public interface MultiProxy {
 	 */
 	boolean isMultiProxy();
 	
-	void sendMessage(Player p, NegativityMessage message);
+	void sendMessage(Player p, VoltMessage message);
 }

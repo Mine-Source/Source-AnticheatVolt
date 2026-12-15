@@ -27,10 +27,10 @@ set_back:
     # Enable killing people while damaging player
     active: true
   # To know how to configure, check this wiki :
-  # https://github.com/Elikill58/Negativity/wiki/setBack
+  # https://github.com/Mine-Source/Source-AnticheatVolt/wiki/setBack
   action: []
 
-# Option for /negativity verif
+# Option for /sourceanticheatvolt verif
 verif:
   # Enable/disable the detection when the verification is enabled
   check_in_verif: true

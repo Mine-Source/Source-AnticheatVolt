@@ -2,7 +2,7 @@ package com.sourcevolt.anticheatvolt.common.protocols;
 
 import static com.sourcevolt.anticheatvolt.universal.detections.keys.CheatKeys.PINGSPOOF;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.colors.ChatColor;
 import com.sourcevolt.anticheatvolt.api.events.EventListener;
 import com.sourcevolt.anticheatvolt.api.events.Listeners;
@@ -32,13 +32,13 @@ public class PingSpoof extends Cheat implements Listeners {
 	}
 
 	@Check(name = "packet", description = "Check for packet order", conditions = CheckConditions.NO_ON_BEDROCK)
-	public void onPacket(PacketEvent e, NegativityPlayer np) {}
+	public void onPacket(PacketEvent e, VoltPlayer np) {}
 	
 	@EventListener
 	public void onPacketSent(PacketSendEvent e) {
 		NPacket packet = e.getPacket();
 		if(packet.getPacketType().equals(PacketType.Server.KEEP_ALIVE)) {
-			PingSpoofData data = NegativityPlayer.getNegativityPlayer(e.getPlayer()).getCheckData(this);
+			PingSpoofData data = VoltPlayer.getVoltPlayer(e.getPlayer()).getCheckData(this);
 			data.pingId = ((NPacketPlayOutKeepAlive) packet).time;
 			data.pingTime = System.currentTimeMillis();
 		}
@@ -49,7 +49,7 @@ public class PingSpoof extends Cheat implements Listeners {
 		NPacket packet = e.getPacket();
 		if(packet.getPacketType().equals(PacketType.Client.KEEP_ALIVE)) {
 			NPacketPlayInKeepAlive keepAlive = (NPacketPlayInKeepAlive) packet;
-			PingSpoofData data = NegativityPlayer.getNegativityPlayer(e.getPlayer()).getCheckData(this);
+			PingSpoofData data = VoltPlayer.getVoltPlayer(e.getPlayer()).getCheckData(this);
 			if(data.pingId == keepAlive.time && data.pingId != 0) {
 				recordData(e.getPlayer().getUniqueId(), PLAYER_PING, System.currentTimeMillis() - data.pingTime);
 			}
@@ -57,7 +57,7 @@ public class PingSpoof extends Cheat implements Listeners {
 	}
 	
 	@Override
-	public String makeVerificationSummary(VerifData data, NegativityPlayer np) {
+	public String makeVerificationSummary(VerifData data, VoltPlayer np) {
 		DataCounter<Long> counters = data.getData(PLAYER_PING);
 		return ChatColor.color("Latency (Sum/Min/Max) : " + counters.getAverage() + "/" + counters.getMin() + "/" + counters.getMax());
 	}

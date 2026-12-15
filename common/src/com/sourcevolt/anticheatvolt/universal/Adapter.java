@@ -11,7 +11,7 @@ import org.checkerframework.checker.nullness.qual.Nullable;
 import com.sourcevolt.anticheatvolt.api.entity.OfflinePlayer;
 import com.sourcevolt.anticheatvolt.api.entity.Player;
 import com.sourcevolt.anticheatvolt.api.inventory.Inventory;
-import com.sourcevolt.anticheatvolt.api.inventory.NegativityHolder;
+import com.sourcevolt.anticheatvolt.api.inventory.VoltHolder;
 import com.sourcevolt.anticheatvolt.api.item.ItemBuilder;
 import com.sourcevolt.anticheatvolt.api.item.ItemRegistrar;
 import com.sourcevolt.anticheatvolt.api.item.ItemStack;
@@ -20,7 +20,7 @@ import com.sourcevolt.anticheatvolt.api.location.World;
 import com.sourcevolt.anticheatvolt.api.packets.nms.VersionAdapter;
 import com.sourcevolt.anticheatvolt.api.plugin.ExternalPlugin;
 import com.sourcevolt.anticheatvolt.api.yaml.Configuration;
-import com.sourcevolt.anticheatvolt.universal.account.NegativityAccountManager;
+import com.sourcevolt.anticheatvolt.universal.account.VoltAccountManager;
 import com.sourcevolt.anticheatvolt.universal.logger.Debug;
 import com.sourcevolt.anticheatvolt.universal.logger.LoggerAdapter;
 import com.sourcevolt.anticheatvolt.universal.translation.TranslationProviderFactory;
@@ -56,9 +56,9 @@ public abstract class Adapter {
 	}
 	
 	/**
-	 * Get the Negativity's config of the platform
+	 * Get the SourceAnticheatVolt's config of the platform
 	 * 
-	 * @return the Negativity configuration
+	 * @return the SourceAnticheatVolt configuration
 	 */
 	public abstract Configuration getConfig();
 	
@@ -129,7 +129,7 @@ public abstract class Adapter {
 	public abstract TranslationProviderFactory getPlatformTranslationProviderFactory();
 	
 	/**
-	 * Reload Negativity's plugin
+	 * Reload SourceAnticheatVolt's plugin
 	 */
 	public abstract void reload();
 	
@@ -150,14 +150,14 @@ public abstract class Adapter {
 	}
 	
 	/**
-	 * Get the version of the Negativity plugin
+	 * Get the version of the SourceAnticheatVolt plugin
 	 * 
-	 * @return the version of Negativity
+	 * @return the version of SourceAnticheatVolt
 	 */
 	public abstract String getPluginVersion();
 	
 	/**
-	 * Reload the configuration of Negativity
+	 * Reload the configuration of SourceAnticheatVolt
 	 */
 	public abstract void reloadConfig();
 
@@ -166,7 +166,7 @@ public abstract class Adapter {
 	 * 
 	 * @return the account manager
 	 */
-	public abstract NegativityAccountManager getAccountManager();
+	public abstract VoltAccountManager getAccountManager();
 	
 	/**
 	 * Run a command from console
@@ -259,7 +259,7 @@ public abstract class Adapter {
 	 * @param holder the inventory holder
 	 * @return a new inventory
 	 */
-	public abstract Inventory createInventory(String inventoryName, int size, NegativityHolder holder);
+	public abstract Inventory createInventory(String inventoryName, int size, VoltHolder holder);
 	
 	/**
 	 * Get the UUID with the name
@@ -334,7 +334,7 @@ public abstract class Adapter {
 	public abstract ExternalPlugin getPlugin(String name);
 	
 	/**
-	 * @return all plugins depending on Negativity
+	 * @return all plugins depending on SourceAnticheatVolt
 	 */
 	public abstract List<ExternalPlugin> getDependentPlugins();
 	

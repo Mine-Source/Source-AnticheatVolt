@@ -17,7 +17,7 @@ import com.sourcevolt.anticheatvolt.universal.ban.Ban;
 import com.sourcevolt.anticheatvolt.universal.ban.BanResult;
 import com.sourcevolt.anticheatvolt.universal.ban.BanResult.BanResultType;
 import com.sourcevolt.anticheatvolt.universal.ban.BanStatus;
-import com.sourcevolt.anticheatvolt.universal.pluginMessages.NegativityMessagesManager;
+import com.sourcevolt.anticheatvolt.universal.pluginMessages.VoltMessagesManager;
 import com.sourcevolt.anticheatvolt.universal.pluginMessages.ProxyExecuteBanMessage;
 import com.sourcevolt.anticheatvolt.universal.pluginMessages.ProxyRevokeBanMessage;
 
@@ -28,13 +28,13 @@ public class ForwardToProxyBanProcessor implements BanProcessor {
 	@Override
 	public BanResult executeBan(Ban ban) {
 		// get(0) because there is at least the cheating player
-		Adapter.getAdapter().getOnlinePlayers().get(0).sendPluginMessage(NegativityMessagesManager.CHANNEL_ID, new ProxyExecuteBanMessage(ban));
+		Adapter.getAdapter().getOnlinePlayers().get(0).sendPluginMessage(VoltMessagesManager.CHANNEL_ID, new ProxyExecuteBanMessage(ban));
 		return new BanResult(BanResultType.DONE, ban);
 	}
 	
 	@Override
 	public BanResult revokeBan(UUID playerId) {
-		Adapter.getAdapter().getOnlinePlayers().get(0).sendPluginMessage(NegativityMessagesManager.CHANNEL_ID, new ProxyRevokeBanMessage(playerId));
+		Adapter.getAdapter().getOnlinePlayers().get(0).sendPluginMessage(VoltMessagesManager.CHANNEL_ID, new ProxyRevokeBanMessage(playerId));
 		return new BanResult(BanResultType.DONE, new Ban(playerId, "", "", SanctionnerType.UNKNOW, -1, null, null, BanStatus.REVOKED, -1, System.currentTimeMillis()));
 	}
 

@@ -4,8 +4,8 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
-import com.sourcevolt.anticheatvolt.api.events.negativity.PlayerCheatAlertEvent;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
+import com.sourcevolt.anticheatvolt.api.events.anticheat.PlayerCheatAlertEvent;
 import com.sourcevolt.anticheatvolt.api.yaml.Configuration;
 import com.sourcevolt.anticheatvolt.universal.Adapter;
 import com.sourcevolt.anticheatvolt.universal.alerts.hook.AmountAlertSender;
@@ -51,7 +51,7 @@ public abstract class AlertSender {
 	
 	public void stop() {}
 	
-	public abstract void alert(NegativityPlayer np, PlayerCheatAlertEvent alert);
+	public abstract void alert(VoltPlayer np, PlayerCheatAlertEvent alert);
 
 	private static AlertSender alertSender;
 	private static List<AlertSender> allAlertSender = new ArrayList<>();

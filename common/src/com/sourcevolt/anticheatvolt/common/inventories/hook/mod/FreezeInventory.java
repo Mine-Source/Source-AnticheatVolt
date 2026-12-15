@@ -1,6 +1,6 @@
 package com.sourcevolt.anticheatvolt.common.inventories.hook.mod;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.entity.Player;
 import com.sourcevolt.anticheatvolt.api.events.inventory.InventoryClickEvent;
 import com.sourcevolt.anticheatvolt.api.events.inventory.InventoryCloseEvent;
@@ -15,7 +15,7 @@ import com.sourcevolt.anticheatvolt.universal.Messages;
 public class FreezeInventory extends AbstractInventory<FreezeHolder> {
 
 	public FreezeInventory() {
-		super(NegativityInventory.FREEZE, FreezeHolder.class);
+		super(SourceAnticheatVoltInventory.FREEZE, FreezeHolder.class);
 	}
 
 	@Override
@@ -27,7 +27,7 @@ public class FreezeInventory extends AbstractInventory<FreezeHolder> {
 	
 	@Override
 	public void closeInventory(Player p, InventoryCloseEvent e) {
-		if(NegativityPlayer.getCached(p.getUniqueId()).isFreeze)
+		if(VoltPlayer.getCached(p.getUniqueId()).isFreeze)
 			openInventory(p);
 	}
 

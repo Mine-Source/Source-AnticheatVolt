@@ -18,7 +18,7 @@ import com.sourcevolt.anticheatvolt.universal.utils.UniversalUtils;
 public class CheatManagerInventory extends AbstractInventory<CheatManagerHolder> {
 
 	public CheatManagerInventory() {
-		super(NegativityInventory.ADMIN_CHEAT_MANAGER, CheatManagerHolder.class);
+		super(SourceAnticheatVoltInventory.ADMIN_CHEAT_MANAGER, CheatManagerHolder.class);
 	}
 
 	@Override
@@ -41,12 +41,12 @@ public class CheatManagerInventory extends AbstractInventory<CheatManagerHolder>
 	@Override
 	public void manageInventory(InventoryClickEvent e, Material m, Player p, CheatManagerHolder nh) {
 		if (m.equals(Materials.ARROW))
-			InventoryManager.open(NegativityInventory.ADMIN, p);
+			InventoryManager.open(SourceAnticheatVoltInventory.ADMIN, p);
 		else if(m.equals(Materials.BONE))
-			InventoryManager.open(NegativityInventory.CHEAT_DESCRIPTION, p);
+			InventoryManager.open(SourceAnticheatVoltInventory.CHEAT_DESCRIPTION, p);
 		else {
 			UniversalUtils.getCheatFromItem(m)
-					.ifPresent((c) -> InventoryManager.open(NegativityInventory.ONE_CHEAT, p, c));
+					.ifPresent((c) -> InventoryManager.open(SourceAnticheatVoltInventory.ONE_CHEAT, p, c));
 		}
 	}
 }

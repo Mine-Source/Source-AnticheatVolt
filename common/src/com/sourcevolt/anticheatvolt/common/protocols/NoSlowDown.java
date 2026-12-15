@@ -4,7 +4,7 @@ import static com.sourcevolt.anticheatvolt.universal.detections.keys.CheatKeys.N
 
 import java.util.Optional;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.entity.Player;
 import com.sourcevolt.anticheatvolt.api.events.EventListener;
 import com.sourcevolt.anticheatvolt.api.events.Listeners;
@@ -18,7 +18,7 @@ import com.sourcevolt.anticheatvolt.api.potion.PotionEffectType;
 import com.sourcevolt.anticheatvolt.api.protocols.Check;
 import com.sourcevolt.anticheatvolt.api.protocols.CheckConditions;
 import com.sourcevolt.anticheatvolt.common.protocols.data.NoSlowDownData;
-import com.sourcevolt.anticheatvolt.universal.Negativity;
+import com.sourcevolt.anticheatvolt.universal.SourceAnticheatVolt;
 import com.sourcevolt.anticheatvolt.universal.Version;
 import com.sourcevolt.anticheatvolt.universal.detections.Cheat;
 import com.sourcevolt.anticheatvolt.universal.report.ReportType;
@@ -40,11 +40,11 @@ public class NoSlowDown extends Cheat implements Listeners {
 	    double maxSpeed = (xSpeed >= zSpeed ? xSpeed : zSpeed);
 	    if(maxSpeed < xzSpeed)
 	    	maxSpeed = xzSpeed;
-	    NegativityPlayer.getNegativityPlayer(p).<NoSlowDownData>getCheckData(this).eatingDistance = maxSpeed;
+	    VoltPlayer.getVoltPlayer(p).<NoSlowDownData>getCheckData(this).eatingDistance = maxSpeed;
 	}
 
 	@Check(name = "move", description = "Move verif", conditions = { CheckConditions.SURVIVAL, CheckConditions.NO_ELYTRA })
-	public void onPlayerMove(PlayerMoveEvent e, NegativityPlayer np, NoSlowDownData data) {
+	public void onPlayerMove(PlayerMoveEvent e, VoltPlayer np, NoSlowDownData data) {
 		Player p = e.getPlayer();
 		Location loc = p.getLocation();
 	    if(Version.getVersion().isNewerOrEquals(Version.V1_16)) {
@@ -64,7 +64,7 @@ public class NoSlowDown extends Cheat implements Listeners {
 					int relia = UniversalUtils.parseInPorcent(distance * 400);
 					if((from.getY() - to.getY()) < -0.001)
 						return;
-					boolean mayCancel = Negativity.alertMod(ReportType.WARNING, p, this, relia, "move",
+					boolean mayCancel = SourceAnticheatVolt.alertMod(ReportType.WARNING, p, this, relia, "move",
 							"Soul sand under player. Distance from/to : " + distance + ". WalkSpeed: " + p.getWalkSpeed() + ", VelY: " + p.getVelocity(),
 							hoverMsg("main", "%distance%", String.format("%.2f", distance)));
 					if (mayCancel && isSetBack())
@@ -77,10 +77,10 @@ public class NoSlowDown extends Cheat implements Listeners {
 	}
 
 	@Check(name = "eat", description = "Check eat", conditions = { CheckConditions.SURVIVAL, CheckConditions.NO_ELYTRA, CheckConditions.NO_INSIDE_VEHICLE })
-	public void foodCheck(PlayerItemConsumeEvent e, NegativityPlayer np, NoSlowDownData data) {
+	public void foodCheck(PlayerItemConsumeEvent e, VoltPlayer np, NoSlowDownData data) {
 		Player p = e.getPlayer();
 		if (data.eatingDistance > p.getWalkSpeed()) {
-			boolean mayCancel = Negativity.alertMod(ReportType.WARNING, p, this, UniversalUtils.parseInPorcent(data.eatingDistance * 200 + (p.isSprinting() ? 20 : 0)), "eat",
+			boolean mayCancel = SourceAnticheatVolt.alertMod(ReportType.WARNING, p, this, UniversalUtils.parseInPorcent(data.eatingDistance * 200 + (p.isSprinting() ? 20 : 0)), "eat",
 					"Distance while eating: " + data.eatingDistance + ", WalkSpeed: " + p.getWalkSpeed() + (p.isSprinting() ? " and Sprinting" : ""), hoverMsg("main", "%distance%", String.format("%.2f", data.eatingDistance)));
 			if(isSetBack() && mayCancel)
 				e.setCancelled(true);

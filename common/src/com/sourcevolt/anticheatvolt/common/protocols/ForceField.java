@@ -2,13 +2,13 @@ package com.sourcevolt.anticheatvolt.common.protocols;
 
 import java.text.NumberFormat;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
-import com.sourcevolt.anticheatvolt.api.events.negativity.PlayerPacketsClearEvent;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
+import com.sourcevolt.anticheatvolt.api.events.anticheat.PlayerPacketsClearEvent;
 import com.sourcevolt.anticheatvolt.api.item.Materials;
 import com.sourcevolt.anticheatvolt.api.packets.PacketType;
 import com.sourcevolt.anticheatvolt.api.protocols.Check;
 import com.sourcevolt.anticheatvolt.common.protocols.data.EmptyData;
-import com.sourcevolt.anticheatvolt.universal.Negativity;
+import com.sourcevolt.anticheatvolt.universal.SourceAnticheatVolt;
 import com.sourcevolt.anticheatvolt.universal.detections.Cheat;
 import com.sourcevolt.anticheatvolt.universal.detections.keys.CheatKeys;
 import com.sourcevolt.anticheatvolt.universal.report.ReportType;
@@ -29,11 +29,11 @@ public class ForceField extends Cheat {
 	}
 
 	@Check(name = "packet", description = "Count packet")
-	public void onPacketClear(PlayerPacketsClearEvent e, NegativityPlayer np) {
+	public void onPacketClear(PlayerPacketsClearEvent e, VoltPlayer np) {
 		int arm = e.getPackets().getOrDefault(PacketType.Client.ARM_ANIMATION, 0);
 		int useEntity = e.getPackets().getOrDefault(PacketType.Client.USE_ENTITY, 0);
 		if (arm > 16 && useEntity > 20) {
-			Negativity.alertMod(ReportType.WARNING, e.getPlayer(), this,
+			SourceAnticheatVolt.alertMod(ReportType.WARNING, e.getPlayer(), this,
 					UniversalUtils.parseInPorcent(arm + useEntity + np.getWarn(this)), "packet",
 					"ArmAnimation (Attack in one second): " + arm + ", UseEntity (interaction with other entity): "
 							+ useEntity);
@@ -42,7 +42,7 @@ public class ForceField extends Cheat {
 
 	/*@Check(name = "line-sight", description = "Player has line of sight the cible", conditions = {
 			CheckConditions.SURVIVAL, CheckConditions.NO_INSIDE_VEHICLE })
-	public void onEntityDamageByEntity(PlayerDamageEntityEvent e, NegativityPlayer np) {
+	public void onEntityDamageByEntity(PlayerDamageEntityEvent e, VoltPlayer np) {
 		if (e.isCancelled())
 			return;
 		Player p = e.getPlayer();
@@ -61,7 +61,7 @@ public class ForceField extends Cheat {
 				.debug("Def: " + p.hasLineOfSight(cible) + (newSee ? ", see cible" : ", don't see: " + lookingEntities) + ", dir: " + direction.name()
 						+ " (" + angle + "°)");
 		if (p != cible && !p.hasLineOfSight(cible) && !newSee && !ray.getRayResult().equals(RayResult.NEEDED_FOUND)) {
-			if (Negativity.alertMod(ReportType.WARNING, p, this, parseInPorcent(90 + np.getWarn(this)), "line-sight",
+			if (SourceAnticheatVolt.alertMod(ReportType.WARNING, p, this, parseInPorcent(90 + np.getWarn(this)), "line-sight",
 					"Hit " + cible.toString() + ", " + cible.getBoundingBox() + " (new: " + newSee + "). Looking: "
 							+ lookingEntities + ". Angle: " + angle + ", direction: " + direction.name() + ", ray: "
 							+ ray.toString(),
@@ -71,12 +71,12 @@ public class ForceField extends Cheat {
 		}
 	}
 
-	public void manageForcefieldForFakeplayer(Player p, NegativityPlayer np) {
+	public void manageForcefieldForFakeplayer(Player p, VoltPlayer np) {
 		if (np.fakePlayerTouched == 0)
 			return;
 		recordData(p.getUniqueId(), FAKE_PLAYERS, 1);
 		double timeBehindStart = System.currentTimeMillis() - np.timeStartFakePlayer;
-		Negativity.alertMod(np.fakePlayerTouched > 10 ? ReportType.VIOLATION : ReportType.WARNING, p, this,
+		SourceAnticheatVolt.alertMod(np.fakePlayerTouched > 10 ? ReportType.VIOLATION : ReportType.WARNING, p, this,
 				parseInPorcent(np.fakePlayerTouched * 10), "ghost",
 				"Hitting fake entities. " + np.fakePlayerTouched + " entites touch in " + timeBehindStart
 						+ " millisecondes",

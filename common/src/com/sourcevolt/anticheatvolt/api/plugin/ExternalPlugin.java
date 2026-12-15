@@ -1,8 +1,8 @@
 package com.sourcevolt.anticheatvolt.api.plugin;
 
-import com.sourcevolt.anticheatvolt.api.NegativityObject;
+import com.sourcevolt.anticheatvolt.api.VoltObject;
 
-public abstract class ExternalPlugin implements NegativityObject {
+public abstract class ExternalPlugin implements VoltObject {
 	
 	public abstract String getId();
 	

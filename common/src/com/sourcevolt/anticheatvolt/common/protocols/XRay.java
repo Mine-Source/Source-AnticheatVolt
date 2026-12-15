@@ -5,7 +5,7 @@ import static com.sourcevolt.anticheatvolt.universal.detections.keys.CheatKeys.X
 import java.util.Arrays;
 import java.util.List;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.block.Block;
 import com.sourcevolt.anticheatvolt.api.entity.Player;
 import com.sourcevolt.anticheatvolt.api.events.block.BlockBreakEvent;
@@ -20,11 +20,11 @@ import com.sourcevolt.anticheatvolt.api.ray.block.BlockRayResult;
 import com.sourcevolt.anticheatvolt.common.protocols.data.XRayData;
 import com.sourcevolt.anticheatvolt.universal.Minerate;
 import com.sourcevolt.anticheatvolt.universal.Minerate.MinerateType;
-import com.sourcevolt.anticheatvolt.universal.Negativity;
-import com.sourcevolt.anticheatvolt.universal.account.NegativityAccount;
+import com.sourcevolt.anticheatvolt.universal.SourceAnticheatVolt;
+import com.sourcevolt.anticheatvolt.universal.account.VoltAccount;
 import com.sourcevolt.anticheatvolt.universal.detections.Cheat;
 import com.sourcevolt.anticheatvolt.universal.report.ReportType;
-import com.sourcevolt.anticheatvolt.universal.storage.account.NegativityAccountStorage;
+import com.sourcevolt.anticheatvolt.universal.storage.account.VoltAccountStorage;
 
 public class XRay extends Cheat {
 
@@ -44,7 +44,7 @@ public class XRay extends Cheat {
 	@Check(name = "minerate", description = "Count minerate")
 	public void onBlockBreakMinerate(BlockBreakEvent e) {
 		Player p = e.getPlayer();
-		NegativityAccount acc = NegativityAccount.get(p.getUniqueId());
+		VoltAccount acc = VoltAccount.get(p.getUniqueId());
 		Minerate mine = acc.getMinerate();
 		MinerateType type = MinerateType.getMinerateType(e.getBlock().getType().getId());
 		mine.addMine(type, p);
@@ -54,14 +54,14 @@ public class XRay extends Cheat {
 		for (int i : mine.getMined().values())
 			minedType += i;
 		int relia = minedType / fullMined;
-		Negativity.alertMod(ReportType.WARNING, p, this, relia, "minerate",
+		SourceAnticheatVolt.alertMod(ReportType.WARNING, p, this, relia, "minerate",
 				type.getOreName() + " mined. Full mined: " + fullMined + ". Mined by type: " + mine,
 				hoverMsg("main", "%name%", type.getName(), "%nb%", mine.getMinerateType(type)));
-		NegativityAccountStorage.getStorage().saveAccount(acc);
+		VoltAccountStorage.getStorage().saveAccount(acc);
 	}
 
 	@Check(name = "mining-direction", description = "Check mining direction of player")
-	public void onBlockBreak(BlockBreakEvent e, NegativityPlayer np, XRayData data) {
+	public void onBlockBreak(BlockBreakEvent e, VoltPlayer np, XRayData data) {
 		Player p = e.getPlayer();
 		Block b = e.getBlock();
 
@@ -89,7 +89,7 @@ public class XRay extends Cheat {
 					if (blockResult.getRayResult().equals(RayResult.NEEDED_FOUND)
 							&& blockResult.hasBlockExceptSearched() && blockDistance > 2 && distanceWithBuild < 500) {
 						if (data.miningLoc != null && blockIsJustAround(loc, data.miningLoc)) {
-							Negativity.alertMod(ReportType.WARNING, p, this, 80, "mining-direction",
+							SourceAnticheatVolt.alertMod(ReportType.WARNING, p, this, 80, "mining-direction",
 									"Found " + blockResult.getType() + ", timeMining: " + data.miningOre
 											+ ", blockDistance: " + blockDistance + ", distanceWithBuild: "
 											+ distanceWithBuild);

@@ -21,7 +21,7 @@ import com.sourcevolt.anticheatvolt.universal.warn.processor.WarnProcessor;
 public class WarnProcessorManagerInventory extends AbstractInventory<WarnProcessorManagerHolder> {
 
 	public WarnProcessorManagerInventory() {
-		super(NegativityInventory.WARN_PROCESSOR_MANAGER, WarnProcessorManagerHolder.class);
+		super(SourceAnticheatVoltInventory.WARN_PROCESSOR_MANAGER, WarnProcessorManagerHolder.class);
 	}
 
 	@Override
@@ -45,7 +45,7 @@ public class WarnProcessorManagerInventory extends AbstractInventory<WarnProcess
 	@Override
 	public void manageInventory(InventoryClickEvent e, Material m, Player p, WarnProcessorManagerHolder nh) {
 		if(m.equals(Materials.ARROW)) {
-			InventoryManager.open(NegativityInventory.WARN_MANAGER, p);
+			InventoryManager.open(SourceAnticheatVoltInventory.WARN_MANAGER, p);
 		} else {
 			String str = nh.getBySlot(e.getSlot());
 			if(str != null) {

@@ -23,7 +23,7 @@ public class SpigotBlock extends Block {
 	public Material getType() {
 		try {
 			return ItemRegistrar.getInstance().get(block.getType().name());
-		} catch (NullPointerException e) { // shitty folia
+		} catch (NullPointerException e) {
 			return Materials.AIR;
 		}
 	}

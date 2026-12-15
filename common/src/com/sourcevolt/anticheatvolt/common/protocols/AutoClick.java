@@ -1,6 +1,6 @@
 package com.sourcevolt.anticheatvolt.common.protocols;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.colors.ChatColor;
 import com.sourcevolt.anticheatvolt.api.entity.Player;
 import com.sourcevolt.anticheatvolt.api.events.packets.PacketReceiveEvent;
@@ -10,7 +10,7 @@ import com.sourcevolt.anticheatvolt.api.packets.packet.playin.NPacketPlayInBlock
 import com.sourcevolt.anticheatvolt.api.packets.packet.playin.NPacketPlayInBlockDig.DigAction;
 import com.sourcevolt.anticheatvolt.api.protocols.Check;
 import com.sourcevolt.anticheatvolt.common.protocols.data.EmptyData;
-import com.sourcevolt.anticheatvolt.universal.Negativity;
+import com.sourcevolt.anticheatvolt.universal.SourceAnticheatVolt;
 import com.sourcevolt.anticheatvolt.universal.detections.Cheat;
 import com.sourcevolt.anticheatvolt.universal.detections.keys.CheatKeys;
 import com.sourcevolt.anticheatvolt.universal.report.ReportType;
@@ -31,7 +31,7 @@ public class AutoClick extends Cheat {
 	}
 
 	@Check(name = "count", description = "Count click 1 by 1")
-	public void onInteract(PacketReceiveEvent e, NegativityPlayer np) {
+	public void onInteract(PacketReceiveEvent e, VoltPlayer np) {
 		if (!e.hasPlayer())
 			return;
 		Player p = e.getPlayer();
@@ -52,7 +52,7 @@ public class AutoClick extends Cheat {
 		int click = np.getClick();
 		int ping = p.getPing(), clickPinged = click - (ping / 9);
 		if (clickPinged > getConfig().getInt("click_alert", 20)) {
-			if (Negativity.alertMod(ReportType.WARNING, p, this, UniversalUtils.parseInPorcent(click * 2.5), "count",
+			if (SourceAnticheatVolt.alertMod(ReportType.WARNING, p, this, UniversalUtils.parseInPorcent(click * 2.5), "count",
 					"Clicks: " + click + ", pinged: " + clickPinged + ". Detailed: entity: " + np.entityClick
 							+ ", block start/cancel/finish: " + np.leftBlockClick + "/" + np.leftCancelled + "/"
 							+ np.leftFinished + ", place: " + np.rightBlockClick + " Last: " + np.lastClick
@@ -63,7 +63,7 @@ public class AutoClick extends Cheat {
 	}
 
 	@Override
-	public String makeVerificationSummary(VerifData data, NegativityPlayer np) {
+	public String makeVerificationSummary(VerifData data, VoltPlayer np) {
 		int currentClick = np.getClick();
 		DataCounter<Integer> counter = data.getData(CLICKS);
 		counter.add(currentClick);

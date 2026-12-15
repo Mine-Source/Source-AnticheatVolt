@@ -1,13 +1,13 @@
 package com.sourcevolt.anticheatvolt.common.protocols;
 
-import com.sourcevolt.anticheatvolt.api.NegativityPlayer;
+import com.sourcevolt.anticheatvolt.api.VoltPlayer;
 import com.sourcevolt.anticheatvolt.api.colors.ChatColor;
 import com.sourcevolt.anticheatvolt.api.entity.Player;
 import com.sourcevolt.anticheatvolt.api.events.player.PlayerMoveEvent;
 import com.sourcevolt.anticheatvolt.api.item.Materials;
 import com.sourcevolt.anticheatvolt.api.protocols.Check;
 import com.sourcevolt.anticheatvolt.common.protocols.data.EmptyData;
-import com.sourcevolt.anticheatvolt.universal.Negativity;
+import com.sourcevolt.anticheatvolt.universal.SourceAnticheatVolt;
 import com.sourcevolt.anticheatvolt.universal.detections.Cheat;
 import com.sourcevolt.anticheatvolt.universal.detections.keys.CheatKeys;
 import com.sourcevolt.anticheatvolt.universal.report.ReportType;
@@ -31,7 +31,7 @@ public class NoPitchLimit extends Cheat {
 		float pitch = p.getLocation().getPitch();
 		recordData(p.getUniqueId(), PITCH, pitch);
 		if (Math.abs(pitch) > 90) {
-			if (Negativity.alertMod(ReportType.WARNING, p, this,
+			if (SourceAnticheatVolt.alertMod(ReportType.WARNING, p, this,
 					UniversalUtils.parseInPorcent(pitch < 0 ? pitch * -1 : pitch), "head-mov",
 					"Strange head movements: " + pitch) && isSetBack())
 				e.setCancelled(true);
@@ -39,7 +39,7 @@ public class NoPitchLimit extends Cheat {
 	}
 
 	@Override
-	public String makeVerificationSummary(VerifData data, NegativityPlayer np) {
+	public String makeVerificationSummary(VerifData data, VoltPlayer np) {
 		DataCounter<Float> counter = data.getData(PITCH);
 		return ChatColor.color("&6Pitch &7Min: " + String.format("%.2f", counter.getMin()) + "&7, Max: "
 				+ String.format("%.2f", counter.getMax()) + " &8(Normal when -90 < pitch < 90)");
