@@ -70,6 +70,14 @@ public abstract class Special extends AbstractDetection<SpecialKeys> {
 	 * Load all special detection
 	 * Support reload
 	 */
+	/**
+	 * Global fail-safe gate for automatic actions triggered by special detections.
+	 * Detection and evidence collection may continue while staged mode is disabled.
+	 */
+	protected final boolean automaticPunishmentsEnabled() {
+		return Adapter.getAdapter().getConfig().getBoolean("punishments.staged.enabled", false);
+	}
+
 	public static void loadSpecial() {
 		SPECIALS.clear();
 		Adapter ada = Adapter.getAdapter();
