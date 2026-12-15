@@ -155,6 +155,7 @@ public abstract class Cheat extends AbstractDetection<CheatKeys> {
 	public boolean isSetBack() {
 		return Adapter.getAdapter().getConfig().getBoolean("punishments.staged.enabled", false)
 				&& (config.getBoolean("set_back.active", false)
+					|| Adapter.getAdapter().getConfig().getBoolean("config_all.cheats.set_back.active", false)
 					|| Adapter.getAdapter().getConfig().getBoolean("config_all.set_back.active", false));
 	}
 
@@ -166,6 +167,7 @@ public abstract class Cheat extends AbstractDetection<CheatKeys> {
 	public boolean allowKick() {
 		return Adapter.getAdapter().getConfig().getBoolean("punishments.staged.enabled", false)
 				&& (config.getBoolean("kick.active", false)
+					|| Adapter.getAdapter().getConfig().getBoolean("config_all.cheats.kick.active", false)
 					|| Adapter.getAdapter().getConfig().getBoolean("config_all.kick.active", false));
 	}
 
