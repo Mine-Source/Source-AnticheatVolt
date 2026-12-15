@@ -22,7 +22,7 @@ public class McLeaks extends Special implements Listeners {
 			return;
 		VoltAccount acc = VoltAccount.get(e.getUUID());
 		if(acc.isMcLeaks()) {
-			if(getConfig().getBoolean("kick", false)) {
+			if(automaticPunishmentsEnabled() && getConfig().getBoolean("kick", false)) {
 				e.setKickMessage(Messages.getMessage(VoltAccount.get(e.getUUID()), "kick.kicked", "%name%", "Source AnticheatVolt", "%reason%", getName()));
 				e.setLoginResult(Result.KICK_BANNED);
 			}
