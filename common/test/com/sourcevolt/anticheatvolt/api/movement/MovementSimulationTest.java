@@ -49,6 +49,43 @@ class MovementSimulationTest {
     }
 
     @Test
+    void digitalMovementMatchesVanilla1211SpeedBenchmarks() {
+        MovementSimulator.Config base = MovementSimulator.Config.baseline();
+        MovementSimulator.Input walk = new MovementSimulator.Input(1, 0, 0, false, false, false, -1);
+        MovementSimulator.Input diagonal = new MovementSimulator.Input(1, 1, 0, false, false, false, -1);
+        MovementSimulator.Input sneak = new MovementSimulator.Input(1, 0, 0, false, false, true, -1);
+
+        MovementSimulator.Config sprintAttributes = new MovementSimulator.Config(
+                base.gravity, base.verticalDrag, base.airDrag, base.groundFriction,
+                0.13D, base.groundAcceleration, base.airAcceleration,
+                1.0D, base.sneakMultiplier, base.jumpVelocity, base.jumpBoostPerLevel,
+                base.waterSpeedMultiplier, base.waterHorizontalDrag, base.waterVerticalDrag,
+                base.waterJumpAcceleration, base.climbHorizontalLimit, base.climbVerticalLimit);
+        MovementSimulator.Input sprint = new MovementSimulator.Input(1, 0, 0, false, true, false, -1);
+
+        assertEquals(4.317D, steadyStateBlocksPerSecond(base, walk), 0.02D);
+        assertEquals(4.405D, steadyStateBlocksPerSecond(base, diagonal), 0.02D);
+        assertEquals(5.612D, steadyStateBlocksPerSecond(sprintAttributes, sprint), 0.02D);
+        assertEquals(1.295D, steadyStateBlocksPerSecond(base, sneak), 0.02D);
+    }
+
+    private static double steadyStateBlocksPerSecond(MovementSimulator.Config config,
+            MovementSimulator.Input input) {
+        MovementSimulator.State state = new MovementSimulator.State(
+                new MovementSimulator.Vec3(0, 64, 0), new MovementSimulator.Vec3(0, 0, 0), true, 0);
+        MovementSimulator.Environment ground = new MovementSimulator.Environment(true, false, false, 0.6D);
+        MovementSimulator.CollisionResolver floor = (position, delta, environment) ->
+                new MovementSimulator.CollisionResult(
+                        new MovementSimulator.Vec3(delta.x, 0.0D, delta.z), false, true, false, true);
+        MovementSimulator.StepResult last = null;
+        for (int tick = 0; tick < 200; tick++) {
+            last = MovementSimulator.step(state, input, ground, config, floor);
+            state = last.state;
+        }
+        return Math.hypot(last.actualDelta.x, last.actualDelta.z) * 20.0D;
+    }
+
+    @Test
     void movementInputUsesTheSuppliedViewRotation() {
         MovementSimulator.State start = new MovementSimulator.State(
                 new MovementSimulator.Vec3(0, 64, 0), new MovementSimulator.Vec3(0, 0, 0), false, 0);

@@ -40,10 +40,10 @@ class MovementSimulatorTest {
         MovementSimulator.StepResult result = MovementSimulator.step(initial, diagonal,
                 MovementSimulator.Environment.air(), config, MovementSimulator.NO_COLLISION);
 
-        assertEquals(0.98D * Math.sqrt(0.5D), result.requestedDelta.x, 1.0E-12D);
-        assertEquals(0.98D * Math.sqrt(0.5D), result.requestedDelta.z, 1.0E-12D);
-        assertEquals(0.98D * Math.sqrt(0.5D), result.state.velocity.x, 1.0E-12D);
-        assertEquals(0.98D * Math.sqrt(0.5D), result.state.velocity.z, 1.0E-12D);
+        assertEquals(Math.sqrt(0.5D), result.requestedDelta.x, 1.0E-12D);
+        assertEquals(Math.sqrt(0.5D), result.requestedDelta.z, 1.0E-12D);
+        assertEquals(Math.sqrt(0.5D), result.state.velocity.x, 1.0E-12D);
+        assertEquals(Math.sqrt(0.5D), result.state.velocity.z, 1.0E-12D);
     }
 
     @Test

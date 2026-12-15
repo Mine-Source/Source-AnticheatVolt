@@ -286,6 +286,96 @@ async function collectMovementResiduals() {
   }
 }
 
+async function runMovementOnly(legit) {
+  await sendServerCommand("op VoltLegitBot");
+  await sendServerCommand("gamemode survival VoltLegitBot");
+  await sendServerCommand("tp VoltLegitBot 0.5 64 0.5");
+  await legit.bot.waitForChunksToLoad();
+  await sleep(500);
+  const apply = async (flags, durationMs) => {
+    const controls = {
+      forward: "forward", backward: "back", left: "left", right: "right",
+      jump: "jump", shift: "sneak", sprint: "sprint"
+    };
+    for (const [flag, control] of Object.entries(controls)) {
+      legit.bot.setControlState(control, Boolean(flags[flag]));
+    }
+    await driveWithInput(legit.bot, flags, durationMs);
+  };
+
+  console.log("[movement] collecting walk, sprint, jump, diagonal and sneak traces");
+  await apply({ forward: true }, 1_000);
+  await apply({ forward: true, sprint: true }, 1_000);
+  await apply({ forward: true, sprint: true, jump: true }, 250);
+  await apply({ forward: true, sprint: true }, 750);
+  await apply({ forward: true, right: true }, 1_000);
+  await apply({ forward: true, shift: true }, 1_000);
+  await apply({}, 250);
+
+  console.log("[movement] validating live speed and slowness attributes");
+  await sendServerCommand("effect give VoltLegitBot minecraft:speed 10 0 true");
+  await apply({ forward: true }, 750);
+  await sendServerCommand("effect clear VoltLegitBot minecraft:speed");
+  await sendServerCommand("effect give VoltLegitBot minecraft:slowness 10 0 true");
+  await apply({ forward: true }, 750);
+  await sendServerCommand("effect clear VoltLegitBot minecraft:slowness");
+  await sendServerCommand("effect give VoltLegitBot minecraft:jump_boost 10 0 true");
+  await apply({ forward: true, jump: true }, 250);
+  await apply({ forward: true }, 750);
+  await sendServerCommand("effect clear VoltLegitBot minecraft:jump_boost");
+  await apply({}, 250);
+
+  await exportMovementTrace(legit, true);
+  await captureViolationReview(legit);
+
+  console.log("[movement] connecting adversarial movement client");
+  adversarial = await connect("VoltModifiedBot", "adversarial");
+  results.clients.push(adversarial.record);
+  await sendServerCommand("op VoltModifiedBot");
+  await sendServerCommand("gamemode survival VoltModifiedBot");
+  await sendServerCommand("tp VoltModifiedBot 0.5 65.5 0.5");
+  await sleep(500);
+  const start = adversarial.bot.entity.position.clone();
+  for (let index = 1; index <= 40; index++) {
+    adversarial.bot._client.write("position", {
+      x: start.x + index * 0.6,
+      y: start.y,
+      z: start.z,
+      flags: { onGround: false, hasHorizontalCollision: false }
+    });
+    adversarial.record.packetsSent++;
+    await sleep(50);
+  }
+  await sleep(1_000);
+  await exportMovementTrace(adversarial, true);
+  await captureViolationReview(adversarial);
+  await collectMovementResiduals();
+
+  const legitimateResidual = results.movementResiduals.find(item => item.file.startsWith("VoltLegitBot-"));
+  const modifiedResidual = results.movementResiduals.find(item => item.file.startsWith("VoltModifiedBot-"));
+  if (!legitimateResidual || legitimateResidual.sampleCount < 20) {
+    throw new Error("Legitimate movement calibration trace is missing or too short: " + JSON.stringify(legitimateResidual));
+  }
+  if (!modifiedResidual || modifiedResidual.sampleCount < 8) {
+    throw new Error("Modified movement calibration trace is missing or too short: " + JSON.stringify(modifiedResidual));
+  }
+  if (modifiedResidual.p95 <= legitimateResidual.p95 + 0.15) {
+    throw new Error("Modified movement telemetry did not separate from the legitimate baseline: "
+      + JSON.stringify({ legitimate: legitimateResidual, modified: modifiedResidual }));
+  }
+  results.movementCalibrationComparison = {
+    mode: "shadow-telemetry-only",
+    detectionClaimed: false,
+    legitimateP95: legitimateResidual.p95,
+    modifiedP95: modifiedResidual.p95,
+    separation: modifiedResidual.p95 - legitimateResidual.p95,
+    legitimateGroups: legitimateResidual.groups,
+    passed: true
+  };
+  results.legitimateSequence = "walk-sprint-jump-diagonal-sneak-speed-slowness-jumpboost";
+  results.adversarialSequence = "40 position packets with 0.6-block horizontal increments";
+}
+
 async function runLoadStage(count) {
   const startedAt = Date.now();
   const clients = [];
@@ -421,6 +511,9 @@ try {
   await legit.bot.waitForChunksToLoad();
   await sleep(500);
 
+  if (process.env.MOVEMENT_ONLY === "true") {
+    await runMovementOnly(legit);
+  } else {
   // A separate observer avoids confusing the actor client's local block prediction
   // with server-delivered block updates. The observer must receive the committed
   // mutation over the network before its per-viewer snapshot is queried.
@@ -1191,9 +1284,12 @@ try {
     await runLoadStage(count);
   }
 
+  }
   results.completed = true;
-  results.legitimateSequence = "walk-sprint-jump-turn-reverse-idle";
-  results.adversarialSequence = "40 position packets with 0.6-block horizontal increments";
+  if (process.env.MOVEMENT_ONLY !== "true") {
+    results.legitimateSequence = "walk-sprint-jump-turn-reverse-idle";
+    results.adversarialSequence = "40 position packets with 0.6-block horizontal increments";
+  }
 } catch (error) {
   results.completed = false;
   results.failures.push(String(error?.stack ?? error));

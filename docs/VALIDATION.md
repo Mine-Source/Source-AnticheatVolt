@@ -161,3 +161,6 @@ These changes improve calibration fidelity but do **not** make the simulator van
 
 
 The vertical integrator now follows the living-entity tick order: collision/movement uses the incoming vertical velocity (or the jump impulse on the jump tick), then gravity is applied, then vertical drag. Regression tests assert the first airborne displacement, gravity/drag update, and jump-boost velocity separately. Fluid and climbing remain separate branches and are excluded by the Paper shadow sampler until their full input models are implemented.
+
+
+The digital movement regression suite also checks steady-state vanilla 1.21.11 speed benchmarks on ordinary ground: walk 4.317 blocks/s, diagonal walk 4.405 blocks/s, sprint 5.612 blocks/s and sneak 1.295 blocks/s. An isolated Paper movement-calibration CI job runs the labelled client trace independently of world-replication tests, so a failure in the separate world journal fixture cannot suppress point-2 movement evidence. The harness includes walk, sprint, jump, diagonal, sneak, Speed, Slowness and Jump Boost samples plus an above-vanilla synthetic movement trace; all remain shadow-only.

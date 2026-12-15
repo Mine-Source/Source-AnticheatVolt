@@ -48,9 +48,15 @@ public final class MovementSimulator {
             double sin = Math.sin(radians);
             double cos = Math.cos(radians);
             // PlayerInput exposes digital key states, not the transformed client vector.
-            // Apply the vanilla 0.98 scale after normalization to cap cardinal and diagonal input.
-            double moveX = (strafe * cos - forward * sin) * VANILLA_INPUT_FRICTION;
-            double moveZ = (forward * cos + strafe * sin) * VANILLA_INPUT_FRICTION;
+            // Vanilla applies 0.98, then its square-direction correction. For the
+            // digital 45-degree diagonal, that correction restores unit magnitude;
+            // cardinal input retains the 0.98 scale.
+            double inputScale = VANILLA_INPUT_FRICTION;
+            if (Math.abs(forward) > 1.0E-9D && Math.abs(strafe) > 1.0E-9D) {
+                inputScale = 1.0D;
+            }
+            double moveX = (strafe * cos - forward * sin) * inputScale;
+            double moveZ = (forward * cos + strafe * sin) * inputScale;
             double modifier = config.movementSpeed
                     * (input.sprinting ? config.sprintMultiplier : 1.0D)
                     * (input.sneaking ? config.sneakMultiplier : 1.0D)
