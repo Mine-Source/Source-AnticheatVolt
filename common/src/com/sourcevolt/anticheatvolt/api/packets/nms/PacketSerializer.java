@@ -1,6 +1,10 @@
 package com.sourcevolt.anticheatvolt.api.packets.nms;
 
 import java.io.DataInput;
+import java.io.ByteArrayInputStream;
+import java.io.DataInputStream;
+import java.io.IOException;
+import java.io.SequenceInputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.ByteBuffer;
 import java.nio.charset.CharacterCodingException;
@@ -226,15 +230,35 @@ public class PacketSerializer extends UnpooledHeapByteBuf {
 	 * @return compound tag or null
 	 */
 	public CompoundTag readNBTTag() {
+		Version version = player == null ? currentServerVersion() : player.getPlayerVersion();
+		return readNBTTag(version);
+	}
+
+	private static Version currentServerVersion() {
+		try {
+			return Version.getVersion();
+		} catch (RuntimeException unavailableAdapter) {
+			return Version.V1_21_11;
+		}
+	}
+
+	CompoundTag readNBTTag(Version version) {
 		int startIndex = readerIndex();
 		byte first = readByte();
-		if (first == 0) {
-			return null;
-		}
-		readerIndex(startIndex);
+		if (first == 0) return null;
 		try {
+			if (version != null && version.isNewerOrEquals(Version.V1_20_2)) {
+				// Java network NBT dropped the root compound name in protocol 764
+				// (1.20.2). OpenNBT's disk-format reader still expects that name,
+				// so inject an empty root name without consuming the next packet field.
+				DataInputStream networkNbt = new DataInputStream(new SequenceInputStream(
+						new ByteArrayInputStream(new byte[] { first, 0, 0 }),
+						new ByteBufInputStream(this)));
+				return NBTIO.readTag(networkNbt, TagLimiter.create(2_097_152, 512));
+			}
+			readerIndex(startIndex);
 			return NBTIO.readTag((DataInput) new ByteBufInputStream(this), TagLimiter.create(2_097_152, 512));
-		} catch (java.io.IOException malformedNbt) {
+		} catch (IOException malformedNbt) {
 			throw new DecoderException("Malformed or oversized NBT payload", malformedNbt);
 		}
 	}
@@ -261,7 +285,7 @@ public class PacketSerializer extends UnpooledHeapByteBuf {
 		}
 		readByte(); // amount
 		readShort(); // data
-		readNBTTag(); // just read things but not take in count yet
+		readNBTTag(version); // just read things but not take in count yet
 		return null;
 	}
 

@@ -175,3 +175,8 @@ The Paper adapter now skips movement samples whose player bounding box intersect
 ### Latest isolated movement calibration evidence (Paper 1.21.11)
 
 The CI lane completed with 154 legitimate synthetic movement samples and 41 adversarial synthetic movement samples. Legitimate residual mean was 0.00825 blocks/tick and p95 was 0.02293; adversarial residual p95 was 0.68631, a 0.66338 separation. The legitimate session retained zero violation evidence; the modified trace generated 32 Fly evidence entries. Automatic punishments remained disabled. This validates the tested synthetic movement envelope only; it is not a real-client or human false-positive study.
+
+
+## Network NBT protocol correction
+
+Minecraft Java protocol 764 (1.20.2) removed the root compound name from network NBT while leaving on-disk NBT unchanged. The packet serializer now chooses the correct framing from the recipient protocol version and preserves the next packet field boundary. This fixes block-entity chunk packet decoding on modern clients; regression tests cover named legacy NBT, unnamed network NBT and null NBT with a trailing sentinel byte.

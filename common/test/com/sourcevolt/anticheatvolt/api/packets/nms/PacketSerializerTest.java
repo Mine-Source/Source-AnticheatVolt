@@ -117,6 +117,59 @@ class PacketSerializerTest {
     }
 
     @Test
+    void readsNetworkNbtWithoutRootNameForMinecraft1202AndNewer() {
+        byte[] payload = new byte[] {
+                0x0A,
+                0x08, 0x00, 0x02, 'i', 'd',
+                0x00, 0x04, 't', 'e', 's', 't',
+                0x00,
+                0x7F
+        };
+        PacketSerializer serializer = new PacketSerializer(null, payload);
+        try {
+            com.github.steveice10.opennbt.tag.builtin.CompoundTag tag =
+                    serializer.readNBTTag(com.sourcevolt.anticheatvolt.universal.Version.V1_20_2);
+            assertEquals("test",
+                    ((com.github.steveice10.opennbt.tag.builtin.StringTag) tag.get("id")).getValue());
+            assertEquals(0x7F, serializer.readUnsignedByte());
+        } finally {
+            serializer.release();
+        }
+    }
+
+    @Test
+    void keepsLegacyRootNameForMinecraft120AndOlder() {
+        byte[] payload = new byte[] {
+                0x0A, 0x00, 0x00,
+                0x08, 0x00, 0x02, 'i', 'd',
+                0x00, 0x04, 't', 'e', 's', 't',
+                0x00,
+                0x7F
+        };
+        PacketSerializer serializer = new PacketSerializer(null, payload);
+        try {
+            com.github.steveice10.opennbt.tag.builtin.CompoundTag tag =
+                    serializer.readNBTTag(com.sourcevolt.anticheatvolt.universal.Version.V1_20);
+            assertEquals("test",
+                    ((com.github.steveice10.opennbt.tag.builtin.StringTag) tag.get("id")).getValue());
+            assertEquals(0x7F, serializer.readUnsignedByte());
+        } finally {
+            serializer.release();
+        }
+    }
+
+    @Test
+    void readsNullNetworkNbtWithoutConsumingTheNextField() {
+        PacketSerializer serializer = new PacketSerializer(null, new byte[] {0x00, 0x7F});
+        try {
+            assertEquals(null, serializer.readNBTTag(com.sourcevolt.anticheatvolt.universal.Version.V1_21_11));
+            assertEquals(0x7F, serializer.readUnsignedByte());
+        } finally {
+            serializer.release();
+        }
+    }
+
+    @Test
     void readsVarIntsWithinTheProtocolLimit() {
         PacketSerializer serializer = new PacketSerializer(null, new byte[] {(byte) 0xAC, 0x02});
         try {
