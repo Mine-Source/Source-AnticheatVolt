@@ -164,6 +164,22 @@ public abstract class SpigotVersionAdapter extends VersionAdapter<Player> {
 		}
 	}
 
+	@Override
+	public double getLastTps() {
+		try {
+			Object value = recentTpsField.get(dedicatedServer);
+			if (value instanceof double[]) {
+				double[] samples = (double[]) value;
+				if (samples.length >= 3 && Double.isFinite(samples[2])) {
+					return samples[2];
+				}
+			}
+		} catch (Exception ignored) {
+			// Fall through to a neutral TPS sample when Paper's metric is unavailable.
+		}
+		return 20D;
+	}
+
 	public double[] getTps() {
 		try {
 			Object value = recentTpsField.get(dedicatedServer);
