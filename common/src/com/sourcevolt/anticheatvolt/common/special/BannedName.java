@@ -31,7 +31,7 @@ public class BannedName extends Special implements Listeners {
 		VoltAccount account = VoltAccount.get(playerId);
 		if (isBannedName(e.getName()) || isBannedRegex(e.getName())) {
 			// check for ban / kick only if the player is not already banned
-			if (getConfig().getBoolean("ban")) {
+			if (automaticPunishmentsEnabled() && getConfig().getBoolean("ban")) {
 				if (!BanManager.banActive) {
 					Adapter ada = Adapter.getAdapter();
 					ada.getLogger().warn("Cannot ban player " + e.getName() + " for " + getName() + " because ban is NOT config.");
@@ -45,7 +45,7 @@ public class BannedName extends Special implements Listeners {
 							getConfig().getInt("ban.time"), getName(), e.getAddress().getHostAddress()));
 					e.setLoginResult(Result.KICK_BANNED);
 				}
-			} else if (getConfig().getBoolean("kick")) {
+			} else if (automaticPunishmentsEnabled() && getConfig().getBoolean("kick")) {
 				e.setKickMessage(Messages.getMessage(account, "kick.kicked", "%name%", "SourceAnticheatVolt", "%reason%", getName()));
 				e.setLoginResult(Result.KICK_OTHER);
 			}
