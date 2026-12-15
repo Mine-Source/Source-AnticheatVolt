@@ -23,7 +23,7 @@ public class WorldDownloader extends Special implements Listeners {
 				return;
 			VoltPlayer np = VoltPlayer.getVoltPlayer(p);
 			if(np.booleans.get(getKey(), "already-logged", false)) {
-				if(getConfig().getBoolean("ban.active", false)) {
+				if(automaticPunishmentsEnabled() && getConfig().getBoolean("ban.active", false)) {
 					if(!BanManager.banActive) {
 						Adapter.getAdapter().getLogger().warn("Cannot ban player " + p.getName() + " for " + getName() + " because ban is NOT config.");
 						Adapter.getAdapter().getLogger().warn("Please, enable ban in config and restart your server");
@@ -34,7 +34,7 @@ public class WorldDownloader extends Special implements Listeners {
 						BanManager.executeBan(Ban.active(p.getUniqueId(), getName(), "SourceAnticheatVolt", SanctionnerType.PLUGIN,
 								System.currentTimeMillis() + getConfig().getLong("ban.time", 2629800000l), "world_downloader", p.getIP()));
 					}
-				} else if(getConfig().getBoolean("kick", true)) {
+				} else if(automaticPunishmentsEnabled() && getConfig().getBoolean("kick", true)) {
 					p.kick(Messages.getMessage(p, "kick.kicked", "%name%", "SourceAnticheatVolt", "%reason%", getName()));
 				}
 			}

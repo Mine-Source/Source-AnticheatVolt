@@ -1,31 +1,36 @@
 name: Source AnticheatVolt Release
 
 on:
-  push:
-    tags: ['v*']
+  workflow_run:
+    workflows:
+      - Paper 1.21.11 and Velocity 3.4.0-SNAPSHOT runtime smoke
+    types:
+      - completed
 
 permissions:
   contents: write
 
 concurrency:
-  group: anticheatvolt-release-${{ github.ref }}
+  group: anticheatvolt-release-${{ github.event.workflow_run.head_branch }}
   cancel-in-progress: false
 
 jobs:
   release:
+    if: ${{ github.event.workflow_run.conclusion == 'success' && startsWith(github.event.workflow_run.head_branch, 'v') }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout the exact tag-tested commit
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
 
       - name: Set up Java 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '21'
           cache: gradle
 
-      # Release gate: keep the published build limited to Paper + Velocity.
-      # This intentionally blocks publication while legacy integrations remain.
       - name: Verify platform scope
         shell: bash
         run: |
@@ -38,20 +43,41 @@ jobs:
             exit 1
           fi
 
-      - name: Build Paper and Velocity artifacts
-        run: ./gradlew :spigot:shadowJar :velocity:shadowJar --no-daemon
+      - name: Build and run all automated tests
+        run: |
+          chmod +x gradlew
+          ./gradlew clean build --no-daemon --stacktrace
 
-      - name: Verify release artifacts
+      - name: Verify and package exact platform artifacts
         shell: bash
         run: |
+          set -euo pipefail
           mkdir -p dist
-          find spigot/build/libs velocity/build/libs -maxdepth 1 -type f -name '*.jar' \
-            ! -name '*-sources.jar' ! -name '*-javadoc.jar' -exec cp {} dist/ \;
-          test -n "$(find dist -maxdepth 1 -name '*.jar' -print -quit)"
+          mapfile -t paper_jars < <(find spigot/build/libs -maxdepth 1 -type f -name 'SourceAnticheatVoltPaper*.jar' ! -name '*-sources.jar' ! -name '*-javadoc.jar')
+          mapfile -t velocity_jars < <(find velocity/build/libs -maxdepth 1 -type f -name 'SourceAnticheatVoltVelocity*.jar' ! -name '*-sources.jar' ! -name '*-javadoc.jar')
+          if [ "${#paper_jars[@]}" -ne 1 ] || [ "${#velocity_jars[@]}" -ne 1 ]; then
+            echo "::error::Expected exactly one Paper and one Velocity shaded JAR."
+            printf 'Paper candidates: %s\n' "${paper_jars[*]:-none}"
+            printf 'Velocity candidates: %s\n' "${velocity_jars[*]:-none}"
+            exit 1
+          fi
+          cp "${paper_jars[0]}" dist/SourceAnticheatVolt-Paper.jar
+          cp "${velocity_jars[0]}" dist/SourceAnticheatVolt-Velocity.jar
+          cp README.md NOTICE.md dist/
+          unzip -tq dist/SourceAnticheatVolt-Paper.jar
+          unzip -tq dist/SourceAnticheatVolt-Velocity.jar
+          (cd dist && sha256sum SourceAnticheatVolt-Paper.jar SourceAnticheatVolt-Velocity.jar > SHA256SUMS.txt)
           ls -lh dist/
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/*.jar
+          tag_name: ${{ github.event.workflow_run.head_branch }}
+          target_commitish: ${{ github.event.workflow_run.head_sha }}
+          files: |
+            dist/SourceAnticheatVolt-Paper.jar
+            dist/SourceAnticheatVolt-Velocity.jar
+            dist/README.md
+            dist/NOTICE.md
+            dist/SHA256SUMS.txt
           generate_release_notes: true

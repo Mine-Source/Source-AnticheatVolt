@@ -4,7 +4,10 @@ on:
   pull_request:
   push:
     branches:
+      - main
       - "hardening/**"
+    tags:
+      - "v*"
   workflow_dispatch:
     inputs:
       load_stages:

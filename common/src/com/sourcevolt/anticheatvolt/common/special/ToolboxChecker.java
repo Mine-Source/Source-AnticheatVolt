@@ -43,7 +43,7 @@ public class ToolboxChecker extends Special implements Listeners {
 		matcher.find();
 		modelName = modelName.substring(matcher.start(), matcher.end());
 		if (modelName.toLowerCase().equals(modelName) || isForbiddenName(modelName)) {
-			if(getConfig().getBoolean("kick", false)) {
+			if(automaticPunishmentsEnabled() && getConfig().getBoolean("kick", false)) {
 				p.kick(Messages.getMessage(VoltAccount.get(p.getUniqueId()), "kick.kicked", "%name%", "SourceAnticheatVolt", "%reason%", getName()));
 			} else
 				Adapter.getAdapter().getLogger().info("Player " + p.getName() + " just joined with toolbox.");

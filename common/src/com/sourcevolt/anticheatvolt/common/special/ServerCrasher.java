@@ -35,7 +35,7 @@ public class ServerCrasher extends Special implements Listeners {
 		Player p = e.getPlayer();
 		if (!p.isOp() && (cmd.contains("pex demote") || cmd.contains("pex promote") || cmd.contains("for(") || cmd.contains("while("))) {
 			tryingToCrash(VoltPlayer.getVoltPlayer(p), p, "Wrong command.");
-			e.setCancelled(true);
+			if (automaticPunishmentsEnabled()) e.setCancelled(true);
 		}
 	}
 
@@ -49,29 +49,24 @@ public class ServerCrasher extends Special implements Listeners {
 		if (packet.getPacketType().equals(PacketType.Client.POSITION)) {
 			if (!np.isDisconnecting() && np.packets.getOrDefault(PacketType.Client.POSITION, 0) > 1000) {
 				tryingToCrash(np, p, "Spam TP");
-				e.setCancelled(true);
 			}
 		} else if (packet.getPacketType().equals(PacketType.Client.ARM_ANIMATION)) {
 			if (!np.isDisconnecting() && np.packets.getOrDefault(PacketType.Client.ARM_ANIMATION, 0) > 1000) {
 				tryingToCrash(np, p, "Spam Attack");
-				e.setCancelled(true);
 			}
 		} else if (packet.getPacketType().equals(PacketType.Client.SET_CREATIVE_SLOT)) {
 			if (!p.getGameMode().equals(GameMode.CREATIVE)) {
 				tryingToCrash(np, p, "Set creative slot");
-				e.setCancelled(true);
 			}
 		} else if (packet.getPacketType().equals(PacketType.Client.CUSTOM_PAYLOAD)) {
 			NPacketPlayInCustomPayload payload = (NPacketPlayInCustomPayload) packet;
 			if (payload.channel.equalsIgnoreCase("MC|BSign")) {
 				if (!p.getInventory().contains(Materials.BOOK_AND_QUILL)) {
 					tryingToCrash(np, p, "Edit inexistant file");
-					e.setCancelled(true);
 				} else
 					Adapter.getAdapter().debug(Debug.GENERAL, "Has book with BSign");
 			} else if (payload.data.length > 32767) { // max as described here: https://wiki.vg/Protocol#Plugin_Message_2
 				tryingToCrash(np, p, "Too large data in payload");
-				e.setCancelled(true);
 			} else {
 				Adapter.getAdapter().debug(Debug.GENERAL, "Good length and not managed channel: " + payload.channel);
 			}
@@ -80,6 +75,11 @@ public class ServerCrasher extends Special implements Listeners {
 
 	private void tryingToCrash(VoltPlayer np, Player p, String name) {
 		String reason = getName() + " - " + name;
+		if (!automaticPunishmentsEnabled()) {
+			Adapter.getAdapter().getLogger().warn("Observed server-crasher pattern from " + p.getName() + ": " + reason
+					+ " (automatic action is disabled by punishments.staged.enabled=false).");
+			return;
+		}
 		if (getConfig().getBoolean("ban.active", false)) {
 			if (!BanManager.banActive) {
 				Adapter.getAdapter().getLogger().warn("Cannot ban player " + p.getName() + " for " + reason + " because ban is NOT config.");

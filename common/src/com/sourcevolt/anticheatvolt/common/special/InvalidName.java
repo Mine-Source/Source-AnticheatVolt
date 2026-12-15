@@ -35,7 +35,7 @@ public class InvalidName extends Special implements Listeners {
 		if (BedrockPlayerManager.isBedrockPlayer(playerId) || couldBeAdded(e.getName())) // bedrock player, we are sure about this
 			return;
 		// check for ban / kick only if the player is not already banned
-		if (getConfig().getBoolean("ban")) {
+		if (automaticPunishmentsEnabled() && getConfig().getBoolean("ban")) {
 			if (!BanManager.banActive) {
 				Adapter ada = Adapter.getAdapter();
 				ada.getLogger().warn("Cannot ban player " + e.getName() + " for " + getName() + " because ban is NOT config.");
@@ -48,7 +48,7 @@ public class InvalidName extends Special implements Listeners {
 				BanManager.executeBan(Ban.active(playerId, getName(), "SourceAnticheatVolt", SanctionnerType.PLUGIN, getConfig().getInt("ban.time"), getName(), e.getAddress().getHostAddress()));
 				e.setLoginResult(Result.KICK_BANNED);
 			}
-		} else if (getConfig().getBoolean("kick")) {
+		} else if (automaticPunishmentsEnabled() && getConfig().getBoolean("kick")) {
 			e.setKickMessage(Messages.getMessage(account, "kick.kicked", "%name%", "SourceAnticheatVolt", "%reason%", getName()));
 			e.setLoginResult(Result.KICK_OTHER);
 		} else
