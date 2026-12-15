@@ -356,6 +356,11 @@ public class VpnChecker extends Special implements Listeners {
             shouldBan = getConfig().getBoolean("proxy.ban", false) || shouldBan;
         }
         if (!shouldKick && !shouldBan) return;
+        if (!automaticPunishmentsEnabled()) {
+            Adapter.getAdapter().getLogger().info("Observed VPN/proxy reputation match for " + event.getName()
+                    + "; automatic action is disabled by punishments.staged.enabled=false.");
+            return;
+        }
 
         String reason = getConfig().getString("message-reason", "Using VPN/Proxy is NOT allowed.");
         if (shouldBan) {
