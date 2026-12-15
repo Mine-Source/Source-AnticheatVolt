@@ -254,7 +254,7 @@ public class PacketSerializer extends UnpooledHeapByteBuf {
 				DataInputStream networkNbt = new DataInputStream(new SequenceInputStream(
 						new ByteArrayInputStream(new byte[] { first, 0, 0 }),
 						new ByteBufInputStream(this)));
-				return NBTIO.readTag(networkNbt, TagLimiter.create(2_097_152, 512));
+				return NBTIO.readTag((DataInput) networkNbt, TagLimiter.create(2_097_152, 512));
 			}
 			readerIndex(startIndex);
 			return NBTIO.readTag((DataInput) new ByteBufInputStream(this), TagLimiter.create(2_097_152, 512));
