@@ -156,8 +156,7 @@ public class SpigotAdapter extends Adapter {
 
 	@Override
 	public double getLastTPS() {
-		double[] tps = getTPS();
-		return tps[tps.length - 1];
+		return SpigotVersionAdapter.getVersionAdapter().getLastTps();
 	}
 
 	@Override
