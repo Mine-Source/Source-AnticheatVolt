@@ -29,7 +29,7 @@ public class MaxPlayerPerIP extends Special implements Listeners {
 			return;
 		int currentOnIP = VoltPlayer.getAllPlayers().values().stream().filter((np) -> np.getPlayer().isOnline() && np.getPlayer().getIP().equals(e.getAddress().getHostAddress()))
 					.collect(Collectors.toList()).size();
-		if(shouldKick(currentOnIP, getConfig().getInt("number"))) {
+		if(automaticPunishmentsEnabled() && shouldKick(currentOnIP, getConfig().getInt("number"))) {
 			e.setKickMessage(Messages.getMessage(VoltAccount.get(e.getUUID()), "kick.kicked", "%name%", "SourceAnticheatVolt", "%reason%", getName()));
 			e.setLoginResult(Result.KICK_BANNED);
 		}
