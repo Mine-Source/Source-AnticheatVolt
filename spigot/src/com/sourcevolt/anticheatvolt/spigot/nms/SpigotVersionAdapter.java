@@ -41,6 +41,9 @@ public abstract class SpigotVersionAdapter extends VersionAdapter<Player> {
 
 			Class<?> mcServer = PacketUtils.getNmsClass("MinecraftServer", "server.");
 			recentTpsField = ReflectionUtils.getFirstFieldFounded(mcServer, "recentTps", "tps");
+			// Paper's recentTps field is private; make it accessible once here instead of
+			// paying for an IllegalAccessException and stack trace on every TPS read.
+			recentTpsField.setAccessible(true);
 			tpsField = mcServer.getDeclaredField(getTpsFieldName());
 			tpsField.setAccessible(true);
 
