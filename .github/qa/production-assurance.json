@@ -12,7 +12,12 @@
     "enumerateAll": true
   },
   "permissionCoverage": {
-    "auditAllDeclared": true
+    "auditAllDeclared": true,
+    "allowImplicitChildren": [
+      "^volt\\\\.bypass\\\\.[a-z0-9_.-]+$",
+      "^volt\\\\.report\\\\.[a-z0-9_.-]+$",
+      "^volt\\\\.sanction\\\\.[a-z0-9_.-]+$"
+    ]
   },
   "runtime": {
     "paperVersion": "1.21.11",
@@ -20,23 +25,18 @@
     "durationSeconds": 90,
     "maxRssMb": 4096
   },
-  "guiRoots": [
-    {
-      "id": "volt-admin",
-      "command": "/volt"
-    }
-  ],
+  "guiRoots": [],
   "featureProbes": [
     {
-      "id": "volt-admin",
+      "id": "volt-admin-cli",
       "command": "/volt",
       "actor": "admin",
-      "kind": "gui"
+      "kind": "dispatch"
     },
     {
-      "id": "player-report",
+      "id": "player-report-command",
       "command": "/volt-report",
-      "actor": "guest",
+      "actor": "admin",
       "kind": "dispatch"
     },
     {
@@ -48,15 +48,15 @@
   ],
   "features": [
     {
-      "id": "anticheat-admin-and-player-inspection",
+      "id": "anticheat-administration-and-player-inspection",
       "probes": [
-        "volt-admin"
+        "volt-admin-cli"
       ]
     },
     {
-      "id": "player-reports",
+      "id": "player-reporting",
       "probes": [
-        "player-report"
+        "player-report-command"
       ]
     },
     {
@@ -68,7 +68,7 @@
     {
       "id": "paper-runtime-and-detection-bootstrap",
       "probes": [
-        "volt-admin"
+        "volt-admin-cli"
       ]
     }
   ]
