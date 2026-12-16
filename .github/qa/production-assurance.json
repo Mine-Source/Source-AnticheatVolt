@@ -1,0 +1,75 @@
+{
+  "schemaVersion": 1,
+  "pluginName": "SourceAnticheatVolt",
+  "descriptor": "spigot/resources/plugin.yml",
+  "artifactGlob": "spigot/build/libs/SourceAnticheatVoltPaper*.jar",
+  "dataDirectory": "SourceAnticheatVolt",
+  "yamlRoots": [
+    "common/resources",
+    "spigot/resources"
+  ],
+  "commandCoverage": {
+    "enumerateAll": true
+  },
+  "permissionCoverage": {
+    "auditAllDeclared": true
+  },
+  "runtime": {
+    "paperVersion": "1.21.11",
+    "bots": 12,
+    "durationSeconds": 90,
+    "maxRssMb": 4096
+  },
+  "guiRoots": [
+    {
+      "id": "volt-admin",
+      "command": "/volt"
+    }
+  ],
+  "featureProbes": [
+    {
+      "id": "volt-admin",
+      "command": "/volt",
+      "actor": "admin",
+      "kind": "gui"
+    },
+    {
+      "id": "player-report",
+      "command": "/volt-report",
+      "actor": "guest",
+      "kind": "dispatch"
+    },
+    {
+      "id": "moderation-tools",
+      "command": "/volt-mod",
+      "actor": "admin",
+      "kind": "dispatch"
+    }
+  ],
+  "features": [
+    {
+      "id": "anticheat-admin-and-player-inspection",
+      "probes": [
+        "volt-admin"
+      ]
+    },
+    {
+      "id": "player-reports",
+      "probes": [
+        "player-report"
+      ]
+    },
+    {
+      "id": "moderation-and-punishments",
+      "probes": [
+        "moderation-tools"
+      ]
+    },
+    {
+      "id": "paper-runtime-and-detection-bootstrap",
+      "probes": [
+        "volt-admin"
+      ]
+    }
+  ]
+}
