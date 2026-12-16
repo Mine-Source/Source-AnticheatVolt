@@ -62,6 +62,11 @@ jobs:
       - name: Build and test
         run: ./gradlew clean build --stacktrace
 
+      - name: Shared synthetic-player production assurance
+        uses: Mine-Source/Source-Core/.github/actions/production-assurance@qa/universal-production-assurance
+        with:
+          manifest: .github/qa/production-assurance.json
+
       - name: Package ZIP
         run: |
           mkdir -p dist
