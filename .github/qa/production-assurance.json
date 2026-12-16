@@ -77,5 +77,6 @@
     "maxDepth": 2,
     "maxMenus": 12,
     "maxButtons": 80
-  }
+  },
+  "runnerContract": 2
 }
