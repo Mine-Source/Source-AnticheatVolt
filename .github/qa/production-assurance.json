@@ -14,9 +14,9 @@
   "permissionCoverage": {
     "auditAllDeclared": true,
     "allowImplicitChildren": [
-      "^volt\\\\.bypass\\\\.[a-z0-9_.-]+$",
-      "^volt\\\\.report\\\\.[a-z0-9_.-]+$",
-      "^volt\\\\.sanction\\\\.[a-z0-9_.-]+$"
+      "^volt\\.bypass\\.[a-z0-9_.-]+$",
+      "^volt\\.report\\.[a-z0-9_.-]+$",
+      "^volt\\.sanction\\.[a-z0-9_.-]+$"
     ],
     "requireDescriptions": false
   },
