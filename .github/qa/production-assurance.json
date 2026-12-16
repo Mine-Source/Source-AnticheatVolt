@@ -17,7 +17,8 @@
       "^volt\\\\.bypass\\\\.[a-z0-9_.-]+$",
       "^volt\\\\.report\\\\.[a-z0-9_.-]+$",
       "^volt\\\\.sanction\\\\.[a-z0-9_.-]+$"
-    ]
+    ],
+    "requireDescriptions": false
   },
   "runtime": {
     "paperVersion": "1.21.11",
